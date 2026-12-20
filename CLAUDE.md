@@ -1,23 +1,34 @@
 # runnizer
 
-Runnizer : mener un changement logiciel du besoin au résultat vérifié, avec tout harnais. Le projet est en **conception** : aucun code produit pour l'instant.
+Runnizer takes a software change from the need to a verified result, with any agent harness. The project is in **design**: there is no product code yet.
 
-## Où sont les choses
+## Where things are
 
-- `docs/conception/` : plan de conception (`00-plan-de-conception.md`) et pièces de démarche.
-- `docs/arc/` : registre canonique — `model.yaml` (modèle ArchiMate 4), `principes.md` (PR-nn), `exigences.md` (EX-nnn).
-- `docs/ana/` : analyses (aide à la décision, jamais canoniques). `docs/adr/` : décisions.
-- Conventions des registres : `docs/CLAUDE.md`.
+- `docs/design/`: design plan (`00-design-plan.md`) and method documents.
+- `docs/arc/`: canonical register: `model.yaml` (ArchiMate 4 model), `principles.md` (PR-nn), `requirements.md` (REQ-nnn),
+  generated `views/`.
+- `docs/ana/`: analyses (decision support, never canonical). `docs/adr/`: decisions.
+- `tools/arc/arc.py`: model checker and view generator. Register conventions: `docs/CLAUDE.md`.
 
-## Règles
+## Commands
 
-- Démarche : TOGAF ADM adapté et ArchiMate 4 (plan, section 2). Chaque livrable est relu par un sous-agent neuf de contre-revue.
-- Le cœur ignore le harnais (PR-16) : rien de propre à Claude Code ou OpenCode hors des adaptateurs.
-- Ne jamais réutiliser les identifiants d'abonnement d'un utilisateur dans un outil tiers : clé API ou harnais officiel.
-- Tests : aucun token en CI (serveur LLM simulé) ; les e2e réels tournent seulement en local, jetons et clés dans `pass`, jamais dans le dépôt.
-- Documentation en français ; identifiants stables, jamais renumérotés.
-- Commits au format **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, portée facultative).
+```bash
+python3 tools/arc/arc.py check     # must exit 0 after any change to docs/arc/
+python3 tools/arc/arc.py views     # regenerate docs/arc/views/ (never edit them by hand)
+```
 
-## Plugins du projet
+## Rules
 
-`.claude/settings.json` active depuis la marketplace officielle : `plugin-dev`, `skill-creator`, `security-guidance`.
+- **Everything in the repository is in English**: code, documentation, commit messages.
+- Commits follow **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, optional scope).
+- Method: tailored TOGAF ADM and ArchiMate 4 (design plan, section 2). Every deliverable gets a fresh counter-review subagent.
+- The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters.
+- Never reuse a user's subscription credentials in a third-party tool (PR-17): API key or official harness only.
+- Tests: no tokens in CI (mock LLM server); real end-to-end tests run locally only, tokens and keys kept in `pass`,
+  never in the repository (PR-18).
+- Ids are stable and never renumbered.
+
+## Project plugins
+
+`.claude/settings.json` enables, from the official marketplace: `plugin-dev`, `skill-creator`, `security-guidance`,
+`claude-md-management`.
