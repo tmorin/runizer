@@ -8,9 +8,10 @@ Sources: docs/arc/model.yaml (elements, relations), docs/arc/principles.md (PR-n
 (REQ-nnn; its third column, a principle, goal or outcome id, yields `REQ realization <id>` relations). Dependency: PyYAML.
 
 Known limits:
-- direct-relationship legality is checked only against ArchiMate 4's general rules (influence, access, assignment,
-  realization from motivation, specialization, triggering, flow, serving); other combinations are reported as
-  "not covered";
+- direct-relationship legality is checked only against general rules (influence, access, assignment, realization
+  towards motivation elements, specialization, triggering, flow, serving, composition and aggregation between equal
+  types or from a composite); other combinations are counted as "not covered" and must be justified where relied on;
+- `derived` is only checked to be a boolean: derived chains are checked with the ArchiMate derivation rules by hand;
 - the agnosticism rule (PR-16) is conservative: any path, within the core domains, from a harness-specific element
   to a core element that does not go through an adapter is rejected, which also covers derived relations.
 
@@ -53,6 +54,10 @@ TYPES = {
     "work package": ("WPK", {"IMP"}, "behavior"), "deliverable": ("DLV", {"IMP"}, "passive"),
     "plateau": ("PLT", {"IMP"}, "composite"),
 }
+# realization towards motivation: which motivation element may realize which; other elements realize only these
+REALIZABLE_MOTIVATION = {"goal", "outcome", "principle", "requirement"}
+REALIZES_MOTIVATION = {"outcome": {"goal", "outcome"}, "principle": {"goal", "outcome", "principle"},
+                       "requirement": {"goal", "outcome", "principle", "requirement"}}
 RELATIONS = {"composition", "aggregation", "assignment", "realization", "serving", "access", "influence",
              "association", "triggering", "flow", "specialization"}
 ID_RE = re.compile(r"^([A-Z]{3})-([A-Z]{3})-(\d{2,3})$")
@@ -72,18 +77,29 @@ def table_rows(path, prefix):
     return rows
 
 
-def load():
-    """Return (elements by id, relations, load errors)."""
-    model = yaml.safe_load((ARC / "model.yaml").read_text(encoding="utf-8"))
+IMPORTED_ID = {"principle": re.compile(r"^PR-\d{2}$"), "requirement": re.compile(r"^REQ-\d{3}$")}
+
+
+def load(arc_dir=None):
+    """Return (elements by id, relations, load errors) read from `arc_dir` (default docs/arc)."""
+    arc_dir = Path(arc_dir) if arc_dir else ARC
+    model = yaml.safe_load((arc_dir / "model.yaml").read_text(encoding="utf-8"))
     elements, rels, errors = {}, [], []
-    for e in model.get("elements") or []:
+
+    def add(e):
         if e["id"] in elements:
-            errors.append(f"duplicate id: {e['id']}")
-        elements[e["id"]] = dict(e, origin="model.yaml")
-    for cells in table_rows(ARC / "principles.md", "PR-"):
-        elements[cells[0]] = {"id": cells[0], "type": "principle", "name": cells[1], "origin": "principles.md"}
-    for cells in table_rows(ARC / "requirements.md", "REQ-"):
-        elements[cells[0]] = {"id": cells[0], "type": "requirement", "name": cells[1], "origin": "requirements.md"}
+            errors.append(f"duplicate id: {e['id']} ({elements[e['id']]['origin']} and {e['origin']})")
+            return
+        if e["type"] in IMPORTED_ID and not IMPORTED_ID[e["type"]].match(e["id"]):
+            errors.append(f"{e['id']}: malformed {e['type']} id")
+        elements[e["id"]] = e
+
+    for e in model.get("elements") or []:
+        add(dict(e, origin="model.yaml"))
+    for cells in table_rows(arc_dir / "principles.md", "PR-"):
+        add({"id": cells[0], "type": "principle", "name": cells[1], "origin": "principles.md"})
+    for cells in table_rows(arc_dir / "requirements.md", "REQ-"):
+        add({"id": cells[0], "type": "requirement", "name": cells[1], "origin": "requirements.md"})
         for pr in re.findall(r"PR-\d+|MOT-(?:GOL|OUT)-\d+", cells[2] if len(cells) > 2 else ""):
             rels.append({"source": cells[0], "type": "realization", "target": pr, "origin": "requirements.md"})
     for r in model.get("relations") or []:
@@ -108,8 +124,14 @@ def legality(s, t, rtype):
         ok = b == "passive" and a in {"behavior", "active"}
         return (None if ok else "access goes from behavior or active structure to passive structure"), True
     if rtype == "assignment":
-        ok = (a, b) in {("active", "behavior"), ("behavior", "passive"), ("active", "passive"), ("resource", "behavior")}
+        ok = (a, b) in {("active", "behavior"), ("behavior", "passive"), ("active", "passive"), ("active", "active"),
+                        ("resource", "behavior")}
         return (None if ok else f"assignment {a} -> {b} is not allowed"), True
+    if rtype == "realization" and b == "motivation":
+        allowed = REALIZES_MOTIVATION.get(s["type"]) if a == "motivation" else REALIZABLE_MOTIVATION
+        if t["type"] in (allowed or set()):
+            return None, True
+        return f"{s['type']} cannot realize {t['type']}", True
     if a == "motivation" and b != "motivation":
         return f"a motivation element cannot be the source of {rtype} towards a non-motivation element", True
     if rtype in {"triggering", "flow"}:
@@ -119,13 +141,11 @@ def legality(s, t, rtype):
         return "a passive or motivation element does not serve", True
     if rtype in {"composition", "aggregation"} and (s["type"] == t["type"] or a == "composite"):
         return None, True
-    if rtype == "realization" and b == "motivation":
-        return None, True
     return None, False
 
 
-def check(strict):
-    el, rels, errors = load()
+def check(strict, arc_dir=None):
+    el, rels, errors = load(arc_dir)
     warns, not_covered = [], 0
     for i, e in el.items():
         if e.get("type") not in TYPES:
@@ -153,6 +173,8 @@ def check(strict):
         if s not in el or t not in el:
             errors.append(f"relation to a missing element: {where}")
             continue
+        if not isinstance(r.get("derived", False), bool):
+            errors.append(f"derived must be true or false: {where}")
         if s not in valid or t not in valid:
             continue
         reason, covered = legality(el[s], el[t], k)
@@ -210,7 +232,10 @@ def check(strict):
 
 
 def agnosticism(el, rels, valid):
-    """PR-16: no path from a harness-specific element to a core element that avoids every adapter."""
+    """PR-16: no path from a harness-specific element to a core element that avoids every adapter.
+
+    An adapter may itself carry `harness` (it is specific to one harness): it is never a start point and paths stop at it.
+    """
     def domain(i):
         m = ID_RE.match(i)
         return m.group(1) if m else None
@@ -222,7 +247,8 @@ def agnosticism(el, rels, valid):
             adj[s].add(t)
             adj[t].add(s)
     errors = []
-    for h in sorted(i for i in valid if el[i].get("harness")):
+    starts = sorted(i for i in valid if el[i].get("harness") and el[i].get("arc_role") != "adapter")
+    for h in starts:
         seen, queue = {h}, deque([[h]])
         while queue:
             path = queue.popleft()

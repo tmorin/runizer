@@ -15,6 +15,7 @@ Runnizer takes a software change from the need to a verified result, with any ag
 ```bash
 python3 tools/arc/arc.py check     # must exit 0 after any change to docs/arc/
 python3 tools/arc/arc.py views     # regenerate docs/arc/views/ (never edit them by hand)
+python3 -m unittest discover -s tools/arc   # checker tests
 ```
 
 ## Rules
