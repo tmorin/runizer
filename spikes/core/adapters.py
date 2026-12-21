@@ -88,12 +88,15 @@ class ClaudeCode:
 class OpenCode:
     name = "opencode"
 
+    permission_extra = {}  # step 4 spike: e.g. {"external_directory": "allow"} to test the OS boundary itself
+
     def __init__(self, binary="opencode", env=None, model="anthropic/claude-sonnet-4-5", provider=None):
         self.binary, self.env, self.model, self.provider = binary, env or {}, model, provider or {}
 
     def run(self, dispatch, workdir, run_dir, permissions, timeout=600):
         config = {"$schema": "https://opencode.ai/config.json", "model": self.model,
-                  "permission": {"bash": permissions.get("shell", "deny"), "edit": permissions.get("edit", "deny")},
+                  "permission": {"bash": permissions.get("shell", "deny"), "edit": permissions.get("edit", "deny"),
+                                 **self.permission_extra},
                   "tools": {"runizer_next": False},
                   "mcp": {"runizer": {"type": "local", "enabled": True, "command": MCP + [run_dir, workdir]}}}
         if self.provider:

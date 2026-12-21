@@ -7,7 +7,10 @@ can call is a tool the model can call, so consent would no longer come from the 
 harness session can drive a run through them; nothing here knows which harness is calling.
 Transport: newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio).
 
-Usage: mcp_server.py RUN_DIR [WORKDIR]
+Usage: mcp_server.py [--report-only] RUN_DIR [WORKDIR]
+
+``--report-only`` (step 4): the endpoint handed to a sandboxed agent offers ``report`` alone; ``next`` is
+refused, so an agent that reaches the socket cannot open, or run, the next step.
 """
 import json
 import os
@@ -28,7 +31,12 @@ TOOLS = [
 ]
 
 
+REPORT_ONLY = False
+
+
 def call(name, args, run_dir, workdir):
+    if name == "next" and REPORT_ONLY:
+        raise KeyError(name)
     if name == "next":
         out = reconciler.next_action(run_dir, workdir)
         if out["action"] == "approve":
@@ -46,7 +54,7 @@ def handle(msg, run_dir, workdir):
         result = {"protocolVersion": msg.get("params", {}).get("protocolVersion", PROTOCOL),
                   "capabilities": {"tools": {}}, "serverInfo": {"name": "runizer", "version": "0.0.0-spike"}}
     elif method == "tools/list":
-        result = {"tools": TOOLS}
+        result = {"tools": [t for t in TOOLS if not REPORT_ONLY or t["name"] == "report"]}
     elif method == "tools/call":
         params = msg.get("params", {})
         try:
@@ -67,6 +75,9 @@ def handle(msg, run_dir, workdir):
 
 
 def main(argv):
+    global REPORT_ONLY
+    if argv and argv[0] == "--report-only":
+        REPORT_ONLY, argv = True, argv[1:]
     run_dir = os.path.abspath(argv[0])
     workdir = os.path.abspath(argv[1]) if len(argv) > 1 else run_dir
     for line in sys.stdin:
