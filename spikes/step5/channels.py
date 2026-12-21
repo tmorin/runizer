@@ -1,7 +1,8 @@
 """W0 probe: the two channels the core serves OUTSIDE the sandbox, each on a Unix socket. Standard library only.
 
 - ``Egress``: an HTTPS ``CONNECT`` proxy that opens tunnels only to the allowed hosts, port 443. TLS stays end to end
-  between the harness and the provider, so the proxy never sees the credential. It records host names and verdicts only.
+  between the harness and the provider, so the proxy never sees the credential. It counts verdicts. A refused host is named
+  only when it is on a fixed list: any other name is text the agent chose, which could carry the credential to the report.
 - ``ReportEndpoint``: one report-only MCP server per connection.
 """
 import collections
@@ -15,6 +16,11 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MCP_SERVER = os.path.join(HERE, "..", "core", "mcp_server.py")
+
+
+KNOWN_HOSTS = {"statsig.anthropic.com", "console.anthropic.com", "platform.claude.com", "claude.ai", "claude.com",
+               "code.claude.com", "downloads.claude.ai", "mcp-proxy.anthropic.com", "raw.githubusercontent.com",
+               "registry.npmjs.org", "storage.googleapis.com", "sentry.io"}
 
 
 class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -63,7 +69,8 @@ class _EgressHandler(socketserver.BaseRequestHandler):
             return self._answer("405 Method Not Allowed")
         host, port = match.group(1).lower(), int(match.group(2))
         if host not in self.server.allowed or port != 443:
-            self.server.seen["refused", "%s:%d" % (host, port)] += 1
+            known = host in self.server.allowed or host in KNOWN_HOSTS
+            self.server.seen["refused", host if known else "(other)"] += 1
             return self._answer("403 Forbidden")
         try:
             up = socket.create_connection(self.server.upstream.get(host, (host, port)), timeout=20)

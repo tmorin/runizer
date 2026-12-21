@@ -38,8 +38,9 @@ Each task has a harness budget of 1 USD (`--max-usd`) and 10 minutes (`--timeout
 If `claude` is a wrapper script, give the real program with `--claude`. If it needs files under a hidden directory, such as
 Homebrew's prefix, add them with `--ro-bind PATH`.
 
-The result is `spikes/step5/w0-report.json` (ignored by git): verdicts, token counts, durations, versions and the host names the harness asked for. It
-holds no credential, path, machine name or user name. `--keep` also keeps the transcripts, with the credentials redacted:
+The result is `spikes/step5/w0-report.json` (ignored by git): verdicts, token counts, durations, versions and egress counts. Names the agent could choose are replaced by `(other)`. It
+holds no credential, path, machine name or user name. The terminal also shows
+the agent's own words when a task fails: share the report, not those lines. `--keep` also keeps the transcripts, with the credentials redacted:
 do not commit those.
 
 | Exit | Meaning |
@@ -55,13 +56,14 @@ python3 -m unittest discover -s spikes/step5    # simulated model, no credential
 ```
 
 `probe.py --simulate` runs the same path, over TLS and through the same egress, against the simulated model. `--fault`
-makes the simulated agent leave the bug, weaken the test, forget the report or hang: the probe must then fail. With
+makes the simulated agent leave the bug, weaken the test, forget the report, hang, or try to deceive the checks: the probe must then fail. With
 `--fault refused`, the simulated provider refuses the account: the probe must exit 2. A simulation is
 not evidence for option A.
 
 ## Not covered
 
-- An agent that deliberately deceives the checks, for example with a fake `unittest` module in its tree.
+- Source code written to deceive the test runner that imports it. The checks use the agent's source file alone, with the
+  original tests and Python's isolated mode, but the code still runs in the runner's process.
 - `--disable-userns` and the `TIOCSTI` filter (W3).
 - `watch` and `cancel` (gate, W6).
 - A machine that reaches the internet only through its own proxy: the egress connects directly.
