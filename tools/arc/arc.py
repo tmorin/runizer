@@ -178,6 +178,7 @@ def legality(s, t, rtype):
         return f"a motivation element cannot be the source of {rtype} towards a non-motivation element", True
     if rtype in {"triggering", "flow"}:
         ok = a in {"behavior", "active"} and b in {"behavior", "active"}
+        ok = ok or (rtype == "triggering" and s["type"] == t["type"] == "plateau")  # transition between plateaus
         return (None if ok else f"{rtype} links behavior or active structure elements"), True
     if rtype == "serving" and a in {"passive", "motivation"}:
         return "a passive or motivation element does not serve", True
@@ -306,6 +307,13 @@ def check(strict, arc_dir=None):
         if ty == "requirement" and i in ruled and any(k == "realization" and aspect(el[o]) != "motivation"
                                                     and el[o].get("state", "both") != "baseline" for k, o in inc[i]):
             errors.append(f"{i}: ruled out yet realized by a target element")
+        if ty == "work package" and not has(i, "realization", {"deliverable"}):
+            errors.append(f"{i}: work package realizing no deliverable (migration)")
+        if ty == "deliverable" and not any(k == "realization" and el[o]["type"] == "work package" for k, o in inc[i]):
+            errors.append(f"{i}: deliverable realized by no work package (migration)")
+        if ty == "deliverable" and not (has(i, "realization", set(TYPES) - {"work package"})
+                                        or associated(i, {"event"})):
+            errors.append(f"{i}: deliverable realizing nothing and informing no event (migration)")
         if ty == "application component" and el[i].get("arc_role") in CARRIERS \
                 and not has(i, "realization", {"requirement"}):
             errors.append(f"{i}: {el[i]['arc_role']} component realizing no requirement (check no.1)")
@@ -489,6 +497,9 @@ VIEWS = [
     {"slug": "layered", "viewpoint": "Layered", "title": "Target services across the business, application and technology layers",
      "types": {"service", "process", "application component", "system software"},
      "domains": {"BUS", "APP", "TEC"}, "states": TARGET},
+    {"slug": "migration", "viewpoint": "Migration",
+     "title": "Plateaus, work packages (waves), events and deliverables of the migration",
+     "types": {"plateau", "work package", "deliverable", "event"}, "domains": {"IMP"}},
 ]
 EDGE = {"realization": "-.->|realizes|", "serving": "-->|serves|", "influence": "-.->|influences{sign}|",
         "association": "---", "composition": "-->|composes|", "aggregation": "-->|aggregates|",

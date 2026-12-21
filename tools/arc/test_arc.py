@@ -41,6 +41,10 @@ class Legality(unittest.TestCase):
         self.assertIsNone(self.reason("resource", "capability", "assignment"))
         self.assertIsNotNone(self.reason("data object", "process", "assignment"))
 
+    def test_plateau_triggers_plateau(self):
+        self.assertIsNone(self.reason("plateau", "plateau", "triggering"))
+        self.assertIsNotNone(self.reason("plateau", "plateau", "flow"))
+
     def test_access_targets_passive(self):
         self.assertIsNone(self.reason("process", "data object", "access"))
         self.assertIsNotNone(self.reason("process", "service", "access"))
@@ -348,6 +352,34 @@ class Step3Checks(unittest.TestCase):
         self.assertIn("New in the target (1): APP-CMP-02 New", gaps)
         trace = arc.render_trace(el, [{"source": "APP-CMP-02", "type": "realization", "target": "REQ-001"}])
         self.assertIn("1 of 1 requirements", trace)
+
+    def test_migration_rules(self):
+        model = self.MODEL.replace("frames: {strategy: [MOT-DRV-01]}", """  - {id: IMP-WPK-01, type: work package, name: W}
+          - {id: IMP-DLV-01, type: deliverable, name: D}
+          - {id: IMP-PLT-01, type: plateau, name: P}
+        frames: {strategy: [MOT-DRV-01]}""")
+        with tempfile.TemporaryDirectory() as d:
+            self.write(Path(d), model, self.PRINCIPLES, "| REQ-001 | R | PR-01 |\n")
+            _, out = self.run_check(Path(d))
+        self.assertIn("IMP-WPK-01: work package realizing no deliverable", out)
+        self.assertIn("IMP-DLV-01: deliverable realized by no work package", out)
+        self.assertIn("IMP-DLV-01: deliverable realizing nothing and informing no event", out)
+        linked = model.rstrip() + """
+          - {source: IMP-WPK-01, type: realization, target: IMP-DLV-01}
+          - {source: IMP-DLV-01, type: realization, target: IMP-PLT-01}
+        """
+        with tempfile.TemporaryDirectory() as d:
+            self.write(Path(d), linked, self.PRINCIPLES, "| REQ-001 | R | PR-01 |\n")
+            _, out = self.run_check(Path(d))
+        self.assertNotIn("(migration)", out)
+
+    def test_migration_view(self):
+        view = next(v for v in arc.VIEWS if v["slug"] == "migration")
+        el = {"IMP-PLT-01": {"type": "plateau", "name": "P1"}, "IMP-WPK-01": {"type": "work package", "name": "W1"},
+              "APP-CMP-01": {"type": "application component", "name": "K"}}
+        page = arc.render(view, el, [{"source": "IMP-WPK-01", "type": "realization", "target": "IMP-PLT-01"}])
+        self.assertIn("IMP_WPK_01 -.->|realizes| IMP_PLT_01", page)
+        self.assertNotIn("APP_CMP_01", page)
 
     def test_concerns_page(self):
         el = {"MOT-STK-01": {"type": "stakeholder", "name": "S"}, "MOT-DRV-01": {"type": "driver", "name": "D"}}
