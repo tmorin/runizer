@@ -149,7 +149,9 @@ def _run_script(run_dir, plan, step, attempt, workdir):
     digest = plan_digest(plan)
     append(run_dir, {"event": "script_started", "step": step["id"], "attempt": attempt, "digest": digest})
     t0 = time.time()
-    proc = subprocess.run(step["run"], cwd=workdir, capture_output=True, text=True)
+    # minimal environment: a gate may run code the agent changed, so it never sees the caller's credentials
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": workdir, "LANG": "C.UTF-8"}
+    proc = subprocess.run(step["run"], cwd=workdir, env=env, capture_output=True, text=True)
     full = proc.stdout + proc.stderr
     out_path = os.path.join(run_dir, f"out-{step['id']}-{attempt}.log")  # full output kept beside the log
     with open(out_path, "w", encoding="utf-8") as fh:
