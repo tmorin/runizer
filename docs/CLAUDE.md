@@ -1,6 +1,6 @@
 # docs/
 
-Conventions for Runnizer's design documents.
+Conventions for Runizer's design documents.
 
 ## Registers
 

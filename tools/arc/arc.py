@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Runnizer's `arc` register and generate its views.
+"""Check Runizer's `arc` register and generate its views.
 
     python3 tools/arc/arc.py check [--strict]   # exit 0 when there is no error (--strict: no warning either)
     python3 tools/arc/arc.py views [--check]    # regenerate docs/arc/views/ (--check: exit 1 when a view is stale)

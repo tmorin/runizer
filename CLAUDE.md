@@ -1,6 +1,6 @@
-# runnizer
+# Runizer
 
-Runnizer takes a software change from the need to a verified result, with any agent harness. The project is in **design**: there is no product code yet.
+Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, with any agent harness. The project is in **design**: there is no product code yet.
 
 ## Where things are
 
