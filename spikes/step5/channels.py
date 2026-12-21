@@ -1,7 +1,7 @@
 """W0 probe: the two channels the core serves OUTSIDE the sandbox, each on a Unix socket. Standard library only.
 
 - ``Egress``: an HTTPS ``CONNECT`` proxy that opens tunnels only to the allowed hosts, port 443. TLS stays end to end
-  between the harness and the provider, so the proxy never sees the credential. It counts verdicts. A refused host is named
+  between the harness and the provider, so the proxy never sees the credential. It keeps verdicts, not counts. A refused host is named
   only when it is on a fixed list: any other name is text the agent chose, which could carry the credential to the report.
 - ``ReportEndpoint``: one report-only MCP server per connection.
 """
@@ -98,7 +98,7 @@ class Egress(_Server):
         super().__init__(path, _EgressHandler)
 
     def summary(self):
-        return {"%s %s" % k: n for k, n in sorted(self.seen.items())}
+        return ["%s %s" % k for k in sorted(self.seen)]  # no counts: the agent could encode data in them
 
 
 class _ReportHandler(socketserver.BaseRequestHandler):

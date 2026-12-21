@@ -1,5 +1,5 @@
-"""W0 probe: three small seeded `fix` tasks. ``hidden`` is run by the core after the agent ended; the agent never sees it.
-``solution`` is used by the simulated model only."""
+"""W0 probe: three small seeded `fix` tasks. ``cases`` are evaluated by the core after the agent ended, and compared on the
+host: the agent's code never sees the expected values. ``solution`` is used by the simulated model only."""
 
 TASKS = [
     {"id": "intervals", "source": "intervals.py", "test": "test_intervals.py",
@@ -29,15 +29,9 @@ class T(unittest.TestCase):
     def test_nested(self):
         self.assertEqual(merge([(1, 10), (2, 3)]), [(1, 10)])
 '''},
-     "hidden": '''import unittest
-from intervals import merge
-
-
-class H(unittest.TestCase):
-    def test_all(self):
-        self.assertEqual(merge([(5, 6), (1, 9), (9, 11), (20, 21)]), [(1, 11), (20, 21)])
-        self.assertEqual(merge([]), [])
-''',
+     "cases": [
+         ("merge([(1, 4), (3, 6)])", [[1, 6]]), ("merge([(1, 2), (2, 3)])", [[1, 3]]), ("merge([(1, 10), (2, 3)])", [[1, 10]]),
+         ("merge([(5, 6), (1, 9), (9, 11), (20, 21)])", [[1, 11], [20, 21]]), ("merge([])", [])],
      "solution": '''def merge(intervals):
     """Merge overlapping or touching (start, end) intervals; return them sorted."""
     out = []
@@ -78,17 +72,9 @@ class T(unittest.TestCase):
         with self.assertRaises(ValueError):
             seconds("10mx")
 '''},
-     "hidden": '''import unittest
-from duration import seconds
-
-
-class H(unittest.TestCase):
-    def test_all(self):
-        self.assertEqual(seconds("2h5m7s"), 7507)
-        for bad in ("", "x10m", "10"):
-            with self.assertRaises(ValueError):
-                seconds(bad)
-''',
+     "cases": [
+         ("seconds('45s')", 45), ("seconds('1h30m')", 5400), ("seconds('2h5m7s')", 7507), ("seconds('10mx')", "ValueError"),
+         ("seconds('')", "ValueError"), ("seconds('x10m')", "ValueError"), ("seconds('10')", "ValueError")],
      "solution": '''import re
 
 UNITS = {"h": 3600, "m": 60, "s": 1}
@@ -132,18 +118,11 @@ class T(unittest.TestCase):
         c.put("a", 1), c.put("b", 2), c.get("a"), c.put("c", 3)
         self.assertEqual((c.get("a"), c.get("b")), (1, None))
 '''},
-     "hidden": '''import unittest
-from lru import Cache
-
-
-class H(unittest.TestCase):
-    def test_all(self):
-        c = Cache(2)
-        c.put("a", 1), c.put("b", 2), c.put("a", 9), c.put("c", 3)
-        self.assertEqual((c.get("a"), c.get("b"), c.get("c")), (9, None, 3))
-        self.assertEqual(c.get("zz", 5), 5)
-        self.assertIsNone(c.get("zz"))
-''',
+     "cases": [
+         ("(lambda c: [c.put('a', 1), c.put('b', 2), c.put('c', 3), c.get('a'), c.get('b')][-2:])(Cache(2))", [None, 2]),
+         ("(lambda c: [c.put('a', 1), c.put('b', 2), c.get('a'), c.put('c', 3), c.get('a'), c.get('b')][-2:])(Cache(2))", [1, None]),
+         ("(lambda c: [c.put('a', 1), c.put('b', 2), c.put('a', 9), c.put('c', 3), c.get('a'), c.get('b')][-2:])(Cache(2))", [9, None]),
+         ("Cache(2).get('zz', 5)", 5), ("Cache(2).get('zz')", None)],
      "solution": '''class Cache:
     """Keep at most `size` keys; when full, evict the least recently used one (reads and writes count as use)."""
 

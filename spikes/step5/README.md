@@ -9,7 +9,8 @@ Criteria: `docs/ana/ana-20261221-migration-roadmap.md`, section 6.5.
 1. Checks the machine: Linux, normal user, `bwrap`, and that `claude` starts inside the sandbox.
 2. Checks the exits from inside the sandbox: only `api.anthropic.com:443` opens, and the home directory is hidden.
 3. Gives a real agent three small bugs to fix, with the API key; then one more, with the `setup-token` token.
-4. Checks each fix itself: the harness ended normally, report accepted, test file untouched, visible test and hidden test green.
+4. Checks each fix itself: the harness ended normally, report accepted, test file untouched, and the fixed code
+   gives the expected values on cases the agent only partly knows. The values are compared outside the sandbox.
 
 The agent can read the credential it runs with (ADR-0007, decision 7). Use a dedicated, revocable one.
 
@@ -38,7 +39,7 @@ Each task has a harness budget of 1 USD (`--max-usd`) and 10 minutes (`--timeout
 If `claude` is a wrapper script, give the real program with `--claude`. If it needs files under a hidden directory, such as
 Homebrew's prefix, add them with `--ro-bind PATH`.
 
-The result is `spikes/step5/w0-report.json` (ignored by git): verdicts, token counts, durations, versions and egress counts. Names the agent could choose are replaced by `(other)`. It
+The result is `spikes/step5/w0-report.json` (ignored by git): verdicts, rounded token counts, durations, versions and egress verdicts. Names the agent could choose are replaced by `(other)`. It
 holds no credential, path, machine name or user name. The terminal also shows
 the agent's own words when a task fails: share the report, not those lines. `--keep` also keeps the transcripts, with the credentials redacted:
 do not commit those.
@@ -62,8 +63,6 @@ not evidence for option A.
 
 ## Not covered
 
-- Source code written to deceive the test runner that imports it. The checks use the agent's source file alone, with the
-  original tests and Python's isolated mode, but the code still runs in the runner's process.
 - `--disable-userns` and the `TIOCSTI` filter (W3).
 - `watch` and `cancel` (gate, W6).
 - A machine that reaches the internet only through its own proxy: the egress connects directly.
