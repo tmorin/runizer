@@ -26,8 +26,10 @@ def drive(run_dir, workdir, adapter, permissions, max_dispatches=10, ledger=None
                        "exit": result.exit, "reported": reported, "usage": result.usage, "seconds": result.seconds})
         if not reported:
             # close the dispatch so that the next call opens a new attempt with a new token
+            plan = reconciler.load_plan(run_dir)
+            step = next(s for s in plan["steps"] if s["id"] == action["step"])
             reconciler.append(run_dir, {"event": "dispatch_lost", "step": action["step"], "attempt": action["attempt"],
-                                        "digest": reconciler.plan_digest(reconciler.load_plan(run_dir))})
+                                        "digest": reconciler.plan_digest(plan), "step_hash": reconciler.step_hash(step)})
     return {"action": "stop", "code": "DISPATCH_BUDGET"}, ledger
 
 

@@ -84,9 +84,8 @@ def run_opencode(tmp, port, run_dir, work, binary):
               "model": "anthropic/sim-model", "permission": {"bash": "allow", "edit": "allow"},
               "mcp": {"runizer": {"type": "local", "enabled": True,
                                   "command": [sys.executable, os.path.join(CORE, "mcp_server.py"), run_dir, work]}}}
-    with open(os.path.join(work, "opencode.json"), "w") as fh:
-        json.dump(config, fh)
-    env = clean_env(tmp, port, {"OPENCODE_DISABLE_MODELS_FETCH": "1", "OPENCODE_DISABLE_AUTOUPDATE": "1"})
+    env = clean_env(tmp, port, {"OPENCODE_DISABLE_MODELS_FETCH": "1", "OPENCODE_DISABLE_AUTOUPDATE": "1",
+                                "OPENCODE_CONFIG_CONTENT": json.dumps(config)})  # nothing written into the work tree
     cmd = [binary, "run", "--format", "json", "RUNIZER-SPIKE drive the run"]
     return subprocess.run(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
 

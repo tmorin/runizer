@@ -45,22 +45,37 @@ def load_plan(run_dir):
     return plan
 
 
-def plan_digest(plan):
-    canonical = json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()
+def _digest(obj):
+    canonical = json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
     return "sha256:" + hashlib.sha256(canonical).hexdigest()
+
+
+def plan_digest(plan):
+    """Binds approval: any change to the plan needs a new approval (PR-07)."""
+    return _digest(plan)
+
+
+def step_hash(step):
+    """Binds completion: a step stays done across a regenerated plan while its own definition is unchanged (PR-03,
+    PR-13). Limitation of the prototype: a change upstream does not invalidate a downstream step."""
+    return _digest(step)
 
 
 def read_log(run_dir):
     path = os.path.join(run_dir, LOG)
     if not os.path.exists(path):
         return []
+    with open(path, "rb") as fh:
+        data = fh.read()
+    # A line counts only once its newline is on disk: a last line without one is torn (hard stop during a
+    # write), even if it happens to parse, and append() will cut it. Reader and repair share this rule.
+    lines = data.split(b"\n")[:-1]
     events = []
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            try:
-                events.append(json.loads(line))
-            except json.JSONDecodeError:
-                break  # torn last line after a hard stop: everything after it is ignored
+    for line in lines:
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            break
     return events
 
 
@@ -89,17 +104,20 @@ def append(run_dir, event):
 
 # ---------- state ----------
 def state(plan, events):
-    """Fold the log into per-step state. Only events of the current plan digest count."""
+    """Fold the log into per-step state. Approval counts for the current plan digest only; step events count for
+    the current definition of their step only (step hash), so a regenerated plan keeps its completed steps."""
     digest = plan_digest(plan)
+    hashes = {s["id"]: step_hash(s) for s in plan["steps"]}
     st = {s["id"]: {"status": "pending", "attempts": 0, "token": None} for s in plan["steps"]}
     approved = False
     for e in events:
-        if e.get("digest") != digest:
-            continue
         kind = e.get("event")
         if kind == "approved":
-            approved = True
-        elif kind in ("dispatched", "script_started"):
+            approved = approved or e.get("digest") == digest
+            continue
+        if e.get("step") not in hashes or e.get("step_hash") != hashes[e["step"]]:
+            continue
+        if kind in ("dispatched", "script_started"):
             st[e["step"]].update(status="open", attempts=e["attempt"], token=e.get("token"))
         elif kind in ("reported", "script_done"):
             st[e["step"]]["status"] = "done"
@@ -147,7 +165,7 @@ def approve(run_dir, digest):
 
 def _run_script(run_dir, plan, step, attempt, workdir):
     digest = plan_digest(plan)
-    append(run_dir, {"event": "script_started", "step": step["id"], "attempt": attempt, "digest": digest})
+    append(run_dir, {"event": "script_started", "step": step["id"], "attempt": attempt, "digest": digest, "step_hash": step_hash(step)})
     t0 = time.time()
     # minimal environment: a gate may run code the agent changed, so it never sees the caller's credentials
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": workdir, "LANG": "C.UTF-8"}
@@ -157,7 +175,7 @@ def _run_script(run_dir, plan, step, attempt, workdir):
     with open(out_path, "w", encoding="utf-8") as fh:
         fh.write(full)
     kind = "script_done" if proc.returncode == 0 else "script_failed"
-    append(run_dir, {"event": kind, "step": step["id"], "attempt": attempt, "digest": digest,
+    append(run_dir, {"event": kind, "step": step["id"], "attempt": attempt, "digest": digest, "step_hash": step_hash(step),
                      "cmd": step["run"], "cwd": workdir, "exit": proc.returncode, "seconds": round(time.time() - t0, 3),
                      "output": full[-OUTPUT_LIMIT:], "output_file": os.path.basename(out_path),
                      "output_sha256": hashlib.sha256(full.encode()).hexdigest()})
@@ -179,8 +197,8 @@ def next_action(run_dir, workdir=None, max_attempts=3):
         if step is None:
             return {"action": "done", "run": plan["run"]}
         cur = st[step["id"]]
-        if any(st[d]["status"] != "done" for d in step.get("after", [])):
-            return {"action": "stop", "code": "BLOCKED", "step": step["id"]}
+        # Steps run one at a time in plan order, and `after` may only name earlier steps (checked by load_plan), so
+        # dependencies are always met here: `after` is a declaration for the compiler, not a scheduler in this spike.
         if step["kind"] == "script":
             # an open script attempt means a hard stop happened while it ran: run it again
             if cur["attempts"] >= max_attempts:
@@ -193,7 +211,7 @@ def next_action(run_dir, workdir=None, max_attempts=3):
             return {"action": "stop", "code": "ATTEMPTS_EXHAUSTED", "step": step["id"]}
         token = secrets.token_hex(8)
         append(run_dir, {"event": "dispatched", "step": step["id"], "attempt": cur["attempts"] + 1,
-                         "token": token, "digest": digest, "role": step.get("role")})
+                         "token": token, "digest": digest, "step_hash": step_hash(step), "role": step.get("role")})
         return _dispatch_view(plan, step, token, cur["attempts"] + 1)
 
 
@@ -220,9 +238,9 @@ def report(run_dir, step_id, token, output):
             return {"ok": False, "error": "output is not valid JSON"}
     errors = validate(output, step["schema"])
     if errors:
-        append(run_dir, {"event": "report_rejected", "step": step_id, "digest": plan_digest(plan), "errors": errors})
+        append(run_dir, {"event": "report_rejected", "step": step_id, "digest": plan_digest(plan), "step_hash": step_hash(step), "errors": errors})
         return {"ok": False, "error": "output does not match the schema", "errors": errors}
-    append(run_dir, {"event": "reported", "step": step_id, "token": token, "digest": plan_digest(plan), "output": output})
+    append(run_dir, {"event": "reported", "step": step_id, "token": token, "digest": plan_digest(plan), "step_hash": step_hash(step), "output": output})
     return {"ok": True}
 
 

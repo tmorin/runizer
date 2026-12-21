@@ -21,6 +21,7 @@ python3 spikes/session/check_session.py claude       # needs the claude CLI
 python3 spikes/session/check_session.py opencode --opencode-bin PATH
 python3 spikes/headless/check_headless.py claude
 python3 spikes/headless/check_headless.py opencode --opencode-bin PATH
+python3 spikes/headless/check_headless.py claude --negative     # shell denied, next withheld: both refused
 ```
 
 Versions exercised on 2026-12-21: Claude Code 2.1.353, OpenCode 1.19.6 (`npm install opencode-ai`).

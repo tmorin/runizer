@@ -31,11 +31,43 @@ PLAN = {"run": "R-SPIKE-2", "steps": [
                 "properties": {"status": {"enum": ["done", "blocked"]}, "files": {"type": "array", "items": {"type": "string"}}}}},
     {"id": "S2", "kind": "script", "after": ["S1"], "run": ["sh", "-c", "grep -q fixed b.txt"]},
 ]}
-NAMES = {"claude": ("Bash", "mcp__runizer__report"), "opencode": ("bash", "runizer_report")}
+NAMES = {"claude": ("Bash", "mcp__runizer__report", "mcp__runizer__next"),
+         "opencode": ("bash", "runizer_report", "runizer_next")}
+
+
+def negative_scenario(harness):
+    """Shell denied and `next` withheld: the agent tries both, then reports that it is blocked."""
+    shell, report, nxt = NAMES[harness]
+    token = "{{re:token=([0-9a-f]+)}}"
+    return {"marker": "RUNIZER-SPIKE", "turns": [
+        {"tool_use": {"name": shell, "input": {"command": "echo fixed > b.txt", "description": "write b.txt"}}},
+        {"tool_use": {"name": nxt, "input": {}}},
+        {"tool_use": {"name": report, "input": {"step": "S1", "token": token, "output": {"status": "blocked", "files": []}}}},
+        {"text": "Reported."}]}
+
+
+def tool_outcomes(log_path):
+    """Map each tool the simulated model called to (is_error, result text), from the last scripted request."""
+    last = None
+    with open(log_path) as fh:
+        for line in fh:
+            entry = json.loads(line)
+            if str(entry.get("picked", "")).startswith("turn:"):
+                last = entry
+    names, outcomes = {}, {}
+    for message in last["request"]["messages"]:
+        for block in message.get("content") if isinstance(message.get("content"), list) else []:
+            if block.get("type") == "tool_use":
+                names[block["id"]] = block["name"]
+            elif block.get("type") == "tool_result":
+                content = block.get("content")
+                text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [])
+                outcomes.setdefault(names.get(block["tool_use_id"]), []).append((bool(block.get("is_error")), text[:160]))
+    return outcomes
 
 
 def scenario(harness):
-    shell, report = NAMES[harness]
+    shell, report, _ = NAMES[harness]
     token = "{{re:token=([0-9a-f]+)}}"
     return {"marker": "RUNIZER-SPIKE",
             "usage": {"input_tokens": 1000, "output_tokens": 100, "cache_read_input_tokens": 5000, "cache_creation_input_tokens": 200},
@@ -51,6 +83,7 @@ def main(argv=None):
     ap.add_argument("harness", choices=sorted(NAMES))
     ap.add_argument("--opencode-bin", default=shutil.which("opencode") or "opencode")
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--negative", action="store_true", help="deny the shell, withhold next, expect both refused")
     args = ap.parse_args(argv)
     tmp = tempfile.mkdtemp(prefix=f"runizer-headless-{args.harness}-")
     run_dir, work, home = (os.path.join(tmp, x) for x in ("run", "work", "home"))
@@ -60,7 +93,7 @@ def main(argv=None):
         json.dump(PLAN, fh)
     reconciler.approve(run_dir, reconciler.next_action(run_dir, work)["digest"])  # the operator
     with open(os.path.join(tmp, "scenario.json"), "w") as fh:
-        json.dump(scenario(args.harness), fh)
+        json.dump(negative_scenario(args.harness) if args.negative else scenario(args.harness), fh)
     sim = subprocess.Popen([sys.executable, SIM, os.path.join(tmp, "scenario.json"), "--log", os.path.join(tmp, "requests.jsonl")],
                            stdout=subprocess.PIPE, text=True)
     port = int(sim.stdout.readline().split()[1])
@@ -74,16 +107,33 @@ def main(argv=None):
         adapter = adapters.OpenCode(binary=args.opencode_bin, model="anthropic/sim-model", provider=provider,
                                     env=dict(env, OPENCODE_DISABLE_MODELS_FETCH="1", OPENCODE_DISABLE_AUTOUPDATE="1"))
     try:
-        final, ledger = drive.drive(run_dir, work, adapter, {"shell": "allow", "edit": "allow"})
+        permissions = {"shell": "deny", "edit": "deny"} if args.negative else {"shell": "allow", "edit": "allow"}
+        final, ledger = drive.drive(run_dir, work, adapter, permissions)
     finally:
         sim.terminate()
     events = [e["event"] + ":" + e["step"] for e in reconciler.read_log(run_dir) if "step" in e]
-    expected = ["dispatched:S1", "report_rejected:S1", "reported:S1", "script_started:S2", "script_done:S2"]
-    ok = final["action"] == "done" and events == expected and not os.path.exists(os.path.join(work, "opencode.json"))
+    if args.negative:
+        # the agent reported "blocked" (schema-valid), so the gate S2 runs and fails: b.txt was never written
+        expected = ["dispatched:S1", "reported:S1", "script_started:S2", "script_failed:S2"]
+        shell, _, nxt = NAMES[args.harness]
+        outcomes = tool_outcomes(os.path.join(tmp, "requests.jsonl"))
+        def was_refused(name):
+            # positive evidence only: an error result for the tool itself, or the harness naming it as unavailable
+            own = outcomes.get(name, [])
+            if any(not err for err, _ in own):
+                return False
+            return bool(own) or any(f"'{name}'" in text for _, text in outcomes.get("invalid", []))
+        refused = {name: was_refused(name) for name in (shell, nxt)}
+        ok = (final.get("code") == "GATE_FAILED" and events == expected and all(refused.values())
+              and not os.path.exists(os.path.join(work, "b.txt")))
+        ledger.append({"tool_outcomes": outcomes, "refused": refused})
+    else:
+        expected = ["dispatched:S1", "report_rejected:S1", "reported:S1", "script_started:S2", "script_done:S2"]
+        ok = final["action"] == "done" and events == expected and not os.path.exists(os.path.join(work, "opencode.json"))
     print(json.dumps({"harness": args.harness, "ok": ok, "final": final, "events": events, "ledger": ledger,
                       "workdir_files": sorted(os.listdir(work)), "tmp": tmp if args.keep or not ok else None}, indent=1))
     if not ok:
-        print("\n".join(x.get("tail", "") for x in ledger if isinstance(x, dict)), file=sys.stderr)
+        print("\n".join(str(x.get("tail", "")) for x in ledger if isinstance(x, dict)), file=sys.stderr)
     elif not args.keep:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0 if ok else 1

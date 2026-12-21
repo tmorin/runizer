@@ -3,8 +3,8 @@
 
 Tools: ``next`` and ``report``. ``approve`` is deliberately NOT exposed: a tool the session
 can call is a tool the model can call, so consent would no longer come from the operator
-(PR-07). The operator approves out of band (``reconciler.py approve RUN_DIR DIGEST``). Any MCP-capable harness session (Claude Code,
-OpenCode...) can drive a run through them; nothing here knows which harness is calling.
+(PR-07). The operator approves out of band (``reconciler.py approve RUN_DIR DIGEST``). Any MCP-capable
+harness session can drive a run through them; nothing here knows which harness is calling.
 Transport: newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio).
 
 Usage: mcp_server.py RUN_DIR [WORKDIR]

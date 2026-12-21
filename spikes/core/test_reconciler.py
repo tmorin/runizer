@@ -98,6 +98,28 @@ class Protocol(unittest.TestCase):
         self.assertEqual(events(d).count(("dispatched", "A")), 1)
 
 
+class Regeneration(unittest.TestCase):
+    def test_regenerated_plan_keeps_completed_steps(self):
+        d = make_run([AGENT])
+        approve(d)
+        self.assertTrue(rc.report(d, "A", rc.next_action(d)["token"], {"status": "done"})["ok"])
+        with open(os.path.join(d, rc.PLAN), "w") as fh:  # regenerated on resume, with a new step (PR-03)
+            json.dump({"run": "R-T", "steps": [AGENT, dict(AGENT, id="B", after=["A"])]}, fh)
+        self.assertEqual(rc.next_action(d)["action"], "approve")  # a new plan needs a new approval
+        approve(d)
+        self.assertEqual(rc.next_action(d)["step"], "B")  # A is not dispatched again (PR-13)
+        self.assertEqual(events(d).count(("dispatched", "A")), 1)
+
+    def test_changed_step_definition_runs_again(self):
+        d = make_run([AGENT])
+        approve(d)
+        rc.report(d, "A", rc.next_action(d)["token"], {"status": "done"})
+        with open(os.path.join(d, rc.PLAN), "w") as fh:
+            json.dump({"run": "R-T", "steps": [dict(AGENT, brief="a different brief")]}, fh)
+        approve(d)
+        self.assertEqual(rc.next_action(d)["step"], "A")
+
+
 class FakeAdapter:
     """In-memory port double: reports only from the given attempt on."""
     name = "fake"
@@ -172,6 +194,19 @@ class Resume(unittest.TestCase):
         first = json.loads(self.cli("next", d).stdout)
         again = json.loads(self.cli("next", d).stdout)  # after a restart of the core
         self.assertEqual((again["action"], again["token"], again["attempt"]), ("agent", first["token"], 1))
+
+    def test_complete_json_without_newline_is_torn_too(self):
+        d = make_run([AGENT])
+        approve(d)
+        token = rc.next_action(d)["token"]
+        rc.report(d, "A", token, {"status": "done"})
+        path = os.path.join(d, rc.LOG)
+        with open(path, "rb+") as fh:  # the newline of the last line never reached the disk
+            data = fh.read()
+            fh.truncate(len(data) - 1)
+        self.assertEqual(rc.next_action(d)["token"], token)  # reader and repair agree: the report did not happen
+        self.assertTrue(rc.report(d, "A", token, {"status": "done"})["ok"])
+        self.assertEqual(rc.next_action(d)["action"], "done")
 
     def test_torn_last_line_is_ignored(self):
         d = make_run([AGENT])
