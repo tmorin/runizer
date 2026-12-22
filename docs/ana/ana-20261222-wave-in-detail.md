@@ -27,7 +27,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-6 | By default Runizer stops before launching the runs. It does not when asked from the start to go to the end |
 | S-7 | Once the runs are launched, the roadmap no longer moves. If it proves wrong, the run blocks, says why, and the human decides |
 | S-8 | A blocked run stops only the runs that depend on it |
-| S-9 | One run at a time |
+| S-9 | One run at a time (now the default, S-30) |
 | S-10 | A small job is a run alone, without a wave |
 | S-11 | Two stops before the runs: the human chooses the objective and the solution, then launches |
 | S-12 | The human is told at once about a blocked run, and asked to answer only when nothing else can move |
@@ -48,6 +48,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-27 | Q-6, Q-7, Q-10 and Q-11 of section 6 are accepted as recommended: one author for what is reviewed together, nothing leaves the machine unless the project says so, the profile is a ceiling, a run may go up one profile once |
 | S-28 | Time spent, tokens consumed and model used are measured, so that the operator can analyse and optimise (`ana-20261222-metrics.md`) |
 | S-29 | The settings of the project are in one file apart from knowledge, `.runizer/settings.yaml`, that only the human changes |
+| S-30 | On one host and for one project: one wave at a time, n runs, n tasks. Two separate settings allow runs, and tasks, to be done in parallel; both are off by default. The roadmap and the planning say what may be done together: a **lane** is a set of runs, or of tasks, that can be done at the same time. Replaces S-9 |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -206,10 +207,12 @@ that the same block comes back.
 
 - **Receives:** the objective and the solution chosen.
 - **Does:** cuts the work into runs. Each has a result that can be checked alone. Runs are linked only by real dependencies.
-  Where going on blindly would be wasteful or dangerous, it adds a run that only checks.
-- **Hands over:** the runs, their expected results, their dependencies, the limits (cost, what is off limits), the sensitive
+  Where going on blindly would be wasteful or dangerous, it adds a run that only checks. It groups in lanes the runs that can be done at
+  the same time (S-30), whether or not the project allows it.
+- **Hands over:** the runs, their expected results, their dependencies, their lanes, the limits (cost, what is off limits), the sensitive
   runs with the reason, the decisions still awaited, and the expected cost.
-- **Done when:** a program has checked that every dependency exists, that there is no cycle, and that every
+- **Done when:** a program has checked that every dependency exists, that there is no cycle, that no
+  run is in the same lane as a run it depends on, and that every
   part of the objective is declared by at least one run; then a fresh agent has agreed that the cut really leads there.
 - **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
 - **Decides:** Runizer. It escalates if the roadmap goes beyond a limit. It also asks **now** for what cannot be undone, naming the run
@@ -221,7 +224,7 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
 
 - **Receives:** the roadmap.
 - **Does,** in a loop:
-  1. take the first run whose dependencies are done;
+  1. take the first run whose dependencies are done, or all those of its lane if the project allows it;
   2. give it its need, the advice of earlier runs and knowledge;
   3. let it go through its seven phases;
   4. read its result on disk, not in what the agent says;
@@ -240,6 +243,20 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
 "Unblock" is not offered when the objective itself is wrong, nor after the same block
 twice: this is what keeps the wave from turning in circles. **A wave blocked before its first run** has the same three answers, on the
 step instead of the run.
+
+**Lanes (S-30)**
+
+The roadmap decides what **may** be done together, the setting whether it **is**. With the setting off, the runs of a lane are simply done one after
+the other: the roadmap is the same. How it works when runs are done together, to be confirmed by the specification:
+
+- **Each run has its own copy of the project** (a separate folder and branch). Two runs never write in the same folder.
+- **They come back one at a time.** A finished run joins the branch of the wave, its tests are run again there, then the next one. The
+  retrospective and the closing are also done one at a time, on the joined state: all of them write in the same knowledge.
+- **If two runs do not fit together,** the lane was wrong: the second one goes back to its code, on top of the first. That is a round of the loop,
+  not a call to the human.
+- **A blocked run** does not stop the others of its lane.
+- **Not possible** when the project wants no commit, or work on its current branch: the runs are then done one after the other, and Runizer says so.
+- **What is shared outside the files** (a port, a database, a test environment) also prevents two runs from being in the same lane.
 
 **Consequences of S-8**
 
@@ -301,6 +318,8 @@ The project says it once, in its settings (S-29); a script applies it. What it m
 | Branch | one per wave, one per run, or the current branch |
 | Commit | one per run (usual), none, or its own rule; the form of the message |
 | What is committed | the change and knowledge; the wave and run files or not |
+| Parallel runs | no (default), or yes |
+| Parallel tasks | no (default), or yes |
 | Exit | nothing, push, or pull request, per run or per wave; who merges |
 
 - What the project has set is a yes given in advance: a push or a pull request it asks for is not an escalation.

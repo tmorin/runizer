@@ -74,13 +74,17 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 ### 2.4 Code: do it
 
 - **Receives:** the tasks.
-- **Does:** one task after another, or together when they share no file. Each task writes the change and its tests; its check is
+- **Does:** one task after another, or the tasks of a lane together if the project allows it (S-30). Each task writes the change and its tests; its check is
   then run by the program. The result of a hard or sensitive task is read at once by another agent, the others at the verification.
 - **Hands over:** the change, and for each task its result.
 - **Done when:** every task has passed its check.
 - **If a task fails:** it is reworked, given the failure, then checked again (loop of the task).
 - **Waits for the human if:** a task is critical and has no yes yet. Writing and testing it need no yes; **executing** it on the real target
   does. The yes is normally asked with the roadmap (wave, sections 3.5 and 4). Tests never run against the real target.
+
+**Lanes of tasks (S-30).** The planning groups the tasks that can be done at the same time: no dependency between them, no file in common, nothing shared
+outside the files. A script checks the first two, the reviewer the third. The tasks of a lane work in the folder of the run, so their checks are run
+once all of them are finished: otherwise a check would see the half-written work of another task.
 
 ### 2.5 Verification: is it really done?
 

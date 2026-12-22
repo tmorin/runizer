@@ -25,12 +25,13 @@ One file, where lines are only added. Three kinds of line, all written by a scri
 
 | Line | Written | Fields |
 | --- | --- | --- |
-| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, role. Harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
+| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, lane, role. Harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
 | **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, minor, still open |
 | **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
 
 - **The verdict is apart from the launch:** a launch ends before anybody knows whether its work is good.
 - **Waiting is counted apart**, from the changes of state: quota pause, wait for the human. Otherwise a night of waiting looks like a slow run.
+- **With lanes, two durations:** the time elapsed, and the sum of the launches. The gap is what parallel work saves.
 - **Unknown is not zero.** Figures are saved as the harness gives them. A launch that is killed keeps what was seen, marked "partial"; what a harness does
   not give is "unknown". The totals say how many lines are partial or unknown.
 - **Money is computed when reading**, from the tokens and a table of prices, never stored as a fact: prices change. With a subscription it is only an
