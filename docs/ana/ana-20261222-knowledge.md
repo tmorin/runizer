@@ -21,7 +21,7 @@ Runizer, pitfalls...). The rest is proposed; (Q-n) marks what section 8 asks. Th
 | | Domain | Architecture | Operational |
 | --- | --- | --- | --- |
 | **Question** | what does it mean, and what must be true for the users? | how is it built, and why? | how do we work on it and run it safely? |
-| **Examples** | vocabulary, business rules, product decisions | structure, contracts between parts, technical decisions and what was rejected | commands, environments, conventions, pitfalls, settings of Runizer for this project |
+| **Examples** | vocabulary, business rules, product decisions | structure, contracts between parts, technical decisions and what was rejected | commands, environments, conventions, pitfalls |
 | **Test** | a user, or someone of the business, would care | only someone changing the software would care about it | it says what to do, or avoid, when working on it or running it |
 
 **One item, one place:** the question it answers decides. Elsewhere, a link. Between domain and architecture, what stays true when
@@ -77,6 +77,7 @@ wrong without it.
 | what the code shows at a glance | nowhere |
 | a convention a tool can check | that tool |
 | the tastes of one person | their own settings |
+| the settings of Runizer for the project | `.runizer/settings.yaml`, changed by the human only (S-29) |
 | a lesson true for any project | proposed to Runizer, or dropped |
 
 There is no "lessons" family: a lesson becomes a fact, a proposed rule, a need, or nothing.
@@ -89,7 +90,7 @@ A script gives every phase the rules in force, a short **index** which says **wh
 | --- | --- | --- |
 | Domain | findings, objective | needs |
 | Architecture | diagnosis, solution, roadmap | design |
-| Operational | roadmap (settings, cost, environments) | planning, code, verification |
+| Operational | roadmap (cost, environments) | planning, code, verification |
 
 The verification also reads the domain.
 
