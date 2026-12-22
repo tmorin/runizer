@@ -77,6 +77,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-71 | For actions that cannot be undone, the human may give instructions in advance in the settings: `allow` (exact command and target), `never`, and `ask` for the rest. An agent first looks for a way that can be undone. Changes S-45 for what is allowed in advance |
 | S-72 | The promises say what the design can hold, and a ninth one is added: proven knowledge |
 | S-73 | Removed or reduced: the return from planning to design without review; the field naming the run that wrote an item; the second reading limited to what changed; the clean state asked of a repository that is only read. The line in the instruction file that points to knowledge is kept |
+| S-74 | The five principles of S-70 are reworded: one decides only if an option passes it and the other fails; a habit that causes a defect is not copied; flexibility for a need nobody stated does not count; a dependency is accepted when own code would be riskier. DRY, Lean and MECE are plain questions of the validators, not principles given to all; KISS is the fifth principle |
 
 **How they replace one another**
 

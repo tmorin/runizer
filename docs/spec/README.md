@@ -19,11 +19,7 @@ Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 Then S-68 to S-73. All the changes of that day were read by a fresh agent, then corrected.
 
-**To confirm by the operator:**
-
-| # | Question | Recommendation |
-| --- | --- | --- |
-| P-19 | Reword the principles of choice (CG-6D): a principle decides only if one option passes it and the other fails; a habit that causes a defect is not copied; flexibility "just in case" does not count; a dependency is accepted when own code would be riskier. DRY, Lean and MECE become questions of the validators, KISS is already the fifth principle? | yes |
+Then S-74, not read again. No question is open.
 
 **Known points to settle:**
 
