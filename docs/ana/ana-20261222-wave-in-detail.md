@@ -23,7 +23,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-2 | A run has seven phases: needs, design, planning, code, verification, retrospective, closing. Runs follow one another; none restarts |
 | S-3 | Knowledge is not a step. It is shared: the wave and the runs read it and add to it |
 | S-4 | A run writes knowledge in its retrospective, the wave at its closing, and nowhere else |
-| S-5 | Verified facts enter knowledge alone, with their evidence. A rule that guides the agents is proposed at the closing, and the human accepts it |
+| S-5 | Verified facts enter knowledge alone, with their evidence. A rule that guides the agents is proposed at the closing, and the human accepts it (end changed by S-16) |
 | S-6 | By default Runizer stops before launching the runs. It does not when asked from the start to go to the end |
 | S-7 | Once the runs are launched, the roadmap no longer moves. If it proves wrong, the run blocks, says why, and the human decides |
 | S-8 | A blocked run stops only the runs that depend on it |
@@ -126,7 +126,8 @@ model, within the ceiling.
 The profile has a default for the project, and can be chosen with the need or for one run. An unknown value is refused before anything
 starts. The final page says which loops stopped at their maximum, and why. Knowledge always gets one correction, then is dropped and noted.
 
-- **It stops earlier when it no longer progresses:** the same failure comes back, or what was right is now wrong. A script sees it.
+- **It stops earlier when it no longer progresses:** the same failure comes back, or what was right is now wrong. A script sees
+  it for a command. For a review, the reviewer says of each earlier finding whether it is still open, and the script compares.
 - **A review must be able to end.** Only a serious finding, against the criteria given at the start, causes a rework; the others are noted.
   From the second round, the reviewer looks at what changed and at the findings still open.
 - **No loop inside a loop.** A return from the verification reopens the task concerned, for one attempt.
@@ -194,7 +195,8 @@ that the same block comes back.
 - **Receives:** the objective, the diagnosis, the decisions already in knowledge.
 - **Does:** compares real options, "do nothing" included, with cost, risk and what cannot be undone. Recommends one.
 - **Hands over:** the options, the recommendation and its reason, then the choice.
-- **Done when:** the choice is made. A fresh agent has reviewed steps 1 to 4 once; what it finds is corrected.
+- **Done when:** the choice is made. A fresh agent has reviewed steps 1 to 4 together, within the loop of section 3. A stop in steps 1
+  to 3 is confirmed by a fresh agent before the human is called.
 - **Decides:** Runizer, which keeps its recommendation and writes why. What cannot be undone is named here, and escalated with the
   roadmap.
 
@@ -205,8 +207,8 @@ that the same block comes back.
   Where going on blindly would be wasteful or dangerous, it adds a run that only checks.
 - **Hands over:** the runs, their expected results, their dependencies, the limits (cost, what is off limits), the sensitive
   runs with the reason, the decisions still awaited, and the expected cost.
-- **Done when:** a program has checked that every dependency exists, that there is no cycle, and that at least one run
-  declares the objective; then a fresh agent has agreed that the cut really leads there.
+- **Done when:** a program has checked that every dependency exists, that there is no cycle, and that every
+  part of the objective is declared by at least one run; then a fresh agent has agreed that the cut really leads there.
 - **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
 - **Decides:** Runizer. It escalates if the roadmap goes beyond a limit. It also asks **now** for what cannot be undone, naming the run
   and the target: that run and those that depend on it wait, the others start.
@@ -222,15 +224,15 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
   3. let it go through its seven phases;
   4. read its result on disk, not in what the agent says;
   5. go on; if the run is blocked or waits for the human, skip the runs that depend on it.
-- **Hands over:** each run done, blocked or not started, with the evidence.
+- **Hands over:** the state of each run, with the evidence: not started, skipped, running, waiting, blocked, done, given up or split.
 - **Done when:** no run can start any more.
 - **Decides:** nobody while it moves. For a blocked run the human has three answers. They may give one as soon as they are
   told; Runizer insists only when nothing else can move (Q-2):
 
 | Answer | Effect |
 | --- | --- |
-| Unblock | the human answers the question or lifts the obstacle; the run resumes at the earliest phase the answer changes |
-| Give up the run | the runs that depend on it are given up too; the wave goes on to its closing |
+| Unblock | the human answers the question or lifts the obstacle; the run resumes at the phase named by the answer: the agent who asks says, for each option, where it leads |
+| Give up the run | the runs that depend on it are given up too; the wave goes on with the others, then closes |
 | Close the wave | the closing says what is missing; a new wave can start from there |
 
 "Unblock" is not offered when the objective itself is wrong, nor after the same block

@@ -75,7 +75,7 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 
 - **Receives:** the tasks.
 - **Does:** one task after another, or together when they share no file. Each task writes the change and its tests; its check is
-  then run by the program and read by an agent that did not write it.
+  then run by the program. The result of a hard or sensitive task is read at once by another agent, the others at the verification.
 - **Hands over:** the change, and for each task its result.
 - **Done when:** every task has passed its check.
 - **If a task fails:** it is reworked, given the failure, then checked again (loop of the task).
@@ -138,7 +138,7 @@ Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retro
 The answers open to the human, and the case of the same block twice, are in the wave (section 3.6). When the run is unblocked:
 
 1. its work is put back on the project as it is now;
-2. the run resumes at the earliest phase the answer changes, and its attempts start again from zero;
+2. the run resumes at the phase named by the answer, and its attempts start again from zero;
 3. the checks already passed are run again if the files have changed since.
 
 If the answer changes the needs, the run resumes there, and its new list of checks is reviewed and frozen again (S-22). Frozen means that
@@ -195,9 +195,9 @@ per run, and the project decides.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| Q-1 | How many new attempts? | one per task, and one repair for the whole run; then blocked | beyond that an agent mostly turns in circles |
+| Q-1 | How many new attempts? (replaced by S-21, S-23) | one per task, and one repair for the whole run; then blocked | beyond that an agent mostly turns in circles |
 | Q-2 | Who chooses between full and light? | the roadmap; when in doubt, full. The final page says which runs were light | the choice removes a review, so it must be visible |
-| Q-3 | Does Runizer commit by itself? | yes: one commit for the change and one for knowledge, if any, on a branch of the wave; it never pushes without being asked | without a commit, a blocked run cannot be separated from the work of the others |
+| Q-3 | Does Runizer commit by itself? (replaced by S-24) | yes: one commit for the change and one for knowledge, if any, on a branch of the wave; it never pushes without being asked | without a commit, a blocked run cannot be separated from the work of the others |
 | Q-4 | Does an agent work on every retrospective? | yes, a short pass every time; a second agent validates only if something is written | a program can count failures, but cannot see that a document has become wrong |
 
 ## 9. Counter-review (2026-12-22)
