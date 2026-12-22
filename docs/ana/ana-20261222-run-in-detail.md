@@ -54,12 +54,14 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **Does:** chooses an approach, and says what was rejected and why. Says **what knowledge the change will make false**.
 - **Hands over:** the approach, the choices made, the knowledge touched.
 - **Done when:** the approach answers each check.
-- **Blocks if:** no approach satisfies the checks within the limits, or a decision belongs to the human.
+- **Blocks if:** no approach satisfies the checks within the limits, or the choice must be escalated (wave, section 4). Otherwise Runizer
+  chooses.
 
 ### 2.3 Planning: in which order?
 
 - **Receives:** the checks and the approach.
-- **Does:** cuts the work into tasks. For each: what it changes, the files it may touch, its own check, the tasks it waits for.
+- **Does:** cuts the work into tasks. For each: what it changes, the files it may touch, its own check, the tasks it waits for, the
+  knowledge it needs.
   Names the tests that must not be weakened, and the critical tasks (they cannot be undone, or touch something live).
 - **Hands over:** the ordered tasks.
 - **Done when:** a program has checked that every check is covered by a task and that the tasks form no cycle. Then a fresh agent
@@ -101,7 +103,7 @@ It always takes place, whatever the verdict. It comes after the commit and canno
 | --- | --- |
 | A verified fact, or a fact now false | knowledge, at once, with its evidence (S-5) |
 | Useful to the next runs only | advice, in the wave file |
-| A rule that would guide the agents | proposed to the human at the closing of the wave (S-5) |
+| A lasting decision, or a rule that would guide the agents | proposed to the closing of the wave, which writes it |
 | Something else to do | a need, for the human to choose |
 
 - **Hands over:** knowledge up to date, and the advice.
@@ -152,7 +154,7 @@ Without a wave (S-10), three things change:
 
 - the human's request is the launch;
 - the needs phase also states the facts and the cause, briefly, since no wave did;
-- the closing does what the wave's closing does for the human: rules to accept, needs discovered.
+- the retrospective also writes the lasting decisions and the rules, since no wave closing will.
 
 ## 6. What changes
 
@@ -163,7 +165,7 @@ It compared Runizer with a former tool, which is not public: left out.
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | Q-1 | How many new attempts? | one per task, and one repair for the whole run; then blocked | beyond that an agent mostly turns in circles |
-| Q-2 | Who chooses between full and light? | the roadmap proposes, the human sees it at the launch; when in doubt, full | the choice removes a review, so it must be visible |
+| Q-2 | Who chooses between full and light? | the roadmap; when in doubt, full. The final page says which runs were light | the choice removes a review, so it must be visible |
 | Q-3 | Does Runizer commit by itself? | yes: one commit for the change and one for knowledge, if any, on a branch of the wave; it never pushes without being asked | without a commit, a blocked run cannot be separated from the work of the others |
 | Q-4 | Does an agent work on every retrospective? | yes, a short pass every time | a program can count failures, but cannot see that a document has become wrong |
 

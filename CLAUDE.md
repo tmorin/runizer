@@ -5,7 +5,8 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 **The design restarts from scratch (operator decision, 2026-12-22)**: start from `docs/ana/ana-20261222-human-value-stream.md`,
 sections 6 and 7, then
 `docs/ana/ana-20261222-wave-in-detail.md` (settled decisions, wave step by step) and
-`docs/ana/ana-20261222-run-in-detail.md` (run phase by phase). Earlier ADRs, the `arc` register and the roadmap are material to
+`docs/ana/ana-20261222-run-in-detail.md` (run phase by phase),
+`docs/ana/ana-20261222-knowledge.md` (shared knowledge). **Autonomous first: the human is in the loop on escalation only.** Earlier ADRs, the `arc` register and the roadmap are material to
 draw from until confirmed again.
 
 ## Where things are

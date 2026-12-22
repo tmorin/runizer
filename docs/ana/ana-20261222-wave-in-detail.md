@@ -34,8 +34,11 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-13 | A wave whose objective is not reached closes and says so. The gap is a new need; the wave never adds runs to itself |
 | S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
 | S-15 | Runizer is above all an autonomous solution |
+| S-16 | Autonomous first: the human is in the loop **on escalation only** |
 
-S-15 came after S-6 and S-11 and questions their default: see Q-5.
+S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
+longer waits for the human, unless it loosens a protection (section 4). The change to S-5 is a reading of S-16, to be
+confirmed (`ana-20261222-knowledge.md`, Q-4).
 
 The operator also accepted sections 2 to 5 as the base of the wave.
 
@@ -56,7 +59,7 @@ stop after any step and resume at the next.
 
 **What section 1 does not say is proposed here.** (Q-n) marks what section 6 asks the operator.
 
-**Going back.** Before the launch, the human may reopen any step; the steps after it are redone. At any time, they may close the
+**Going back.** Before the first run, the human may reopen any step; the steps after it are redone. At any time, they may close the
 wave, even while runs are moving: the current run stops, and the closing says what is missing.
 
 ### 3.1 Findings: what do we see?
@@ -90,9 +93,8 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - **Receives:** the objective, the diagnosis, the decisions already in knowledge.
 - **Does:** compares real options, "do nothing" included, with cost, risk and what cannot be undone. Recommends one.
 - **Hands over:** the options, the recommendation and its reason, then the choice.
-- **Done when:** the choice is made. A fresh agent has reviewed steps 1 to 4 once before the human sees them; what it
-  finds is corrected, or shown with the options.
-- **Decides:** **the human**, on the objective and the solution together (Q-1, Q-4).
+- **Done when:** the choice is made. A fresh agent has reviewed steps 1 to 4 once; what it finds is corrected.
+- **Decides:** Runizer, which keeps its recommendation and writes why. It escalates a solution that cannot be undone.
 
 ### 3.5 Roadmap: in which order?
 
@@ -104,8 +106,7 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - **Done when:** a program has checked that every dependency exists, that there is no cycle, and that the objective is covered
   by at least one run.
 - **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
-- **Decides:** **the human**, by launching (S-6). The launch covers the objective, the runs, their order and the limits, not
-  the detail of each run.
+- **Decides:** Runizer. It escalates if the roadmap goes beyond a limit given with the need.
 
 ### 3.6 Supervision of the runs: where are we?
 
@@ -144,27 +145,36 @@ twice: this is what keeps the wave from turning in circles.
 
 ### 3.7 Closing: is the objective reached?
 
-- **Receives:** the runs and their evidence, the objective and its observation, the rules proposed by the retrospectives.
+- **Receives:** the runs and their evidence, the objective and its observation, the decisions and rules proposed by the retrospectives.
 - **Does:** replays the observation of step 3.3 on the real result, whatever each run said. Adds the lasting decisions to
   knowledge, corrects what the wave made false, archives the wave file.
 - **Hands over:** one page: objective reached, partly reached or not reached; what changed; what is not proven; what to try;
-  the rules to accept; the needs discovered.
+  the choices made without the human; the rules added; the needs discovered.
 - **Done when:** the page is written, and each decision or correction it lists is in knowledge. The wave closes even if the
   objective is not reached (Q-3).
-- **Decides:** **the human**, on the rules and the needs. The wave does not wait for these answers: a rule not accepted is
-  simply not applied, and a rule accepted later is written then, as part of this closing.
+- **Decides:** Runizer, after a fresh agent has reviewed the rules. It escalates a rule that loosens a protection, without waiting
+  for the answer. The human picks the needs whenever they want.
 
-## 4. When the human is needed
+## 4. Escalation: the only time the human is needed
 
-| Moment | By default | "Go to the end" |
-| --- | --- | --- |
-| Objective and solution (3.4) | chooses | Runizer keeps its recommendation, and says so in the final page |
-| Launch (3.5) | launches | no stop |
-| Nothing can move (3.6) | answers | answers |
-| Rules and needs (3.7) | when they want | when they want |
+The human gives the need, and that is the launch. Runizer then goes to the closing by itself. It escalates in these cases only:
 
-"Go to the end" does not remove the stops of steps 3.1 to 3.3: Runizer never invents a cause or an objective. It also stops
-before anything that cannot be undone, whether a solution or a sensitive run.
+| Case | Example |
+| --- | --- |
+| It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
+| It cannot undo | a critical task or solution: data deleted, something live touched, a push nobody asked for |
+| It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
+| It cannot go on | an access is missing, a run is blocked, the roadmap is wrong |
+| It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
+| It would go beyond a limit given with the need | cost, duration, files off limits |
+
+- An escalation is **one question**, readable alone, with the options and a recommendation.
+- It is sent at once. Everything that does not depend on it goes on; the wave waits only when nothing else can move (S-12).
+- Without an answer Runizer never decides in the human's place on these cases. It waits, and what is done stays safe.
+- At any time the human may look, correct or stop. Nothing asks them to.
+
+What makes this acceptable: the work stays on its own branch, each run can be undone alone, and the final page lists the choices
+Runizer made by itself.
 
 ## 5. What changes
 
@@ -172,7 +182,7 @@ It compared Runizer with a former tool, which is not public: left out.
 
 ## 6. Questions for the operator
 
-Q-1 to Q-4 were accepted as recommended on 2026-12-22 (S-11 to S-14). Q-5 is open.
+Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and overrode Q-1 and Q-4.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
@@ -180,7 +190,7 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22 (S-11 to S-14). Q-5 is ope
 | Q-2 | When is the human told about a blocked run? | at once, but asked to answer only when nothing else can move | no surprise at the end, no needless interruption |
 | Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends (S-7) |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
-| Q-5 | Given S-15, is "go to the end" the default? | yes; the two stops become an option asked for at the start | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
+| Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
 
 ## 7. Counter-review (2026-12-22)
 
