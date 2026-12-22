@@ -78,6 +78,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-72 | The promises say what the design can hold, and a ninth one is added: proven knowledge |
 | S-73 | Removed or reduced: the return from planning to design without review; the field naming the run that wrote an item; the second reading limited to what changed; the clean state asked of a repository that is only read. The line in the instruction file that points to knowledge is kept |
 | S-74 | The five principles of S-70 are reworded: one decides only if an option passes it and the other fails; a habit that causes a defect is not copied; flexibility for a need nobody stated does not count; a dependency is accepted when own code would be riskier. DRY, Lean and MECE are plain questions of the validators, not principles given to all; KISS is the fifth principle |
+| S-75 | Throw-away trials are allowed before the analysis of the application: one question written first, one small file in `spikes/trials/`, never taken into the product |
+| S-76 | The operator runs the trials with a real model themselves: no token is created. Claude Code comes first; OpenCode stays in the first version, later |
+| S-77 | The first version is delivered in parts, in this order: minimal base, light run alone, full run alone, wave, several repositories, parallel. S-58 stands |
+| S-78 | The analysis of the application starts again from zero, in two documents of two pages at most: the cut and what is hard to change later; then the first part only. Each later part is analysed when it starts. The former analysis serves only for the facts it checked |
+| S-79 | Runizer is compared with the direct use of Claude Code on five to ten real needs, from the light run on: time of the human, defects found afterwards, tokens |
 
 **How they replace one another**
 

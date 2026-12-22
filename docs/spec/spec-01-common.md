@@ -279,7 +279,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules |
-| CG-86 | S | To undo a launch, only the files that changed since its restore point are put back |
+| CG-86 | S | To undo a launch, only the files that changed since its restore point are put back, byte for byte, line endings included |
 | CG-87 | S | If a restore point cannot be taken (a repository without a commit inside the project, for instance), the start is refused, naming the folder |
 
 **Several repositories (S-36, S-58)**
