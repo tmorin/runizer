@@ -51,6 +51,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-30 | On one host and for one project: one wave at a time, n runs, n tasks. Two separate settings allow runs, and tasks, to be done in parallel; both are off by default. The roadmap and the planning say what may be done together: a **lane** is a set of runs, or of tasks, that can be done at the same time. Replaces S-9 |
 | S-31 | A light run takes two calls: first the checks, which a script tries, then the rest |
 | S-32 | A wrong guess is "costly", hence escalated, when undoing the commit of the run is not enough to undo it |
+| S-33 | The diagnosis of a stopped loop is validated by one more agent only when it splits a run or changes a scope. Exception to S-17: it is already the third eye |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
