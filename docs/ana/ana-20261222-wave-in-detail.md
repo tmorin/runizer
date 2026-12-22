@@ -46,6 +46,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-25 | No limit of cost per wave: a long wave is not a sign of bad management |
 | S-26 | LOW is the default profile |
 | S-27 | Q-6, Q-7, Q-10 and Q-11 of section 6 are accepted as recommended: one author for what is reviewed together, nothing leaves the machine unless the project says so, the profile is a ceiling, a run may go up one profile once |
+| S-28 | Time spent, tokens consumed and model used are measured, so that the operator can analyse and optimise (`ana-20261222-metrics.md`) |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5

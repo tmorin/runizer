@@ -1,0 +1,75 @@
+---
+id: ANA-20261222-METRICS
+type: analysis
+status: draft
+authority: decision-support
+concern: What does Runizer measure, so that the operator can analyse and optimise?
+viewpoint: Information Structure
+---
+
+# Metrics
+
+Asked by the operator on 2026-12-22 (S-28): time spent, tokens consumed, model used, in order to make analyses and optimise. This document
+is a recommendation; only the expectation itself is settled. Settled decisions (S-nn) are in `ana-20261222-wave-in-detail.md`, section 1.
+
+## 1. The idea
+
+**Each cost is tied to what it produced.** Tokens alone say what is expensive, not what is wasted. A small model that needs three attempts may
+cost more than a medium one that passes at once: only the attempt and the result show it.
+
+**A script measures, never an agent** (S-17). It costs no token. Measures stop nothing (S-25), except when the human gave a limit.
+
+## 2. What is recorded
+
+One file, where lines are only added. Three kinds of line, all written by a script:
+
+| Line | Written | Fields |
+| --- | --- | --- |
+| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, role. Harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
+| **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, minor, still open |
+| **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
+
+- **The verdict is apart from the launch:** a launch ends before anybody knows whether its work is good.
+- **Waiting is counted apart**, from the changes of state: quota pause, wait for the human. Otherwise a night of waiting looks like a slow run.
+- **Unknown is not zero.** Figures are saved as the harness gives them. A launch that is killed keeps what was seen, marked "partial"; what a harness does
+  not give is "unknown". The totals say how many lines are partial or unknown.
+- **Money is computed when reading**, from the tokens and a table of prices, never stored as a fact: prices change. With a subscription it is only an
+  equivalent, and is shown as such.
+- **No content:** neither prompt, nor answer, nor code. Only identifiers, names and figures.
+
+## 3. What it answers
+
+| Question | How | What can then change |
+| --- | --- | --- |
+| Where do time and tokens go? | totals per phase, role, model | the phase to work on first |
+| How much is work redone? | share of the launches whose reason is not "first" | the briefs, the size of runs |
+| Is the model well chosen? | passed at the first verdict, and total cost until it passes, per model and kind of work | the table of needs, the profile |
+| Is a review useful? | serious findings, against its cost | where a review is kept |
+| Does knowledge help, or weigh? | size given, against work redone | the limits of size |
+
+**Beware of small numbers.** Runs differ from one another: each figure is shown with the number of cases behind it, and a comparison on a few cases is an
+indication, not a proof. Comparing profiles waits until several have really been used.
+
+## 4. Where it is seen
+
+- **The final page** of a run and of a wave: duration, waiting, tokens per model, share redone.
+- **A command** of Runizer: the same figures across waves, by phase, model, profile or period. The file itself can be read by any other tool.
+
+## 5. Questions for the operator
+
+| # | Question | Recommendation | Why |
+| --- | --- | --- | --- |
+| Q-1 | Where are the measures kept? | in one file per project, on the machine, not committed unless the project asks. The totals are in the final page | thousands of lines would weigh on the history. The counterpart: another machine starts without them |
+| Q-2 | May Runizer change its own settings from the measures? | no: it shows, and may propose. The human decides | the settings belong to the human, and few cases can mislead |
+
+## 6. For the specifications
+
+It belongs to the common ground: the contract of a launch, for each harness, says how these figures are obtained. The older register already
+asks for part of it (REQ-165, REQ-166, REQ-178, REQ-196); to be confirmed again. The launch must read the events of
+the harness as they come, not only its final result. To verify with real launches: the model really used with OpenCode, and what remains when
+a launch is killed.
+
+## 7. Counter-review
+
+A fresh agent found that the first version, with one line per launch, could not answer its own questions: the verdict, the waiting, the reason of a
+new launch and the kind of work were missing. Section 2 was rewritten.
