@@ -10,6 +10,7 @@ This table declares paths, never contents: do not list analyses, decisions or st
 | --- | --- | --- | --- |
 | `arc` | `docs/arc/` | canonical: `model.yaml` (ArchiMate 4), `principles.md`, `requirements.md`, generated `views/` | elements `<DOM>-<TYP>-<nn>`, `PR-nn`, `REQ-nnn` |
 | `ana` | `docs/ana/` | decision-support analyses; never canonical | `ANA-<YYYYMMDD>-<SLUG>` |
+| `spec` | `docs/spec/` | what the product must do: one file per subject; requirements with one actor each, written to be tested | `SPEC-nn`, `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge |
 | `adr` | `docs/adr/` | durable architecture decisions | `ADR-nnnn` |
 | `design` | `docs/design/` | method: design plan, Statement of Architecture Work | — |
 | `dom` | *not declared* | — | — |

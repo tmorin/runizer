@@ -19,6 +19,7 @@ draw from until confirmed again.
 - `docs/design/`: design plan (`00-design-plan.md`) and method documents.
 - `docs/arc/`: canonical register: `model.yaml` (ArchiMate 4 model), `principles.md` (PR-nn), `requirements.md` (REQ-nnn),
   generated `views/`.
+- `docs/spec/`: specifications: `spec-01-common.md`, then `spec-02-wave.md` (run and knowledge to come).
 - `docs/ana/`: analyses (decision support, never canonical). `docs/adr/`: decisions.
 - `tools/arc/arc.py`: model checker and view generator. Register conventions: `docs/CLAUDE.md`.
 

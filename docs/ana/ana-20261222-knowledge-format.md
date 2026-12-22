@@ -66,11 +66,11 @@ type: Fact
 title: Integration tests need Redis
 description: Read before running the integration tests.
 generated: { by: "runizer/0.1", at: "2026-12-22T10:00:00Z" }
-verified: { by: "process:run-0042-review", at: "2026-12-22T10:05:00Z" }
+verified: { by: "process:20261222-faster-login-7f3a-r02-review", at: "2026-12-22T10:05:00Z" }
 sources:
   - { resource: "repo:tests/conftest.py", x-runizer-hash: "3f2a1c9" }
   - { resource: "command: make test-integration", x-runizer-result: "hangs without Redis", last_modified: "2026-12-22T09:50:00Z" }
-x-runizer-run: run-0042
+x-runizer-run: 20261222-faster-login-7f3a-r02
 ---
 Start Redis before the integration tests; without it they hang instead of failing.
 ```
@@ -103,7 +103,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| Q-1 | Which documents and format? | B. It replaces the first proposal (A) |
+| Q-1 | Which documents and format? | **Accepted (S-37):** B. It replaces the first proposal (A) |
 
 Main sources: [OKF](https://github.com/open-knowledge-format/open-knowledge-format), [OpenWiki](https://github.com/langchain-ai/openwiki),
 [drift](https://github.com/fiberplane/drift), [MADR](https://github.com/adr/madr), [AGENTS.md](https://github.com/agentsmd/agents.md),
