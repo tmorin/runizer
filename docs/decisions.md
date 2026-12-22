@@ -87,6 +87,10 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-81 | In a light run, the first launch names the files to change as well as the checks |
 | S-82 | Runizer pauses before the limit of the quota is reached, to leave a part of it to the human. The threshold is chosen once a quota almost used up has been seen |
 | S-83 | The needs used to compare Runizer with Claude Code alone (S-79) are listed by the operator before any result is known |
+| S-84 | The parts of the first version are those of `ana/ana-20261222-cut.md`, in this order: minimal base, light run alone, full run alone, wave, OpenCode, several repositories, parallel. Changes the order of S-77 |
+| S-85 | The commands are those of the same document (Q-2), the same for a run and a wave |
+| S-86 | Agents receive a short list of tools, the same for all; the settings of a project may add some. The rules of refusal of the operator still apply. Changes CG-18 |
+| S-87 | In the light run as first delivered, knowledge is read and not written; the page says so |
 
 **How they replace one another**
 
@@ -97,6 +101,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-50 replaces the part of S-41 on unstable tests.
 - S-38 allows a limit of cost or duration, given by the human or the project; S-25 stays the default.
 - S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
+- S-84 changes the order of S-77.
 - S-58 changes the end of S-36 and the list of S-46. Still later: waves without commits, pull requests and one branch per run.
 
 ## Principles kept from the first design

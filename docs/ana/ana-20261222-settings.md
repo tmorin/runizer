@@ -30,6 +30,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Parallel | runs and tasks, both off (S-30) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
 | Actions that cannot be undone | always asked (S-45) | **new:** `actions`, `allow` or `never`; the rest is asked (S-71) |
+| Tools of the agents | none | **new:** `tools`, added to the short list (S-86) |
 | Line pointing to knowledge | none | **new:** `index_line`, no by default (S-73) |
 | Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise knowledge gives it, or the first step finds it and a script tries it (CG-A0). `related`, `fast`, `report` and `share` are added (S-51, `ana-20261222-tests-over-time.md`, section 6) |
 | Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
@@ -95,9 +96,10 @@ limits:                          # none
   off_limits: [infra/prod/]
 actions:                         # none: everything that cannot be undone is asked
   allow:                         # exact command and target
-    - {run: make migrate-test, on: test database}
+    - {run: make migrate-test, target: test database}
   never:                         # a command or a target
-    - {on: production}
+    - {target: production}
+tools: [mcp__jira]               # none; added to the short list given to every agent
 index_line: true                 # false; a line in the instruction file points to knowledge
 models:                          # those of the profile
   claude-code: {medium: sonnet}
