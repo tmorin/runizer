@@ -28,6 +28,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
 | planning | work can only go on after an action (RN-36) | diagnosis | `too-big` expected; for a part, a block `no-answer-left` |
 | planning | review passes, and the checks that waited can run | code | the checks are frozen |
+| planning | review passes, and every check is already true once those that waited have run | verification | nothing to change (RN-56) |
+| planning | an action that `never` forbids (CG-6G) | design | one round |
 | planning | review passes, a check cannot run | needs | one round (CG-1A) |
 | planning | review asks for a rework | the earliest phase with a serious finding | the phases after it are redone; one count for the three (CG-47) |
 | code | a task passes, others remain | code | next task |
@@ -66,10 +68,10 @@ with its reason. For a run alone, also: the facts and the cause, briefly; the te
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-10 | S | Every criterion declared by the run in the roadmap is served by at least one check |
-| RN-11 | S | Each check that is a test named through the test command is run at once, any other command once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
+| RN-11 | S | Each check that is a test named through the test command is run at once if the test command comes from the settings or is already accepted; any other command, once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if the test command is not known yet, or if a check is a command other than a named test (CG-1A) |
+| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A) |
 
 ## 3. Design
 
@@ -88,10 +90,10 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-30 | S | Every check is served by a task. Dependencies exist and form no cycle. Two tasks of a lane do not depend on each other and have no file in common. No file is off limits. No task names `docs/knowledge/` or `.runizer/` |
-| RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests |
+| RN-30 | S | Every check is served by a task. Dependencies exist and form no cycle. Two tasks of a lane do not depend on each other and have no file in common. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
+| RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests. If the list is learnt only after the review (CG-1A), and a check needs a test on it, the planning is redone: one round |
 | RN-32 | V | Do the checks say what the roadmap expects? Does the approach hold? Are the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Do the lanes share something outside the files? Are the partial tests right? Are there several subjects? |
-| RN-33 | S | When the review passes, the checks are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
+| RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
 | RN-35 | S | When the review passes, an action neither accepted nor allowed by the settings (CG-6G), or judged different from what was accepted, is asked about at once, with its exact command. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
@@ -175,7 +177,7 @@ By the script alone, in this order:
 | RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks are frozen once tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any diagnosis that leads to the needs or the design, at that phase |
 | RN-92 | S | The files the task may touch are named by the second call before it writes; what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and says so. The script undoes the work, and the run goes on at the design in the full form, once |
-| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work or more than five files is treated in the same way |
+| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, more than five files, or a check of its task that is a command other than a named test is treated in the same way |
 
 ## 11. Run alone
 

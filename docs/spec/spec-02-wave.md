@@ -121,7 +121,7 @@ estimated.
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair of the tests (WV-36), then the repair run (WV-66), go first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
 | WV-42 | S | Gives the run its line of the roadmap, the advice of the finished runs, and the causes of block of the others |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
-| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
+| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |
 | WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open |
 
