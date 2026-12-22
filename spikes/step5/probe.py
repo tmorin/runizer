@@ -99,12 +99,11 @@ def run_agent(cmd, work, env, timeout):
                             stderr=errors, start_new_session=True)
 
     def kill():
-        if proc.poll() is not None:
-            return
-        for pid in [*descendants(proc.pid), proc.pid]:
+        alive = [*descendants(proc.pid), proc.pid] if proc.poll() is None else []
+        for end, pid in [*((os.kill, p) for p in alive), (os.killpg, proc.pid)]:  # the group: what a dead `claude` left
             try:
-                os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError:
+                end(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
                 pass
     timer = threading.Timer(timeout, lambda: (timed_out.set(), kill()))
     timer.start()
@@ -162,7 +161,6 @@ def dispatch(task, tmp, env, args):
         [args.claude, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", args.model,
          "--mcp-config", json.dumps(mcp), "--strict-mcp-config", "--no-session-persistence",
          "--permission-mode", "manual",  # a default mode in the operator's settings, such as `plan`, would refuse the work
-        
          "--allowedTools", "Bash,Read,Edit,Write,mcp__runizer__report"], work, env, args.timeout)
     result = seen.get("result", {})
     if "ready_s" not in seen and not timed_out:
