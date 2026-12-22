@@ -60,7 +60,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | WV-11 | S | Once the first run has started, reopening a step is refused, and closing the wave is proposed |
 | WV-12 | S | A wave never closes because the human did not answer |
 | WV-13 | S | When the human closes the wave, in this order: no new launch; the launches moving are stopped and undone; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
-| WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No full pass of the tests is made; the page says so |
+| WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
 
 ## 3. Steps 1 to 4: understand and choose
 
@@ -82,7 +82,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22) |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated |
-| WV-27 | S | The list of tests to repair (CG-A1) is known before step 5 |
+| WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
 ## 4. Step 5: roadmap
 
@@ -99,7 +99,7 @@ estimated.
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-35 | S | If only one run is left, the repair of tests not counted, the wave ends `replaced`, and the run alone starts with the same settings and profile. It receives facts, cause, objective and solution |
 | WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks |
-| WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these are shown on the final page (CG-A3). It never blocks the wave: a block ends it `done`, with what it repaired |
+| WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these stay on the list and are shown on the final page (CG-A8). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
 ## 5. Step 6: supervision
@@ -132,7 +132,7 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-47 | S | With `branch: wave`, before a run starts or resumes and before the closing: fetches, and if the origin moved, merges it in the branch of the wave, then runs the tests (CG-A8). Without network, uses what is known locally and says so |
+| WV-47 | S | With `branch: wave`, before a run starts or resumes and before the closing: fetches, and if the origin moved, merges it in the branch of the wave, then runs the tests (CG-A3). Without network, uses what is known locally and says so |
 | WV-48 | A, V | A conflict, or a test newly red, is repaired by an agent and validated by another, in the loop of a task. The agent receives both sides and the results of the runs concerned |
 | WV-49 | S | If the loop stops, there is no diagnosis: the merge is undone, the wave goes on from its own base, the human is told, and it is tried again only when the origin moves again, and at the closing |
 
@@ -164,8 +164,8 @@ estimated.
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
 | WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
-| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion or a test newly red depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state, the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
-| WV-67 | V | Is the finished run really at fault, and does the objective depend on it? |
+| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state, the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
+| WV-67 | V | Is the finished run really at fault, and does the objective, or a test the wave broke, depend on it? |
 | WV-68 | S | Once it is used, a defect of a finished run is filed as a need, and what is false or red is shown on the final page |
 | WV-69 | S | A finished run is never reopened, and its commit never undone |
 
@@ -192,7 +192,7 @@ estimated.
 
 In this order:
 
-1. **S** takes in the origin (WV-47), then makes a full pass (CG-A9), unless one was made on the same files.
+1. **S** takes in the origin (WV-47), then runs the tests, partial or complete (CG-A3).
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
 3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. If the repair run applies (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).
@@ -209,7 +209,7 @@ In this order:
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 
-**The page,** in this order: objective reached, partly or not, criterion by criterion, each "proven by a command" or "judged by an agent"; what changed; what is not proven; tests still red or unstable; choices
+**The page,** in this order: objective reached, partly or not, criterion by criterion, each "proven by a command" or "judged by an agent"; what changed; what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
 "not confirmed", first those on which the most was built; what to try by hand; runs given up, split, changed or added; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found; time, waiting, time of the tests, tokens per model, share redone.
 
@@ -221,8 +221,9 @@ added, removed; needs found; time, waiting, time of the tests, tokens per model,
 | r1 blocked, r2 depends on r1, r3 independent | r3 is done; r2 stays `not-started`; the wave is waiting; r1 given up: r2 too, the wave closes `partly` |
 | r2 too big during its needs | r2 `split` into r2a, r2b; r3, which depended on r2, waits for r2b; all criteria still declared |
 | Everything done, the observation says no, r1 is at fault | the repair run, once; if it is still false, `partly` or `not-reached`, and a need |
+| A run alone of 20 minutes, a suite of one hour, complete pass made yesterday | partial at the verification and at the closing; the page says that a complete pass is owed |
 | Two tests red at the start, one resists | the repair of the tests comes first, repairs one, ends `done`; the other is on the page and fails no run |
-| r2 breaks a test nobody thought related; full pass at r4 | the script names r2; the repair run comes before r4 goes on |
+| r2 breaks a test nobody thought related; complete pass at r4 | the script names r2; the repair run comes before r4 goes on |
 | The origin moves and conflicts, the agents fail | the merge is undone, the next run starts, the human is told, the wave closes and says so |
 | The human changes a file planned by the run under way | paused, one question, nothing overwritten |
 | The human answers about r1 while r3 is running | accepted; r1 resumes after r3 |

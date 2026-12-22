@@ -190,7 +190,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | `wrong-check` | the check is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
 | `disagreement` | this agent settles each open finding against the criteria; goes on after the review, or with one rework | the same |
 | `missing-intention` | Runizer chooses and marks it "not confirmed", or escalates if a wrong guess is costly (S-32); goes on where it stopped | the same |
-| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective depends on it; this run waits for it, then goes on at its verification. Otherwise a need is filed, the failure joins the list of CG-A3 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
+| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective, or a test the wave broke, depends on it; this run waits for it, then goes on at its verification. Otherwise a need is filed, the failure joins the list of CG-A8 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
 | `missing-access` | block | block |
 | `wrong-objective` | block | goes on at the objective, before the first run; block afterwards |
 
@@ -289,20 +289,25 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-A0 | S | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone), which tries it. It is kept in knowledge with its evidence |
-| CG-A1 | S | The result of a full pass is kept with the exact state of the files. At the start, the last one is reused if the files are the same; if they moved, the tests related to the difference run; if none is known, a full pass is made. Tests that fail run once more on the same files: failing again, they are **red**; passing, **unstable**. Both form the list of tests to repair |
-| CG-A2 | S | Later, a test that fails and is not on the list runs once more on the same files. Failing again, it is **newly red** and the work under way must repair it. Passing, it is unstable: the run under way repairs it |
-| CG-A3 | S | A test on the list whose repair failed does not count against a run, except a test named by one of its own checks. It is shown on the final page |
-| CG-A4 | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
-| CG-A5 | S | If the command does not name the tests, the whole suite counts as one test. While it is red, no check is "proven by a command" through it, and the page says so |
-| CG-A6 | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
-| CG-A8 | S | A task runs its own check and the tests it wrote or changed. A verification runs the checks of the run and the related tests; an origin taken in, those related to what came in and to what the wave changed. The result says "related tests" or "full pass" |
-| CG-A9 | S | A **full pass** (all the tests, and all the criteria already met that are commands) is made: at the closing of the wave; at the verification of a run whose change has a wide effect; before an action that cannot be undone; at a verification, when the launches made since the last pass have lasted at least four times its duration |
-| CG-AA | S, V | The related tests are given by the command `related` of the settings, which receives the files changed; otherwise by the planning, whose reviewer judges the list. The same two say whether a change has a wide effect. The tests written or changed are always added. If nobody can say, the change has a wide effect |
-| CG-AB | S | When a full pass fails, only the failing tests are run again on the commits made since the last pass, halving each time, to name the run at fault. The run under way goes back to its code; an earlier one leads to the diagnosis `earlier-run-wrong` |
-| CG-AC | S | A run of the tests by the script is stopped when it lasts more than three times its last known duration; it counts as a check that could not run (CG-46). Without a known duration, it is stopped after 30 minutes without any output |
-| CG-AD | S | The duration of the suite, its growth since the start of the wave and its slowest tests are on the final page. If it became more than a quarter slower, a need is filed. No test is removed to save time |
-| CG-A7 | S | Without any test command, nothing is run, and the page says so |
+| CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it. It is kept in knowledge with its evidence |
+| CG-A1 | S | **Partial**: the tests the change can break. **Complete**: all the tests, and all the criteria already met that are commands. **Clock**: duration of the launches of agents since the last complete pass, divided by the duration of that pass. It goes on from one wave to the next |
+| CG-A2 | S | A task runs its own check and the tests it wrote or changed. A verification runs the checks of the run, the criteria it declares, those already met that the change can break, when they are commands, and partial or complete (CG-A3) |
+| CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, when no duration is known. Otherwise partial, and the debt is shown |
+| CG-A4 | S | The result of a complete pass is kept with the state of the files, `.runizer/` and knowledge left out unless a test or a check reads them. The same state is never tested twice |
+| CG-A5 | S, V | Partial comes from the command `related`, which receives the files changed; otherwise from the planning, whose reviewer judges the list, plus the command `fast` if there is one. The same two say whether the effect of a change is wide or unknown. The script adds the tests written or changed, those that failed since the last complete pass, and the links learnt (CG-AB) |
+| CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named |
+| CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
+| CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
+| CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise the run at fault is sought (CG-AA) |
+| CG-AA | S | To name the run at fault, only the failing tests are run on the commits made since the last complete pass, in a separate copy, halving each time, then confirmed on the commit named and on the one before. A test absent from a commit counts as passing. The run under way first repairs its own failures, and those of others do not count in CG-41. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. If tests cannot be named, the diagnosis reads the commits instead |
+| CG-AB | S | When a complete pass finds an error that partial had missed, a line of measure records the files changed and the test: a link learnt, used by CG-A5. The misses are counted on the final page |
+| CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
+| CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
+| CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
+| CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
+| CG-AG | S | A launch of the tests is stopped when it lasts more than three times what is expected (sum of the durations known, or last duration of the same kind of launch). Without any known duration: after 30 minutes with neither output nor use of the processor, or after 24 hours. It counts as a check that could not run (CG-46). Outside a loop, the second time, the wave goes on and the page says that the tests gave no result |
+| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt. When it became a quarter slower since the last such need, a need is filed. No test is removed to save time |
+| CG-AI | S | Without any test command, only the checks and the criteria are run, and the page says so |
 
 ## 13. How it is tested
 
@@ -315,7 +320,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 ## 14. Identifiers no longer used
 
-This document was a draft, never accepted: CG-07, CG-08, CG-19 and CG-92 changed meaning on 2026-12-22. They no longer change from its acceptance on.
+This document was a draft, never accepted: CG-07, CG-08, CG-19, CG-92 and CG-A0 to CG-AD changed meaning on 2026-12-22. They no longer change from its acceptance on.
 
 ## 15. Chosen here
 
@@ -328,6 +333,7 @@ Not settled before, open to correction:
 - One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.
-- How the moments of a full pass are chosen, and the key `related` (`docs/ana/ana-20261222-tests-over-time.md`, section 7).
-- When only an exit code is known, the suite counts as one test (CG-A5).
+- Section 12 as a whole, until the operator answers T-1 to T-4 (`docs/ana/ana-20261222-tests-over-time.md`, section 9); in particular three times the expected duration, and a quarter slower.
+- A repair run is validated by one more agent (CG-52).
+- When only an exit code is known, the suite counts as one test (CG-AE).
 - The journal stays on the machine: a wave cannot be resumed on another one.
