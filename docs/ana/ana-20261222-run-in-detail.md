@@ -89,7 +89,7 @@ once all of them are finished: otherwise a check would see the half-written work
 ### 2.5 Verification: is it really done?
 
 - **Receives:** the change and the list of checks from the needs, not the account of the agents.
-- **Does:** the program runs the full test suite once, every check that is a command, and again the criteria of the wave already met (S-42). A test that turns red is run
+- **Does:** the program runs the related tests, or all of them at the moments chosen (S-47), every check that is a command, and again the criteria of the wave already met (S-42). A test that turns red is run
   once more on the same files: if it passes it is unstable, and the run repairs it (S-41). A script lists the files changed outside the plan and
   the tests touched. A fresh agent answers the other checks by reading the real result, and judges what the script listed. Nobody stops at the first failure: all are listed.
 - **Hands over:** a verdict for each check, with its evidence.

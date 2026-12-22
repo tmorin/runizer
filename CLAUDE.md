@@ -11,6 +11,7 @@ sections 6 and 7, then
 `docs/ana/ana-20261222-metrics.md` (what is measured, to optimise),
 `docs/ana/ana-20261222-knowledge-format.md` (documents and format of knowledge),
 `docs/ana/ana-20261222-settings.md` (settings of a project),
+`docs/ana/ana-20261222-tests-over-time.md` (which tests are run, and when),
 `docs/ana/ana-20261222-board-review.md` (review of the board, origin of S-39 to S-46). **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do;
 what an agent does, another agent validates.** Earlier ADRs, the `arc` register and the roadmap are material to
 draw from until confirmed again.
@@ -20,7 +21,7 @@ draw from until confirmed again.
 - `docs/design/`: design plan (`00-design-plan.md`) and method documents.
 - `docs/arc/`: canonical register: `model.yaml` (ArchiMate 4 model), `principles.md` (PR-nn), `requirements.md` (REQ-nnn),
   generated `views/`.
-- `docs/spec/`: specifications: `spec-01-common.md`, then `spec-02-wave.md` (run and knowledge to come).
+- `docs/spec/`: specifications: `spec-01-common.md`, then `spec-02-wave.md` (run and knowledge to come; state in `README.md`).
 - `docs/ana/`: analyses (decision support, never canonical). `docs/adr/`: decisions.
 - `tools/arc/arc.py`: model checker and view generator. Register conventions: `docs/CLAUDE.md`.
 

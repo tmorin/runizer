@@ -30,7 +30,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
 | Parallel | runs and tasks, both off (S-30) | **new:** `parallel` |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
-| Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise the planning finds it, and it is reviewed |
+| Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise the planning finds it, and it is reviewed. **To confirm:** `related`, the command that runs only the tests related to the files given (`ana-20261222-tests-over-time.md`) |
 | Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
 
 **Not settings:** the number of loops (it belongs to the profile), security (it belongs to the harness), the measures (always made; committed whenever the project commits, S-34),

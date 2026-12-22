@@ -65,6 +65,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-44 | The human is told by a command of their choice, set on their machine and not in the shared settings, when an answer is awaited, when the wave pauses, when it ends. Without it: a status file and the terminal |
 | S-45 | The assistant may pass on ordinary answers. For an irreversible action, a loosened protection or a raised limit, the human types the answer in Runizer. A convention, not a barrier |
 | S-46 | Everything is specified, each requirement marked "first version" or "later". Later: parallel work, several repositories, waves without commits, pull requests |
+| S-47 | Tests grow from run to run and from wave to wave: what is verified, and when, is chosen (`ana-20261222-tests-over-time.md`). Where a document says "all the tests", that one decides |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -137,7 +138,7 @@ checked again. When a loop is left by the answer of a diagnosis, its count start
 - **What each activity needs.** One table gives, for each kind of work, the size of model (small, medium, large), the effort, and whether hard
   or sensitive work raises it. A need above the ceiling is brought down to it, and this is noted. The core knows only the sizes; each harness
   says which model that is.
-- **The protections.** Another agent validates, all the tests run, the escalations are the same. One author writes what is reviewed
+- **The protections.** Another agent validates, all the tests run at the moments chosen (S-47), the escalations are the same. One author writes what is reviewed
   together; the code of a hard or sensitive task is read right after the task, the rest once at the verification (Q-6).
 
 **A second attempt is never the same as the first.** It receives the failure, repairs what exists, and goes one step up in effort, then in

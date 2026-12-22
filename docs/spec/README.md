@@ -1,31 +1,14 @@
 # Specifications: where they stand
 
-**Paused on 2026-12-22, at the operator's request:** the working board is reviewed first. `spec-01-common.md` and `spec-02-wave.md` are drafts, not accepted.
+| Document | State |
+| --- | --- |
+| `spec-01-common.md` | second draft, 2026-12-22: corrected after two reviews of the first draft, then S-39 to S-47 carried |
+| `spec-02-wave.md` | second draft, same |
+| run, knowledge | to be written, in this order |
 
-Two fresh agents reviewed the drafts (fidelity to the decisions; simulation of fifteen cases). To be corrected when the work resumes:
+Each second draft is read again by a fresh agent before the operator is asked to accept it. What a document chose by itself is in its last section.
 
-**States of the wave**
-- The wave could close while a question is unanswered: `closing` only when every run is at an end state.
-- An answer must be accepted in every state, not only `waiting`. Missing events: reopening, split, change of scope, result arriving during a pause.
-- `paused` is a flag ("no new launch"), not a state. A retry interval when the harness gives no time.
-- A block during the closing, or a limit reached, has no way out.
+**To confirm by the operator:** the moments of a full pass of the tests, and the key `related` (`docs/ana/ana-20261222-tests-over-time.md`, section 7).
 
-**Files and git**
-- The journal cannot be committed by the commit it reports: keep it local, copy it at the closing. Every commit names its run, to be recognised after a crash.
-- Change by a human during a wave: how it is seen, and what becomes of it.
-- Without commits: a snapshot before each launch, or nothing can be undone.
-- A run that depends on several, with one branch per run: where they are joined, base of the pull request.
-- A run in parallel that no longer fits: how it is joined, which task repairs it.
-- Order of a close by the human while runs move. Layout of a run alone.
-
-**Loop and split**
-- What the counter covers for steps 1 to 4; a stop refused counts as a round; the next state for each cause.
-- "No longer progresses" is weaker than decided: a failure still open after its rework stops the loop.
-- Split: order of the parts, partial work, a part is never split again, a split refused.
-- Same block twice: a subject that a script can compare.
-
-**Decisions not carried, or carried badly**
-- S-35 (settings never changed from the measures), S-36 (more than one repository refused until delivered), the rest of the metrics (S-34), `instruction`, `off_limits`, `commit_trailer`.
-- Two causes of block were invented; so was a maximum duration per launch.
-- "Loosens a protection" is judged by an agent, not by a script.
-- A refusal of the harness: another way first, then a block.
+**For the specification of the run:** the order of the parts of a split and the partial work they keep; the task that repairs an unstable test; the related tests named by the planning; what a light run or a run
+alone does with the tests to repair (S-41).
