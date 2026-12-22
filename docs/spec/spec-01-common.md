@@ -104,10 +104,10 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-13 | S | The script checks: the form, the identifiers, the allowed values, and the files really changed. It believes nothing else that the agent says |
 | CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits`, or a set-up file of a harness (CG-24), is always undone, and the work counts as failed: it would take effect at the next launch |
 | CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
-| CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone, as in CG-90. This is an interruption (CG-46): it is launched once more |
+| CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone, as in CG-90. This is an interruption (CG-46): it is launched once more. The stop is asked of the harness first, then every process bearing the mark of the launch is killed: killing the group alone is not enough |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, as they are. Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
-| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis |
+| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis. The script records the refusals that the harness reports; a tool taken away entirely is not reported |
 
 **Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
 intention was missing).
@@ -256,7 +256,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-70 | S | The four kinds of line, launch, verdict, change of state and link, hold all the fields listed there. A launch writes its line even when it fails or is stopped; the events of the harness are read as they come, and what was seen is kept as "partial" |
+| CG-70 | S | The four kinds of line, launch, verdict, change of state and link, hold all the fields listed there. A launch writes its line even when it fails or is stopped; the events of the harness are read as they come, and what was seen is kept as "partial". The cost given by a harness is not recorded: money is computed from the tokens |
 | CG-71 | S | A verdict line names the launch judged and the launch that judges. Waiting for the human and pauses are counted apart |
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
 | CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures; the label of the runner stands for the machine |
@@ -278,7 +278,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules |
+| CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules. It is taken without the filters of git |
 | CG-86 | S | To undo a launch, only the files that changed since its restore point are put back, byte for byte, line endings included |
 | CG-87 | S | If a restore point cannot be taken (a repository without a commit inside the project, for instance), the start is refused, naming the folder |
 

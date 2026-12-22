@@ -32,12 +32,17 @@ Claude Code 2.1.356, a small model, Linux, in a cloud session, with the login of
 | Are refusals seen? | CG-19 | as with the simulated model: a rule that refuses is seen, a tool taken away is not |
 | Is a launch stopped with all it started? | CG-16 | yes, in under one second, nothing left |
 | Is the state of the quota given before the limit is reached? | CG-92 | **yes, at each launch**: allowed or not, the share used of the five-hour and seven-day windows, and the time each one starts again |
-| What does a launch cost before any work? | CG-70 | a trivial request already carries about 24 000 tokens of context, in one session: many small launches have a price |
+| What does a launch cost before any work? | CG-70 | each request to the model carried about 24 000 tokens of context, in one session, mostly read from the cache after the first. What they are made of, and what a second launch reads from the cache, is not known |
 
-What follows for the application: Runizer can pause **before** the limit, and knows when to go on; and the number of launches counts as much as their size.
+**Each case was tried once,** with a small model, in empty folders, far from the limit of the quota. Whether the state of the quota allows a pause before the limit is therefore to be tried. The number of launches counts, but how much is not known.
+
+Counted from the specifications, without rework: 4 to 5 launches for a light run, 9 to 10 for a full run of three tasks, 36 to 41 for a wave of three such runs.
 
 ## 3. Still open
 
+- What the 24 000 tokens are made of, and what the cache keeps from one launch to the next.
+- The restore point on a large repository, and its time; the trial puts back every file, not only those changed.
+- A process that clears its environment loses the mark of the launch.
 - The machine of the operator, and macOS: the same script can be run there.
 - The message of a quota really used up: to be kept the first time it happens.
 - OpenCode (S-76): stop, result, refusals, continued session.
