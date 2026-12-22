@@ -42,6 +42,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-21 | Work loops with its check until it passes. A maximum stops the loop, and reaching it does not necessarily call the human: the run may be too big, for instance |
 | S-22 | The scope of a run may change during the wave |
 | S-23 | The maximum of the loops is a parameter, set by a profile: LOW, MEDIUM or HIGH |
+| S-24 | A run may be a branch leading to a pull request; so may a wave. Generally one commit per run. **The project has the last word on what is committed and how** |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -222,7 +223,7 @@ step instead of the run.
   independent run starts. Otherwise the next run inherits the broken work.
 - To resume that run, its changes are put back on the current state and its checks replayed. If they no longer fit, that is a new
   block, with its own cause.
-- The project may have moved elsewhere while the wave waited. Before a run resumes, and before the closing, the branch of the wave takes in
+- The project may have moved elsewhere while the wave waited. Before a run resumes, and before the closing, the branch of the wave (or of the run) takes in
   the current state of the branch it came from, and the tests are run again. A conflict is a block.
 
 ### 3.7 Closing: is the objective reached?
@@ -248,7 +249,7 @@ the agents, author and validator, cannot arbitrate (S-20):
 | Case | Example |
 | --- | --- |
 | It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
-| It cannot undo | a critical task or solution: data deleted, something live touched, a push nobody asked for |
+| It cannot undo | a critical task or solution: data deleted, something live touched, a push the project has not asked for |
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
 | It cannot go on | an access is missing, a run is blocked, the objective proves wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
@@ -267,6 +268,25 @@ the agents, author and validator, cannot arbitrate (S-20):
 What makes this acceptable: the work stays on its own branch, a run can be undone except for what the human approved, and the final page lists the choices
 Runizer made by itself.
 
+**Branches, commits and pull requests (S-24)**
+
+The project says it once, in its operational knowledge; a script applies it. What it may set:
+
+| Setting | Choices |
+| --- | --- |
+| Branch | one per wave, one per run, or the current branch |
+| Commit | one per run (usual), none, or its own rule; the form of the message |
+| What is committed | the change and knowledge; the wave and run files or not |
+| Exit | nothing, push, or pull request, per run or per wave; who merges |
+
+- What the project has set is a yes given in advance: a push or a pull request it asks for is not an escalation.
+- Runizer first reads what the project already says (contribution guide, instructions to agents, history); an explicit setting wins.
+- **With one pull request per run,** a run that depends on another starts from the branch of that run, without waiting for the merge. An
+  independent run starts from the branch of the project. If a review asks for changes once the run is closed, that is a new need.
+- A next wave starts from the branch of the project. If the previous wave is not merged yet, Runizer says so at once: its changes and
+  its knowledge would be missing.
+- If the project wants no commit at all, a blocked run cannot be set aside safely: the wave then stops at the first block.
+
 ## 5. What changes
 
 It compared Runizer with a former tool, which is not public: left out.
@@ -283,7 +303,7 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
 | Q-6 | May one agent write what one validation reads together? | yes in LOW and MEDIUM, no in HIGH | five full runs of four tasks take about 84 agent calls with separate authors, about 50 without. Each piece of work is still validated by another agent; a mistake in a task is seen later |
-| Q-7 | What becomes of the branch of the wave at the closing? | objective reached and everything green: Runizer merges it into the branch it came from, on this machine, and never pushes. Otherwise the branch stays and the final page says so | otherwise the next wave starts without the changes and without what was learnt. A project may ask to keep the merge for the human |
+| Q-7 | What does Runizer do when the project says nothing? | one branch for the wave, one commit per run, no push, no pull request, no merge; the final page says where the branch is | nothing leaves the machine without the project having said so, and the merge stays with whoever reviews |
 | Q-8 | Is there a limit of cost when the human gives none? | yes, the one of the profile, counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
 | Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
 | Q-10 | Which values, and which default profile? | the table of section 3, and MEDIUM by default | An autonomous Runizer needs a little more room before it stops. The values are a judgement, to be adjusted once the first runs are counted.: HIGH may come later |

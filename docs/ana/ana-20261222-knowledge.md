@@ -123,7 +123,7 @@ correct.
   item; the human can.
 - Rationalising never changes the meaning of a rule or a decision, never loosens a protection, and does not rewrite the documents
   the project already had.
-- What is removed is listed with its reason in the knowledge commit, and shown in the final
+- What is removed is listed with its reason in the message of the commit, and shown in the final
   page, so it can be brought back.
 
 | Rule | Who checks |
@@ -148,7 +148,7 @@ All four accepted as recommended on 2026-12-22 (S-19).
 | --- | --- | --- | --- |
 | Q-1 | Is "operational" wider than the use with Runizer? | yes: everything needed to work on the project and run it | otherwise commands, environments and deployments have no home |
 | Q-2 | Where do the general pitfalls of Runizer go? | with Runizer itself | copied into each project, they would grow old there |
-| Q-3 | May Runizer correct the existing documents of the project? | yes, with evidence and in the separate knowledge commit; an intention written by a human is never changed, the gap is reported | otherwise it would keep a second version of the truth |
+| Q-3 | May Runizer correct the existing documents of the project? | yes, with evidence, and named in the message of the commit (S-24); an intention written by a human is never changed, the gap is reported | otherwise it would keep a second version of the truth |
 | Q-4 | Who accepts a rule, since the human is called on escalation only? | a fresh agent. The human sees it in the final page and may remove it. A rule that loosens a protection is escalated | waiting for a yes would leave the rules unused; without the last limit Runizer could free itself from its own checks |
 
 ## 9. Where this comes from

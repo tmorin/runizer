@@ -88,13 +88,13 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **Does:** the program runs the full test suite once and every check that is a command. A script lists the files changed outside the plan and
   the tests touched. A fresh agent answers the other checks by reading the real result, and judges what the script listed. Nobody stops at the first failure: all are listed.
 - **Hands over:** a verdict for each check, with its evidence.
-- **Done when:** every check is answered yes **and** the change is committed, alone, in one commit (Q-3).
+- **Done when:** every check is answered yes. The result is tied to the exact state of the files.
 - **If it fails:** back to the code of the task concerned, limited to the files of the run, never by weakening a test. Then everything
   is verified again.
 
 ### 2.6 Retrospective: is knowledge still useful?
 
-It always takes place, once, whatever the verdict. It comes after the commit and cannot change the verdict.
+It always takes place, once, whatever the verdict. It comes after the verdict and cannot change it.
 
 Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retrospective that only removes or merges is a good one.
 
@@ -118,7 +118,7 @@ Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retro
   is no point to answer.
 - **Validated by another agent:** each item is true, useful, and in the right place, and nothing still useful was lost. A refused
   item is corrected once, then dropped; the verdict of the run does not depend on it.
-- **Limits, checked by the program:** it changes only knowledge files, in a commit of its own. The checks that read these files are
+- **Limits, checked by the program:** it changes only knowledge files. The checks that read these files are
   run again; if one fails, the update is dropped and noted, and the verdict of the run stands.
 - **For a run given up:** only facts about the project as it stands may enter knowledge, not what
   the unfinished change would have made true.
@@ -126,8 +126,9 @@ Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retro
 ### 2.7 Closing: can we move on?
 
 - **Receives:** the verdict and the retrospective.
-- **Does:** the program checks that nothing is missing: a verdict for each check, the commit if something changed, the
-  retrospective. No agent is needed.
+- **Does:** the program checks that nothing is missing: a verdict for each check, the files unchanged since the verdict except knowledge, the
+  retrospective. It then commits the run as the project wants, generally in **one commit**, change and knowledge together, and opens the
+  pull request if the project asks for it (S-24; wave, section 4). No agent is needed.
 - **Hands over:** the final state and a few lines: what changed, what is not proven.
 - **Done when:** the state is written and the project is clean.
 - **If something is missing:** the phase concerned is redone. A missing retrospective is only noted.
@@ -181,7 +182,7 @@ Without a wave (S-10), four things change:
 - the human's request is the launch;
 - the needs phase also states the facts and the cause, briefly, since no wave did;
 - the retrospective also writes the lasting decisions and the rules, since no wave closing will;
-- its closing gives the human the same final page as a wave (wave, section 3.7), and decides on its branch in the same way.
+- its closing gives the human the same final page as a wave (wave, section 3.7), and follows the same setting of the project for its branch.
 
 ## 7. What changes
 
@@ -189,7 +190,8 @@ It compared Runizer with a former tool, which is not public: left out.
 
 ## 8. Questions for the operator
 
-All four accepted as recommended on 2026-12-22 (S-19). S-21 then replaced Q-1 by the loop.
+All four accepted as recommended on 2026-12-22 (S-19). S-21 then replaced Q-1 by the loop, and S-24 replaced Q-3: one commit
+per run, and the project decides.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
