@@ -4,7 +4,6 @@ type: analysis
 status: draft
 authority: decision-support
 concern: What does each phase of a run receive, do, hand over and decide?
-viewpoint: Business Process Cooperation
 ---
 
 # The run, phase by phase
@@ -80,7 +79,7 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **Done when:** every task has passed its check.
 - **If a task fails:** it is reworked, given the failure, then checked again (loop of the task).
 - **Waits for the human if:** a task is critical and has no yes yet. Writing and testing it need no yes; **executing** it on the real target
-  does. The yes is normally asked with the roadmap (wave, sections 3.5 and 4). Tests never run against the real target.
+  does: a script executes it once everything else is verified (RN-45). The yes is normally asked with the roadmap (wave, sections 3.5 and 4). Tests never run against the real target.
 
 **Lanes of tasks (S-30).** The planning groups the tasks that can be done at the same time: no dependency between them, no file in common, nothing shared
 outside the files. A script checks the first two, the reviewer the third. The tasks of a lane work in the folder of the run, so their checks are run
@@ -90,7 +89,7 @@ once all of them are finished: otherwise a check would see the half-written work
 
 - **Receives:** the change and the list of checks from the needs, not the account of the agents.
 - **Does:** the program runs the related tests, or all of them at the moments chosen (S-47), every check that is a command, and again the criteria of the wave already met (S-42). A test that turns red is run
-  once more on the same files: if it passes it is unstable, and the run repairs it (S-41). A script lists the files changed outside the plan and
+  once more on the same files: if it passes it is unstable, and the run repairs it only if it wrote, changed or needs it (S-50). A script lists the files changed outside the plan and
   the tests touched. A fresh agent answers the other checks by reading the real result, and judges what the script listed. Nobody stops at the first failure: all are listed.
 - **Hands over:** a verdict for each check, with its evidence.
 - **Done when:** every check is answered yes. The result is tied to the exact state of the files.
@@ -211,7 +210,3 @@ A fresh agent read the first version, which had six phases: 10 findings (5 high,
 run with nothing to do could not close, a crash around the commit had no exit, interruptions had no limit, and nobody compared the
 frozen checks with the roadmap. The operator then added the planning phase; the three agents that read the whole design afterwards covered it
 (wave, section 7).
-
-## 10. Next step
-
-Knowledge: what it holds, how it is read, and how it stays short.

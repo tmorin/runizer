@@ -4,13 +4,12 @@ type: analysis
 status: draft
 authority: decision-support
 concern: What does Runizer measure, so that the operator can analyse and optimise?
-viewpoint: Information Structure
 ---
 
 # Metrics
 
-Asked by the operator on 2026-12-22 (S-28): time spent, tokens consumed, model used, in order to make analyses and optimise. This document
-is a recommendation; only the expectation itself is settled. Settled decisions (S-nn) are in `docs/decisions.md`.
+Asked by the operator on 2026-12-22 (S-28): time spent, tokens consumed, model used, in order to make analyses and optimise. Section 2 is
+the list the specification refers to (CG-70); S-28, S-34 and S-35 are settled. Settled decisions (S-nn) are in `docs/decisions.md`.
 
 ## 1. The idea
 
@@ -21,14 +20,16 @@ cost more than a medium one that passes at once: only the attempt and the result
 
 ## 2. What is recorded
 
-One file per run, and one for the steps of the wave, where lines are only added (section 4). Three kinds of line, all written by a script:
+One file per run, and one for the steps of the wave, where lines are only added (section 4). Four kinds of line, all written by a script:
 
 | Line | Written | Fields |
 | --- | --- | --- |
-| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, lane, role. Runner (section 4), harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
-| **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, minor, still open |
+| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, repository, phase, task, lane, role. Runner (section 4), harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
+| **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, noted, still open |
+| **Link** | when a complete pass finds what the partial tests had missed | see below |
 | **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
 
+- **The link learnt** (CG-AB) has no launch of its own: the files changed, the test, the run at fault.
 - **The verdict is apart from the launch:** a launch ends before anybody knows whether its work is good.
 - **Waiting is counted apart**, from the changes of state: quota pause, wait for the human. Otherwise a night of waiting looks like a slow run.
 - **With lanes, two durations:** the time elapsed, and the sum of the launches. The gap is what parallel work saves.
@@ -57,8 +58,8 @@ indication, not a proof. Comparing profiles waits until several have really been
 
 - **One small file per run,** `.runizer/metrics/<run>.jsonl`, and one per wave for its own steps. Two machines or two branches never write in the same file: no
   conflict when they are merged.
-- **Committed with the run,** by its closing. What comes after that commit goes with the next one, at the latest with the closing of the wave.
-- **Failures are kept too.** The measures of a run blocked, given up or split are committed at the closing of the wave: otherwise the waste would be
+- **Committed with the run,** by its closing; in a second commit, in the project, when the run changed another repository (CG-8I). What comes after that commit goes with the next one, at the latest with the closing of the wave.
+- **Failures are kept too.** The measures of a run blocked, given up or split go with the next commit (CG-07): otherwise the waste would be
   the part nobody sees.
 - **The runner is a label,** chosen by the one who launches ("laptop", "ci"), "unnamed" otherwise. Never the name of the user or of the machine taken by
   itself: in a public project, everybody reads it.
@@ -77,11 +78,9 @@ indication, not a proof. Comparing profiles waits until several have really been
 | Q-1 | Where are the measures kept? | **Answered (S-34):** committed with the project. The first recommendation, a file on the machine only, was rejected | one view of the whole, whoever or whatever ran the runs |
 | Q-2 | May Runizer change its own settings from the measures? | **Accepted (S-35).** No: it shows, and may propose. The human decides | the settings belong to the human, and few cases can mislead |
 
-## 6. For the specifications
+## 6. To verify with real launches
 
-It belongs to the common ground: the contract of a launch, for each harness, says how these figures are obtained. The launch must read the events of
-the harness as they come, not only its final result. To verify with real launches: the model really used with OpenCode, and what remains when
-a launch is killed.
+The model really used with OpenCode, and what remains when a launch is killed.
 
 ## 7. Counter-review
 

@@ -9,15 +9,15 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-3 | Knowledge is not a step. It is shared: the wave and the runs read it and add to it |
 | S-4 | A run writes knowledge in its retrospective, the wave at its closing, and nowhere else |
 | S-5 | Verified facts enter knowledge alone, with their evidence. A rule that guides the agents is proposed at the closing, and the human accepts it (end changed by S-16) |
-| S-6 | By default Runizer stops before launching the runs. It does not when asked from the start to go to the end |
-| S-7 | Once the runs are launched, the roadmap no longer moves. If it proves wrong, the run blocks, says why, and the human decides |
+| S-6 | By default Runizer stops before launching the runs. It does not when asked from the start to go to the end (replaced by S-16) |
+| S-7 | Once the runs are launched, the roadmap no longer moves. If it proves wrong, the run blocks, says why, and the human decides (replaced by S-22) |
 | S-8 | A blocked run stops only the runs that depend on it |
 | S-9 | One run at a time (now the default, S-30) |
 | S-10 | A small job is a run alone, without a wave |
-| S-11 | Two stops before the runs: the human chooses the objective and the solution, then launches |
+| S-11 | Two stops before the runs: the human chooses the objective and the solution, then launches (replaced by S-16) |
 | S-12 | The human is told at once about a blocked run, and asked to answer only when nothing else can move |
 | S-13 | A wave whose objective is not reached closes and says so. The gap is a new need; the wave never adds runs to itself |
-| S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
+| S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone (replaced by S-16) |
 | S-15 | Runizer is above all an autonomous solution |
 | S-16 | Autonomous first: the human is in the loop **on escalation only** |
 | S-17 | What a script can do, a script does. What an agent does, another agent validates |
@@ -39,7 +39,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-33 | The diagnosis of a stopped loop is validated by one more agent only when it splits a run or changes a scope. Exception to S-17: it is already the third eye |
 | S-34 | The measures are committed with the project, to give one view of the whole, whoever or whatever ran the runs |
 | S-35 | Runizer never changes its own settings from the measures: it shows, and may propose |
-| S-36 | A wave may change several repositories: the settings file has a place for them from the start; one repository is delivered first |
+| S-36 | A wave may change several repositories: the settings file has a place for them from the start; one repository is delivered first (end changed by S-58) |
 | S-37 | Knowledge is written in the OKF form, one file per item (`ana/ana-20261222-knowledge-format.md`) |
 | S-38 | The settings are those of `ana/ana-20261222-settings.md` |
 | S-39 | The wave works in the folder of the project, clean at the start. A change made by someone else is never committed; it pauses the wave only if it touches a file the wave has changed or is about to change |
@@ -49,7 +49,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-43 | Each run writes the tests of its own change, no more. A first run for tests only when several runs need the same means of checking |
 | S-44 | The human is told by a command of their choice, set on their machine and not in the shared settings, when an answer is awaited, when the wave pauses, when it ends. Without it: a status file and the terminal |
 | S-45 | The assistant may pass on ordinary answers. For an irreversible action, a loosened protection or a raised limit, the human types the answer in Runizer. A convention, not a barrier |
-| S-46 | Everything is specified, each requirement marked "first version" or "later". Later: parallel work, several repositories, waves without commits, pull requests |
+| S-46 | Everything is specified, each requirement marked "first version" or "later". Later: parallel work, several repositories, waves without commits, pull requests (list changed by S-58) |
 | S-47 | Tests grow from run to run and from wave to wave: what is verified, and when, is chosen (`ana/ana-20261222-tests-over-time.md`). Where a document says "all the tests", that one decides |
 | S-48 | The tests run partial at once, and complete by a clock: 4 at a verification (20 % of the time), 1 at a closing or for a wide effect, always before an action that cannot be undone |
 | S-49 | A wave may close while a complete pass is owed, when the tests last longer than the work done. The page says it first, the next wave inherits it |
@@ -71,7 +71,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
-- S-30 replaces S-9. S-42 is the only exception to S-13, with the split of a run. S-50 makes S-41 precise.
+- S-30 and S-58 replace S-9, and "runs follow one another" in S-2: this is now the default only.
+- S-42 is the only exception to S-13, with the split of a run. S-47 limits the criteria tried again under S-42 to those the change can break; a complete pass tries them all.
+- S-50 replaces the part of S-41 on unstable tests.
+- S-38 allows a limit of cost or duration, given by the human or the project; S-25 stays the default.
+- S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
 - S-58 changes the end of S-36 and the list of S-46. Still later: waves without commits, pull requests and one branch per run.
 
 ## Principles kept from the first design
@@ -91,5 +95,5 @@ Also decided then, and still true:
 
 ## Set aside
 
-The first design (December 20 to 22, 2026) was removed from the repository on 2026-12-22: register `arc` and its checker, ADR-0001 to ADR-0011, design plan, analyses, prototypes. It described another product: sandbox, MCP server, plan
+The first design (December 20 to 22, 2026) was removed from the repository on 2026-12-22: register `arc` and its checker, ADR-0001 to ADR-0011, design plan, first analyses (December 20 and 21), prototypes. It described another product: sandbox, MCP server, plan
 approved in advance. Its technical choices (Python without dependency, for instance) are to be decided again with the application.

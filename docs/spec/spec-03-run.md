@@ -27,23 +27,27 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | design | result accepted | planning | |
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
 | planning | the author finds that the approach does not hold | design | one round |
+| planning | work can only go on after an action (RN-36) | diagnosis | `too-big` expected |
 | planning | review passes | code | the checks are frozen |
 | planning | review asks for a rework | the earliest phase with a serious finding | the phases after it are redone; one count for the three (CG-47) |
 | code | a task passes, others remain | code | next task |
 | code | every task passed | verification | |
 | code | the loop of a task stops | diagnosis | |
-| verification | every check is yes, no action remains | retrospective | |
+| code | light run: a real choice, an action, a contract, a data format, too many files | design | work undone, full form, once (RN-93, RN-94) |
+| verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
 | verification | every other check is yes, an action has its yes | the same | the action is executed, then its checks are answered (RN-45) |
 | verification | every other check is yes, an action has no yes | `waiting` | the question was asked at the planning (RN-35) |
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before the next line |
 | verification | a test or a criterion broken by an earlier run | diagnosis | `earlier-run-wrong` expected |
+| verification | light run: the checks do not say what was asked | needs | full form (RN-91) |
+| verification | a check is no, and the run came straight from its needs | design | RN-56 |
 | verification | a check is no, or a test is red because of the run | code | the tasks concerned are reopened (RN-55) |
 | verification | returns used up, or no progress | diagnosis | |
 | retrospective | accepted, or dropped | closing | |
 | closing | everything is there, commit done | `done` | |
 | closing | something is missing | the phase concerned | a missing retrospective is only noted |
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
-| any phase to verification | diagnosis | the phase given by the cause (CG-50), `blocked`, `split`, or `waiting` for the repair run | |
+| any phase to verification | diagnosis | the phase given by the cause (`spec-01-common.md`, section 7), `blocked`, `split`, or `waiting` for the repair run | |
 | `waiting`, `blocked` | answer, or end of the repair run | the phase named | WV-52 |
 | any but the ends | given up | `given-up` | RN-73 |
 
@@ -52,7 +56,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | RN-01 | S | Any event not in this table is refused, and changes nothing |
 | RN-02 | S | Each phase receives the accepted results of the earlier ones, never the conversation that produced them |
 | RN-03 | S | From its verification on, a run is not split, and the cause `too-big` is refused |
-| RN-04 | S | Retrospective and closing take place once |
+| RN-04 | S | The retrospective is made once: a run that comes back to its verification then goes straight to its closing. `done` is reached once |
 
 ## 2. Needs
 
@@ -65,7 +69,7 @@ with its reason. For a run alone, also: the facts and the cause, briefly; the te
 | RN-11 | S | Each check that is a command is run at once, twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run alone is not light if it names a contract, a data format, an action that cannot be undone, or sensitive work |
+| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work |
 
 ## 3. Design
 
@@ -155,7 +159,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. During the code, it receives the checks already answered by the tasks passed. Each part names its one repository |
+| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. During the code, it receives the checks already answered by the tasks passed. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
 | RN-82 | V | Are there really several subjects, each verifiable alone? |
 | RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
@@ -171,17 +175,17 @@ By the script alone, in this order:
 | RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks are frozen once tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any diagnosis that leads to the needs or the design, at that phase |
 | RN-92 | S | The files the task may touch are named by the second call before it writes; what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and says so. The script undoes the work, and the run goes on at the design in the full form, once |
-| RN-94 | S | A second call that names an action, a contract or a data format is treated in the same way |
+| RN-94 | S | A second call that names an action, a contract, a data format or more than five files is treated in the same way |
 
 ## 11. Run alone
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-A6 | S | It changes one repository, the project unless the need, the launch or the roadmap it replaces names another. If its needs show that two must change, it goes on as a wave (RN-86) |
+| RN-A6 | S | It changes one repository, the project unless the need or the roadmap it replaces names another. If its needs show that two must change, it goes on as a wave (RN-86) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A1 | S | If it comes from a wave `replaced`, the needs receive the facts, cause, objective and solution, and do not look for them again |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
-| RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51 to WV-53), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. If the work does not fit, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the checks in place of the criteria |
+| RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the checks in place of the criteria |
 | RN-A4 | S | `waiting` or `blocked`: its work stays in the folder, since nothing else runs. The answers are to unblock or to give up |
 | RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, measures, even if the run is given up. The page says so. The origin is not taken in |
 
@@ -211,6 +215,9 @@ By the script alone, in this order:
 | The hook reformats files | verified again, then committed |
 | A check on a test not written yet | not yet; the run goes on |
 | `hard`, then `wrong-approach` | the work is kept as advice, the design starts from clean files |
+| Two tasks of a lane, one fails | the other is kept; the first is done again alone |
+| A task of a lane writes a file nobody planned | the lane is undone, its tasks done one after the other |
+| A run alone must change two repositories | it becomes a wave, one part per repository |
 | The origin moved during a run alone | taken in before the action, verified again |
 | Stop during the retrospective | done again; the verdict stands |
 | Knowledge refused twice | dropped, noted, `done` |
@@ -225,6 +232,7 @@ Not settled before, open to correction:
 - A run alone that is split keeps its identifier and becomes a wave (RN-86).
 - A run alone blocked leaves its work in the folder (RN-A4).
 - The tasks of a lane that wrote a file nobody planned are done again one after the other (RN-47).
+- A light run touches five files at most (RN-94).
 - What a light run may touch is named before it writes; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).
 - Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). Accepted (S-53, S-54).

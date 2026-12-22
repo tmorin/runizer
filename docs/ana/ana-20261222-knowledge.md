@@ -4,7 +4,6 @@ type: analysis
 status: draft
 authority: decision-support
 concern: What does the shared knowledge hold, who writes it, when is it read, and how does it stay short?
-viewpoint: Information Structure
 ---
 
 # Knowledge
@@ -166,7 +165,3 @@ Three agents worked separately on the operator's idea.
 **Counter-review:** a fresh agent then read this document: 8 findings (3 high, 4 medium, 1 low), all applied. The main ones: a choice
 made alone could steer everything after it, a run alone lost its decisions, and a false item stayed in use until corrected. S-16
 (escalation only) arrived afterwards; three more agents then read the whole design (wave, section 7).
-
-## 10. Next step
-
-The application: which program carries the whole.

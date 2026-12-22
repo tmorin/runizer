@@ -4,7 +4,6 @@ type: analysis
 status: draft
 authority: decision-support
 concern: Which settings does a project have?
-viewpoint: Information Structure
 ---
 
 # Settings of a project
@@ -21,7 +20,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Several repositories | none | **new:** a map (Q-1) |
 | Commit | one per run by default (S-24, S-27) | keep |
 | Branch | one per wave by default, or per run, or current | keep |
-| Push | nothing leaves by default | one key with the next line, same moment |
+| Push | nothing leaves by default | one key, `exit`, with the pull request |
 | Wave and run files in the commit | the project says (S-24) | **new:** `include_run_files`, no by default. "Its own rule" of commit is dropped: a script cannot apply it |
 | Pull request | per run or per wave | **new:** `exit: none`, `push` or `pull-request`; it follows the branch, so per wave or per run without another key |
 | Who merges | the project says | no key: Runizer never merges. To be added if the need appears |
@@ -30,7 +29,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
 | Parallel | runs and tasks, both off (S-30) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
-| Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise the planning finds it, and it is reviewed. `related`, `fast`, `report` and `share` are added (S-51, `ana-20261222-tests-over-time.md`, section 6) |
+| Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise knowledge gives it, or the first step finds it and a script tries it (CG-A0). `related`, `fast`, `report` and `share` are added (S-51, `ana-20261222-tests-over-time.md`, section 6) |
 | Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
 
 **Not settings:** the number of loops (it belongs to the profile), security (it belongs to the harness), the measures (always made; committed whenever the project commits, S-34),
@@ -61,6 +60,8 @@ the label of the runner (it belongs to the machine, given at launch).
 | `per-run` | `wave` | `push` after each run; `pull-request` once, at the closing of the wave | allowed |
 | `per-run` | `run` | `push` and `pull-request` at the closing of each run | allowed |
 
+**Refused in the first version** ("not delivered yet", CG-27): `branch: run`, `exit: pull-request`, and `commit: never` for the project in a wave. The table applies to each repository; one on `commit: never` is only read (CG-8C).
+
 ## 3. The file
 
 A complete example. An absent key takes its default, shown on the right.
@@ -81,12 +82,14 @@ repos:                           # default: this repository alone, with the valu
     exit: none                   # none | push | pull-request
     test: {run: make test, in: .}   # none: found by the first step; also related, fast, report, share
     prepare: {run: make install, in: .}   # none: found by the first step; makes a copy ready, for parallel runs
-    include_run_files: false     # false
   api:                           # another repository, with the same keys
     path: ../api
     test: {run: npm test, in: .}
+include_run_files: false         # false; the files are in the project
 commit_trailer: "Refs: ABC-1"    # none
 limits:                          # none
+  cost: 20                       # US dollars, computed from the tokens
+  duration: 8h                   # waiting left out
   off_limits: [infra/prod/]
 models:                          # those of the profile
   claude-code: {medium: sonnet}

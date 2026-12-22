@@ -29,7 +29,8 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Harness | the program that runs an agent (Claude Code, OpenCode) |
 | Adapter | the only part of Runizer that knows a given harness |
 | Check | a question answered by yes or no, by a command or by reading |
-| Finding | a defect seen by a validator |
+| Finding | a defect seen by a validator (the items of the step Findings are called facts) |
+| Final page | the final report of a wave, or of a run alone |
 | Round | one check or one review inside a loop |
 | Escalation | a question to the human |
 | Project, host | the repository where Runizer is launched; the machine it runs on |
@@ -83,7 +84,8 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Wave, run alone | date, short name, four random characters | `20261222-faster-login-7f3a` |
 | Run of a wave | wave, then number | `20261222-faster-login-7f3a-r02` |
 | Part of a split run | run, then letter | `...-r02a` |
-| Repair run (S-42) | wave, then `fix` | `...-fix` |
+| Repair run (S-42) | wave, then `fix`, then the repository if there are several | `...-fix`, `...-fix-api` |
+| Repair of the tests (S-41) | wave, then `tests`, the same | `...-tests` |
 | Criterion, check, task, finding | `C1`, `K1`, `T1`, `F1` inside its wave or run | `K3` |
 | Launch | `L` and a number, never reset inside a wave | `L17` |
 
@@ -135,7 +137,7 @@ The keys, their defaults and what goes together are in `docs/ana/ana-20261222-se
 
 ## 6. Profile and needs
 
-A profile sets the loops and the ceiling of the models (S-23, S-27). The values are those of the wave document, section 3:
+A profile sets the loops and the ceiling of the models (S-23, S-27). The values:
 
 | | LOW (default) | MEDIUM | HIGH |
 | --- | --- | --- | --- |
@@ -216,7 +218,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 A block holds its cause and its **subject**: the identifier of a check, a task or a criterion, the path of a file, or the name of an access. The agent that names a
 subject receives those already used in the wave and takes the same one when it is the same thing. Two blocks are the same when cause and subject are equal.
 
-**A question** has a kind: `understand`, `undo`, `know`, `go-on`, `protection`, `limit` (the six cases of the wave document, section 4). It holds: what is asked, in one
+**A question** has a kind: `understand`, `undo`, `know`, `go-on`, `protection`, `limit` (the six cases of the vision, "When the human is called"). It holds: what is asked, in one
 sentence; why Runizer cannot decide; two to four options, each with what follows and **where the work goes on**; the recommendation; what waits for the answer;
 what goes on meanwhile.
 
@@ -247,11 +249,12 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-70 | S | The three kinds of line, launch, verdict and change of state, hold all the fields listed there. A launch writes its line even when it fails or is stopped; the events of the harness are read as they come, and what was seen is kept as "partial" |
+| CG-70 | S | The four kinds of line, launch, verdict, change of state and link, hold all the fields listed there. A launch writes its line even when it fails or is stopped; the events of the harness are read as they come, and what was seen is kept as "partial" |
 | CG-71 | S | A verdict line names the launch judged and the launch that judges. Waiting for the human and pauses are counted apart |
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
-| CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures |
+| CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures; the label of the runner stands for the machine |
 | CG-74 | S | The measures stop nothing, unless a limit was given |
+| CG-76 | S | A command shows the same figures from one wave to the next, from the committed files (section 4 of the same document) |
 | CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared. What the launches still moving have already spent counts |
 
 ## 10. Files of the project and git
@@ -280,10 +283,10 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | --- | --- | --- |
 | CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83), a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
 | CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused |
-| CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed |
+| CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
 | CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
-| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The complete pass before an action that cannot be undone covers all those the wave has changed |
+| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The complete pass before an action that cannot be undone covers every repository declared |
 | CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
 
 **Foreign changes (S-39)**
@@ -318,7 +321,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
 | CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
 | CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise the run at fault is sought (CG-AA). With several repositories, the start is the set of their commits when the wave started |
-| CG-AA | S | To name the run at fault, only the failing tests are run on the commits made since the last complete pass, in a separate copy, halving each time, then confirmed on the commit named and on the one before. A test absent from a commit counts as passing. The run under way first repairs its own failures, and those of others do not count in CG-41. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. If tests cannot be named, the diagnosis reads the commits instead. With several repositories, a state is the set of their commits at one moment of the journal; the halving follows the order of the journal over all of them, in copies placed as in WV-70 |
+| CG-AA | S | To name the run at fault, only the failing tests are run on the commits of the wave made since the last complete pass, or since its start, in a separate copy, halving each time, then confirmed on the commit named and on the one before. A test absent from a commit counts as passing. The run under way first repairs its own failures, and those of others do not count in CG-41. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. If tests cannot be named, the diagnosis reads the commits instead. With several repositories, a state is the set of their commits at one moment of the journal; the halving follows the order of the journal over all of them, in copies placed as in WV-70 |
 | CG-AB | S | When a complete pass finds an error that partial had missed, a line of measure records the files changed and the test: a link learnt, used by CG-A5. The misses are counted on the final page |
 | CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
 | CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
@@ -348,6 +351,7 @@ Not settled before, open to correction:
 - The state is a journal; the readable files are made from it and are not to be edited.
 - Agents return JSON; how it reaches the script (a file, a tool) is left to the application.
 - The table of needs (section 6).
+- The keys of the limits: `cost`, in US dollars computed from the tokens and a table of prices, and `duration`, waiting left out.
 - The identifiers carry four random characters, so that two machines never give the same one.
 - One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
 - A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. Accepted (S-59).

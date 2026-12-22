@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulated Anthropic Messages API for token-free harness tests (spike 6).
+"""Simulated Anthropic Messages API for token-free harness tests.
 
 Serves POST /v1/messages (streaming SSE or plain JSON) and POST /v1/messages/count_tokens.
 Answers come from a scripted scenario, chosen without server state so that retries and
@@ -22,7 +22,7 @@ Scenario file (JSON)::
 
 String values ``{{result:a.b}}`` in a tool input are replaced by key ``a.b`` of the newest JSON
 tool result of the request that holds it; ``{{re:PATTERN}}`` by group 1 of
-the first match of PATTERN in the conversation text (to echo a value given in the prompt), parsed as JSON (to echo a dispatch token, for instance).
+the first match of PATTERN in the conversation text (to echo a value given in the prompt), parsed as JSON.
 Requests that offer no tools are side requests too.
 
 Optional ``"usage"`` (Anthropic usage fields) is reported on every scripted turn, so that

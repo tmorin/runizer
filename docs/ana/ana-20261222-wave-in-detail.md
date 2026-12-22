@@ -4,13 +4,12 @@ type: analysis
 status: draft
 authority: decision-support
 concern: What does each step of a wave receive, do, hand over and decide?
-viewpoint: Business Process Cooperation
 ---
 
 # The wave, step by step
 
 Second step of the restarted design. It details the seven steps of the wave fixed with the operator on 2026-12-22, starting
-from the value stream of the human (see `docs/vision.html`). It stays above the application: no command, file format or tool
+from the vision (`docs/vision.html`). It stays above the application: no command, file format or tool
 is chosen here.
 
 ## 1. What is settled
@@ -187,8 +186,8 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
   2. give it its need, the advice of earlier runs and knowledge;
   3. let it go through its seven phases;
   4. read its result on disk, not in what the agent says;
-  5. go on; if the run is blocked or waits for the human, skip the runs that depend on it.
-- **Hands over:** the state of each run, with the evidence: not started, skipped, running, waiting, blocked, done, given up or split.
+  5. go on; if the run is blocked or waits for the human, the runs that depend on it stay not started.
+- **Hands over:** the state of each run, with the evidence: not started, running, waiting, blocked, done, given up or split.
 - **Done when:** no run can start any more.
 - **Decides:** nobody while it moves. For a blocked run the human has three answers. They may give one as soon as they are
   told; Runizer insists only when nothing else can move (Q-2):
@@ -206,13 +205,13 @@ step instead of the run.
 **Lanes (S-30)**
 
 The roadmap decides what **may** be done together, the setting whether it **is**. With the setting off, the runs of a lane are simply done one after
-the other: the roadmap is the same. How it works when runs are done together, to be confirmed by the specification:
+the other: the roadmap is the same. How it works when runs are done together (specified in WV-70 to WV-79):
 
-- **Each run has its own copy of the project** (a separate folder and branch). Two runs never write in the same folder.
+- **Each run has its own copy of its repository** (a separate folder, outside the project, and a branch). Two runs never write in the same folder.
 - **They come back one at a time.** A finished run joins the branch of the wave, its tests are run again there, then the next one. The
   retrospective and the closing are also done one at a time, on the joined state: all of them write in the same knowledge.
-- **If two runs do not fit together,** the lane was wrong: the second one goes back to its code, on top of the first. That is a round of the loop,
-  not a call to the human.
+- **If two runs do not fit together,** the lane was wrong: the second one goes back to its code, on top of the first. That is a return from the
+  verification, not a call to the human.
 - **A blocked run** does not stop the others of its lane.
 - **Not possible** when the project wants no commit, or work on its current branch: the runs are then done one after the other, and Runizer says so.
 - **What is shared outside the files** (a port, a database, a test environment) also prevents two runs from being in the same lane.
@@ -277,9 +276,9 @@ The project says it once, in its settings (S-29); a script applies it. What it m
 | Branch | one per wave, one per run, or the current branch |
 | Commit | one per run (usual), or none; the form of the message |
 | What is committed | the change, knowledge and the measures (S-34); the wave and run files or not |
-| Parallel runs | no (default), or yes |
-| Parallel tasks | no (default), or yes |
-| Exit | nothing, push, or pull request, per run or per wave; who merges |
+| Parallel runs | no (default), yes (3), or a number (S-61) |
+| Parallel tasks | no (default), yes (3), or a number (S-61) |
+| Exit | nothing, push, or pull request, per run or per wave (pull requests: later). Runizer never merges |
 
 - What the project has set is a yes given in advance: a push or a pull request it asks for is not an escalation.
 - A push or a pull request needs an explicit setting. From the contribution guide and the history, Runizer takes only the form of messages and names.
@@ -326,7 +325,3 @@ be undone came at an unclear moment, the checks of a run were never tried before
 Simplified on the way: one rule for attempts instead of about eleven (replaced since by the loop, S-21), no more checkpoint as a separate object, one
 retrospective per run. One finding was applied, then **rejected by the operator** (S-20): a script that recognises dangerous
 commands and forces an escalation.
-
-## 8. Next step
-
-The run, phase by phase: `ana-20261222-run-in-detail.md`. Then knowledge: what it holds and how it stays short.

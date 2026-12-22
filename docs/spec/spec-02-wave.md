@@ -14,7 +14,7 @@ escalation, git and tests are in `spec-01-common.md` (CG-nn) and are not repeate
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-01 | H | Gives a need in their own words. May add limits, a profile, a harness |
+| WV-01 | H | Gives a need in their own words. May add what CG-22 allows |
 | WV-02 | S | Checks settings, harness, lock, state of the project and restore point (CG-06, CG-20 to CG-28, CG-83, CG-87), creates the wave, writes the need as given |
 | WV-03 | S | With `branch: wave`, fetches, then creates the branch of the wave from the origin: the branch the project is on. If an earlier wave is not merged in it, says so at once and goes on |
 
@@ -33,13 +33,14 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | From | Event | To | What is done |
 | --- | --- | --- | --- |
 | none | launch accepted | `analysing` 1 | WV-02, WV-03 |
+| none | a run alone is split (RN-86) | `supervising` | its needs stand for steps 1 to 4, its parts for the roadmap |
 | `analysing` 1 to 3 | result accepted | next step | |
 | `analysing` 1 to 4 | the step asks to stop | the same | a validator confirms the stop: a question is sent. Or refuses it: back to the author, one round of that step |
 | `analysing` n | result refused by the script, or rework asked at step 5 | the same | one round (CG-47) |
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes | `analysing` 5 | |
 | `analysing` 4 | review asks for a rework | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
-| `analysing` 5 | checks and review pass | `supervising` | WV-44 |
+| `analysing` 5 | checks and review pass, several runs are left | `supervising` | WV-44 |
 | `analysing` 5 | one run only is left | `replaced` | WV-35 |
 | `analysing` n | loop stopped | the step named by the diagnosis (CG-50) | |
 | `analysing` n | block | the same | a question is sent: correct and go on at the step named, or close |
@@ -120,11 +121,11 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-40 | S | A run can start when it is `not-started`, all its dependencies are `done`, and the yes it needs before starting is given |
-| WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair run goes first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
+| WV-40 | S | A run can start when it is `not-started`, and all its dependencies are `done` |
+| WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair of the tests (WV-36), then the repair run (WV-66), go first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
 | WV-42 | S | Gives the run its line of the roadmap, the advice of the finished runs, and the causes of block of the others |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
-| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target. Only the runs concerned, and those that depend on them, wait. A no gives up the run and those that depend on it |
+| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |
 | WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open |
 
@@ -159,7 +160,7 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-60 | S | Only a run neither `done` nor `given-up` may change. What may change: expected result, criteria declared, dependencies, lane, form |
-| WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason. A run given up no longer declares its criteria: the script lists them as missing |
+| WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason. A run given up no longer declares its criteria: the script lists them as missing. After a change of scope, the validator of WV-62 also reads the lines of the runs that depend on it, and may ask for their correction |
 | WV-62 | V | Is it a real correction, and not a way to make a check pass? |
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
@@ -176,7 +177,7 @@ estimated.
 | WV-70 | S | Each run of a lane works in its own copy of its repository, on its own local branch, from the last commit of the wave. Copies are outside every repository (`spec-01-common.md`, section 2). The other repositories declared are copied beside it, at their last commit of the wave and at the same relative places. The folders of the repositories serve only to join, and to the runs done alone |
 | WV-71 | S | When its verification passes, a run joins alone: it is put on the current state, its checks and the related tests run again there, then come its actions that cannot be undone (RN-45), retrospective, closing and commit, on the branch of the wave. The next one waits. In its copy it runs partial tests only; the clock is looked at when it joins |
 | WV-72 | S | If it does not fit, or its checks fail once joined, a task "make it fit" is added to its plan, and it goes back to its code on the current state. This counts as a return from the verification. A restore point is taken before each join. If the join fails, waits or is interrupted, the folder is put back, foreign changes excepted, before the next one |
-| WV-73 | S | On the current branch, or without commits, the runs of a lane are done one after the other, and this is said once. A repository on `branch: current` has no run in a lane |
+| WV-73 | S | In a repository on `branch: current`, or without commits, the runs of a lane are done one after the other, and this is said once |
 | WV-74 | S | The block of a run does not stop those of its lane |
 | WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. The same for `parallel.tasks`, which counts for the whole wave, all its runs together |
 | WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes two copies, prepares them and runs there, at the same time, the tests `fast`, or partial, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
@@ -188,7 +189,7 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch, and the push, if any, follows each run |
+| WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch (and one in the project, CG-8I), and the push, if any, follows each run |
 | WV-81 | S | A push refused because someone else pushed on the branch of the wave is a foreign change of its files: the wave pauses and asks (CG-89). A push that fails for another reason changes nothing: it is tried again after the next run and at the closing, then shown |
 | WV-82 | S | **[later]** With `exit: pull-request` and `branch: wave`, it is opened at the closing. Its text is the page of the wave |
 | WV-83 | S | **[later]** With `branch: run`, a run starts from the origin, or from the branch of the run it depends on. If it depends on several, the script joins their branches in a new one, from which the run starts; its pull request targets the origin and names those that must be merged before |
@@ -208,7 +209,7 @@ In this order:
 | WV-90 | S | The observation is made again whatever the runs said, including when runs were given up |
 | WV-91 | S | **Nothing blocks a closing.** An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
-| WV-93 | S | An update of knowledge refused twice is dropped and noted |
+| WV-93 | S | An update of knowledge still refused at the maximum of the profile is dropped and noted |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
 | WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, measures, and the files of the wave if the settings say so. Without any change there is none |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |

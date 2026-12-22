@@ -45,7 +45,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-10 | S | Only the script writes the header. An agent gives family, type, title, description, text, sources and the mark "keep"; the script computes the rest |
-| KN-11 | S | `human:operator` comes only from the human: an answer recorded, or their own edit in a commit not made by Runizer. Never from an agent. No name of a person is written |
+| KN-11 | S | `human:operator` comes only from the human: an answer recorded, the command of KN-54, or `human:operator` added by hand to `verified`. Editing the text confirms nothing (S-55). Never from an agent. No name of a person is written |
 | KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose exit code differs when it is run again, or whose output no longer holds the words quoted. A command not declared harmless to repeat is not run again; for the test command, the last result recorded is used |
 | KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. Lines are those of the text, without the header, and the limits are computed once all the operations of a result are applied. What goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
 
@@ -53,7 +53,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 
 - **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`; or
   `x-runizer-recheck`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
-- **Not confirmed:** a decision, or an item of the domain, without `human:operator` nor a quoted document written by a human.
+- **Not confirmed:** a decision, or an item of the domain, without `human:operator` in `verified` nor a quoted document written by a human.
 
 ## 3. Who may write what
 
@@ -72,6 +72,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 | KN-23 | V | Does an operation, on a rule, a decision or a document, loosen a protection: a test, a right, a limit, an escalation? Then it is not applied (WV-94) |
 | KN-24 | S | A rule added or corrected is in force from the next wave, or the next run alone. In a wave, a run only proposes it, new or corrected. A doubtful rule stays in force |
 | KN-25 | S | The rules and items removed by a human, found in the history of git, are given to the author and the validator. Such a rule is not proposed again without a new fact |
+| KN-27 | S | The commands found under CG-A0 (tests, `prepare`) are written by the script as operational facts at the first retrospective or closing. Until then the journal holds them |
 | KN-26 | A | Does not write: hypotheses, advice, history, results of tests, things to do, what the code shows at a glance, what a tool can check, tastes, settings of Runizer, lessons true for any project |
 
 ## 4. Operations
@@ -94,7 +95,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | --- | --- | --- |
 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
 | KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-35 and KN-53, whose text it receives, and add. The closing of a wave may touch everything |
-| KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, which cancels the confirmation |
+| KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
 | KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
@@ -106,7 +107,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call |
+| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines in all, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call |
 
 | Family | Steps of the wave | Phases of the run |
 | --- | --- | --- |

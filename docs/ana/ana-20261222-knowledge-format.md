@@ -4,7 +4,6 @@ type: analysis
 status: draft
 authority: decision-support
 concern: Which documents and which format for the knowledge of a project?
-viewpoint: Information Structure
 ---
 
 # Documents and format of knowledge
@@ -68,7 +67,7 @@ description: Read before running the integration tests.
 generated: { by: "runizer/0.1", at: "2026-12-22T10:00:00Z" }
 verified: { by: "process:20261222-faster-login-7f3a-r02-review", at: "2026-12-22T10:05:00Z" }
 sources:
-  - { resource: "repo:tests/conftest.py", x-runizer-hash: "3f2a1c9" }
+  - { resource: "repo:tests/conftest.py", x-runizer-quote: "redis.Redis(host='localhost')" }
   - { resource: "command: make test-integration", x-runizer-result: "hangs without Redis", last_modified: "2026-12-22T09:50:00Z" }
 x-runizer-run: 20261222-faster-login-7f3a-r02
 ---

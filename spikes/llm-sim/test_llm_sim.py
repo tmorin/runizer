@@ -1,4 +1,4 @@
-"""Tests of the simulated Messages API (spike 6)."""
+"""Tests of the simulated Messages API."""
 import json
 import os
 import sys
