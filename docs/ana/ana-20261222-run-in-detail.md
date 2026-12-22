@@ -171,7 +171,7 @@ costs least there.
 | | Full | Light |
 | --- | --- | --- |
 | For | a change with a real choice to make, or several tasks | one known defect, a few files, no choice to make |
-| Phases | all seven | all seven; one agent does needs, design, planning and code in one go, usually with a single task |
+| Phases | all seven | all seven; two calls (S-31): one agent writes the checks, a script tries them, then an agent does design, planning and code, usually with a single task |
 | Validation (S-17) | before the code, then at the verification | at the verification only, which then also compares the checks with the roadmap, or with the human's request for a run alone |
 | Verification | the same | the same |
 

@@ -49,6 +49,8 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-28 | Time spent, tokens consumed and model used are measured, so that the operator can analyse and optimise (`ana-20261222-metrics.md`) |
 | S-29 | The settings of the project are in one file apart from knowledge, `.runizer/settings.yaml`, that only the human changes |
 | S-30 | On one host and for one project: one wave at a time, n runs, n tasks. Two separate settings allow runs, and tasks, to be done in parallel; both are off by default. The roadmap and the planning say what may be done together: a **lane** is a set of runs, or of tasks, that can be done at the same time. Replaces S-9 |
+| S-31 | A light run takes two calls: first the checks, which a script tries, then the rest |
+| S-32 | A wrong guess is "costly", hence escalated, when undoing the commit of the run is not enough to undo it |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -147,7 +149,7 @@ answer follows from the cause:
 | Good approach, good check, but hard | the run goes up one profile and tries once more; shown on the final page (Q-11) | no |
 | Wrong check | the check is corrected and reviewed, never made weaker | no |
 | Author and validator disagree | this fresh agent settles it, against the criteria | no |
-| An intention is missing | Runizer chooses and marks it "not confirmed" | only if a wrong guess is costly |
+| An intention is missing | Runizer chooses and marks it "not confirmed" | only if a wrong guess is costly (S-32) |
 | An access is missing, or the objective itself is wrong | the run is blocked | yes |
 
 **Changing the scope of a run (S-22).** The agent of the diagnosis proposes, another agent validates, and a script checks that the runs
@@ -291,7 +293,7 @@ the agents, author and validator, cannot arbitrate (S-20):
 | --- | --- |
 | It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
 | It cannot undo | a critical task or solution: data deleted, something live touched, a push the project has not asked for |
-| It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
+| It cannot know | an intention that no document gives, **and** a wrong guess would be costly: undoing the commit of the run would not be enough (S-32). Otherwise it chooses, and marks the choice "not confirmed" |
 | It cannot go on | an access is missing, a run is blocked, the objective proves wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
 | It would go beyond a limit | cost, duration, files off limits; only if the human or the project gave one |
