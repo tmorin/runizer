@@ -26,7 +26,6 @@ escalation, git and tests are in `spec-01-common.md` (CG-nn) and are not repeate
 | `supervising` | step 6 |
 | `closing` | step 7 |
 | `closed` | the end, with `reached`, `partly` or `not-reached` |
-| `replaced` | the end: a run alone took over |
 
 Two marks are added to a state, and are not states: **paused** (CG-91), and **waiting**, computed: nothing moves, nothing can start, and at least one question is open.
 
@@ -40,11 +39,9 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes | `analysing` 5 | |
 | `analysing` 4 | review asks for a rework | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
-| `analysing` 5 | checks and review pass, several runs are left | `supervising` | WV-44 |
-| `analysing` 5 | one run only is left | `replaced` | WV-35 |
+| `analysing` 5 | checks and review pass | `supervising` | WV-44 |
 | `analysing` n | loop stopped | the step named by the diagnosis (CG-50) | |
 | `analysing` n | block | the same | a question is sent: correct and go on at the step named, or close |
-| `analysing`, or `supervising` before the first run starts | the human reopens a step | that step | the steps after it are redone, the questions they had sent are closed |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | scope changed, run split, repair run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
@@ -58,7 +55,6 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-10 | S | Any event not in this table is refused, and changes nothing |
-| WV-11 | S | Once the first run has started, reopening a step is refused, and closing the wave is proposed |
 | WV-12 | S | A wave never closes because the human did not answer |
 | WV-13 | S | When the human closes the wave, in this order: no new launch; the launches moving are stopped and undone; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
 | WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
@@ -94,11 +90,10 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-30 | S | Dependencies exist and form no cycle. Two runs of a lane do not depend on each other, even through others, and name nothing in common, files or not |
-| WV-31 | S | Every criterion is declared by at least one run. A run that declares none says what it is for |
+| WV-31 | S | Every criterion is declared by at least one run. A run that declares none says what it is for. A roadmap may hold a single run |
 | WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light` |
 | WV-33 | V | Do the runs together lead to the objective? With several repositories, does each run leave the others working, in the order planned? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? |
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
-| WV-35 | S | If only one run is left, the repair of tests not counted, the wave ends `replaced`, and the run alone starts with the same settings and profile. It receives facts, cause, objective and solution |
 | WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks (RN-B0). With several repositories, it is made of one run for each repository concerned, one after the other |
 | WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these stay on the list and are shown on the final page (CG-A8). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |

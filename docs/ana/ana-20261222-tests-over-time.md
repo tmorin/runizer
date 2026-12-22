@@ -65,7 +65,7 @@ These misses are counted and shown: it is the only way to know whether partial c
 
 - A run writes the tests of its own change, no more (S-43).
 - The final page shows the duration of the suite, its growth, its slowest tests, the unstable ones, the misses, and the debt.
-- When the suite became a quarter slower since the last such need, a need is filed: "make the tests faster". Runizer never removes a test to save time. A test that disappears is shown to the reviewer.
+- Runizer never removes a test to save time. A test that disappears is shown to the reviewer.
 - Not planned, to keep in mind: the complete pass runs in a copy of the project while the next run moves on. For a suite of many hours, that is the real remedy, with the project's own parallel run.
 
 ## 6. Settings

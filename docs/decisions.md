@@ -66,6 +66,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-60 | An optional setting for each repository, `prepare`, makes the copy of a parallel run ready. Without it, Runizer finds the command and tries it; if that fails, the runs are done one after the other |
 | S-61 | When the project only says yes to parallel work, 3 at the same time, runs and tasks counted apart |
 | S-62 | With several repositories, the only repair of a wave may be one run in each repository concerned, counted as one. Makes S-42 precise |
+| S-63 | When the harness refuses an action, an agent may only use another way that the harness allows, never a way around the refusal. Otherwise the access is reported missing. Makes S-20 precise |
+| S-64 | The only repair of a wave may also serve a test the wave broke, outside its objective. Widens S-42 |
+| S-65 | The partial tests last no longer than the work of the run: the slowest are left to the next complete pass, and named |
+| S-66 | Removed: a wave with one run turned into a run alone, a step of the analysis reopened by the human, a need filed when the tests slow down, suspicion on the knowledge written by a same run, decisions written by Runizer in the ADR folder. Changes the part of S-37 on that folder |
+| S-67 | The vision says what Runizer guarantees, in eight promises. A mechanism stays only if a promise or a decision needs it |
 
 **How they replace one another**
 

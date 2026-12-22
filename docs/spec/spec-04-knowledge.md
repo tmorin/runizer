@@ -38,9 +38,8 @@ docs/knowledge/
 | `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, with the reason of a decision and who chose |
 | `x-runizer-run` | the run or wave that wrote it |
 | `x-runizer-keep` | `true`: only the human may remove it |
-| `x-runizer-recheck` | `true`: put by the script (KN-35), taken off by a `check` or a `correct` |
 
-The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. A large decision goes to the ADR folder of the project, if there is one, in its form, with a `Reference`.
+The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. The ADR of the project are read and indexed, never written (S-66).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -51,8 +50,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 
 **Two states computed, never written:**
 
-- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`; or
-  `x-runizer-recheck`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
+- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
 - **Not confirmed:** a decision, or an item of the domain, without `human:operator` in `verified` nor a quoted document written by a human.
 
 ## 3. Who may write what
@@ -89,17 +87,15 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |
 | `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is not an ADR; size of the change |
-| `add-record` | a large decision, in the ADR folder and the form of the project, with its `Reference` | the folder exists; the script gives the number |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
-| KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-35 and KN-53, whose text it receives, and add. The closing of a wave may touch everything |
+| KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-53, whose text it receives, and add. The closing of a wave may touch everything |
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
 | KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
-| KN-35 | S | When an item is proven false, the script marks the others written by the same run `x-runizer-recheck`, and gives them to the next retrospective |
 | KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
 | KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
 

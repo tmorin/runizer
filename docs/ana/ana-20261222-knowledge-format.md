@@ -74,8 +74,7 @@ x-runizer-run: 20261222-faster-login-7f3a-r02
 Start Redis before the integration tests; without it they hang instead of failing.
 ```
 
-- **`type`** is `Fact`, `Decision` or `Rule`. A decision has three short sections: context, decision, rejected. A large one goes to the ADR folder
-  if the project has one.
+- **`type`** is `Fact`, `Decision` or `Rule`. A decision has three short sections: context, decision, rejected.
 - **The name of the file is the identifier.** No number: two machines would give the same one. A renamed file has its links corrected by the script.
 - **Doubtful** is computed: the passage quoted from the source file is no longer there (tried on this repository: with a hash of the whole file, 8 items out of 11 became doubtful in 20 commits), or the evidence is not a file and is old. Nothing is written.
 - **Not confirmed** is computed too: a decision or a domain item that neither a human nor a document written by a human

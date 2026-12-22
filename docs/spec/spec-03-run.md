@@ -181,9 +181,8 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-A6 | S | It changes one repository, the project unless the need or the roadmap it replaces names another. If its needs show that two must change, it goes on as a wave (RN-86) |
+| RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it goes on as a wave (RN-86) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
-| RN-A1 | S | If it comes from a wave `replaced`, the needs receive the facts, cause, objective and solution, and do not look for them again |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
 | RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the checks in place of the criteria |
 | RN-A4 | S | `waiting` or `blocked`: its work stays in the folder, since nothing else runs. The answers are to unblock or to give up |

@@ -13,13 +13,7 @@ Each was read by fresh agents, then corrected; the last corrections of the run a
 
 **Checked from top to bottom (2026-12-22):** four fresh agents compared the vision, the decisions, the specifications and the analyses; what followed from a decision was corrected in all of them.
 
-**To confirm by the operator:**
-
-| # | Question | Recommendation |
-| --- | --- | --- |
-| P-10 | When the harness refuses an action, the agent looks for another way (CG-19). Any way? | no: only one the harness allows, never a way around the refusal |
-| P-11 | May the only repair of a wave also serve a test the wave broke, outside its objective (WV-66)? | yes |
-| P-12 | Remove what the vision does not ask for: a wave reduced to one run replaced by a run alone (WV-35); a step reopened by the human (WV-11); the slowest partial tests put off (CG-A6); a need filed when the tests slow down (CG-AH); suspicion on the items written by the same run (KN-35); large decisions in the ADR folder (`add-record`)? | yes, the six |
+Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 **Known points to settle:**
 

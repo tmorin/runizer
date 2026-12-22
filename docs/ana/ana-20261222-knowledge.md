@@ -132,7 +132,6 @@ correct.
 | every item names its evidence, the run it comes from and the date of its last check | program for the presence, agent for the truth |
 | a file named as evidence has changed, or the evidence is not a file and is old: the item is **doubtful**, and checked again before anyone relies on it | program flags, agent checks |
 | rationalise, then complete an existing item, then add; small edits, never a full rewrite | agent; the program sees the size of the change |
-| an item proven false: the others written by the same run are checked again | agent |
 
 Size, evidence and dates are required only of what Runizer writes. For the documents the project already had, the program checks
 only the index and the links.

@@ -106,7 +106,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone. This is an interruption (CG-46): it is launched once more |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, as they are. Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
-| CG-19 | A | When the harness refuses an action, looks for another way. If there is none, the result says so, with the access missing: it goes to the diagnosis |
+| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal: the same effect by another tool, a script or a changed setting is one (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis |
 
 **Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
 intention was missing).
@@ -317,7 +317,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, when no duration is known. Otherwise partial, and the debt is shown |
 | CG-A4 | S | The result of a complete pass is kept with the state of the files, `.runizer/` and knowledge left out unless a test or a check reads them. The same state is never tested twice |
 | CG-A5 | S, V | Partial comes from the command `related`, which receives the files changed; otherwise from the planning, whose reviewer judges the list, plus the command `fast` if there is one. The same two say whether the effect of a change is wide or unknown. The script adds the tests written or changed, those that failed since the last complete pass, and the links learnt (CG-AB) |
-| CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named |
+| CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named (S-65). The tests named by the checks of the run are always run |
 | CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
 | CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
 | CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise the run at fault is sought (CG-AA). With several repositories, the start is the set of their commits when the wave started |
@@ -328,7 +328,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
 | CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
 | CG-AG | S | A launch of the tests is stopped when it lasts more than three times what is expected (sum of the durations known, or last duration of the same kind of launch). Without any known duration: after 30 minutes with neither output nor use of the processor, or after 24 hours. It counts as a check that could not run (CG-46). Outside a loop, the second time, the wave goes on and the page says that the tests gave no result |
-| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt. When it became a quarter slower since the last such need, a need is filed. No test is removed to save time |
+| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt. No test is removed to save time |
 | CG-AI | S | Without any test command, only the checks and the criteria are run, and the page says so |
 
 ## 13. How it is tested
@@ -358,7 +358,7 @@ Not settled before, open to correction:
 - Knowledge and measures of all the repositories are in the project (CG-8I).
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.
-- Tests: stopped at three times the expected duration; a need filed when a quarter slower.
+- Tests: stopped at three times the expected duration.
 - A repair run is validated by one more agent (CG-52).
 - When only an exit code is known, the suite counts as one test (CG-AE).
 - A need found on the way is a small committed file (CG-09).

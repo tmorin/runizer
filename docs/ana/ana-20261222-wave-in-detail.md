@@ -33,7 +33,7 @@ stop after any step and resume at the next.
 
 **What section 1 does not say is proposed here.** (Q-n) marks what section 6 asks the operator.
 
-**Going back.** Before the first run, the human may reopen any step; the steps after it are redone. At any time, they may close the
+**Going back.** At any time, the human may close the
 wave, even while runs are moving: the current run stops, and the closing says what is missing.
 
 **Who does, who validates (S-17).**
@@ -172,7 +172,6 @@ that the same block comes back.
 - **Done when:** a program has checked that every dependency exists, that there is no cycle, that no
   run is in the same lane as a run it depends on, and that every
   part of the objective is declared by at least one run; then a fresh agent has agreed that the cut really leads there.
-- **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
 - **Decides:** Runizer. It escalates if the roadmap goes beyond a limit. It also asks **now** for what cannot be undone, naming the run
   and the target: that run and those that depend on it wait, the others start.
 
