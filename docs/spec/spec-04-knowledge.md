@@ -64,7 +64,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-20 | S | Knowledge changes nowhere else (S-4). In any other launch, a change under `docs/knowledge/` is undone, like a file of `off_limits` |
-| KN-21 | V | For each item: is it true, given its evidence? Is it specific to this project, and still true after the wave? Would an agent probably go wrong without it? If it names a cause, was the cause tested? Is it in the right family, and of the right kind? In doubt between a fact and a rule, it is a rule Is it already said by another item or a document of the project? Then it is merged, or left out |
+| KN-21 | V | For each item: is it true, given its evidence? Is it specific to this project, and still true after the wave? Would an agent probably go wrong without it? If it names a cause, was the cause tested? Is it in the right family, and of the right kind? In doubt between a fact and a rule, it is a rule. Is it already said by another item or a document of the project? Then it is merged, or left out |
 | KN-22 | V | Does the code serve as evidence of an intention? Then the item says what the code does, and that the intention is unknown |
 | KN-23 | V | Does an operation, on a rule, a decision or a document, loosen a protection: a test, a right, a limit, an escalation? Then it is not applied (WV-94) |
 | KN-24 | S | A rule added or corrected is in force from the next wave, or the next run alone. In a wave, a run only proposes it, new or corrected. A doubtful rule stays in force |
