@@ -44,6 +44,7 @@ without commits, pull requests, one branch per run.
 .runizer/
   settings.yaml                 written by the human only, committed
   metrics/<run>.jsonl           committed; <wave>.jsonl for the steps of the wave
+  needs/<need>.md               committed; one file per need found on the way
   waves/<wave>/                 the same files as below, copied at a commit, only with include_run_files
   local/                        never committed
     lock
@@ -69,7 +70,8 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-04 | S | A last line cut by a crash is ignored, and the action it was reporting is looked for on disk |
 | CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project |
 | CG-06 | S | One wave, or one run alone, at a time for a project on a host. A lock names its process; the lock of a dead process is taken over. A second start is refused, and says that an urgent fix can be made in another copy of the project, on the origin, from where the wave takes it in |
-| CG-07 | S | The measures are gathered in `local/`, then copied to `metrics/` just before a commit. Those of a run given up go with the commit of the closing |
+| CG-07 | S | The measures are gathered in `local/`, then copied to `metrics/` just before a commit. Those of a run given up go with the next commit |
+| CG-09 | S | "Filed as a need" means: a file in `needs/` with what is wanted, why, and the run or wave it comes from, listed on the final page. The human launches a wave from it, or deletes it. Runizer never starts one by itself |
 
 ## 3. Identifiers
 
@@ -336,4 +338,5 @@ Not settled before, open to correction:
 - Tests: stopped at three times the expected duration; a need filed when a quarter slower.
 - A repair run is validated by one more agent (CG-52).
 - When only an exit code is known, the suite counts as one test (CG-AE).
+- A need found on the way is a small committed file (CG-09).
 - The journal stays on the machine: a wave cannot be resumed on another one.
