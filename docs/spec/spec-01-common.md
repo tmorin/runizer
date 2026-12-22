@@ -350,7 +350,7 @@ Not settled before, open to correction:
 - The table of needs (section 6).
 - The identifiers carry four random characters, so that two machines never give the same one.
 - One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
-- A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. **To confirm by the operator.**
+- A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. Accepted (S-59).
 - Knowledge and measures of all the repositories are in the project (CG-8I).
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.

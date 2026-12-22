@@ -62,6 +62,10 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-56 | The words of the human grow old like any evidence without a file: the human can be wrong. Only the human confirms them again |
 | S-57 | Agents may correct the instruction files for agents (`CLAUDE.md`, `AGENTS.md`), within the limits of the other documents of the project |
 | S-58 | Runs and tasks in parallel, and waves over several repositories, belong to the first version. Parallel work stays off by default (S-30) |
+| S-59 | A run changes one repository; a wave may change several |
+| S-60 | An optional setting for each repository, `prepare`, makes the copy of a parallel run ready. Without it, Runizer finds the command and tries it; if that fails, the runs are done one after the other |
+| S-61 | When the project only says yes to parallel work, 3 at the same time, runs and tasks counted apart |
+| S-62 | With several repositories, the only repair of a wave may be one run in each repository concerned, counted as one. Makes S-42 precise |
 
 **How they replace one another**
 

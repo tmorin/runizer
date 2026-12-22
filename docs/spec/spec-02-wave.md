@@ -255,7 +255,7 @@ Not settled before, open to correction:
 - Nothing blocks a closing (WV-91), and a closing at a limit launches no agent (WV-14).
 - A sensitive run is never light (WV-32).
 - A run in parallel that no longer fits counts as a return from the verification (WV-72).
-- At most 3 at the same time when the project only says yes (WV-75); a setting `prepare`, and one after the other if a copy cannot be made ready (WV-76). **To confirm by the operator.**
-- The repair run may be one run per repository, counted as one (WV-66). **To confirm by the operator.**
+- At most 3 at the same time when the project only says yes (WV-75); a setting `prepare`, and one after the other if a copy cannot be made ready (WV-76). Accepted (S-60, S-61).
+- The repair run may be one run per repository, counted as one (WV-66). Accepted (S-62).
 - Copies are outside the project (WV-70): tried, ESLint and Jest read those placed inside it.
 - A lane ends before anything else starts (WV-77): simple, at the price of some waiting.
