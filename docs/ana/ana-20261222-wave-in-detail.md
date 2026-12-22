@@ -35,6 +35,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
 | S-15 | Runizer is above all an autonomous solution |
 | S-16 | Autonomous first: the human is in the loop **on escalation only** |
+| S-17 | What a script can do, a script does. What an agent does, another agent validates |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The change to S-5 is a reading of S-16, to be
@@ -61,6 +62,24 @@ stop after any step and resume at the next.
 
 **Going back.** Before the first run, the human may reopen any step; the steps after it are redone. At any time, they may close the
 wave, even while runs are moving: the current run stops, and the closing says what is missing.
+
+**Who does, who validates (S-17).**
+
+| Work | Done by | Validated by |
+| --- | --- | --- |
+| Order, launches, tests, counting, commits, states, checks of form | script | its own tests, once and for all |
+| Findings, diagnosis, objective, solution | agent | a fresh agent, once for the four |
+| Roadmap | agent | script (dependencies, coverage), then a fresh agent (is the cut right?) |
+| Needs, design, planning of a run | agent | script, then a fresh agent, once for the three |
+| Code of a task | agent | script (its check), then another agent |
+| Result of the run | script for every command; agent for the rest | this **is** the validation of the run |
+| Knowledge written by a retrospective or a closing | agent | script (form, evidence), then another agent (is it true, is it useful?) |
+| Objective reached or not | script when it is a command; otherwise agent | another agent, when an agent judged |
+
+- The validator is another agent, with a fresh memory. It receives the result and the criteria, not the explanations of the author.
+- A refusal gives one correction, then one new validation. After a second refusal the step stops, and the run or the wave is blocked.
+- A validator is not validated in turn: the chain stops there.
+- A script is preferred for validating too, whenever a yes or a no can be computed.
 
 ### 3.1 Findings: what do we see?
 
@@ -104,7 +123,7 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - **Hands over:** the runs, their expected results, their dependencies, the limits (attempts, what is off limits), the sensitive
   runs with the reason, the decisions still awaited, and the expected cost.
 - **Done when:** a program has checked that every dependency exists, that there is no cycle, and that the objective is covered
-  by at least one run.
+  by at least one run; then a fresh agent has agreed with the cut.
 - **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
 - **Decides:** Runizer. It escalates if the roadmap goes beyond a limit given with the need.
 
@@ -152,7 +171,7 @@ twice: this is what keeps the wave from turning in circles.
   the choices made without the human; the rules added; the needs discovered.
 - **Done when:** the page is written, and each decision or correction it lists is in knowledge. The wave closes even if the
   objective is not reached (Q-3).
-- **Decides:** Runizer, after a fresh agent has reviewed the rules. It escalates a rule that loosens a protection, without waiting
+- **Decides:** Runizer, after a fresh agent has reviewed what enters knowledge. It escalates a rule that loosens a protection, without waiting
   for the answer. The human picks the needs whenever they want.
 
 ## 4. Escalation: the only time the human is needed

@@ -109,6 +109,8 @@ It always takes place, whatever the verdict. It comes after the commit and canno
 - **Hands over:** knowledge up to date, and the advice.
 - **Done when:** each point of the design about knowledge is answered (corrected, or still true). Without a design there
   is no point to answer.
+- **Validated by another agent:** each item is true, useful, and in the right place. A refused item is corrected once, then dropped; the
+  verdict of the run does not depend on it.
 - **Limits, checked by the program:** it changes only knowledge files, in a commit of its own. The checks that read these files are
   run again; if one fails, the update is dropped and noted, and the verdict of the run stands.
 - **For a run blocked or given up:** only facts about the project as it stands may enter knowledge, not what
@@ -142,7 +144,7 @@ twice removes "unblock", for a run alone too.
 | --- | --- | --- |
 | For | a change with a real choice to make, or several tasks | one known defect, a few files, no choice to make |
 | Phases | all seven | all seven; one agent does needs, design, planning and code in one go, usually with a single task |
-| Review before the code | yes, by a fresh agent | none; the verification also compares the checks with the roadmap |
+| Validation (S-17) | before the code, then at the verification | at the verification only, which then also compares the checks with the roadmap |
 | Verification | the same | the same |
 
 The roadmap chooses the form (Q-2). A change to a contract or a data format, or a critical task, is never light. A light run that
@@ -167,7 +169,7 @@ It compared Runizer with a former tool, which is not public: left out.
 | Q-1 | How many new attempts? | one per task, and one repair for the whole run; then blocked | beyond that an agent mostly turns in circles |
 | Q-2 | Who chooses between full and light? | the roadmap; when in doubt, full. The final page says which runs were light | the choice removes a review, so it must be visible |
 | Q-3 | Does Runizer commit by itself? | yes: one commit for the change and one for knowledge, if any, on a branch of the wave; it never pushes without being asked | without a commit, a blocked run cannot be separated from the work of the others |
-| Q-4 | Does an agent work on every retrospective? | yes, a short pass every time | a program can count failures, but cannot see that a document has become wrong |
+| Q-4 | Does an agent work on every retrospective? | yes, a short pass every time; a second agent validates only if something is written | a program can count failures, but cannot see that a document has become wrong |
 
 ## 8. Counter-review (2026-12-22)
 
