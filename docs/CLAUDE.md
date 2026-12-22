@@ -2,7 +2,7 @@
 
 | Place | Holds | Ids |
 | --- | --- | --- |
-| `vision.html` | the vision: a copy of the artifact "Runizer en bref", in French. When one changes, the other is updated | — |
+| `vision.html` | the vision, in English. The artifact "Runizer en bref" is the same page in French: when one changes, the other is updated | — |
 | `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
 | `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge |
 | `ana/` | the reasons, and what was compared | `ANA-<YYYYMMDD>-<SLUG>` |
