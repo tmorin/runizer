@@ -36,7 +36,7 @@ The family says what an item is about. It does not say who may write it: that de
 
 | Kind | Example | Enters |
 | --- | --- | --- |
-| **Fact** | "the integration tests need Redis" | alone, with its evidence (S-5) |
+| **Fact** | "the integration tests need Redis" | without the human, with its evidence (S-5), once another agent has checked it (S-17) |
 | **Decision** | "we store events, not states, because..." | at the closing of the wave, with who chose and why. Chosen by Runizer alone, it is marked "not confirmed": any later design may reopen it |
 | **Rule** | "never replace Redis by a fake in tests" | at the closing of the wave, if it comes from a fact seen in this project and a fresh agent agrees |
 
