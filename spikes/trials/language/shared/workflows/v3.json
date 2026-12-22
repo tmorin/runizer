@@ -1,0 +1,7 @@
+{"version": 1, "steps": [
+  {"id": "prepare", "kind": "launch", "role": "prepare-other"},
+  {"id": "build", "kind": "loop", "author": "author", "checker": "check", "max_rounds": 3},
+  {"id": "ask", "kind": "question", "question": "Go on with the fan?", "options": ["yes", "no"]},
+  {"id": "fan", "kind": "parallel", "role": "worker", "count": 3, "limit": 2},
+  {"id": "finish", "kind": "script"}
+]}

@@ -1,0 +1,1 @@
+{"default": {"ms": 20}, "roles": {"check": {"verdicts": ["fail", "fail", "pass"]}, "worker": {"ms": 300}, "prepare": {"ms": 60}}}

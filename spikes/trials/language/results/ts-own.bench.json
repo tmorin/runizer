@@ -1,0 +1,71 @@
+{
+ "name": "ts-own",
+ "quick": false,
+ "load_before": 1.2978515625,
+ "harness_seconds_before": 0.056,
+ "m1_status_seconds": {
+  "median": 0.0314,
+  "min": 0.0266,
+  "max": 0.0385,
+  "n": 40
+ },
+ "m2_ms_per_line": {
+  "median": 0.1614,
+  "min": 0.1402,
+  "max": 0.1826,
+  "n": 5
+ },
+ "m2_cpu_ms_per_line": {
+  "median": 0.08,
+  "min": 0.07,
+  "max": 0.09,
+  "n": 5
+ },
+ "m2_sync_calls_for_100_lines": 103,
+ "m3_ms_per_launch_harness_included": {
+  "median": 36.5537,
+  "min": 35.6079,
+  "max": 37.6731,
+  "n": 5
+ },
+ "m4_processes": 1,
+ "m4_idle_rss_mb": {
+  "median": 44.9,
+  "min": 44.8,
+  "max": 44.9,
+  "n": 3
+ },
+ "m4_idle_cpu_percent_of_one_core": {
+  "median": 0.0,
+  "min": 0.0,
+  "max": 0.0,
+  "n": 3
+ },
+ "m5_status_seconds_2000_lines": {
+  "median": 0.0425,
+  "min": 0.0359,
+  "max": 0.0489,
+  "n": 10
+ },
+ "m5_answer_seconds_2000_lines": 0.0581,
+ "m5_resume_seconds_2000_lines": 0.0478,
+ "m5_journal_bytes_2000_lines": 364104,
+ "m5_status_seconds_20000_lines": {
+  "median": 0.0781,
+  "min": 0.075,
+  "max": 0.0944,
+  "n": 10
+ },
+ "m5_answer_seconds_20000_lines": 0.1135,
+ "m5_resume_seconds_20000_lines": 0.105,
+ "m5_journal_bytes_20000_lines": 3688113,
+ "m6_fan_seconds": {
+  "median": 1.187,
+  "min": 1.176,
+  "max": 1.215,
+  "n": 5
+ },
+ "harness_seconds_after": 0.059,
+ "load_after": 0.55126953125,
+ "disturbed": false
+}

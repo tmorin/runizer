@@ -1,0 +1,71 @@
+{
+ "name": "go-workflows",
+ "quick": false,
+ "load_before": 0.61767578125,
+ "harness_seconds_before": 0.066,
+ "m1_status_seconds": {
+  "median": 0.0048,
+  "min": 0.0039,
+  "max": 0.0056,
+  "n": 40
+ },
+ "m2_ms_per_line": {
+  "median": 5.3951,
+  "min": 5.1224,
+  "max": 5.4943,
+  "n": 5
+ },
+ "m2_cpu_ms_per_line": {
+  "median": 6.05,
+  "min": 5.67,
+  "max": 6.16,
+  "n": 5
+ },
+ "m2_sync_calls_for_100_lines": 637,
+ "m3_ms_per_launch_harness_included": {
+  "median": 42.222,
+  "min": 40.842,
+  "max": 43.0038,
+  "n": 5
+ },
+ "m4_processes": 1,
+ "m4_idle_rss_mb": {
+  "median": 29.7,
+  "min": 29.5,
+  "max": 30.0,
+  "n": 3
+ },
+ "m4_idle_cpu_percent_of_one_core": {
+  "median": 58.1,
+  "min": 57.4,
+  "max": 60.0,
+  "n": 3
+ },
+ "m5_status_seconds_2000_lines": {
+  "median": 0.0226,
+  "min": 0.022,
+  "max": 0.0287,
+  "n": 10
+ },
+ "m5_answer_seconds_2000_lines": 0.0506,
+ "m5_resume_seconds_2000_lines": 0.216,
+ "m5_journal_bytes_2000_lines": 676995,
+ "m5_status_seconds_20000_lines": {
+  "median": 0.158,
+  "min": 0.1445,
+  "max": 0.1687,
+  "n": 10
+ },
+ "m5_answer_seconds_20000_lines": 0.304,
+ "m5_resume_seconds_20000_lines": 4.2399,
+ "m5_journal_bytes_20000_lines": 6857004,
+ "m6_fan_seconds": {
+  "median": 1.214,
+  "min": 1.196,
+  "max": 1.229,
+  "n": 5
+ },
+ "harness_seconds_after": 0.0572,
+ "load_after": 1.2978515625,
+ "disturbed": false
+}
