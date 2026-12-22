@@ -37,10 +37,11 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-16 | Autonomous first: the human is in the loop **on escalation only** |
 | S-17 | What a script can do, a script does. What an agent does, another agent validates |
 | S-18 | The retrospective keeps knowledge efficient and useful run after run: it rationalises before it adds |
+| S-19 | The recommendations of the run document (Q-1 to Q-4) and of the knowledge document (Q-1 to Q-4) are accepted |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
-longer waits for the human, unless it loosens a protection (section 4). The change to S-5 is a reading of S-16, to be
-confirmed (`ana-20261222-knowledge.md`, Q-4).
+longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
+(S-19; `ana-20261222-knowledge.md`, Q-4).
 
 The operator also accepted sections 2 to 5 as the base of the wave.
 

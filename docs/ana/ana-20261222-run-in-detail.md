@@ -170,6 +170,8 @@ It compared Runizer with a former tool, which is not public: left out.
 
 ## 7. Questions for the operator
 
+All four accepted as recommended on 2026-12-22 (S-19).
+
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | Q-1 | How many new attempts? | one per task, and one repair for the whole run; then blocked | beyond that an agent mostly turns in circles |

@@ -139,6 +139,8 @@ Age alone never deletes an item: an old fact can still be true. Git keeps what i
 
 ## 8. Questions for the operator
 
+All four accepted as recommended on 2026-12-22 (S-19).
+
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | Q-1 | Is "operational" wider than the use with Runizer? | yes: everything needed to work on the project and run it | otherwise commands, environments and deployments have no home |
