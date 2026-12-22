@@ -45,6 +45,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-24 | A run may be a branch leading to a pull request; so may a wave. Generally one commit per run. **The project has the last word on what is committed and how** |
 | S-25 | No limit of cost per wave: a long wave is not a sign of bad management |
 | S-26 | LOW is the default profile |
+| S-27 | Q-6, Q-7, Q-10 and Q-11 of section 6 are accepted as recommended: one author for what is reviewed together, nothing leaves the machine unless the project says so, the profile is a ceiling, a run may go up one profile once |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -100,7 +101,7 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 **The loop: work, check, rework (S-21).** When a check fails, the code is reworked; when a review has findings, the document is
 reworked; then it is checked again. The loop goes on **as long as it progresses**, up to a maximum:
 
-| Set by the profile (S-23; proposed: Q-10) | LOW (default) | MEDIUM | HIGH |
+| Set by the profile (S-23, S-27) | LOW (default) | MEDIUM | HIGH |
 | --- | --- | --- | --- |
 | Reviews of a document (steps 1 to 4; roadmap; needs, design and planning) | 2 | 3 | 3 |
 | Checks of a task | 2 | 3 | 3 |
@@ -328,7 +329,7 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-10 | What does a profile hold, and which values? | the table of section 3: loops and models, as a ceiling; the default is LOW (S-26) | a profile is a ceiling of models, with a separate table of needs; the first draft here mixed the two. Nothing shows that five attempts help, so HIGH differs by its models. MEDIUM and HIGH are a judgement |
 | Q-11 | May a run go up one profile by itself? | yes, once, only for this run, when the diagnosis says "hard". Never down by itself | otherwise a run that is only hard would be blocked and would call the human. It costs more and loosens nothing |
 
-Q-6, Q-7, Q-10 and Q-11 are **open**. Q-9 and Q-10 detail S-21, which two
+All are answered (S-22, S-25, S-27). Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)
