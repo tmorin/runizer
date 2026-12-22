@@ -2,6 +2,9 @@
 
 Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, with any agent harness. The project is in **design**: there is no product code yet.
 
+**The design restarts from scratch (operator decision, 2026-12-22)**: start from `docs/ana/ana-20261222-human-value-stream.md`,
+sections 6 and 7. Earlier ADRs, the `arc` register and the roadmap are material to draw from until confirmed again.
+
 ## Where things are
 
 - `docs/design/`: design plan (`00-design-plan.md`) and method documents.
