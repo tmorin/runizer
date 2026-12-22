@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Trial, thrown away later: does a real launch of Claude Code behave as the specifications suppose?
 
-To be run by the operator, on their machine, in a plain terminal where `claude` is already logged in:
+To be run where `claude` is already logged in:
     python3 spikes/trials/real_claude.py            all the cases
     python3 spikes/trials/real_claude.py stop       one case
 It asks for no token and reads none: `claude` uses its own login. It works in a new temporary folder with a
@@ -74,7 +74,8 @@ def launch(work, prompt, *more, stop_when=None):
     info["events"] = sorted({f"{e.get('type')}/{e['subtype']}" if e.get("subtype") else str(e.get("type")) for e in events})
     for e in events:  # the state of the quota, if the harness gives it without waiting for the limit
         if "rate_limit" in str(e.get("type")):
-            info["quota event"] = e.get("rate_limit_info", sorted(e))
+            q = e.get("rate_limit_info") or {}
+            info["quota event"] = {"status": q.get("status"), "windows": sorted(q.get("unifiedWindows") or {}), "gives a time": "resetsAt" in q}
     if result:
         info["result"] = {k: result.get(k) for k in ("subtype", "is_error", "num_turns", "total_cost_usd")}
         info["usage"] = {k: v for k, v in (result.get("usage") or {}).items() if isinstance(v, int)}

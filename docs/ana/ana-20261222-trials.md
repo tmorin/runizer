@@ -21,20 +21,24 @@ Allowed by S-75. Each trial answers one question; it removes options, it does no
 | Is a refusal by a rule seen? | CG-19 | yes, an event and a list in the result. A tool taken away entirely leaves no trace: the model never sees it | `real_claude.py refusal` |
 | What remains of a launch that was stopped? | CG-70 | no final result: the figures are partial | `real_claude.py stop` |
 
-## 2. To be tried by the operator, with a real model (S-76)
+## 2. Tried with a real model (S-80)
 
-`python3 spikes/trials/real_claude.py`, in a plain terminal. Five short launches of a small model, in a temporary folder.
+Claude Code 2.1.356, a small model, Linux, in a cloud session, with the login of the harness. Five short launches, in temporary folders.
 
-| Question | Requirement |
-| --- | --- |
-| Does a launch work with the login and the set-up of the human, and return the form asked? | CG-12 |
-| Does the session continue, for a result to correct? | CG-15 |
-| Are refusals seen in the same way? | CG-19 |
-| Is a launch stopped with all it started, on this system? | CG-16 |
-| Is the state of the quota given before the limit is reached? | CG-92 |
+| Question | Requirement | Result |
+| --- | --- | --- |
+| Does a real launch return the form asked? | CG-12 | yes, and the file is written |
+| Does the session continue, for a result to correct? | CG-15 | yes, same session, new form. The context was written again in full instead of being read from the cache (tried once, with another form and other tools) |
+| Are refusals seen? | CG-19 | as with the simulated model: a rule that refuses is seen, a tool taken away is not |
+| Is a launch stopped with all it started? | CG-16 | yes, in under one second, nothing left |
+| Is the state of the quota given before the limit is reached? | CG-92 | **yes, at each launch**: allowed or not, the share used of the five-hour and seven-day windows, and the time each one starts again |
+| What does a launch cost before any work? | CG-70 | a trivial request already carries about 24 000 tokens of context, in one session: many small launches have a price |
+
+What follows for the application: Runizer can pause **before** the limit, and knows when to go on; and the number of launches counts as much as their size.
 
 ## 3. Still open
 
+- The machine of the operator, and macOS: the same script can be run there.
 - The message of a quota really used up: to be kept the first time it happens.
 - OpenCode (S-76): stop, result, refusals, continued session.
 - Long real launches, and what happens when the context is compacted: with the first part delivered.

@@ -83,6 +83,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-77 | The first version is delivered in parts, in this order: minimal base, light run alone, full run alone, wave, several repositories, parallel. S-58 stands |
 | S-78 | The analysis of the application starts again from zero, in two documents of two pages at most: the cut and what is hard to change later; then the first part only. Each later part is analysed when it starts. The former analysis serves only for the facts it checked |
 | S-79 | Runizer is compared with the direct use of Claude Code on five to ten real needs, from the light run on: time of the human, defects found afterwards, tokens |
+| S-80 | The operator asked the agent to run the trials itself, in the working session. An exception to S-76 and PR-18 for these trials; the automatic tests still spend no token |
 
 **How they replace one another**
 
