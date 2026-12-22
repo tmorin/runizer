@@ -100,17 +100,30 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 **The loop: work, check, rework (S-21).** When a check fails, the code is reworked; when a review has findings, the document is
 reworked; then it is checked again. The loop goes on **as long as it progresses**, up to a maximum:
 
-| Set by the profile (S-23; values: Q-10) | LOW | MEDIUM | HIGH |
+| Set by the profile (S-23; proposed: Q-10) | LOW (default) | MEDIUM | HIGH |
 | --- | --- | --- | --- |
-| A document and its review (steps 1 to 4; roadmap; needs, design and planning) | 2 rounds | 3 rounds | 5 rounds |
-| A task and its check | 2 attempts | 3 attempts | 5 attempts |
-| Returns from the verification of a run to the code | 1 | 2 | 3 |
-| Authors and readers (Q-6) | one author for what is reviewed together; the code read once per run | same as LOW | one author per step or phase; the code read after each task |
-| Models and effort | economical | balanced | the strongest |
+| Reviews of a document (steps 1 to 4; roadmap; needs, design and planning) | 2 | 3 | 3 |
+| Checks of a task | 2 | 3 | 3 |
+| Returns from the verification of a run to the code | 1 | 2 | 2 |
+| Model for a small / medium / large need | small / medium / medium | small / medium / large | small / large / large |
+| Model for hard or sensitive work | medium, high effort | large, high effort | large, high effort |
 
-The profile has a default for the project and can be chosen with the need. It says **how much to spend, never what is protected**: in every
-profile an agent's work is validated by another agent, all the tests run, and the escalations are the same. Knowledge always gets one
-correction, then is dropped and noted. The names of the models belong to the application, for each harness.
+**What is counted is the check, not the writing.** Two reviews means: write, review, rework, review. Nothing is ever reworked without being
+checked again. When a loop is left by the answer of a diagnosis, its count starts again.
+
+**The profile is a ceiling: how much may be spent.** Two things stay out of it, and are the same in every profile:
+
+- **What each activity needs.** One table gives, for each kind of work, the size of model (small, medium, large), the effort, and whether hard
+  or sensitive work raises it. A need above the ceiling is brought down to it, and this is noted. The core knows only the sizes; each harness
+  says which model that is.
+- **The protections.** Another agent validates, all the tests run, the escalations are the same. One author writes what is reviewed
+  together; the code of a hard or sensitive task is read right after the task, the rest once at the verification (Q-6).
+
+**A second attempt is never the same as the first.** It receives the failure, repairs what exists, and goes one step up in effort, then in
+model, within the ceiling.
+
+The profile has a default for the project, and can be chosen with the need or for one run. An unknown value is refused before anything
+starts. The final page says which loops stopped at their maximum, and why. Knowledge always gets one correction, then is dropped and noted.
 
 - **It stops earlier when it no longer progresses:** the same failure comes back, or what was right is now wrong. A script sees it.
 - **A review must be able to end.** Only a serious finding, against the criteria given at the start, causes a rework; the others are noted.
@@ -126,6 +139,7 @@ answer follows from the cause:
 | Too big: several subjects in one run | the run is split (run document, section 4) | no |
 | Wrong scope: the roadmap asks this run for the wrong thing | its scope is corrected, and the runs that depend on it are looked at again | no |
 | Wrong approach | back to design, with what was learnt | no |
+| Good approach, good check, but hard | the run goes up one profile and tries once more; shown on the final page (Q-11) | no |
 | Wrong check | the check is corrected and reviewed, never made weaker | no |
 | Author and validator disagree | this fresh agent settles it, against the criteria | no |
 | An intention is missing | Runizer chooses and marks it "not confirmed" | only if a wrong guess is costly |
@@ -307,13 +321,14 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
-| Q-6 | May one agent write what one validation reads together? | yes in LOW and MEDIUM, no in HIGH | five full runs of four tasks take about 84 agent calls with separate authors, about 50 without. Each piece of work is still validated by another agent; a mistake in a task is seen later |
+| Q-6 | May one agent write what one validation reads together? | yes, in every profile; the code is read once per run, and right after the task when it is hard or sensitive | five full runs of four tasks take about 84 agent calls with separate authors and a reader per task, about 50 without. Each piece of work is still validated by another agent |
 | Q-7 | What does Runizer do when the project says nothing? | one branch for the wave, one commit per run, no push, no pull request, no merge; the final page says where the branch is | nothing leaves the machine without the project having said so, and the merge stays with whoever reviews |
 | Q-8 | Is there a limit of cost when the human gives none? | **No (S-25).** The first recommendation, a limit by default, was rejected | a long wave is not a sign of bad management |
 | Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
-| Q-10 | Which values for the profiles? | the table of section 3; the default is LOW (S-26) | The values are a judgement, to be adjusted once the first runs are counted. |
+| Q-10 | What does a profile hold, and which values? | the table of section 3: loops and models, as a ceiling; the default is LOW (S-26) | a profile is a ceiling of models, with a separate table of needs; the first draft here mixed the two. Nothing shows that five attempts help, so HIGH differs by its models. MEDIUM and HIGH are a judgement |
+| Q-11 | May a run go up one profile by itself? | yes, once, only for this run, when the diagnosis says "hard". Never down by itself | otherwise a run that is only hard would be blocked and would call the human. It costs more and loosens nothing |
 
-Q-6, Q-7 and Q-10 are **open**. Q-9 and Q-10 detail S-21, which two
+Q-6, Q-7, Q-10 and Q-11 are **open**. Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)
