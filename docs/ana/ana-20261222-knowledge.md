@@ -119,8 +119,8 @@ correct.
 
 - **Useful** is judged on use: was the item given to a phase, and did it help or mislead? A script counts, an agent judges.
   An item rarely used is a candidate for removal, not a sentence.
-- **A rare but vital pitfall can be marked "keep".** Anyone may add the mark. A script refuses to remove such an item: that would loosen a
-  protection, so it is escalated.
+- **A rare but vital pitfall can be marked "keep".** Anyone may add the mark. A script refuses that an agent removes such an
+  item; the human can.
 - Rationalising never changes the meaning of a rule or a decision, never loosens a protection, and does not rewrite the documents
   the project already had.
 - What is removed is listed with its reason in the knowledge commit, and shown in the final

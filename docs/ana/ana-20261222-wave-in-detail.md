@@ -38,6 +38,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-17 | What a script can do, a script does. What an agent does, another agent validates |
 | S-18 | The retrospective keeps knowledge efficient and useful run after run: it rationalises before it adds |
 | S-19 | The recommendations of the run document (Q-1 to Q-4) and of the knowledge document (Q-1 to Q-4) are accepted |
+| S-20 | An escalation is for what the agents cannot arbitrate. Security belongs to the guardrails of the harness |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -197,14 +198,15 @@ step instead of the run.
 
 ## 4. Escalation: the only time the human is needed
 
-The human gives the need, and that is the launch. Runizer then goes to the closing by itself. It escalates in these cases only:
+The human gives the need, and that is the launch. Runizer then goes to the closing by itself. It escalates only what
+the agents, author and validator, cannot arbitrate (S-20):
 
 | Case | Example |
 | --- | --- |
 | It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
 | It cannot undo | a critical task or solution: data deleted, something live touched, a push nobody asked for |
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
-| It cannot go on | an access is missing, a run is blocked, the roadmap is wrong |
+| It cannot go on | an access is missing, author and validator still disagree after the correction, a run is blocked, the roadmap is wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
 | It would go beyond a limit | cost, duration, files off limits; given with the need, or by default for the project (Q-8) |
 
@@ -213,9 +215,9 @@ The human gives the need, and that is the launch. Runizer then goes to the closi
 - Without an answer Runizer never decides in the human's place on these cases. It waits, and what is done stays safe.
 - **What cannot be undone:** a yes covers one execution, on the target named. If the action changes, if it fails, or if it was
   interrupted, Runizer asks again. It never retries it alone.
-- **A script stands behind the agents.** It recognises known dangerous commands, and changes to tests, rights or limits, and forces the
-  escalation whatever the agents said. An agent may add an escalation, never remove one. The script knows only what it was taught to
-  recognise: it is a second net, not a proof.
+- **Security is not Runizer's job (S-20).** The harness has its own guardrails, set by the operator; Runizer neither copies nor bypasses
+  them. If the harness refuses an action, the agent looks for another way; if there is none, the run is blocked like for a missing
+  access.
 - At any time the human may look, correct or stop. Nothing asks them to.
 
 What makes this acceptable: the work stays on its own branch, a run can be undone except for what the human approved, and the final page lists the choices
@@ -249,10 +251,11 @@ exit, a wrong roadmap could loop, resuming ignored the work set aside, and there
 
 After S-15 to S-19, three fresh agents read the wave, the run and the knowledge together, from three angles: coherence, simulated
 cases, script or agent. 30 findings, many of them shared. All are dealt with here, except three that change something
-accepted (Q-6 to Q-8), and a few repetitions between the documents. These corrections have not been reviewed in turn. The main ones: escalation rested on the judgement of agents alone, the question about what cannot
+accepted (Q-6 to Q-8), and a few repetitions between the documents. These corrections have not been reviewed in turn. The main ones: the question about what cannot
 be undone came at an unclear moment, the checks of a run were never tried before the code, and a run alone had no final page.
 Simplified on the way: one rule for attempts instead of about eleven, no more checkpoint as a separate object, one
-retrospective per run.
+retrospective per run. One finding was applied, then **rejected by the operator** (S-20): a script that recognises dangerous
+commands and forces an escalation.
 
 ## 8. Next step
 

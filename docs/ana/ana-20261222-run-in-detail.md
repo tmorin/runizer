@@ -65,7 +65,6 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
   knowledge it needs.
   Names the tests that must not be weakened, and the critical tasks (they cannot be undone, or touch something live).
 - **Hands over:** the ordered tasks.
-- **Critical is not left to agents alone:** a script deduces it from the files and the commands of the task; an agent may only add to it.
 - **Done when:** a program has checked that every check names a task and that the tasks form no cycle. Then a fresh agent
   has reviewed needs, design and planning together, against the roadmap and the project.
 - It decides nothing about the approach. If the cutting shows that the approach does not hold, the run goes back to design, once.
@@ -150,8 +149,8 @@ The needs stay frozen. If the answer changes them, it is another run, hence anot
 | Validation (S-17) | before the code, then at the verification | at the verification only, which then also compares the checks with the roadmap, or with the human's request for a run alone |
 | Verification | the same | the same |
 
-The roadmap chooses the form (Q-2); for a run alone, the needs phase does. A script refuses the light form when the files or the
-commands show a contract, a data format or a critical task; when in doubt, full. A light run that
+The roadmap chooses the form (Q-2); for a run alone, the needs phase does. A contract, a data format or a critical task is never
+light; when in doubt, full. A light run that
 discovers a real choice undoes its changes and starts again at design in the full form, once.
 
 ## 5. A run alone
