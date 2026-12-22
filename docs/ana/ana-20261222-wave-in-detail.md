@@ -33,6 +33,9 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-12 | The human is told at once about a blocked run, and asked to answer only when nothing else can move |
 | S-13 | A wave whose objective is not reached closes and says so. The gap is a new need; the wave never adds runs to itself |
 | S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
+| S-15 | Runizer is above all an autonomous solution |
+
+S-15 came after S-6 and S-11 and questions their default: see Q-5.
 
 The operator also accepted sections 2 to 5 as the base of the wave.
 
@@ -169,7 +172,7 @@ It compared Runizer with a former tool, which is not public: left out.
 
 ## 6. Questions for the operator
 
-All four accepted as recommended on 2026-12-22 (S-11 to S-14).
+Q-1 to Q-4 were accepted as recommended on 2026-12-22 (S-11 to S-14). Q-5 is open.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
@@ -177,6 +180,7 @@ All four accepted as recommended on 2026-12-22 (S-11 to S-14).
 | Q-2 | When is the human told about a blocked run? | at once, but asked to answer only when nothing else can move | no surprise at the end, no needless interruption |
 | Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends (S-7) |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
+| Q-5 | Given S-15, is "go to the end" the default? | yes; the two stops become an option asked for at the start | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
 
 ## 7. Counter-review (2026-12-22)
 
