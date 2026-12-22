@@ -39,6 +39,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-18 | The retrospective keeps knowledge efficient and useful run after run: it rationalises before it adds |
 | S-19 | The recommendations of the run document (Q-1 to Q-4) and of the knowledge document (Q-1 to Q-4) are accepted |
 | S-20 | An escalation is for what the agents cannot arbitrate. Security belongs to the guardrails of the harness |
+| S-21 | Work loops with its check until it passes. A maximum stops the loop, and reaching it does not necessarily call the human: the run may be too big, for instance |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -88,9 +89,36 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - Author and validator can share the same mistake. The full tests, the replay of the objective and the final page are what is left
   against it. Using another model for the validator would help; that choice belongs to the application.
 
-**Attempts: one rule for everything.** One correction, then blocked. It applies to a step, to a task, and to the whole run at its
-verification. Two exceptions: what concerns knowledge never blocks, it is dropped and noted; an interruption or a check that could not
-run uses up no attempt, but the second one at the same place blocks.
+**The loop: work, check, rework (S-21).** When a check fails, the code is reworked; when a review has findings, the document is
+reworked; then it is checked again. The loop goes on **as long as it progresses**, up to a maximum:
+
+| Loop | Maximum (Q-10) |
+| --- | --- |
+| A document and its review (steps 1 to 4; roadmap; needs, design and planning) | 3 rounds |
+| A task and its check | 3 attempts |
+| The verification of a run, which sends back to the code | 2 returns |
+| Knowledge | 1 correction, then dropped and noted |
+
+- **It stops earlier when it no longer progresses:** the same failure comes back, or what was right is now wrong. A script sees it.
+- **A review must be able to end.** Only a serious finding, against the criteria given at the start, causes a rework; the others are noted.
+  From the second round, the reviewer looks at what changed and at the findings still open.
+- **No loop inside a loop.** A return from the verification reopens the task concerned, for one attempt.
+- An interruption or a check that could not run is not a round, but the second one at the same place stops the loop.
+
+**When the loop stops: a diagnosis, not an escalation.** A fresh agent, neither author nor validator, says why, from a closed list. The
+answer follows from the cause:
+
+| Cause | Answer | Human? |
+| --- | --- | --- |
+| Too big: several subjects in one run | the run is split (run document, section 4; Q-9) | no |
+| Wrong approach | back to design, with what was learnt | no |
+| Wrong check | the check is corrected and reviewed, never made weaker | no |
+| Author and validator disagree | this fresh agent settles it, against the criteria | no |
+| An intention is missing | Runizer chooses and marks it "not confirmed" | only if a wrong guess is costly |
+| An access is missing, or the roadmap is wrong | the run is blocked | yes |
+
+**Each answer serves once per run.** If the run stops again for the same cause, or no answer is left, it is blocked. This, with the limit of
+cost, is what keeps the loop from starting again one level up.
 
 **A block has a cause taken from a closed list, and a subject** (which check, which task, which access). A script can therefore see
 that the same block comes back.
@@ -206,7 +234,7 @@ the agents, author and validator, cannot arbitrate (S-20):
 | It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
 | It cannot undo | a critical task or solution: data deleted, something live touched, a push nobody asked for |
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
-| It cannot go on | an access is missing, author and validator still disagree after the correction, a run is blocked, the roadmap is wrong |
+| It cannot go on | an access is missing, a run is blocked, the roadmap is wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
 | It would go beyond a limit | cost, duration, files off limits; given with the need, or by default for the project (Q-8) |
 
@@ -242,7 +270,11 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-7 | What becomes of the branch of the wave at the closing? | objective reached and everything green: Runizer merges it into the branch it came from, on this machine, and never pushes. Otherwise the branch stays and the final page says so | otherwise the next wave starts without the changes and without what was learnt. A project may ask to keep the merge for the human |
 | Q-8 | Is there a limit when the human gives none? | yes, a default cost for a wave, set once per project and counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
 
-Q-6 to Q-8 come from the second counter-review and are **open**. Until they are answered, the text keeps the version accepted before.
+| Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. S-7 and S-13 become: the roadmap takes no **new work** after the launch; a split adds none | it is the operator's idea; without this wording it would contradict S-7. The number of runs stays bounded, since a part is never split |
+| Q-10 | Which maximum for the loops? | 3 rounds for a document, 3 attempts for a task, 2 returns from the verification | a judgement, not a measure. To be adjusted once the first runs are counted |
+
+Q-6 to Q-10 are **open**. Until Q-6 to Q-8 are answered, the text keeps the version accepted before. Q-9 and Q-10 detail S-21, which two
+fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)
 
@@ -253,7 +285,7 @@ After S-15 to S-19, three fresh agents read the wave, the run and the knowledge 
 cases, script or agent. 30 findings, many of them shared. All are dealt with here, except three that change something
 accepted (Q-6 to Q-8), and a few repetitions between the documents. These corrections have not been reviewed in turn. The main ones: the question about what cannot
 be undone came at an unclear moment, the checks of a run were never tried before the code, and a run alone had no final page.
-Simplified on the way: one rule for attempts instead of about eleven, no more checkpoint as a separate object, one
+Simplified on the way: one rule for attempts instead of about eleven (replaced since by the loop, S-21), no more checkpoint as a separate object, one
 retrospective per run. One finding was applied, then **rejected by the operator** (S-20): a script that recognises dangerous
 commands and forces an escalation.
 

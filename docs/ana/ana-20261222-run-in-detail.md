@@ -11,7 +11,7 @@ viewpoint: Business Process Cooperation
 
 Third step of the restarted design, after `ana-20261222-wave-in-detail.md`. The settled decisions (S-nn) are in its section 1.
 This document stays above the application: no command, file format or tool is chosen here. What is not an S-nn is proposed;
-(Q-n) marks what section 7 asks the operator.
+(Q-n) marks what section 8 asks the operator.
 
 ## 1. The run in short
 
@@ -25,8 +25,8 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
   what an agent says about it.
 - Each phase leaves a written result in the run file. After an interruption the run resumes at the first phase, or the first
   task, without a result, from the state of the project before it.
-- Attempts follow the single rule of the wave (its section 3): one correction, then blocked.
-- A run ends **done** or **given up**. Before that it can be **waiting** (a yes is needed for what cannot be undone; it then
+- Work and check form a **loop**, with a maximum and a diagnosis when it stops: the rule is in the wave (section 3).
+- A run ends **done**, **given up** or **split** (section 4). Before that it can be **waiting** (a yes is needed for what cannot be undone; it then
   resumes at that very task) or **blocked** (a phase cannot go on). In both cases its unfinished work is set aside and the independent
   runs go on.
 - The retrospective and the closing take place **once**, when the run is done or given up. While it is blocked, a script notes the cause
@@ -67,7 +67,8 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **Hands over:** the ordered tasks.
 - **Done when:** a program has checked that every check names a task and that the tasks form no cycle. Then a fresh agent
   has reviewed needs, design and planning together, against the roadmap and the project.
-- It decides nothing about the approach. If the cutting shows that the approach does not hold, the run goes back to design, once.
+- It decides nothing about the approach. If the cutting shows that the approach does not hold, the run goes back to design; this
+  is a round of the same loop.
 
 ### 2.4 Code: do it
 
@@ -76,7 +77,7 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
   then run by the program and read by an agent that did not write it.
 - **Hands over:** the change, and for each task its result.
 - **Done when:** every task has passed its check.
-- **If a task fails:** one new attempt, given the failure (Q-1).
+- **If a task fails:** it is reworked, given the failure, then checked again (loop of the task).
 - **Waits for the human if:** a task is critical and has no yes yet. Writing and testing it need no yes; **executing** it on the real target
   does. The yes is normally asked with the roadmap (wave, sections 3.5 and 4). Tests never run against the real target.
 
@@ -87,7 +88,7 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
   the tests touched. A fresh agent answers the other checks by reading the real result, and judges what the script listed. Nobody stops at the first failure: all are listed.
 - **Hands over:** a verdict for each check, with its evidence.
 - **Done when:** every check is answered yes **and** the change is committed, alone, in one commit (Q-3).
-- **If it fails:** one repair for the whole run (Q-1), limited to the files of the run, never by weakening a test. Then everything
+- **If it fails:** back to the code of the task concerned, limited to the files of the run, never by weakening a test. Then everything
   is verified again.
 
 ### 2.6 Retrospective: is knowledge still useful?
@@ -140,7 +141,25 @@ The answers open to the human, and the case of the same block twice, are in the 
 
 The needs stay frozen. If the answer changes them, it is another run, hence another wave or a run alone (S-7).
 
-## 4. Two forms of a run
+## 4. A run too big: the split
+
+When a loop stops because the run holds several subjects, the run is replaced by two or three parts, which follow one another (Q-9).
+
+- **How to recognise it:** the findings move from one group of checks to another, and the checks can be shared into groups that can each be
+  verified alone. If the findings always come back on the same check, the run is not too big: the split would only copy the problem.
+- **Who:** the agent of the diagnosis proposes the parts. A script verifies that each check is in exactly one part and that nothing was
+  added; another agent confirms that there really are several subjects.
+- **The parts** keep the limits and what remains of the cost. The last one also replays all the checks of the original run. The runs that
+  depended on it wait for the last part. A part is never split.
+- **Before the code,** each part starts again at design, with the first design as advice. **During the code,** the tasks already good
+  become the first part, only if they answer at least one whole check with all the tests green. **At the verification,** no split: the
+  change is wrong, not big.
+- A run alone that is split becomes a small wave, without redoing steps 1 to 4. The retrospective takes place in each part.
+
+**Better before than after:** the review of the roadmap, then the end of the planning, ask whether the run holds several subjects. A split
+costs least there.
+
+## 5. Two forms of a run
 
 | | Full | Light |
 | --- | --- | --- |
@@ -153,7 +172,7 @@ The roadmap chooses the form (Q-2); for a run alone, the needs phase does. A con
 light; when in doubt, full. A light run that
 discovers a real choice undoes its changes and starts again at design in the full form, once.
 
-## 5. A run alone
+## 6. A run alone
 
 Without a wave (S-10), four things change:
 
@@ -162,13 +181,13 @@ Without a wave (S-10), four things change:
 - the retrospective also writes the lasting decisions and the rules, since no wave closing will;
 - its closing gives the human the same final page as a wave (wave, section 3.7), and decides on its branch in the same way.
 
-## 6. What changes
+## 7. What changes
 
 It compared Runizer with a former tool, which is not public: left out.
 
-## 7. Questions for the operator
+## 8. Questions for the operator
 
-All four accepted as recommended on 2026-12-22 (S-19).
+All four accepted as recommended on 2026-12-22 (S-19). S-21 then replaced Q-1 by the loop.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
@@ -177,13 +196,13 @@ All four accepted as recommended on 2026-12-22 (S-19).
 | Q-3 | Does Runizer commit by itself? | yes: one commit for the change and one for knowledge, if any, on a branch of the wave; it never pushes without being asked | without a commit, a blocked run cannot be separated from the work of the others |
 | Q-4 | Does an agent work on every retrospective? | yes, a short pass every time; a second agent validates only if something is written | a program can count failures, but cannot see that a document has become wrong |
 
-## 8. Counter-review (2026-12-22)
+## 9. Counter-review (2026-12-22)
 
 A fresh agent read the first version, which had six phases: 10 findings (5 high, 4 medium, 1 low), all applied. The main ones: a
 run with nothing to do could not close, a crash around the commit had no exit, interruptions had no limit, and nobody compared the
 frozen checks with the roadmap. The operator then added the planning phase; the three agents that read the whole design afterwards covered it
 (wave, section 7).
 
-## 9. Next step
+## 10. Next step
 
 Knowledge: what it holds, how it is read, and how it stays short.
