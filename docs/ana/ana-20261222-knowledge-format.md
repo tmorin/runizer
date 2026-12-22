@@ -78,7 +78,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 - **`type`** is `Fact`, `Decision` or `Rule`. A decision has three short sections: context, decision, rejected. A large one goes to the ADR folder
   if the project has one.
 - **The name of the file is the identifier.** No number: two machines would give the same one. A renamed file has its links corrected by the script.
-- **Doubtful** is computed: the source file no longer has the same hash, or the evidence is not a file and is old. Nothing is written.
+- **Doubtful** is computed: the passage quoted from the source file is no longer there (tried on this repository: with a hash of the whole file, 8 items out of 11 became doubtful in 20 commits), or the evidence is not a file and is old. Nothing is written.
 - **Not confirmed** is computed too: a decision or a domain item that neither a human nor a document written by a human
   confirms. Rewriting the meaning of an item cancels its confirmation; shortening it does not, once the validator agrees that nothing is lost. A human is written
   `human:operator`, never by name.

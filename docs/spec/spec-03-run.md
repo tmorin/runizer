@@ -121,17 +121,17 @@ It never changes the verdict. **The script gives:** the failures and rounds, the
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-60 | S | Every item that the design named is answered: corrected, removed, or still true |
-| RN-61 | S | Only knowledge changes. What else is touched is undone |
+| RN-61 | S | Only knowledge changes, and the documents named by an accepted `correct-document` or `add-record`. What else is touched is undone |
 | RN-62 | V | Is each operation true, useful, in the right place? Is something useful lost? |
 | RN-63 | S | An operation refused is corrected once, then dropped and noted. There is no diagnosis |
-| RN-64 | S | The checks that read a knowledge file are run again. If one fails, the operations are dropped and the verdict stands |
+| RN-64 | S | The checks that read a file changed here are run again. If one fails, the operations are dropped and the verdict stands |
 | RN-65 | S | In a wave, the decisions and rules proposed are kept for its closing. In a run alone, they are written here |
 
 ## 8. Closing
 
 By the script alone, in this order:
 
-1. every check has its verdict, and the files have not changed since, knowledge left out;
+1. every check has its verdict, and the files have not changed since, those changed by the retrospective left out;
 2. the measures, and the files of the run if the settings say so, are copied;
 3. one commit: the change, knowledge and measures. Its message: the subject of the planning, what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
 4. push, if the settings say so (WV-81);

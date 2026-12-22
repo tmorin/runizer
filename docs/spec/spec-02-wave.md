@@ -205,7 +205,7 @@ In this order:
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-93 | S | An update of knowledge refused twice is dropped and noted |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
-| WV-95 | S | The commit of the closing holds only knowledge, measures, and the files of the wave if the settings say so. Without any change there is none |
+| WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, measures, and the files of the wave if the settings say so. Without any change there is none |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 

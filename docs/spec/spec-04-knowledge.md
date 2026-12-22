@@ -21,8 +21,8 @@ docs/knowledge/
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens. A folder is created with its first item. A project starts with none |
-| KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed" |
+| KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens; `index` and `log` are not allowed. A folder is created with its first item. A project starts with none |
+| KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict |
 | KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are |
 | KN-04 | S | Every link leads somewhere. When an item is renamed or merged, the script corrects the links to it |
 
@@ -33,24 +33,26 @@ docs/knowledge/
 | `type` | `Fact`, `Decision`, `Rule`, or `Reference`: a document of the project that stays where it is |
 | `title` | one sentence that says the content |
 | `description` | when to read it |
-| `generated` | Runizer and its version, date |
-| `verified` | who checked it last (`process:<launch>` or `human:operator`), date |
-| `sources` | the evidence: `repo:<path>` with the hash of its content; `command:` with its result; `document:` with the words quoted; `human:` with the answer recorded |
+| `generated` | who wrote the text (Runizer and its version, or `human:operator`), date and time. Unchanged by `shorten` and `move` |
+| `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct` removes them all |
+| `sources` | the evidence: `repo:<path>` or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, with the reason of a decision and who chose |
 | `x-runizer-run` | the run or wave that wrote it |
 | `x-runizer-keep` | `true`: only the human may remove it |
+| `x-runizer-recheck` | `true`: put by the script (KN-35), taken off by a `check` or a `correct` |
 
 The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. A large decision goes to the ADR folder of the project, if there is one, in its form, with a `Reference`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-10 | S | Only the script writes the header. An agent gives family, type, title, description, text, sources and the mark "keep"; the script computes the rest |
-| KN-11 | S | `human:operator` comes only from an answer recorded from the human. No name of a person is written |
-| KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose result, run again, differs. A command not declared harmless to repeat is not run again |
-| KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. An addition that goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
+| KN-11 | S | `human:operator` comes only from the human: an answer recorded, or their own edit in a commit not made by Runizer. Never from an agent. No name of a person is written |
+| KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose exit code differs when it is run again, or whose output no longer holds the words quoted. A command not declared harmless to repeat is not run again; for the test command, the last result recorded is used |
+| KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. Lines are those of the text, without the header, and the limits are computed once all the operations of a result are applied. What goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
 
 **Two states computed, never written:**
 
-- **Doubtful:** a file named as evidence has changed; or no source is a file, and `verified` is older than 180 days; or the text was changed outside Runizer since `verified`.
+- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or all the evidence is commands, and `verified` is older than 180 days; or the text was changed outside Runizer since `verified`; or
+  `x-runizer-recheck`. A `Reference` is doubtful only when its target is gone. The words of the human do not expire. Age alone never removes an item.
 - **Not confirmed:** a decision, or an item of the domain, without `human:operator` nor a quoted document written by a human.
 
 ## 3. Who may write what
@@ -64,11 +66,11 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-20 | S | Knowledge changes nowhere else (S-4) |
-| KN-21 | V | For each item: is it true, given its evidence? Is it specific to this project, and still true after the wave? Would an agent probably go wrong without it? Is it in the right family, and of the right kind? In doubt between a fact and a rule, it is a rule |
+| KN-20 | S | Knowledge changes nowhere else (S-4). In any other launch, a change under `docs/knowledge/` is undone, like a file of `off_limits` |
+| KN-21 | V | For each item: is it true, given its evidence? Is it specific to this project, and still true after the wave? Would an agent probably go wrong without it? If it names a cause, was the cause tested? Is it in the right family, and of the right kind? In doubt between a fact and a rule, it is a rule |
 | KN-22 | V | Does the code serve as evidence of an intention? Then the item says what the code does, and that the intention is unknown |
-| KN-23 | V | Does a rule loosen a protection: a test, a right, a limit, an escalation? Then it is not written (WV-94) |
-| KN-24 | S | A new rule is in force from the next wave, or the next run alone |
+| KN-23 | V | Does an operation, on a rule, a decision or a document, loosen a protection: a test, a right, a limit, an escalation? Then it is not applied (WV-94) |
+| KN-24 | S | A rule added or corrected is in force from the next wave, or the next run alone. In a wave, a run only proposes it, new or corrected. A doubtful rule stays in force |
 | KN-25 | S | The rules and items removed by a human, found in the history of git, are given to the author and the validator. Such a rule is not proposed again without a new fact |
 | KN-26 | A | Does not write: hypotheses, advice, history, results of tests, things to do, what the code shows at a glance, what a tool can check, tastes, settings of Runizer, lessons true for any project |
 
@@ -85,24 +87,25 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `move` | the item, new family or name | links |
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |
-| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is not an ADR; size of the change |
+| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is neither an ADR nor an instruction file for agents (reported only); size of the change |
+| `add-record` | a large decision, in the ADR folder and the form of the project, with its `Reference` | the folder exists; the script gives the number |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
-| KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, and add. The closing of a wave may touch everything |
+| KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-35 and KN-53, whose text it receives, and add. The closing of a wave may touch everything |
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, which cancels the confirmation |
-| KN-33 | S | A decision or an item confirmed by the human is not corrected: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
+| KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported |
-| KN-35 | S | When an item is proven false, the others written by the same run become to be checked, and are given to the next retrospective |
-| KN-36 | S | What is removed is listed with its reason in the message of the commit and on the final page |
+| KN-35 | S | When an item is proven false, the script marks the others written by the same run `x-runizer-recheck`, and gives them to the next retrospective |
+| KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
 | KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
 
 ## 5. Reading
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines, those not doubtful first; beyond, the index is enough |
+| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call |
 
 | Family | Steps of the wave | Phases of the run |
 | --- | --- | --- |
@@ -114,18 +117,18 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | --- | --- | --- |
 | KN-41 | S | A task receives the items named by the planning. The items the design declared soon false are given as such to the phases that follow |
 | KN-42 | S | A doubtful item is given with this mark |
-| KN-43 | A | Does not rely on a doubtful item to skip a check or make a choice without seeing its evidence again. Says so in its result; the item is corrected at the retrospective |
+| KN-43 | A | Does not rely on an item, doubtful or not, to skip a check or make a choice without seeing its evidence again. Says so in its result; the item is corrected at the retrospective |
 | KN-44 | S | What was given to each launch is recorded, with its size, in the measures |
 
 ## 6. First use, human edits
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-50 | S | Without knowledge, the script gives the list of the documents of the project (README, contribution guide, `docs/`, ADR, instruction files for agents) with their titles. Nothing is created |
+| KN-50 | S | As long as documents of the project are not indexed (README, contribution guide, `docs/`, ADR, instruction files for agents), the script gives their list with their titles: 50 lines at most, by folder beyond. Nothing is created |
 | KN-51 | A | A retrospective adds a `Reference` for a document the run read and found useful. No documentation campaign |
 | KN-52 | H | May edit, add or remove anything at any time |
 | KN-53 | S | An item changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
-| KN-54 | H | Confirms an item, removes a rule or a "keep" by a command of Runizer, from an interactive terminal (CG-67), or by editing the file |
+| KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
 | KN-55 | S | Only if the human asks for it, one line pointing to the index is added to the instruction file for agents of the project |
 
 ## 7. Stories to test
@@ -139,13 +142,17 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | "Refund within 14 days", evidence: the code | refused as a rule of the domain; kept as what the code does, intention unknown |
 | A rule removed by the human is proposed again, without a new fact | the validator refuses |
 | Index full | the addition waits for a removal or a merge; otherwise dropped and noted |
-| Two runs on two machines add an item each | no conflict; the index is made again |
+| Two runs on two machines add an item each | no conflict on the items; the index is made again when Runizer takes in the origin. A merge made by hand may conflict on the index: any version will do |
+| A run changes a line elsewhere in a file given as evidence | the passage is still there: the item is not doubtful |
+| An agent edits a rule during the code | undone |
 
 ## 8. Chosen here
 
 Not settled before, open to correction:
 
 - The figures: 60, 100, 150 and 200 lines or entries, 180 days. Starting points, to be corrected from the measures.
+- A `shorten` keeps the confirmation of the human, once the validator agrees; OKF would ask for a new one.
+- Agents only report an error in an instruction file for agents (CLAUDE.md, AGENTS.md); the words of the human do not expire; an edit by hand does not confirm. **To confirm by the operator.**
 - The type `Reference`, one small file for each document of the project worth indexing: otherwise the script could not make the index again.
 - Agents return operations and do not edit the files (section 4).
 - A rule is removed only by the human (from the table of `spec-readiness`, section 2); an agent proposes.
