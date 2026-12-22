@@ -11,7 +11,7 @@ What the wave, the run and knowledge all rely on: words, files, the exchange bet
 measures, tests. It turns the settled decisions (S-nn, `docs/decisions.md`) into requirements. Section 15 lists what this document had to
 choose by itself.
 
-**Reading a requirement.** Each has an identifier, never reused, and one actor: **S** script, **A** agent, author, **V** agent, validator, **H** human.
+**Reading a requirement.** Each has an identifier, never reused, and one actor, or two when the work is shared: **S** script, **A** agent, author, **V** agent, validator, **H** human.
 A requirement of S is tested by running it. Of A and V only the exchange is tested, never the judgement.
 
 **First version or later (S-46).** A requirement belongs to the first version, unless it is marked **[later]**. Later: waves without commits, pull requests, one branch per run (S-58).
@@ -37,7 +37,7 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Repository | the project, or another one declared in `repos` |
 | Copy | a second working folder of a repository, on its own branch, made by the script for a run done in parallel |
 | Origin | the branch the wave came from |
-| Foreign change | a change of the files of the project made neither by the script nor during a launch |
+| Foreign change | a change of the files of the project, or of another repository declared, made neither by the script nor during a launch |
 | Restore point | a private copy of the files, taken by the script before a launch |
 
 ## 2. Files
@@ -87,11 +87,12 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Repair run (S-42) | wave, then `fix`, then the repository if there are several | `...-fix`, `...-fix-api` |
 | Repair of the tests (S-41) | wave, then `tests`, the same | `...-tests` |
 | Criterion, check, task, finding | `C1`, `K1`, `T1`, `F1` inside its wave or run | `K3` |
+| Need | date, short name, four random characters: `needs/<need>.md` | `20261222-export-csv-91bd` |
 | Launch | `L` and a number, never reset inside a wave | `L17` |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-08 | S | Identifiers are given by the script, never by an agent, except the numbers inside a result, which the script checks to be unique. None is ever reused |
+| CG-08 | S | Identifiers are given by the script, never by an agent; the short name is made from the title of the need, which the human may give at the launch. Only the numbers inside a result come from an agent, and the script checks that they are unique. None is ever reused |
 
 ## 4. The exchange with an agent
 
@@ -103,10 +104,10 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-13 | S | The script checks: the form, the identifiers, the allowed values, and the files really changed. It believes nothing else that the agent says |
 | CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits` is always undone, and the work counts as failed |
 | CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
-| CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone. This is an interruption (CG-46): it is launched once more |
+| CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone (CG-90). This is an interruption (CG-46): it is launched once more |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, as they are. Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
-| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal: the same effect by another tool, a script or a changed setting is one (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis |
+| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis |
 
 **Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
 intention was missing).
@@ -254,7 +255,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
 | CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures; the label of the runner stands for the machine |
 | CG-74 | S | The measures stop nothing, unless a limit was given |
-| CG-76 | S | A command shows the same figures from one wave to the next, from the committed files (section 4 of the same document) |
+| CG-76 | S | A command shows the figures of the final page from one wave to the next, from the committed files (`docs/ana/ana-20261222-metrics.md`, section 4) |
 | CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared. What the launches still moving have already spent counts |
 
 ## 10. Files of the project and git
@@ -282,11 +283,11 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83), a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
-| CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused |
+| CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused; the lock of a dead process is taken over, as in CG-06 |
 | CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
 | CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
-| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The complete pass before an action that cannot be undone covers every repository declared |
+| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The clock of each counts every launch of the wave once the wave has changed any repository, as a change in one may break another. The complete pass before an action that cannot be undone covers every repository declared |
 | CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
 
 **Foreign changes (S-39)**
@@ -294,15 +295,15 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-88 | S | Between two launches, and before each commit, the files are compared with those left by the last action. A difference is a foreign change: it is never undone nor committed, and is shown. During a lane, each copy is compared around its own launches, and the folders of the repositories before and after each join: what the script did not do there is a foreign change, never undone nor charged to a run. CG-89 then looks at the plans of all the runs under way |
-| CG-89 | S | If it touches a file changed by the wave, planned by the tasks of the run under way, or brought by the origin, the wave pauses and asks: keep it and take it into the work, or let the human remove it. A plan made afterwards is compared too |
-| CG-8A | S | A change made during a launch cannot be told from the work of the agent. If it falls outside the files allowed to the launch, CG-14 applies, but a file is copied to `local/` before it is undone, and shown |
+| CG-89 | S | If it touches a file changed by the wave, planned by the tasks of the run under way, or brought by the origin, the wave pauses and asks (kind `know`: only the human knows what it is for): keep it and take it into the work, or let the human remove it. A plan made afterwards is compared too |
+| CG-8A | S | A change made during a launch cannot be told from the work of the agent. If it falls outside the files allowed to the launch, CG-14 or CG-8E applies, but a file is copied to `local/` before it is undone, and shown |
 | CG-8B | S | A result of tests or a verdict is tied to the exact state of the files, foreign changes included, and is reused only while nothing changes. If foreign changes were there at the verification, the page names them |
 
 ## 11. Interruption, pause
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again |
+| CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again. Before that, every file about to be put back is copied to `local/` and named on the page: a change made by the human during the stop is never lost |
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted. Each reason is lifted separately |
 | CG-92 | S | For the quota, Runizer goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
@@ -321,14 +322,14 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
 | CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
 | CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise the run at fault is sought (CG-AA). With several repositories, the start is the set of their commits when the wave started |
-| CG-AA | S | To name the run at fault, only the failing tests are run on the commits of the wave made since the last complete pass, or since its start, in a separate copy, halving each time, then confirmed on the commit named and on the one before. A test absent from a commit counts as passing. The run under way first repairs its own failures, and those of others do not count in CG-41. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. If tests cannot be named, the diagnosis reads the commits instead. With several repositories, a state is the set of their commits at one moment of the journal; the halving follows the order of the journal over all of them, in copies placed as in WV-70 |
+| CG-AA | S | To name the run at fault, only the failing tests are run on the commits of the wave made since the last complete pass, or since its start, in a separate copy, halving each time, then confirmed on the commit named and on the one before. A test absent from a commit counts as passing. The run under way first repairs its own failures, and those of others do not count in CG-41. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. If tests cannot be named, nothing is halved: the diagnosis reads the commits instead. With several repositories, a state is the set of their commits at one moment of the journal; the halving follows the order of the journal over all of them, in copies placed as in WV-70 |
 | CG-AB | S | When a complete pass finds an error that partial had missed, a line of measure records the files changed and the test: a link learnt, used by CG-A5. The misses are counted on the final page |
 | CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
 | CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
 | CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
 | CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
 | CG-AG | S | A launch of the tests is stopped when it lasts more than three times what is expected (sum of the durations known, or last duration of the same kind of launch). Without any known duration: after 30 minutes with neither output nor use of the processor, or after 24 hours. It counts as a check that could not run (CG-46). Outside a loop, the second time, the wave goes on and the page says that the tests gave no result |
-| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt. No test is removed to save time |
+| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt |
 | CG-AI | S | Without any test command, only the checks and the criteria are run, and the page says so |
 
 ## 13. How it is tested
@@ -342,7 +343,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 
 ## 14. Identifiers no longer used
 
-This document was a draft, never accepted: CG-07, CG-08, CG-19, CG-92 and CG-A0 to CG-AD changed meaning on 2026-12-22. They no longer change from its acceptance on.
+None. Before the acceptance (S-52), CG-07, CG-08, CG-19, CG-92 and CG-A0 to CG-AD changed meaning. Since then, CG-19, CG-A6 and CG-AH were made more precise by S-63, S-65 and S-66.
 
 ## 15. Chosen here
 
@@ -353,11 +354,11 @@ Not settled before, open to correction:
 - The table of needs (section 6).
 - The keys of the limits: `cost`, in US dollars computed from the tokens and a table of prices, and `duration`, waiting left out.
 - The identifiers carry four random characters, so that two machines never give the same one.
-- One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
+- One branch per run is [later]: it is useful mostly with pull requests.
 - A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. Accepted (S-59).
 - Knowledge and measures of all the repositories are in the project (CG-8I).
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
-- The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.
+- The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
 - Tests: stopped at three times the expected duration.
 - A repair run is validated by one more agent (CG-52).
 - When only an exit code is known, the suite counts as one test (CG-AE).

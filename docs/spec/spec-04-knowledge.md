@@ -34,7 +34,7 @@ docs/knowledge/
 | `title` | one sentence that says the content |
 | `description` | when to read it |
 | `generated` | who wrote the text (Runizer and its version, or `human:operator`), date and time. Unchanged by `shorten` and `move` |
-| `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct` removes them all |
+| `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct`, refused on an item confirmed by the human, removes those there are |
 | `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, with the reason of a decision and who chose |
 | `x-runizer-run` | the run or wave that wrote it |
 | `x-runizer-keep` | `true`: only the human may remove it |
@@ -50,7 +50,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 
 **Two states computed, never written:**
 
-- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
+- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command or a choice, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
 - **Not confirmed:** a decision, or an item of the domain, without `human:operator` in `verified` nor a quoted document written by a human.
 
 ## 3. Who may write what
@@ -82,7 +82,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `add` | an item | KN-10 to KN-13; no item with the same title |
 | `correct` | the item, new text, new evidence | evidence |
 | `shorten` | the item, new text | shorter. `verified` and confirmation are kept once the validator agrees that nothing is lost |
-| `merge` | the items, the one that stays, its text | the sources are joined; same type; "keep" stays if one had it |
+| `merge` | the items, the one that stays, its text | the sources are joined; same type; "keep" stays if one had it; the confirmation of the human is kept only if every item had it |
 | `move` | the item, new family or name | links |
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |
@@ -91,7 +91,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
-| KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-53, whose text it receives, and add. The closing of a wave may touch everything |
+| KN-31 | S | A run may only touch items it was given, those its design named, the doubtful ones among them, those of KN-53, whose text it receives, and add. The closing of a wave may touch everything |
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
@@ -125,7 +125,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-50 | S | As long as documents of the project are not indexed (README, contribution guide, `docs/`, ADR, instruction files for agents), the script gives their list with their titles: 50 lines at most, by folder beyond. Nothing is created |
 | KN-51 | A | A retrospective adds a `Reference` for a document the run read and found useful. No documentation campaign |
 | KN-52 | H | May edit, add or remove anything at any time |
-| KN-53 | S | An item changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
+| KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
 | KN-55 | S | Only if the human asks for it, one line pointing to the index is added to the instruction file for agents of the project |
 
@@ -134,7 +134,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | Story | Expected |
 | --- | --- |
 | First run of a project without documents | nothing given, one fact added, index made |
-| The file given as evidence changes | the item is doubtful in the index, seen again at the next retrospective that reads it |
+| The passage quoted as evidence disappears from its file | the item is doubtful in the index, seen again at the next retrospective that reads it |
 | An agent returns `verified: human:operator` | refused: the header is not its own |
 | An agent removes a "keep", or a rule | refused |
 | "Refund within 14 days", evidence: the code | refused as a rule of the domain; kept as what the code does, intention unknown |
@@ -146,6 +146,8 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | The human said "refund within 30 days" 181 days ago | doubtful, still given with this mark, listed on the final page; a check by an agent does not clear it |
 | `CLAUDE.md` names a test command that no longer exists | corrected, named in the message of the commit |
 | `CLAUDE.md` says "never push", and an agent wants to take it out | refused |
+
+Identifier no longer used: KN-35.
 
 ## 8. Chosen here
 
