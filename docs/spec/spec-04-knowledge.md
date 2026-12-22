@@ -160,5 +160,5 @@ Not settled before, open to correction:
 - In an instruction file for agents, an instruction counts as an intention, a command or a path as a fact (KN-34).
 - The type `Reference`, one small file for each document of the project worth indexing: otherwise the script could not make the index again.
 - Agents return operations and do not edit the files (section 4).
-- A rule is removed only by the human (from the table of `spec-readiness`, section 2); an agent proposes.
+- A rule is removed only by the human; an agent proposes.
 - The history of git serves as memory of what the human removed (KN-25).

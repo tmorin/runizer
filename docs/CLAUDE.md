@@ -1,26 +1,13 @@
 # docs/
 
-Conventions for Runizer's design documents.
+| Place | Holds | Ids |
+| --- | --- | --- |
+| `vision.md` | why Runizer exists, what it holds to | — |
+| `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
+| `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge |
+| `ana/` | the reasons, and what was compared | `ANA-<YYYYMMDD>-<SLUG>` |
 
-## Registers
-
-This table declares paths, never contents: do not list analyses, decisions or statuses here.
-
-| Register | Path | Holds | Ids |
-| --- | --- | --- | --- |
-| `arc` | `docs/arc/` | canonical: `model.yaml` (ArchiMate 4), `principles.md`, `requirements.md`, generated `views/` | elements `<DOM>-<TYP>-<nn>`, `PR-nn`, `REQ-nnn` |
-| `ana` | `docs/ana/` | decision-support analyses; never canonical | `ANA-<YYYYMMDD>-<SLUG>` |
-| `spec` | `docs/spec/` | what the product must do: one file per subject; requirements with one actor each, written to be tested | `SPEC-nn`, `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge |
-| `adr` | `docs/adr/` | durable architecture decisions | `ADR-nnnn` |
-| `design` | `docs/design/` | method: design plan, Statement of Architecture Work | — |
-| `dom` | *not declared* | — | — |
-
-## Rules
-
-- `model.yaml` is the only source of the model. Principles and requirements live in their own files and are imported
-  by `tools/arc/arc.py`; never copy them into the model.
-- `docs/arc/views/` is **generated** (`python3 tools/arc/arc.py views`): never edit it by hand.
-- After any change to the `arc` register, `python3 tools/arc/arc.py check` must exit 0.
-- An analysis never changes the `arc` register on its own authority: propagation is a separate change.
-- Domain codes: `MOT` motivation, `STR` strategy, `BUS` business, `APP` application, `TEC` technology,
-  `IMP` implementation and migration, `COM` Common elements with no carrying domain.
+- **Order of authority:** decisions, vision, specifications, analyses. An analysis that differs from a specification is out of date; `ana-20261222-settings.md` and `ana-20261222-metrics.md` (section 2) are the exception: a specification refers to them for the
+  list of settings and of measures.
+- A decision is written in `decisions.md` first, then carried where it applies.
+- Ids are never renumbered nor used again.

@@ -9,8 +9,7 @@ viewpoint: Information Structure
 
 # Knowledge
 
-Fourth step of the restarted design, after the wave (`ana-20261222-wave-in-detail.md`, whose section 1 holds the settled decisions
-S-nn) and the run (`ana-20261222-run-in-detail.md`).
+Fourth step of the restarted design, after the wave (`ana-20261222-wave-in-detail.md`; the settled decisions S-nn are in `docs/decisions.md`) and the run (`ana-20261222-run-in-detail.md`).
 
 **Given by the operator (2026-12-22):** knowledge is made of three families: **domain**, **architecture** and **operational** (use with
 Runizer, pitfalls...). The rest is proposed; (Q-n) marks what section 8 asks. Three independent agents challenged the idea first

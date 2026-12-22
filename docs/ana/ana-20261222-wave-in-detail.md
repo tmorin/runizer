@@ -10,82 +10,12 @@ viewpoint: Business Process Cooperation
 # The wave, step by step
 
 Second step of the restarted design. It details the seven steps of the wave fixed with the operator on 2026-12-22, starting
-from `ana-20261222-human-value-stream.md` (sections 6 and 7). It stays above the application: no command, file format or tool
+from the value stream of the human (now `docs/vision.md`). It stays above the application: no command, file format or tool
 is chosen here.
 
 ## 1. What is settled
 
-The operator's decisions of 2026-12-22. They take precedence over the value stream analysis where the two differ.
-
-| # | Decision |
-| --- | --- |
-| S-1 | The wave has seven steps: findings, diagnosis, objective, solution, roadmap, supervision of the runs, closing |
-| S-2 | A run has seven phases: needs, design, planning, code, verification, retrospective, closing. Runs follow one another; none restarts |
-| S-3 | Knowledge is not a step. It is shared: the wave and the runs read it and add to it |
-| S-4 | A run writes knowledge in its retrospective, the wave at its closing, and nowhere else |
-| S-5 | Verified facts enter knowledge alone, with their evidence. A rule that guides the agents is proposed at the closing, and the human accepts it (end changed by S-16) |
-| S-6 | By default Runizer stops before launching the runs. It does not when asked from the start to go to the end |
-| S-7 | Once the runs are launched, the roadmap no longer moves. If it proves wrong, the run blocks, says why, and the human decides |
-| S-8 | A blocked run stops only the runs that depend on it |
-| S-9 | One run at a time (now the default, S-30) |
-| S-10 | A small job is a run alone, without a wave |
-| S-11 | Two stops before the runs: the human chooses the objective and the solution, then launches |
-| S-12 | The human is told at once about a blocked run, and asked to answer only when nothing else can move |
-| S-13 | A wave whose objective is not reached closes and says so. The gap is a new need; the wave never adds runs to itself |
-| S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
-| S-15 | Runizer is above all an autonomous solution |
-| S-16 | Autonomous first: the human is in the loop **on escalation only** |
-| S-17 | What a script can do, a script does. What an agent does, another agent validates |
-| S-18 | The retrospective keeps knowledge efficient and useful run after run: it rationalises before it adds |
-| S-19 | The recommendations of the run document (Q-1 to Q-4) and of the knowledge document (Q-1 to Q-4) are accepted |
-| S-20 | An escalation is for what the agents cannot arbitrate. Security belongs to the guardrails of the harness |
-| S-21 | Work loops with its check until it passes. A maximum stops the loop, and reaching it does not necessarily call the human: the run may be too big, for instance |
-| S-22 | The scope of a run may change during the wave |
-| S-23 | The maximum of the loops is a parameter, set by a profile: LOW, MEDIUM or HIGH |
-| S-24 | A run may be a branch leading to a pull request; so may a wave. Generally one commit per run. **The project has the last word on what is committed and how** |
-| S-25 | No limit of cost per wave: a long wave is not a sign of bad management |
-| S-26 | LOW is the default profile |
-| S-27 | Q-6, Q-7, Q-10 and Q-11 of section 6 are accepted as recommended: one author for what is reviewed together, nothing leaves the machine unless the project says so, the profile is a ceiling, a run may go up one profile once |
-| S-28 | Time spent, tokens consumed and model used are measured, so that the operator can analyse and optimise (`ana-20261222-metrics.md`) |
-| S-29 | The settings of the project are in one file apart from knowledge, `.runizer/settings.yaml`, that only the human changes |
-| S-30 | On one host and for one project: one wave at a time, n runs, n tasks. Two separate settings allow runs, and tasks, to be done in parallel; both are off by default. The roadmap and the planning say what may be done together: a **lane** is a set of runs, or of tasks, that can be done at the same time. Replaces S-9 |
-| S-31 | A light run takes two calls: first the checks, which a script tries, then the rest |
-| S-32 | A wrong guess is "costly", hence escalated, when undoing the commit of the run is not enough to undo it |
-| S-33 | The diagnosis of a stopped loop is validated by one more agent only when it splits a run or changes a scope. Exception to S-17: it is already the third eye |
-| S-34 | The measures are committed with the project, to give one view of the whole, whoever or whatever ran the runs |
-| S-35 | Runizer never changes its own settings from the measures: it shows, and may propose |
-| S-36 | A wave may change several repositories: the settings file has a place for them from the start; one repository is delivered first |
-| S-37 | Knowledge is written in the OKF form, one file per item (`ana-20261222-knowledge-format.md`) |
-| S-38 | The settings are those of `ana-20261222-settings.md` |
-| S-39 | The wave works in the folder of the project, clean at the start. A change made by someone else is never committed; it pauses the wave only if it touches a file the wave has changed or is about to change |
-| S-40 | The branch the wave came from is taken in before each run, only if it moved, then all the tests run. An agent repairs a conflict, another validates. If that fails the merge is undone, the wave goes on from its own base and the human is told |
-| S-41 | **The wave repairs the tests already red, or unstable.** All the tests run at the start; the first run repairs those that fail; the run that discovers an unstable test repairs it. A test is never weakened or removed. If the repair fails, the test is shown on the final page and the wave goes on. A run alone repairs only the tests related to its change, and shows the others |
-| S-42 | A finished run that proves wrong: each verification tries again the criteria already met; then **one** repair run per wave at most, if the objective depends on it. Exception to S-13. Beyond, it is a new need |
-| S-43 | Each run writes the tests of its own change, no more. A first run for tests only when several runs need the same means of checking |
-| S-44 | The human is told by a command of their choice, set on their machine and not in the shared settings, when an answer is awaited, when the wave pauses, when it ends. Without it: a status file and the terminal |
-| S-45 | The assistant may pass on ordinary answers. For an irreversible action, a loosened protection or a raised limit, the human types the answer in Runizer. A convention, not a barrier |
-| S-46 | Everything is specified, each requirement marked "first version" or "later". Later: parallel work, several repositories, waves without commits, pull requests |
-| S-47 | Tests grow from run to run and from wave to wave: what is verified, and when, is chosen (`ana-20261222-tests-over-time.md`). Where a document says "all the tests", that one decides |
-| S-48 | The tests run partial at once, and complete by a clock: 4 at a verification (20 % of the time), 1 at a closing or for a wide effect, always before an action that cannot be undone |
-| S-49 | A wave may close while a complete pass is owed, when the tests last longer than the work done. The page says it first, the next wave inherits it |
-| S-50 | Unstable tests are repaired together by the first run of the next wave, unless the run under way wrote, changed or needs them. Makes S-41 precise |
-| S-51 | Five optional settings for the tests: `run`, `related`, `fast`, `report`, `share`. Added to S-38 |
-| S-52 | The four specifications (`docs/spec/`) are accepted, with S-53 to S-57 |
-| S-53 | Files changed by a hook of the project at the commit are accepted after a new verification |
-| S-54 | A run alone without commits that is too big is blocked, not split; given up, its changes stay in the folder |
-| S-55 | Editing an item of knowledge by hand does not confirm it: a confirmation is explicit |
-| S-56 | The words of the human grow old like any evidence without a file: the human can be wrong. Only the human confirms them again |
-| S-57 | Agents may correct the instruction files for agents (`CLAUDE.md`, `AGENTS.md`), within the limits of the other documents of the project |
-
-S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
-longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
-(S-19; `ana-20261222-knowledge.md`, Q-4).
-
-S-22 replaces S-7: **the objective of the wave is what does not move**; the roadmap may be reworked to reach it. S-13 stays: apart from a
-split and one repair run at most (S-42), the wave adds no run to itself, and an objective not reached is a new need. S-39 to S-46 come from
-`ana-20261222-board-review.md`.
-
-The operator also accepted sections 2 to 5 as the base of the wave.
+The decisions of the operator (S-nn) are in `docs/decisions.md`. They take precedence over this document.
 
 ## 2. Three places for what is written
 

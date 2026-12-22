@@ -8,3 +8,7 @@
 | `spec-04-knowledge.md` | same |
 
 Each was read by fresh agents, then corrected; the last corrections of the run and of knowledge were not read again. What a document chose by itself is in its last section. An error found while coding is corrected here first.
+
+**Known points to settle:**
+
+- RN-92 asks the second call of a light run to name its files before it writes. If an agent gives its result only at the end, this cannot be done: the first call would name them. To be decided with the application.

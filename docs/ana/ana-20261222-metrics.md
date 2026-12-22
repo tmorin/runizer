@@ -10,7 +10,7 @@ viewpoint: Information Structure
 # Metrics
 
 Asked by the operator on 2026-12-22 (S-28): time spent, tokens consumed, model used, in order to make analyses and optimise. This document
-is a recommendation; only the expectation itself is settled. Settled decisions (S-nn) are in `ana-20261222-wave-in-detail.md`, section 1.
+is a recommendation; only the expectation itself is settled. Settled decisions (S-nn) are in `docs/decisions.md`.
 
 ## 1. The idea
 
@@ -79,8 +79,7 @@ indication, not a proof. Comparing profiles waits until several have really been
 
 ## 6. For the specifications
 
-It belongs to the common ground: the contract of a launch, for each harness, says how these figures are obtained. The older register already
-asks for part of it (REQ-165, REQ-166, REQ-178, REQ-196); to be confirmed again. The launch must read the events of
+It belongs to the common ground: the contract of a launch, for each harness, says how these figures are obtained. The launch must read the events of
 the harness as they come, not only its final result. To verify with real launches: the model really used with OpenCode, and what remains when
 a launch is killed.
 

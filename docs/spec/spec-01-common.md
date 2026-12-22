@@ -8,7 +8,7 @@ concern: What the wave, the run and knowledge share
 # Common ground
 
 What the wave, the run and knowledge all rely on: words, files, the exchange between a script and an agent, settings, profile, loop, escalation,
-measures, tests. It turns the settled decisions (S-nn, `docs/ana/ana-20261222-wave-in-detail.md`, section 1) into requirements. Section 15 lists what this document had to
+measures, tests. It turns the settled decisions (S-nn, `docs/decisions.md`) into requirements. Section 15 lists what this document had to
 choose by itself.
 
 **Reading a requirement.** Each has an identifier, never reused, and one actor: **S** script, **A** agent, author, **V** agent, validator, **H** human.

@@ -9,7 +9,7 @@ viewpoint: Business Process Cooperation
 
 # The run, phase by phase
 
-Third step of the restarted design, after `ana-20261222-wave-in-detail.md`. The settled decisions (S-nn) are in its section 1.
+Third step of the restarted design, after `ana-20261222-wave-in-detail.md`. The settled decisions (S-nn) are in `docs/decisions.md`.
 This document stays above the application: no command, file format or tool is chosen here. What is not an S-nn is proposed;
 (Q-n) marks what section 8 asks the operator.
 
