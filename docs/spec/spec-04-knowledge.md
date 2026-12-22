@@ -1,7 +1,7 @@
 ---
 id: SPEC-04
 type: specification
-status: draft
+status: accepted
 concern: How the knowledge of a project is read, written and kept short
 ---
 
@@ -51,8 +51,8 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 
 **Two states computed, never written:**
 
-- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or all the evidence is commands, and `verified` is older than 180 days; or the text was changed outside Runizer since `verified`; or
-  `x-runizer-recheck`. A `Reference` is doubtful only when its target is gone. The words of the human do not expire. Age alone never removes an item.
+- **Doubtful:** a passage quoted as evidence is no longer found (or the hash differs, if nothing is quoted); or a source that is an item was removed or is doubtful; or no evidence is a file nor an item, and the last entry of `verified` that counts is older than 180 days: for a command, any entry; for the words of the human, only a `human:operator` (S-56); or the text was changed outside Runizer since `verified`; or
+  `x-runizer-recheck`. A `Reference` is doubtful only when its target is gone. Age alone never removes an item.
 - **Not confirmed:** a decision, or an item of the domain, without `human:operator` nor a quoted document written by a human.
 
 ## 3. Who may write what
@@ -87,7 +87,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `move` | the item, new family or name | links |
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |
-| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is neither an ADR nor an instruction file for agents (reported only); size of the change |
+| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is not an ADR; size of the change |
 | `add-record` | a large decision, in the ADR folder and the form of the project, with its `Reference` | the folder exists; the script gives the number |
 
 | Id | Who | Requirement |
@@ -96,7 +96,8 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-31 | S | A run may only touch items it read, those its design named, the doubtful ones among them, those of KN-35 and KN-53, whose text it receives, and add. The closing of a wave may touch everything |
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, which cancels the confirmation |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
-| KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported |
+| KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
+| KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
 | KN-35 | S | When an item is proven false, the script marks the others written by the same run `x-runizer-recheck`, and gives them to the next retrospective |
 | KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
 | KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
@@ -145,6 +146,9 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | Two runs on two machines add an item each | no conflict on the items; the index is made again when Runizer takes in the origin. A merge made by hand may conflict on the index: any version will do |
 | A run changes a line elsewhere in a file given as evidence | the passage is still there: the item is not doubtful |
 | An agent edits a rule during the code | undone |
+| The human said "refund within 30 days" 181 days ago | doubtful, still given with this mark, listed on the final page; a check by an agent does not clear it |
+| `CLAUDE.md` names a test command that no longer exists | corrected, named in the message of the commit |
+| `CLAUDE.md` says "never push", and an agent wants to take it out | refused |
 
 ## 8. Chosen here
 
@@ -152,7 +156,8 @@ Not settled before, open to correction:
 
 - The figures: 60, 100, 150 and 200 lines or entries, 180 days. Starting points, to be corrected from the measures.
 - A `shorten` keeps the confirmation of the human, once the validator agrees; OKF would ask for a new one.
-- Agents only report an error in an instruction file for agents (CLAUDE.md, AGENTS.md); the words of the human do not expire; an edit by hand does not confirm. **To confirm by the operator.**
+- The words of the human that have grown old are listed on the final page, without a question (KN-38).
+- In an instruction file for agents, an instruction counts as an intention, a command or a path as a fact (KN-34).
 - The type `Reference`, one small file for each document of the project worth indexing: otherwise the script could not make the index again.
 - Agents return operations and do not edit the files (section 4).
 - A rule is removed only by the human (from the table of `spec-readiness`, section 2); an agent proposes.

@@ -1,7 +1,7 @@
 ---
 id: SPEC-02
 type: specification
-status: draft
+status: accepted
 concern: How a wave goes from a need to its closing
 ---
 

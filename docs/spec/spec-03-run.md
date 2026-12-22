@@ -1,7 +1,7 @@
 ---
 id: SPEC-03
 type: specification
-status: draft
+status: accepted
 concern: How a run goes from an expected result to a verified change
 ---
 
@@ -225,4 +225,4 @@ Not settled before, open to correction:
 - The tasks of a lane that wrote in the same file are done again one after the other (RN-47) **[later]**.
 - What a light run may touch is named before it writes; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).
-- Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). **To confirm by the operator.**
+- Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). Accepted (S-53, S-54).

@@ -1,7 +1,7 @@
 ---
 id: SPEC-01
 type: specification
-status: draft
+status: accepted
 concern: What the wave, the run and knowledge share
 ---
 

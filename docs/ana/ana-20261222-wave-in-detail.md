@@ -70,6 +70,12 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-49 | A wave may close while a complete pass is owed, when the tests last longer than the work done. The page says it first, the next wave inherits it |
 | S-50 | Unstable tests are repaired together by the first run of the next wave, unless the run under way wrote, changed or needs them. Makes S-41 precise |
 | S-51 | Five optional settings for the tests: `run`, `related`, `fast`, `report`, `share`. Added to S-38 |
+| S-52 | The four specifications (`docs/spec/`) are accepted, with S-53 to S-57 |
+| S-53 | Files changed by a hook of the project at the commit are accepted after a new verification |
+| S-54 | A run alone without commits that is too big is blocked, not split; given up, its changes stay in the folder |
+| S-55 | Editing an item of knowledge by hand does not confirm it: a confirmation is explicit |
+| S-56 | The words of the human grow old like any evidence without a file: the human can be wrong. Only the human confirms them again |
+| S-57 | Agents may correct the instruction files for agents (`CLAUDE.md`, `AGENTS.md`), within the limits of the other documents of the project |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
