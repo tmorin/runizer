@@ -98,7 +98,7 @@ estimated.
 | WV-33 | V | Do the runs together lead to the objective? With several repositories, does each run leave the others working, in the order planned? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? |
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-35 | S | If only one run is left, the repair of tests not counted, the wave ends `replaced`, and the run alone starts with the same settings and profile. It receives facts, cause, objective and solution |
-| WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks (RN-B0) |
+| WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks (RN-B0). With several repositories, it is made of one run for each repository concerned, one after the other |
 | WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these stay on the list and are shown on the final page (CG-A8). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
@@ -164,7 +164,7 @@ estimated.
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
 | WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
-| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state (if split, its last part), the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
+| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state (if split, its last part), the runs waiting for it resume at their verification, and what it did not repair follows WV-68. With several repositories, it is made of one run for each repository concerned, one after the other, named `-fix-<repository>`, and counts as one |
 | WV-67 | V | Is the finished run really at fault, and does the objective, or a test the wave broke, depend on it? |
 | WV-68 | S | Once it is used, a defect of a finished run is filed as a need, and what is false or red is shown on the final page |
 | WV-69 | S | A finished run is never reopened, and its commit never undone |
@@ -173,15 +173,15 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-70 | S | Each run works in its own copy of its repository (`local/copies/`), on its own local branch, from the last commit of the wave. The folders of the repositories stay on the branch of the wave, and serve only to join |
+| WV-70 | S | Each run of a lane works in its own copy of its repository, on its own local branch, from the last commit of the wave. Copies are outside every repository (`spec-01-common.md`, section 2). The other repositories declared are copied beside it, at their last commit of the wave and at the same relative places. The folders of the repositories serve only to join, and to the runs done alone |
 | WV-71 | S | When its verification passes, a run joins alone: it is put on the current state, its checks and the related tests run again there, then come its actions that cannot be undone (RN-45), retrospective, closing and commit, on the branch of the wave. The next one waits. In its copy it runs partial tests only; the clock is looked at when it joins |
-| WV-72 | S | If it does not fit, or its checks fail once joined, a task "make it fit" is added to its plan, and it goes back to its code on the current state. This counts as a return from the verification |
-| WV-73 | S | On the current branch, or without commits, the runs of a lane are done one after the other, and this is said once |
+| WV-72 | S | If it does not fit, or its checks fail once joined, a task "make it fit" is added to its plan, and it goes back to its code on the current state. This counts as a return from the verification. A restore point is taken before each join. If the join fails, waits or is interrupted, the folder is put back, foreign changes excepted, before the next one |
+| WV-73 | S | On the current branch, or without commits, the runs of a lane are done one after the other, and this is said once. A repository on `branch: current` has no run in a lane |
 | WV-74 | S | The block of a run does not stop those of its lane |
-| WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time; `true` means 3. The same for `parallel.tasks` |
-| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes a copy, prepares it and runs there the tests `fast`, or partial, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
-| WV-77 | S | The next lane, the repair run or any other run starts once every run of the lane has joined, or is `waiting`, `blocked` or at an end state. The origin is taken in before a lane, not during it |
-| WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing |
+| WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. The same for `parallel.tasks`, which counts for the whole wave, all its runs together |
+| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes two copies, prepares them and runs there, at the same time, the tests `fast`, or partial, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
+| WV-77 | S | The next lane, the repair run or any other run starts or resumes once every run of the lane has joined, or is `waiting`, `blocked` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
+| WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. The first part of a split made during the code (RN-85) resumes from the branch kept |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |
 
 **Branch, push, pull request**
@@ -197,7 +197,7 @@ estimated.
 
 In this order:
 
-1. **S** takes in the origin (WV-47), then runs the tests, partial or complete (CG-A3), in each repository the wave has changed.
+1. **S** takes in the origin (WV-47), then runs the tests, partial or complete (CG-A3), in each repository declared, once the wave has changed one of them.
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
 3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. If the repair run applies (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).
@@ -256,4 +256,6 @@ Not settled before, open to correction:
 - A sensitive run is never light (WV-32).
 - A run in parallel that no longer fits counts as a return from the verification (WV-72).
 - At most 3 at the same time when the project only says yes (WV-75); a setting `prepare`, and one after the other if a copy cannot be made ready (WV-76). **To confirm by the operator.**
+- The repair run may be one run per repository, counted as one (WV-66). **To confirm by the operator.**
+- Copies are outside the project (WV-70): tried, ESLint and Jest read those placed inside it.
 - A lane ends before anything else starts (WV-77): simple, at the price of some waiting.

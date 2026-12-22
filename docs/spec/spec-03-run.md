@@ -22,6 +22,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | needs | every check is already true | verification | nothing to do is a valid result |
 | needs, design, planning | result refused by the script | the same | one round (CG-47) |
 | needs, design, planning | loop stopped, or no approach (RN-22) | diagnosis | |
+| needs | two repositories must change | diagnosis | `too-big` expected (CG-8E) |
 | needs | the expected result contradicts the project or the objective | diagnosis | `wrong-scope` or `wrong-objective` expected |
 | design | result accepted | planning | |
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
@@ -104,7 +105,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-44 | S | An unstable test met under CG-AC gives a task of repair, added to the plan |
 | RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
 | RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |
-| RN-47 | S | With `parallel.tasks`, the tasks of a lane are launched together in the folder of the run, up to the number allowed (WV-75), from one restore point. Their checks are run when all are finished: the agents are told not to rely on tests meanwhile. A task that fails is then done again alone, its own files only being put back. A file changed by two of them, or by none that planned it, makes the lane fail: its tasks are undone and done again one after the other |
+| RN-47 | S | With `parallel.tasks`, the tasks of a lane are launched together in the folder of the run, up to the number allowed (WV-75), from one restore point. Their checks are run when all are finished: the agents are told not to rely on tests meanwhile. A task that fails is then done again alone, its own files only being put back. A changed file that no task planned makes the lane fail, whatever else failed: its tasks are undone and done again one after the other, and this is not a round. After an interruption, only the files planned by the tasks not accepted are put back. The script cannot tell which task wrote a planned file: the verification reads the whole |
 
 ## 6. Verification
 
@@ -154,7 +155,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. During the code, it receives the checks already answered by the tasks passed |
+| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. During the code, it receives the checks already answered by the tasks passed. Each part names its one repository |
 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
 | RN-82 | V | Are there really several subjects, each verifiable alone? |
 | RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
@@ -176,7 +177,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-A6 | S | It changes one repository, the project unless the need or the launch names another. If its needs show that two must change, it goes on as a wave (RN-86) |
+| RN-A6 | S | It changes one repository, the project unless the need, the launch or the roadmap it replaces names another. If its needs show that two must change, it goes on as a wave (RN-86) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A1 | S | If it comes from a wave `replaced`, the needs receive the facts, cause, objective and solution, and do not look for them again |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
@@ -223,7 +224,7 @@ Not settled before, open to correction:
 - A hook that refuses the commit sends the run back to its code (RN-72).
 - A run alone that is split keeps its identifier and becomes a wave (RN-86).
 - A run alone blocked leaves its work in the folder (RN-A4).
-- The tasks of a lane that wrote in the same file are done again one after the other (RN-47).
+- The tasks of a lane that wrote a file nobody planned are done again one after the other (RN-47).
 - What a light run may touch is named before it writes; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).
 - Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). Accepted (S-53, S-54).

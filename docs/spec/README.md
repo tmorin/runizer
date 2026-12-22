@@ -18,6 +18,7 @@ Each was read by fresh agents, then corrected; the last corrections of the run a
 | P-6 | How many repositories may one run change? | one; a wave may change several (CG-8E) |
 | P-7 | How is the copy of a parallel run made ready (dependencies, ignored files)? | a setting `prepare`, otherwise found and tried; if it fails, one run after the other (WV-76) |
 | P-8 | How many at the same time, when the project only says yes? | 3 (WV-75) |
+| P-9 | With several repositories, may the only repair of the wave be one run in each? | yes, counted as one (WV-66) |
 
 **Known points to settle:**
 
