@@ -24,7 +24,8 @@ python3 -m unittest discover -s tools/arc   # checker tests
 - Commits follow **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, optional scope).
 - Method: tailored TOGAF ADM and ArchiMate 4 (design plan, section 2). Every deliverable gets a fresh counter-review subagent.
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters.
-- Never reuse a user's subscription credentials in a third-party tool (PR-17): API key or official harness only.
+- Never reuse a user's subscription credentials in a third-party tool (PR-17): official harness only.
+- Agents are plain `claude -p` / `opencode run` processes with the set-up of the human, no sandbox (ADR-0011).
 - Tests: no tokens in CI (mock LLM server); real end-to-end tests run locally only, tokens and keys kept in `pass`,
   never in the repository (PR-18).
 - Ids are stable and never renumbered.

@@ -1,5 +1,5 @@
-"""W0 probe: three small seeded `fix` tasks. ``cases`` are evaluated by the core after the agent ended, and compared on the
-host: the agent's code never sees the expected values. ``solution`` is used by the simulated model only."""
+"""W0 probe: three small seeded `fix` tasks. ``cases`` are evaluated by the core after the agent ended, and compared in its
+own process: the agent's code never sees the expected values. ``solution`` is used by the simulated model only."""
 
 TASKS = [
     {"id": "intervals", "source": "intervals.py", "test": "test_intervals.py",

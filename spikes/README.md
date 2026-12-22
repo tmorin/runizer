@@ -3,7 +3,7 @@
 Throwaway prototypes that test the design hypotheses H1 to H5 (design plan, appendix). **Not product code**: they are kept as
 evidence for the step 2 analysis (`docs/ana/ana-20261221-feasibility-spikes.md`) and will not be maintained. Python standard
 library only. No test consumes a token: the harness binaries run in an empty environment (temporary `HOME`, dummy key)
-against a simulated model on 127.0.0.1.
+against a simulated model on 127.0.0.1. Only the W0 probe (`step5/`), run by hand, uses a real model.
 
 | Folder | Spike | What it holds |
 |---|---|---|
@@ -12,7 +12,7 @@ against a simulated model on 127.0.0.1.
 | `session/` | 1 | `check_session.py`: a harness session drives a run through MCP |
 | `headless/` | 2, 3 | `check_headless.py`: the core drives a harness through the port |
 | `step4/` | step 4 | `check_isolation.py` (round 1): which instruction files reach the model, whether the agent's shell has a terminal, and what each harness's own guard stops; `check_sandbox.py` (round 3; round 2 before it was rewritten): the whole harness and native steps in one hardened bubblewrap profile, run as a non-root user, with a report-only endpoint and a provider egress socket |
-| `step5/` | W0 | option A probe by hand, with its own `README.md` |
+| `step5/` | W0 | real `claude -p` processes fix three small bugs by hand; see its `README.md` |
 
 ## Running
 
