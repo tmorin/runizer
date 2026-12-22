@@ -91,13 +91,19 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **If it fails:** one repair for the whole run (Q-1), limited to the files of the run, never by weakening a test. Then everything
   is verified again. A second failure blocks the run.
 
-### 2.6 Retrospective: what is worth keeping?
+### 2.6 Retrospective: is knowledge still useful?
 
 It always takes place, whatever the verdict. It comes after the commit and cannot change the verdict.
 
+Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retrospective that only removes or merges is a good one.
+
 - **Receives:** the facts gathered by the program (failures, new attempts, gaps between design and result, duration) and what the
-  design said knowledge would lose.
-- **Does:** sorts what was learnt. "Nothing" is a valid answer.
+  design said knowledge would lose; the items the run read; the doubtful items and the sizes, listed by a script.
+- **Does**, in this order:
+  1. **Rationalise** the part of knowledge the run read or touched: correct what is false, merge what is said twice, shorten, remove
+     what no longer helps.
+  2. **Sort** what was learnt (table below). "Nothing" is a valid answer.
+  3. **Add** only what is still missing: complete an existing item first, create one last.
 
 | What was learnt | Where it goes |
 | --- | --- |
@@ -109,7 +115,7 @@ It always takes place, whatever the verdict. It comes after the commit and canno
 - **Hands over:** knowledge up to date, and the advice.
 - **Done when:** each point of the design about knowledge is answered (corrected, or still true). Without a design there
   is no point to answer.
-- **Validated by another agent:** each item is true, useful, and in the right place. A refused item is corrected once, then dropped; the
+- **Validated by another agent:** each item is true, useful, and in the right place, and nothing still useful was lost. A refused item is corrected once, then dropped; the
   verdict of the run does not depend on it.
 - **Limits, checked by the program:** it changes only knowledge files, in a commit of its own. The checks that read these files are
   run again; if one fails, the update is dropped and noted, and the verdict of the run stands.

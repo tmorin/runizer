@@ -110,13 +110,26 @@ The retrospective and the closing read what they are about to correct.
 
 ## 7. How it stays short and true
 
+**Rationalise before adding (S-18).** Knowledge is maintained as the runs go, not in a big clean-up later.
+
+| When | What is rationalised |
+| --- | --- |
+| retrospective of a run | only the part the run read or touched, so that the effort stays small |
+| closing of a wave | the whole: what two runs said twice, the index, the documents that are full |
+
+- **Useful** is judged on use: did a phase read the item, and did it help or mislead? A script counts the readings the phases declare;
+  an agent judges. An item never read is a candidate for removal, not a sentence: a rare pitfall may be worth its line.
+- Rationalising never changes the meaning of a rule or a decision, never loosens a protection, and does not rewrite the documents
+  the project already had.
+- What is removed is listed with its reason in the knowledge commit, so it can be brought back.
+
 | Rule | Who checks |
 | --- | --- |
 | a size limit for the index and for each document; when full, split, or remove what is false, duplicated or useless | program for the limit, agent for the choice |
 | every document is in the index, every link leads somewhere | program |
 | every item has its evidence, the run it comes from and the date of its last check | program |
 | the evidence has changed, or cannot be watched and is old: the item is **doubtful**, and checked again before anyone relies on it | program flags, agent checks |
-| correct the existing item before adding one; small edits, never a full rewrite | agent; the program sees the size of the change |
+| rationalise, then complete an existing item, then add; small edits, never a full rewrite | agent; the program sees the size of the change |
 | an item proven false: the others written by the same run are checked again | agent |
 
 Size, evidence and dates are required only of what Runizer writes. For the documents the project already had, the program checks
