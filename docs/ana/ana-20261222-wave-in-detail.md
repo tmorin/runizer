@@ -52,6 +52,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-31 | A light run takes two calls: first the checks, which a script tries, then the rest |
 | S-32 | A wrong guess is "costly", hence escalated, when undoing the commit of the run is not enough to undo it |
 | S-33 | The diagnosis of a stopped loop is validated by one more agent only when it splits a run or changes a scope. Exception to S-17: it is already the third eye |
+| S-34 | The measures are committed with the project, to give one view of the whole, whoever or whatever ran the runs |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -320,7 +321,7 @@ The project says it once, in its settings (S-29); a script applies it. What it m
 | --- | --- |
 | Branch | one per wave, one per run, or the current branch |
 | Commit | one per run (usual), none, or its own rule; the form of the message |
-| What is committed | the change and knowledge; the wave and run files or not |
+| What is committed | the change, knowledge and the measures (S-34); the wave and run files or not |
 | Parallel runs | no (default), or yes |
 | Parallel tasks | no (default), or yes |
 | Exit | nothing, push, or pull request, per run or per wave; who merges |

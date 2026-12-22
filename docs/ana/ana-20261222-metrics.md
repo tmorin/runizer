@@ -21,11 +21,11 @@ cost more than a medium one that passes at once: only the attempt and the result
 
 ## 2. What is recorded
 
-One file, where lines are only added. Three kinds of line, all written by a script:
+One file per run, and one for the steps of the wave, where lines are only added (section 4). Three kinds of line, all written by a script:
 
 | Line | Written | Fields |
 | --- | --- | --- |
-| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, lane, role. Harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
+| **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, phase, task, lane, role. Runner (section 4), harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
 | **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, minor, still open |
 | **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
 
@@ -51,16 +51,30 @@ One file, where lines are only added. Three kinds of line, all written by a scri
 **Beware of small numbers.** Runs differ from one another: each figure is shown with the number of cases behind it, and a comparison on a few cases is an
 indication, not a proof. Comparing profiles waits until several have really been used.
 
-## 4. Where it is seen
+## 4. Where it is kept, and seen
+
+**Kept in the project, and committed (S-34).** What follows is proposed, to make that work:
+
+- **One small file per run,** `.runizer/metrics/<run>.jsonl`, and one per wave for its own steps. Two machines or two branches never write in the same file: no
+  conflict when they are merged.
+- **Committed with the run,** by its closing. What comes after that commit goes with the next one, at the latest with the closing of the wave.
+- **Failures are kept too.** The measures of a run blocked, given up or split are committed at the closing of the wave: otherwise the waste would be
+  the part nobody sees.
+- **The runner is a label,** chosen by the one who launches ("laptop", "ci"), "unnamed" otherwise. Never the name of the user or of the machine taken by
+  itself: in a public project, everybody reads it.
+- **If the project wants no commit at all,** the files stay in the folder and Runizer says that they are not shared.
+
+**Seen in two places:**
+
 
 - **The final page** of a run and of a wave: duration, waiting, tokens per model, share redone.
-- **A command** of Runizer: the same figures across waves, by phase, model, profile or period. The file itself can be read by any other tool.
+- **A command** of Runizer: the same figures across waves, by phase, model, profile, runner or period, from all the files. The file itself can be read by any other tool.
 
 ## 5. Questions for the operator
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| Q-1 | Where are the measures kept? | in one file per project, on the machine, not committed unless the project asks. The totals are in the final page | thousands of lines would weigh on the history. The counterpart: another machine starts without them |
+| Q-1 | Where are the measures kept? | **Answered (S-34):** committed with the project. The first recommendation, a file on the machine only, was rejected | one view of the whole, whoever or whatever ran the runs |
 | Q-2 | May Runizer change its own settings from the measures? | no: it shows, and may propose. The human decides | the settings belong to the human, and few cases can mislead |
 
 ## 6. For the specifications
