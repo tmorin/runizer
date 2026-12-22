@@ -20,7 +20,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | # | Decision |
 | --- | --- |
 | S-1 | The wave has seven steps: findings, diagnosis, objective, solution, roadmap, supervision of the runs, closing |
-| S-2 | A run has six phases: needs, design, code, verification, retrospective, closing. Runs follow one another; none restarts |
+| S-2 | A run has seven phases: needs, design, planning, code, verification, retrospective, closing. Runs follow one another; none restarts |
 | S-3 | Knowledge is not a step. It is shared: the wave and the runs read it and add to it |
 | S-4 | A run writes knowledge in its retrospective, the wave at its closing, and nowhere else |
 | S-5 | Verified facts enter knowledge alone, with their evidence. A rule that guides the agents is proposed at the closing, and the human accepts it |
@@ -29,6 +29,12 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-8 | A blocked run stops only the runs that depend on it |
 | S-9 | One run at a time |
 | S-10 | A small job is a run alone, without a wave |
+| S-11 | Two stops before the runs: the human chooses the objective and the solution, then launches |
+| S-12 | The human is told at once about a blocked run, and asked to answer only when nothing else can move |
+| S-13 | A wave whose objective is not reached closes and says so. The gap is a new need; the wave never adds runs to itself |
+| S-14 | "Go to the end" also keeps the recommended solution, and still stops before what cannot be undone |
+
+The operator also accepted sections 2 to 5 as the base of the wave.
 
 ## 2. Three places for what is written
 
@@ -106,7 +112,7 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
 - **Does,** in a loop:
   1. take the first run whose dependencies are done;
   2. give it its need, the advice of earlier runs and knowledge;
-  3. let it go through its six phases;
+  3. let it go through its seven phases;
   4. read its result on disk, not in what the agent says;
   5. replay the checkpoint that follows, if there is one;
   6. go on; if the run is blocked, skip the runs that depend on it.
@@ -140,8 +146,8 @@ twice: this is what keeps the wave from turning in circles.
   knowledge, corrects what the wave made false, archives the wave file.
 - **Hands over:** one page: objective reached, partly reached or not reached; what changed; what is not proven; what to try;
   the rules to accept; the needs discovered.
-- **Done when:** the page is written, and each decision or correction it lists is in knowledge. The wave closes even if the objective is not reached
-  (Q-3).
+- **Done when:** the page is written, and each decision or correction it lists is in knowledge. The wave closes even if the
+  objective is not reached (Q-3).
 - **Decides:** **the human**, on the rules and the needs. The wave does not wait for these answers: a rule not accepted is
   simply not applied, and a rule accepted later is written then, as part of this closing.
 
@@ -163,6 +169,8 @@ It compared Runizer with a former tool, which is not public: left out.
 
 ## 6. Questions for the operator
 
+All four accepted as recommended on 2026-12-22 (S-11 to S-14).
+
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | Q-1 | One stop or two before the runs? | two: choose the solution, then launch | the roadmap depends on the choice; showing both at once invites a yes to everything |
@@ -177,4 +185,4 @@ exit, a wrong roadmap could loop, resuming ignored the work set aside, and there
 
 ## 8. Next step
 
-The run, phase by phase, in the same form. Then knowledge: what it holds and how it stays short.
+The run, phase by phase: `ana-20261222-run-in-detail.md`. Then knowledge: what it holds and how it stays short.
