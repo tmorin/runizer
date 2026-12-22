@@ -47,7 +47,8 @@ needs -> design -> planning -> code -> verification -> retrospective -> closing
 - **Done when:** each check says how it will be answered, by a command where possible.
 - **Ends early if:** everything is already true. The run goes straight to verification, which proves it. There is then nothing to
   commit, and that is a valid result.
-- **Blocks if:** the expected result contradicts the project or the objective. The roadmap is then wrong (S-7).
+- **If the expected result contradicts** the project or the objective, the scope of the run is corrected (S-22; wave, section 3). It blocks
+  only if the objective itself is wrong.
 
 ### 2.2 Design: how?
 
@@ -136,14 +137,15 @@ Its purpose is to **maintain** knowledge, not to pile up lessons (S-18). A retro
 The answers open to the human, and the case of the same block twice, are in the wave (section 3.6). When the run is unblocked:
 
 1. its work is put back on the project as it is now;
-2. the run resumes at the earliest phase the answer changes, design at the earliest, and its attempts start again from zero;
+2. the run resumes at the earliest phase the answer changes, and its attempts start again from zero;
 3. the checks already passed are run again if the files have changed since.
 
-The needs stay frozen. If the answer changes them, it is another run, hence another wave or a run alone (S-7).
+If the answer changes the needs, the run resumes there, and its new list of checks is reviewed and frozen again (S-22). Frozen means that
+the agent who writes the code cannot change it, not that it never changes.
 
 ## 4. A run too big: the split
 
-When a loop stops because the run holds several subjects, the run is replaced by two or three parts, which follow one another (Q-9).
+When a loop stops because the run holds several subjects, the run is replaced by two or three parts, which follow one another (S-22).
 
 - **How to recognise it:** the findings move from one group of checks to another, and the checks can be shared into groups that can each be
   verified alone. If the findings always come back on the same check, the run is not too big: the split would only copy the problem.

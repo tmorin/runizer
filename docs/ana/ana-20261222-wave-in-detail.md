@@ -40,10 +40,14 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-19 | The recommendations of the run document (Q-1 to Q-4) and of the knowledge document (Q-1 to Q-4) are accepted |
 | S-20 | An escalation is for what the agents cannot arbitrate. Security belongs to the guardrails of the harness |
 | S-21 | Work loops with its check until it passes. A maximum stops the loop, and reaching it does not necessarily call the human: the run may be too big, for instance |
+| S-22 | The scope of a run may change during the wave |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
 (S-19; `ana-20261222-knowledge.md`, Q-4).
+
+S-22 replaces S-7: **the objective of the wave is what does not move**; the roadmap may be reworked to reach it. S-13 stays: apart from a
+split, the wave adds no run to itself, and an objective not reached is a new need.
 
 The operator also accepted sections 2 to 5 as the base of the wave.
 
@@ -110,12 +114,17 @@ answer follows from the cause:
 
 | Cause | Answer | Human? |
 | --- | --- | --- |
-| Too big: several subjects in one run | the run is split (run document, section 4; Q-9) | no |
+| Too big: several subjects in one run | the run is split (run document, section 4) | no |
+| Wrong scope: the roadmap asks this run for the wrong thing | its scope is corrected, and the runs that depend on it are looked at again | no |
 | Wrong approach | back to design, with what was learnt | no |
 | Wrong check | the check is corrected and reviewed, never made weaker | no |
 | Author and validator disagree | this fresh agent settles it, against the criteria | no |
 | An intention is missing | Runizer chooses and marks it "not confirmed" | only if a wrong guess is costly |
-| An access is missing, or the roadmap is wrong | the run is blocked | yes |
+| An access is missing, or the objective itself is wrong | the run is blocked | yes |
+
+**Changing the scope of a run (S-22).** The agent of the diagnosis proposes, another agent validates, and a script checks that the runs
+together still declare the whole objective. A finished run is never reopened. A scope is not reduced just to make a check pass: what is taken
+out goes to another run not yet started, or is shown as missing on the final page, which lists every change of scope with its reason.
 
 **Each answer serves once per run.** If the run stops again for the same cause, or no answer is left, it is blocked. This, with the limit of
 cost, is what keeps the loop from starting again one level up.
@@ -178,7 +187,7 @@ that the same block comes back.
 
 Carried by a program, not by a model. The assistant that started Runizer shows progress and passes questions on.
 
-- **Receives:** the frozen roadmap.
+- **Receives:** the roadmap.
 - **Does,** in a loop:
   1. take the first run whose dependencies are done;
   2. give it its need, the advice of earlier runs and knowledge;
@@ -196,7 +205,7 @@ Carried by a program, not by a model. The assistant that started Runizer shows p
 | Give up the run | the runs that depend on it are given up too; the wave goes on to its closing |
 | Close the wave | the closing says what is missing; a new wave can start from there |
 
-None of the three changes the roadmap (S-7). "Unblock" is not offered when the roadmap itself is wrong, nor after the same block
+"Unblock" is not offered when the objective itself is wrong, nor after the same block
 twice: this is what keeps the wave from turning in circles. **A wave blocked before its first run** has the same three answers, on the
 step instead of the run.
 
@@ -234,7 +243,7 @@ the agents, author and validator, cannot arbitrate (S-20):
 | It cannot understand | the need is already met or contradicts the facts; no cause can be shown; nothing can observe the objective |
 | It cannot undo | a critical task or solution: data deleted, something live touched, a push nobody asked for |
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
-| It cannot go on | an access is missing, a run is blocked, the roadmap is wrong |
+| It cannot go on | an access is missing, a run is blocked, the objective proves wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
 | It would go beyond a limit | cost, duration, files off limits; given with the need, or by default for the project (Q-8) |
 
@@ -263,17 +272,17 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | --- | --- | --- | --- |
 | Q-1 | One stop or two before the runs? | two: choose the solution, then launch | the roadmap depends on the choice; showing both at once invites a yes to everything |
 | Q-2 | When is the human told about a blocked run? | at once, but asked to answer only when nothing else can move | no surprise at the end, no needless interruption |
-| Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends (S-7) |
+| Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
 | Q-6 | May one agent write what one validation reads together? | yes: one author for steps 1 to 4, one for needs, design and planning; the code of all the tasks read once, by a fresh agent at the verification, each task having passed its own check first | five full runs of four tasks take about 84 agent calls today, about 50 this way. Each piece of work is still validated by another agent. A mistake in a task is seen later, though |
 | Q-7 | What becomes of the branch of the wave at the closing? | objective reached and everything green: Runizer merges it into the branch it came from, on this machine, and never pushes. Otherwise the branch stays and the final page says so | otherwise the next wave starts without the changes and without what was learnt. A project may ask to keep the merge for the human |
 | Q-8 | Is there a limit when the human gives none? | yes, a default cost for a wave, set once per project and counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
 
-| Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. S-7 and S-13 become: the roadmap takes no **new work** after the launch; a split adds none | it is the operator's idea; without this wording it would contradict S-7. The number of runs stays bounded, since a part is never split |
+| Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
 | Q-10 | Which maximum for the loops? | 3 rounds for a document, 3 attempts for a task, 2 returns from the verification | a judgement, not a measure. To be adjusted once the first runs are counted |
 
-Q-6 to Q-10 are **open**. Until Q-6 to Q-8 are answered, the text keeps the version accepted before. Q-9 and Q-10 detail S-21, which two
+Q-6, Q-7, Q-8 and Q-10 are **open**. Until Q-6 to Q-8 are answered, the text keeps the version accepted before. Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)
