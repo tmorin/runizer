@@ -57,13 +57,22 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-36 | A wave may change several repositories: the settings file has a place for them from the start; one repository is delivered first |
 | S-37 | Knowledge is written in the OKF form, one file per item (`ana-20261222-knowledge-format.md`) |
 | S-38 | The settings are those of `ana-20261222-settings.md` |
+| S-39 | The wave works in the folder of the project, clean at the start. A change made by someone else is never committed; it pauses the wave only if it touches a file the wave has changed or is about to change |
+| S-40 | The branch the wave came from is taken in before each run, only if it moved, then all the tests run. An agent repairs a conflict, another validates. If that fails the merge is undone, the wave goes on from its own base and the human is told |
+| S-41 | **The wave repairs the tests already red, or unstable.** All the tests run at the start; the first run repairs those that fail; the run that discovers an unstable test repairs it. A test is never weakened or removed. If the repair fails, the test is shown on the final page and the wave goes on. A run alone repairs only the tests related to its change, and shows the others |
+| S-42 | A finished run that proves wrong: each verification tries again the criteria already met; then **one** repair run per wave at most, if the objective depends on it. Exception to S-13. Beyond, it is a new need |
+| S-43 | Each run writes the tests of its own change, no more. A first run for tests only when several runs need the same means of checking |
+| S-44 | The human is told by a command of their choice, set on their machine and not in the shared settings, when an answer is awaited, when the wave pauses, when it ends. Without it: a status file and the terminal |
+| S-45 | The assistant may pass on ordinary answers. For an irreversible action, a loosened protection or a raised limit, the human types the answer in Runizer. A convention, not a barrier |
+| S-46 | Everything is specified, each requirement marked "first version" or "later". Later: parallel work, several repositories, waves without commits, pull requests |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
 (S-19; `ana-20261222-knowledge.md`, Q-4).
 
 S-22 replaces S-7: **the objective of the wave is what does not move**; the roadmap may be reworked to reach it. S-13 stays: apart from a
-split, the wave adds no run to itself, and an objective not reached is a new need.
+split and one repair run at most (S-42), the wave adds no run to itself, and an objective not reached is a new need. S-39 to S-46 come from
+`ana-20261222-board-review.md`.
 
 The operator also accepted sections 2 to 5 as the base of the wave.
 
@@ -163,10 +172,11 @@ together still declare the whole objective. A finished run is never reopened. A 
 out goes to another run not yet started, or is shown as missing on the final page, which lists every change of scope with its reason.
 
 **Each answer serves once per run.** If the run stops again for the same cause, or no answer is left, it is blocked. This is what keeps the loop from
-starting again one level up.
+starting again one level up. **A silent agent:** no step completed for 30 minutes, it is stopped with all it started, its changes are undone, and it is launched once
+more; the second time goes to the diagnosis.
 
 **A wave ends without any limit of cost (S-25).** Its loops have a maximum, each answer serves once, a part is never split again and the
-wave adds no other run to itself: its length depends on the work, not on turning in circles. A script measures the cost and shows it, but
+wave adds no other run to itself, except one repair (S-42): its length depends on the work, not on turning in circles. A script measures the cost and shows it, but
 stops nothing. When the quota of the harness is used up, the wave pauses and resumes later: it is neither a failure nor an escalation.
 
 **A block has a cause taken from a closed list, and a subject** (which check, which task, which access). A script can therefore see
@@ -272,8 +282,8 @@ the other: the roadmap is the same. How it works when runs are done together, to
   independent run starts. Otherwise the next run inherits the broken work.
 - To resume that run, its changes are put back on the current state and its checks replayed. If they no longer fit, that is a new
   block, with its own cause.
-- The project may have moved elsewhere while the wave waited. Before a run resumes, and before the closing, the branch of the wave (or of the run) takes in
-  the current state of the branch it came from, and the tests are run again. A conflict is a block.
+- The project may have moved elsewhere. Before a run starts or resumes, and before the closing, the branch of the wave (or of the run) takes in
+  the current state of the branch it came from, if it moved, and the tests are run again. A conflict is repaired by an agent, never a block (S-40).
 
 ### 3.7 Closing: is the objective reached?
 

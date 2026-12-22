@@ -42,14 +42,14 @@ the label of the runner (it belongs to the machine, given at launch).
 
 - **Everything is optional.** No file: the defaults.
 - **An unknown key or value is refused before anything is written.** A removed key is refused with what to write instead.
-- **The file is committed with the project;** no personal file on top.
+- **The file is committed with the project;** no personal file on top. The command that tells the human is not a setting of the project: it stays on their machine (S-44).
 - **What the file changes is shown** at the start of the wave.
 
 **New, so that no agent loosens a protection:**
 
 - **The launch may only choose** the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter. An assistant
   often launches Runizer: it must not be able to allow a pull request.
-- **The file is read once,** at the start of the wave. A script refuses a run that changes it: such a change is proposed to the human as a new need.
+- **The file is read once,** at the start of the wave. A limit reached may be raised by the human for this wave only (S-45). A script refuses a run that changes it: such a change is proposed to the human as a new need.
 - **No setting lifts an escalation.**
 
 **What goes together:**

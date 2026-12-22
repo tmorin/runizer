@@ -89,7 +89,8 @@ once all of them are finished: otherwise a check would see the half-written work
 ### 2.5 Verification: is it really done?
 
 - **Receives:** the change and the list of checks from the needs, not the account of the agents.
-- **Does:** the program runs the full test suite once and every check that is a command. A script lists the files changed outside the plan and
+- **Does:** the program runs the full test suite once, every check that is a command, and again the criteria of the wave already met (S-42). A test that turns red is run
+  once more on the same files: if it passes it is unstable, and the run repairs it (S-41). A script lists the files changed outside the plan and
   the tests touched. A fresh agent answers the other checks by reading the real result, and judges what the script listed. Nobody stops at the first failure: all are listed.
 - **Hands over:** a verdict for each check, with its evidence.
 - **Done when:** every check is answered yes. The result is tied to the exact state of the files.
@@ -159,7 +160,7 @@ When a loop stops because the run holds several subjects, the run is replaced by
 - **The parts** keep the limits. The last one also replays all the checks of the original run. The runs that
   depended on it wait for the last part. A part is never split.
 - **Before the code,** each part starts again at design, with the first design as advice. **During the code,** the tasks already good
-  become the first part, only if they answer at least one whole check with all the tests green. **At the verification,** no split: the
+  become the first part, only if they answer at least one whole check with no test newly red. **At the verification,** no split: the
   change is wrong, not big.
 - A run alone that is split becomes a small wave, without redoing steps 1 to 4. The retrospective takes place in each part.
 

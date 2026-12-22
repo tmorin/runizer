@@ -11,7 +11,7 @@ sections 6 and 7, then
 `docs/ana/ana-20261222-metrics.md` (what is measured, to optimise),
 `docs/ana/ana-20261222-knowledge-format.md` (documents and format of knowledge),
 `docs/ana/ana-20261222-settings.md` (settings of a project),
-`docs/ana/ana-20261222-board-review.md` (decisions awaited before the specifications). **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do;
+`docs/ana/ana-20261222-board-review.md` (review of the board, origin of S-39 to S-46). **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do;
 what an agent does, another agent validates.** Earlier ADRs, the `arc` register and the roadmap are material to
 draw from until confirmed again.
 
