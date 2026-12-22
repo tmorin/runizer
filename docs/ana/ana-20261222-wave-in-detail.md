@@ -44,6 +44,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-23 | The maximum of the loops is a parameter, set by a profile: LOW, MEDIUM or HIGH |
 | S-24 | A run may be a branch leading to a pull request; so may a wave. Generally one commit per run. **The project has the last word on what is committed and how** |
 | S-25 | No limit of cost per wave: a long wave is not a sign of bad management |
+| S-26 | LOW is the default profile |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -310,7 +311,7 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-7 | What does Runizer do when the project says nothing? | one branch for the wave, one commit per run, no push, no pull request, no merge; the final page says where the branch is | nothing leaves the machine without the project having said so, and the merge stays with whoever reviews |
 | Q-8 | Is there a limit of cost when the human gives none? | **No (S-25).** The first recommendation, a limit by default, was rejected | a long wave is not a sign of bad management |
 | Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
-| Q-10 | Which values, and which default profile? | the table of section 3, and MEDIUM by default | An autonomous Runizer needs a little more room before it stops. The values are a judgement, to be adjusted once the first runs are counted.: HIGH may come later |
+| Q-10 | Which values for the profiles? | the table of section 3; the default is LOW (S-26) | The values are a judgement, to be adjusted once the first runs are counted. |
 
 Q-6, Q-7 and Q-10 are **open**. Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
