@@ -38,6 +38,13 @@ Claude Code 2.1.356, a small model, Linux, in a cloud session, with the login of
 
 Counted from the specifications, without rework: 4 to 5 launches for a light run, 9 to 10 for a full run of three tasks, 36 to 41 for a wave of three such runs.
 
+**Before part 1** (no tokens):
+
+| Question | Result | Trial |
+| --- | --- | --- |
+| Can what an agent did to git itself be undone: commit, staged file, new branch, stash? | yes, on a small repository: branch, branches and staged files put back as before | `git_moved.py` |
+| Which library reads the settings without losing a key? | PyYAML reads the key `on` as `true` and accepts a key given twice; `ruamel.yaml` does neither | `yaml_reading.py` |
+
 **The base cost of a launch** (`cost.py`, each case once, launches close in time):
 
 | First request of a launch | Tokens | Of which new |
