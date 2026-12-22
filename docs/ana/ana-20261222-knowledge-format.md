@@ -69,7 +69,6 @@ verified: { by: "process:20261222-faster-login-7f3a-r02-review", at: "2026-12-22
 sources:
   - { resource: "repo:tests/conftest.py", x-runizer-quote: "redis.Redis(host='localhost')" }
   - { resource: "command: make test-integration", x-runizer-result: "hangs without Redis", last_modified: "2026-12-22T09:50:00Z" }
-x-runizer-run: 20261222-faster-login-7f3a-r02
 ---
 Start Redis before the integration tests; without it they hang instead of failing.
 ```

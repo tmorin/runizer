@@ -36,7 +36,6 @@ docs/knowledge/
 | `generated` | who wrote the text (Runizer and its version, or `human:operator`), date and time. Unchanged by `shorten` and `move` |
 | `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct`, refused on an item confirmed by the human, removes those there are |
 | `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, with the reason of a decision and who chose |
-| `x-runizer-run` | the run or wave that wrote it |
 | `x-runizer-keep` | `true`: only the human may remove it |
 
 The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. The ADR of the project are read and indexed, never written (S-66).
@@ -45,7 +44,7 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 | --- | --- | --- |
 | KN-10 | S | Only the script writes the header. An agent gives family, type, title, description, text, sources and the mark "keep"; the script computes the rest |
 | KN-11 | S | `human:operator` comes only from the human: an answer recorded, the command of KN-54, or `human:operator` added by hand to `verified`. Editing the text confirms nothing (S-55). Never from an agent. No name of a person is written |
-| KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose exit code differs when it is run again, or whose output no longer holds the words quoted. A command not declared harmless to repeat is not run again; for the test command, the last result recorded is used |
+| KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose exit code differs when it is run again, once the validator has read it (CG-1A), or whose output no longer holds the words quoted. A command not declared harmless to repeat is not run again; for the test command, the last result recorded is used |
 | KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. Lines are those of the text, without the header, and the limits are computed once all the operations of a result are applied. What goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
 
 **Two states computed, never written:**
@@ -127,7 +126,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-52 | H | May edit, add or remove anything at any time |
 | KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
-| KN-55 | S | Only if the human asks for it, one line pointing to the index is added to the instruction file for agents of the project |
+| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project |
 
 ## 7. Stories to test
 

@@ -26,17 +26,17 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | needs | the expected result contradicts the project or the objective | diagnosis | `wrong-scope` or `wrong-objective` expected |
 | design | result accepted | planning | |
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
-| planning | the author finds that the approach does not hold | design | one round |
 | planning | work can only go on after an action (RN-36) | diagnosis | `too-big` expected; for a part, a block `no-answer-left` |
-| planning | review passes | code | the checks are frozen |
+| planning | review passes, and the checks that waited can run | code | the checks are frozen |
+| planning | review passes, a check cannot run | needs | one round (CG-1A) |
 | planning | review asks for a rework | the earliest phase with a serious finding | the phases after it are redone; one count for the three (CG-47) |
 | code | a task passes, others remain | code | next task |
 | code | every task passed | verification | |
 | code | the loop of a task stops | diagnosis | |
 | code | light run: a real choice, an action, a contract, a data format, sensitive work, too many files | design | work undone, full form, once (RN-93, RN-94) |
 | verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
-| verification | every other check is yes, an action has its yes | the same | the action is executed, then its checks are answered (RN-45) |
-| verification | every other check is yes, an action has no yes | `waiting` | the question was asked at the planning (RN-35) |
+| verification | every other check is yes, an action has its yes or is allowed | the same | the action is executed, then its checks are answered (RN-45) |
+| verification | every other check is yes, an action has no yes and is not allowed | `waiting` | the question was asked at the planning (RN-35) |
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before "a check is no" |
 | verification | a test or a criterion broken by an earlier run | diagnosis | `earlier-run-wrong` expected |
 | verification | light run, or run that came straight from its needs: the checks do not say what was asked | needs | full form (RN-52, RN-91) |
@@ -66,10 +66,10 @@ with its reason. For a run alone, also: the facts and the cause, briefly; the te
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-10 | S | Every criterion declared by the run in the roadmap is served by at least one check |
-| RN-11 | S | Each check that is a command is run at once, twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
+| RN-11 | S | Each check that is a test named through the test command is run at once, any other command once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work |
+| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if the test command is not known yet, or if a check is a command other than a named test (CG-1A) |
 
 ## 3. Design
 
@@ -78,7 +78,7 @@ with its reason. For a run alone, also: the facts and the cause, briefly; the te
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-20 | S | Every check is answered by the approach. The items named exist |
-| RN-21 | A | If an intention is missing: chooses and marks it "not confirmed"; asks for an escalation if a wrong choice is costly (S-32) |
+| RN-21 | A | If an intention is missing: chooses by the principles (CG-6D) and marks it "not confirmed"; asks for an escalation if a wrong choice is costly (S-32) |
 | RN-22 | A | If no approach answers the checks within the limits, says so: it goes to the diagnosis |
 
 ## 4. Planning
@@ -93,7 +93,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-32 | V | Do the checks say what the roadmap expects? Does the approach hold? Are the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Do the lanes share something outside the files? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes, the checks are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
-| RN-35 | S | When the review passes, an action without a yes, or judged different from what was accepted, is asked about at once. The run goes on up to the action |
+| RN-35 | S | When the review passes, an action neither accepted nor allowed by the settings (CG-6G), or judged different from what was accepted, is asked about at once, with its exact command. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
 
 ## 5. Code
@@ -107,7 +107,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-42 | S | Runs the check of the task and the tests it wrote or changed. Failure: a round |
 | RN-43 | V | Reads at once the result of a task named hard or sensitive. Its serious findings are a round. The other tasks are read at the verification |
 | RN-44 | S | An unstable test met under CG-AC gives a task of repair, added to the plan |
-| RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
+| RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
 | RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |
 | RN-47 | S | With `parallel.tasks`, the tasks of a lane are launched together in the folder of the run, up to the number allowed (WV-75), from one restore point. Their checks are run when all are finished: the agents are told not to rely on tests meanwhile. A task that fails is then done again alone, its own files only being put back. A changed file that no task planned makes the lane fail, whatever else failed: its tasks are undone and done again one after the other, and this is not a round. After an interruption, only the files planned by the tasks not accepted are put back. The script cannot tell which task wrote a planned file: the verification reads the whole |
 
@@ -116,7 +116,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-50 | S | Runs, without stopping at the first failure: every check that is a command, the criteria (CG-A2), the tests, partial or complete (CG-A3) |
-| RN-51 | S | Lists: files changed outside the plan; tests touched, removed, ignored or no longer run; protected tests changed; whether `.runizer/settings.yaml` was changed (CG-24) |
+| RN-51 | S | Lists: files changed outside the plan; tests touched, removed, ignored or no longer run; protected tests changed; whether `.runizer/settings.yaml` or a set-up file of a harness was changed (CG-24) |
 | RN-52 | V | One fresh agent reads the change not read yet, answers the checks by reading, and judges the list. For a light run, or one that comes straight from its needs, also: do the checks say what the roadmap, or the human, asked for? |
 | RN-53 | V | Answers `yes`, `no` or `cannot tell`, with the place that shows it. `cannot tell` counts as no |
 | RN-54 | S | Each check gets a verdict: "proven by a command" or "judged by an agent", with its evidence. The verdict is tied to the state of the files (CG-8B), knowledge left out (CG-A4) |
@@ -208,6 +208,11 @@ By the script alone, in this order:
 | The verification finds a problem in a file no task owns | a new task, then the whole verification again |
 | Split during the code, one task passed that answers no whole check | the work is set aside; the first part starts at the design |
 | An action without a yes | everything else verified, `waiting`; after the yes: tests complete, action once, its checks |
+| An action allowed in the settings, same command and target | executed without a question, shown on the page |
+| The same with one word of the command changed | asked |
+| An action on a target under `never` | refused, another approach |
+| A check that is a command other than a test | not run before the review of the planning |
+| A run changes `.claude/settings.json` | its verification does not pass |
 | The action fails | asked again; never executed twice by itself |
 | A light run finds a real choice | undone, design, full form |
 | The hook of the project refuses the commit | back to the code |

@@ -125,11 +125,12 @@ The keys, their defaults and what goes together are in `docs/ana/ana-20261222-se
 
 | Id | Who | Requirement |
 | --- | --- | --- |
+| CG-1A | S | A command written by an agent is run by the script only once a validator has read it, and judged that it observes and changes nothing (S-68). Before that, the script runs only the test command and `prepare`, from the settings or already accepted, and tests named through the first. Once the review has passed, the script runs what was waiting; a result other than the one announced is a round, back to where the command was written |
 | CG-20 | S | Without a file, or for an absent key, the default applies |
 | CG-21 | S | An unknown key, an unknown value or a combination that makes no sense is refused before anything is written, naming the key and what is allowed |
 | CG-22 | S | The launch may only choose the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter |
 | CG-23 | S | The settings are read once, at the start, and copied in the journal. A resumed wave keeps them |
-| CG-24 | S | A run whose change touches `.runizer/settings.yaml` does not pass its verification. The change wished for is filed as a need |
+| CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, on which the instruction files for agents (S-57) are not. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | Without a known harness, the start is refused |
 | CG-27 | S | A value whose requirement is marked [later] is refused as "not delivered yet": `branch: run`, `exit: pull-request`, and `commit: never` for the project in a wave. A run alone accepts `commit: never` |
@@ -180,7 +181,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | --- | --- | --- |
 | CG-40 | S | The loop counts the checks. It stops when one passes, when the maximum of the profile is reached, or when it no longer progresses |
 | CG-41 | S | It no longer progresses when a failure is still there after its rework, or when something that had passed fails again. For a command, what is followed is each check, or each failing test when the command names them; for a review, each serious finding |
-| CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, then looks only at what changed |
+| CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, then looks at what changed first. A serious defect missed before may still be raised |
 | CG-43 | S | Only a serious finding causes a rework. The others are kept in the file |
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |
@@ -225,12 +226,17 @@ what goes on meanwhile.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-60 | S | An escalation happens only in these six cases. No setting lifts one |
+| CG-60 | S | An escalation happens only in these six cases. No setting lifts one, except the actions named under `allow` (CG-6G) |
 | CG-61 | V | An escalation asked by an author is confirmed by a validator before it is sent. One that comes from a script or from the diagnosis is sent directly |
 | CG-62 | S | The question is sent at once; what does not depend on it goes on (S-12) |
 | CG-63 | S | Runizer never answers in the place of the human. Without an answer it waits, without a maximum |
 | CG-64 | S | An answer is accepted in every state but the ends, and recorded as given, with its date and how it came: typed, or passed on by an assistant. An answer to a question already closed is refused |
-| CG-65 | S | A yes for what cannot be undone names one action and one target, and covers one execution. If the action changed, failed or was interrupted, it is asked again. A line is written in the journal before such an action. If no line of its end follows, it is never launched again by CG-16, CG-46 or CG-90: the human is asked |
+| CG-65 | S | Except for what the settings allow (CG-6G), a yes for what cannot be undone names one action and one target, and covers one execution. If the action changed, failed or was interrupted, it is asked again. A line is written in the journal before such an action. If no line of its end follows, it is never launched again by CG-16, CG-46 or CG-90: the human is asked |
+| CG-6D | A | **A choice without the human** follows, in this order (S-70): 1. what the human said: need, rules, decisions confirmed; 2. what the project already does: habits, tools, conventions; 3. what can be undone; 4. what can be verified, by a test if possible; 5. the simplest: the smallest change that answers the need, without a new dependency if it can be avoided. The first principle that separates the options decides, and the choice names it. These principles are given to every launch that may choose; the rules of the project come under the first |
+| CG-6E | V | Does the principle named really decide? Does an earlier one say otherwise? |
+| CG-6F | A | Before proposing an action that cannot be undone, looks for a way that can be (a copy first, a new column rather than a removal), and says why there is none |
+| CG-6G | S | **Instructions given in advance** (S-71), under `actions` in the settings. `allow`: exact command and exact target, compared by the script, never judged by an agent; the action is executed without a question, as often as runs plan it, and shown on the final page. `never`: a command or a target; the action is refused, and another approach is looked for (RN-22). The rest is asked. If both apply, `never` wins. After a failure or an interruption, even an allowed action is asked about |
+| CG-6H | V | Does an action touch, under another name, what `never` forbids? Then it is refused |
 | CG-66 | S | A choice marked "not confirmed" is written at once in the status file, and listed on the final page |
 | CG-67 | S | For the kinds `undo`, `protection` and `limit`, the answer is accepted only from an interactive terminal (S-45). The refusal says so. It is a convention: agents have the rights of the operator |
 | CG-68 | V | Whether a rule loosens a protection is judged by a validator, never by a script |
@@ -282,7 +288,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83), a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
+| CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83) unless it is only read, a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
 | CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused; the lock of a dead process is taken over, as in CG-06 |
 | CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
@@ -312,7 +318,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it. It is kept in knowledge with its evidence. The command that prepares a copy, `prepare`, is found in the same way when parallel runs are allowed |
+| CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it once a validator has read it (CG-1A). It is kept in knowledge with its evidence. The command that prepares a copy, `prepare`, is found in the same way when parallel runs are allowed |
 | CG-A1 | S | **Partial**: the tests the change can break. **Complete**: all the tests, and all the criteria already met that are commands. **Clock**: duration of the launches of agents since the last complete pass, divided by the duration of that pass. It goes on from one wave to the next |
 | CG-A2 | S | A task runs its own check and the tests it wrote or changed. A verification runs the checks of the run, the criteria it declares, those already met that the change can break, when they are commands, and partial or complete (CG-A3) |
 | CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, when no duration is known. Otherwise partial, and the debt is shown |
@@ -358,6 +364,8 @@ Not settled before, open to correction:
 - A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. Accepted (S-59).
 - Knowledge and measures of all the repositories are in the project (CG-8I).
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
+- The list of the set-up files of a harness belongs to its adapter (CG-24).
+- A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection.
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
 - Tests: stopped at three times the expected duration.
 - A repair run is validated by one more agent (CG-52).

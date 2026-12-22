@@ -29,6 +29,8 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
 | Parallel | runs and tasks, both off (S-30) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
+| Actions that cannot be undone | always asked (S-45) | **new:** `actions`, `allow` or `never`; the rest is asked (S-71) |
+| Line pointing to knowledge | none | **new:** `index_line`, no by default (S-73) |
 | Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise knowledge gives it, or the first step finds it and a script tries it (CG-A0). `related`, `fast`, `report` and `share` are added (S-51, `ana-20261222-tests-over-time.md`, section 6) |
 | Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
 
@@ -49,7 +51,7 @@ the label of the runner (it belongs to the machine, given at launch).
 - **The launch may only choose** the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter. An assistant
   often launches Runizer: it must not be able to allow a pull request.
 - **The file is read once,** at the start of the wave. A limit reached may be raised by the human for this wave only (S-45). A script refuses a run that changes it: such a change is proposed to the human as a new need.
-- **No setting lifts an escalation.**
+- **No setting lifts an escalation,** except the actions that cannot be undone named one by one under `actions: allow` (S-71).
 
 **What goes together:**
 
@@ -91,6 +93,12 @@ limits:                          # none
   cost: 20                       # US dollars, computed from the tokens
   duration: 8h                   # waiting left out
   off_limits: [infra/prod/]
+actions:                         # none: everything that cannot be undone is asked
+  allow:                         # exact command and target
+    - {run: make migrate-test, on: test database}
+  never:                         # a command or a target
+    - {on: production}
+index_line: true                 # false; a line in the instruction file points to knowledge
 models:                          # those of the profile
   claude-code: {medium: sonnet}
 ```

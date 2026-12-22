@@ -71,6 +71,12 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-65 | The partial tests last no longer than the work of the run: the slowest are left to the next complete pass, and named |
 | S-66 | Removed: a wave with one run turned into a run alone, a step of the analysis reopened by the human, a need filed when the tests slow down, suspicion on the knowledge written by a same run, decisions written by Runizer in the ADR folder. Changes the part of S-37 on that folder |
 | S-67 | The vision says what Runizer guarantees, in eight promises. A mechanism stays only if a promise or a decision needs it |
+| S-68 | Before a review, the script runs only the test command of the project, the one that prepares a copy, and tests named through the first. Any other command written by an agent waits until a validator has read it |
+| S-69 | The set-up files of the harness are protected like the settings of Runizer: a run that changes them is refused |
+| S-70 | Five principles guide every choice made without the human, in this order: what the human said, what the project does, what can be undone, what can be verified, the simplest |
+| S-71 | For actions that cannot be undone, the human may give instructions in advance in the settings: `allow` (exact command and target), `never`, and `ask` for the rest. An agent first looks for a way that can be undone. Changes S-45 for what is allowed in advance |
+| S-72 | The promises say what the design can hold, and a ninth one is added: proven knowledge |
+| S-73 | Removed or reduced: the return from planning to design without review; the field naming the run that wrote an item; the second reading limited to what changed; the clean state asked of a repository that is only read. The line in the instruction file that points to knowledge is kept |
 
 **How they replace one another**
 

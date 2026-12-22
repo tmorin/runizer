@@ -17,15 +17,7 @@ Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 **Passed through the eight promises (S-67, 2026-12-22):** four fresh agents linked every requirement to a promise or a decision, then tried to break the promises. Errors that followed from a decision were corrected; these corrections were not read again.
 
-**To confirm by the operator:**
-
-| # | Question | Recommendation |
-| --- | --- | --- |
-| P-14 | A command written by an agent is run by the script, outside the harness and before any review (RN-11, findings and objective of a wave). Keep this? | no: before the review, only the test command of the project, `prepare`, and tests named through it; any other command once a validator has read it |
-| P-15 | The set-up files of the harness (`.claude/settings.json`, `opencode.json`...) are not protected. Treat them like the settings of Runizer? | yes: a run that changes them is refused |
-| P-16 | The yes for what cannot be undone may be given at the roadmap, before the command exists (WV-44). When to ask? | at the planning, with the exact command |
-| P-17 | Several promises say more than the design can hold. Reword them, and add one on knowledge? | yes |
-| P-18 | Remove or reduce: the line added to the instruction file (KN-55); the return from planning to design without review (states table of the run); the field `x-runizer-run`; "looks only at what changed" (CG-42); the clean state asked of a repository that is only read (CG-8C)? | yes, the five |
+Then S-68 to S-73.
 
 **Known points to settle:**
 

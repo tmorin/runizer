@@ -37,7 +37,8 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 1 to 4 | the step asks to stop | the same | a validator confirms the stop: a question is sent. Or refuses it: back to the author, one round (CG-47) |
 | `analysing` n | result refused by the script, or rework asked at step 5 | the same | one round (CG-47) |
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
-| `analysing` 4 | review passes | `analysing` 5 | |
+| `analysing` 4 | review passes, and the commands that waited give what was announced | `analysing` 5 | CG-1A |
+| `analysing` 4 | review passes, a command does not give what was announced | the step of that command | one round (CG-1A) |
 | `analysing` 4 | review asks for a rework | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
 | `analysing` 5 | checks and review pass | `supervising` | WV-44 |
 | `analysing` n | loop stopped | the step named by the diagnosis (CG-50) | |
@@ -65,9 +66,9 @@ One author writes the four, one step after another; one review reads them togeth
 
 | Step | The result holds | The script checks | The validator asks | Stops when |
 | --- | --- | --- | --- | --- |
-| Findings | facts, each with its evidence (file, command and output, quote of a document, words of the human); the test command, if nobody gave it; what could not be observed; other needs met | each fact has evidence; files exist; quotes are found; commands are run again if they are declared harmless to repeat; the test command is tried | does the evidence support the fact? is an opinion shown as a fact? | the need is already met, or contradicts the facts |
+| Findings | facts, each with its evidence (file, command and output, quote of a document, words of the human); the test command, if nobody gave it; what could not be observed; other needs met | each fact has evidence; files exist; quotes are found; after the review (CG-1A), commands are run again if they are declared harmless to repeat, and the test command is tried | does the evidence support the fact? is an opinion shown as a fact? | the need is already met, or contradicts the facts |
 | Diagnosis | the cause, what shows it, how it was tested; causes ruled out and why. For an opportunity: what prevents the gain; for a target: the gap | the facts named exist; at least one attempt to prove it wrong | does the cause explain the facts? | no cause can be shown |
-| Objective | criteria `C1`..`Cn`, each a state with its observation (command, or what to read) and its starting value; exclusions; needs put aside | commands are run on today's project: "not yet", or the reason why it cannot be tried | is it the need, no more, no less? would the observation see a failure? | nothing can observe it, even by building a means to do so, or everything is already true |
+| Objective | criteria `C1`..`Cn`, each a state with its observation (command, or what to read) and its starting value; exclusions; needs put aside | after the review (CG-1A), commands are run on today's project: "not yet", or the reason why it cannot be tried | is it the need, no more, no less? would the observation see a failure? | nothing can observe it, even by building a means to do so, or everything is already true |
 | Solution | options, "do nothing" included, each with cost, risk, what cannot be undone; the choice and its reason | two options at least; the fields are there; the decisions of knowledge it goes against are named | does the choice follow from the objective and the facts? was an escalation missed? | the choice must be escalated |
 
 | Id | Who | Requirement |
@@ -75,7 +76,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-20 | S | Each step receives the accepted results of the earlier ones, not the conversation that produced them |
 | WV-21 | S | A result whose checks fail goes back to the author without calling a validator. It counts as a round (CG-47) |
 | WV-22 | V | A stop asked in steps 1 to 4 is judged at once by a fresh agent |
-| WV-23 | A | If the need is vague, chooses what to observe and marks it "not confirmed" |
+| WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22) |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
@@ -120,7 +121,7 @@ estimated.
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair of the tests (WV-36), then the repair run (WV-66), go first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
 | WV-42 | S | Gives the run its line of the roadmap, the advice of the finished runs, and the causes of block of the others |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
-| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
+| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |
 | WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open |
 
