@@ -75,7 +75,7 @@ indication, not a proof. Comparing profiles waits until several have really been
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | Q-1 | Where are the measures kept? | **Answered (S-34):** committed with the project. The first recommendation, a file on the machine only, was rejected | one view of the whole, whoever or whatever ran the runs |
-| Q-2 | May Runizer change its own settings from the measures? | no: it shows, and may propose. The human decides | the settings belong to the human, and few cases can mislead |
+| Q-2 | May Runizer change its own settings from the measures? | **Accepted (S-35).** No: it shows, and may propose. The human decides | the settings belong to the human, and few cases can mislead |
 
 ## 6. For the specifications
 

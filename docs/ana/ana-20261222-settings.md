@@ -1,0 +1,101 @@
+---
+id: ANA-20261222-SETTINGS
+type: analysis
+status: draft
+authority: decision-support
+concern: Which settings does a project have?
+viewpoint: Information Structure
+---
+
+# Settings of a project
+
+Asked by the operator on 2026-12-22: list the settings, and recommend. The settings are in one file that only the
+human changes (S-29), and Runizer never changes them from its measures (S-35).
+
+## 1. The settings
+
+| Setting | Runizer, already decided | Recommendation |
+| --- | --- | --- |
+| Profile | LOW, MEDIUM, HIGH; LOW by default (S-23, S-26) | keep, with the three |
+| Models behind the profile | small, medium, large, translated for each harness | **new:** `models`, optional, to replace one size, per harness. Applied after the ceiling: it changes the model behind a size, never the size allowed |
+| Several repositories | none | **new:** a map (Q-1) |
+| Commit | one per run by default (S-24, S-27) | keep |
+| Branch | one per wave by default, or per run, or current | keep |
+| Push | nothing leaves by default | one key with the next line, same moment |
+| Wave and run files in the commit | the project says (S-24) | **new:** `include_run_files`, no by default. "Its own rule" of commit is dropped: a script cannot apply it |
+| Pull request | per run or per wave | **new:** `exit: none`, `push` or `pull-request`; it follows the branch, so per wave or per run without another key |
+| Who merges | the project says | no key: Runizer never merges. To be added if the need appears |
+| Line at the end of commits | none | **new** |
+| Form of the message | the form of the project | no key: the contribution guide and the history give it |
+| Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
+| Parallel | runs and tasks, both off (S-30) | **new:** `parallel` |
+| Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
+| Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise the planning finds it, and it is reviewed |
+| Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
+
+**Not settings:** the number of loops (it belongs to the profile), security (it belongs to the harness), the measures (always made; committed whenever the project commits, S-34),
+the label of the runner (it belongs to the machine, given at launch).
+
+## 2. The rules
+
+**First:**
+
+- **Everything is optional.** No file: the defaults.
+- **An unknown key or value is refused before anything is written.** A removed key is refused with what to write instead.
+- **The file is committed with the project;** no personal file on top.
+- **What the file changes is shown** at the start of the wave.
+
+**New, so that no agent loosens a protection:**
+
+- **The launch may only choose** the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter. An assistant
+  often launches Runizer: it must not be able to allow a pull request.
+- **The file is read once,** at the start of the wave. A script refuses a run that changes it: such a change is proposed to the human as a new need.
+- **No setting lifts an escalation.**
+
+**What goes together:**
+
+| `commit` | `branch` | `exit` | Parallel runs |
+| --- | --- | --- | --- |
+| `never` | `current`, taken by itself; another value is refused | `none`; another value is refused | done one after the other, and Runizer says so |
+| `per-run` | `current` | `none`, or `push` after each run; `pull-request` is refused | done one after the other, and Runizer says so |
+| `per-run` | `wave` | `push` after each run; `pull-request` once, at the closing of the wave | allowed |
+| `per-run` | `run` | `push` and `pull-request` at the closing of each run | allowed |
+
+## 3. The file
+
+A complete example. An absent key takes its default, shown on the right.
+
+```yaml
+# .runizer/settings.yaml
+harness: claude-code             # the one Runizer is launched from
+profile: LOW                     # LOW
+instruction: "Answer in English."   # none
+parallel:
+  runs: false                    # false
+  tasks: false                   # false
+repos:                           # default: this repository alone, with the values below
+  main:
+    path: .
+    branch: wave                 # wave | run | current
+    commit: per-run              # per-run | never
+    exit: none                   # none | push | pull-request
+    test: {run: make test, in: .}   # none: found by the planning
+    include_run_files: false     # false
+commit_trailer: "Refs: ABC-1"    # none
+limits:                          # none
+  off_limits: [infra/prod/]
+models:                          # those of the profile
+  claude-code: {medium: sonnet}
+```
+
+Most projects need no file, or two or three lines.
+
+**Counter-review:** a fresh agent found that a launch could widen what the file forbids, and that some combinations were invalid or undefined. Section 2 was
+rewritten.
+
+## 4. Questions for the operator
+
+| # | Question | Recommendation | Why |
+| --- | --- | --- | --- |
+| Q-1 | Several repositories in one wave? | keep the map in the form now, deliver one repository first | adding it later would change the form of the file. |
+| Q-2 | The rest of the table? | as recommended | completes what was decided |

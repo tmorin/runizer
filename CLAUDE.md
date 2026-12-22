@@ -8,7 +8,9 @@ sections 6 and 7, then
 `docs/ana/ana-20261222-run-in-detail.md` (run phase by phase),
 `docs/ana/ana-20261222-knowledge.md` (shared knowledge),
 `docs/ana/ana-20261222-spec-readiness.md` (who does what, plan of the specifications),
-`docs/ana/ana-20261222-metrics.md` (what is measured, to optimise). **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do;
+`docs/ana/ana-20261222-metrics.md` (what is measured, to optimise),
+`docs/ana/ana-20261222-knowledge-format.md` (documents and format of knowledge),
+`docs/ana/ana-20261222-settings.md` (settings of a project). **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do;
 what an agent does, another agent validates.** Earlier ADRs, the `arc` register and the roadmap are material to
 draw from until confirmed again.
 
