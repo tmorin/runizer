@@ -285,7 +285,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-92 | S | For the quota, Runizer goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
 
-## 12. Tests of the project (S-41, S-43, S-47)
+## 12. Tests of the project (S-41, S-43, S-47 to S-51)
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -333,7 +333,7 @@ Not settled before, open to correction:
 - One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.
-- Section 12 as a whole, until the operator answers T-1 to T-4 (`docs/ana/ana-20261222-tests-over-time.md`, section 9); in particular three times the expected duration, and a quarter slower.
+- Tests: stopped at three times the expected duration; a need filed when a quarter slower.
 - A repair run is validated by one more agent (CG-52).
 - When only an exit code is known, the suite counts as one test (CG-AE).
 - The journal stays on the machine: a wave cannot be resumed on another one.

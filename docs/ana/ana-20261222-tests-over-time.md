@@ -10,7 +10,7 @@ viewpoint: Business Process Cooperation
 # Tests that grow
 
 Raised by the operator on 2026-12-22: tests grow run after run and wave after wave. If everything is run every time, a run ends up taking hours, even days. **Settled (S-47): what is
-verified, and when, is chosen.** How it is chosen, below, is a recommendation. It is the second version, after four fresh agents: known practices, a design from a blank page, a simulation, and the
+verified, and when, is chosen.** How it is chosen, below, was accepted the same day (S-48 to S-51). It is the second version, after four fresh agents: known practices, a design from a blank page, a simulation, and the
 counter-review of the specifications (section 8).
 
 ## 1. The idea
@@ -103,7 +103,7 @@ work. A wave has only one repair run, which the simulation did not count: seeing
 
 **Not proven:** the rates of the simulation are assumptions. The debt carried from wave to wave was reasoned, not simulated. The first real waves will give the true figures.
 
-## 9. Questions for the operator
+## 9. Questions for the operator, all accepted
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
