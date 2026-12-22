@@ -41,6 +41,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-20 | An escalation is for what the agents cannot arbitrate. Security belongs to the guardrails of the harness |
 | S-21 | Work loops with its check until it passes. A maximum stops the loop, and reaching it does not necessarily call the human: the run may be too big, for instance |
 | S-22 | The scope of a run may change during the wave |
+| S-23 | The maximum of the loops is a parameter, set by a profile: LOW, MEDIUM or HIGH |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -96,12 +97,18 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 **The loop: work, check, rework (S-21).** When a check fails, the code is reworked; when a review has findings, the document is
 reworked; then it is checked again. The loop goes on **as long as it progresses**, up to a maximum:
 
-| Loop | Maximum (Q-10) |
-| --- | --- |
-| A document and its review (steps 1 to 4; roadmap; needs, design and planning) | 3 rounds |
-| A task and its check | 3 attempts |
-| The verification of a run, which sends back to the code | 2 returns |
-| Knowledge | 1 correction, then dropped and noted |
+| Set by the profile (S-23; values: Q-10) | LOW | MEDIUM | HIGH |
+| --- | --- | --- | --- |
+| A document and its review (steps 1 to 4; roadmap; needs, design and planning) | 2 rounds | 3 rounds | 5 rounds |
+| A task and its check | 2 attempts | 3 attempts | 5 attempts |
+| Returns from the verification of a run to the code | 1 | 2 | 3 |
+| Authors and readers (Q-6) | one author for what is reviewed together; the code read once per run | same as LOW | one author per step or phase; the code read after each task |
+| Models and effort | economical | balanced | the strongest |
+| Limit of cost for a wave (Q-8) | low | medium | high |
+
+The profile has a default for the project and can be chosen with the need. It says **how much to spend, never what is protected**: in every
+profile an agent's work is validated by another agent, all the tests run, and the escalations are the same. Knowledge always gets one
+correction, then is dropped and noted. The names of the models belong to the application, for each harness.
 
 - **It stops earlier when it no longer progresses:** the same failure comes back, or what was right is now wrong. A script sees it.
 - **A review must be able to end.** Only a serious finding, against the criteria given at the start, causes a rework; the others are noted.
@@ -275,14 +282,13 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
-| Q-6 | May one agent write what one validation reads together? | yes: one author for steps 1 to 4, one for needs, design and planning; the code of all the tasks read once, by a fresh agent at the verification, each task having passed its own check first | five full runs of four tasks take about 84 agent calls today, about 50 this way. Each piece of work is still validated by another agent. A mistake in a task is seen later, though |
+| Q-6 | May one agent write what one validation reads together? | yes in LOW and MEDIUM, no in HIGH | five full runs of four tasks take about 84 agent calls with separate authors, about 50 without. Each piece of work is still validated by another agent; a mistake in a task is seen later |
 | Q-7 | What becomes of the branch of the wave at the closing? | objective reached and everything green: Runizer merges it into the branch it came from, on this machine, and never pushes. Otherwise the branch stays and the final page says so | otherwise the next wave starts without the changes and without what was learnt. A project may ask to keep the merge for the human |
-| Q-8 | Is there a limit when the human gives none? | yes, a default cost for a wave, set once per project and counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
-
+| Q-8 | Is there a limit of cost when the human gives none? | yes, the one of the profile, counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
 | Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
-| Q-10 | Which maximum for the loops? | 3 rounds for a document, 3 attempts for a task, 2 returns from the verification | a judgement, not a measure. To be adjusted once the first runs are counted |
+| Q-10 | Which values, and which default profile? | the table of section 3, and MEDIUM by default | An autonomous Runizer needs a little more room before it stops. The values are a judgement, to be adjusted once the first runs are counted.: HIGH may come later |
 
-Q-6, Q-7, Q-8 and Q-10 are **open**. Until Q-6 to Q-8 are answered, the text keeps the version accepted before. Q-9 and Q-10 detail S-21, which two
+Q-6, Q-7, Q-8 and Q-10 are **open**. Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)
