@@ -6,7 +6,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 
 ## Read in this order
 
-1. `docs/vision.md`: why, and what it holds to (draft).
+1. `docs/vision.html`: the vision, a copy of the artifact "Runizer en bref" (open it in a browser).
 2. `docs/decisions.md`: the decisions of the operator.
 3. `docs/spec/`: common ground, wave, run, knowledge (state in `README.md`).
 4. `docs/ana/`: the reasons. `ana-20261222-application.md` is on hold: do not start from it.
@@ -16,7 +16,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 ## Rules
 
 - **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do; what an agent does, another agent validates.**
-- **Everything in the repository is in English**: code, documentation, commit messages.
+- **Everything in the repository is in English**: code, documentation, commit messages. Only exception: `docs/vision.html`, in French.
 - Commits follow **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, optional scope).
 - Each deliverable is read by a fresh subagent before the operator is asked to decide.
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters.

@@ -10,7 +10,7 @@ viewpoint: Business Process Cooperation
 # The wave, step by step
 
 Second step of the restarted design. It details the seven steps of the wave fixed with the operator on 2026-12-22, starting
-from the value stream of the human (now `docs/vision.md`). It stays above the application: no command, file format or tool
+from the value stream of the human (see `docs/vision.html`). It stays above the application: no command, file format or tool
 is chosen here.
 
 ## 1. What is settled
