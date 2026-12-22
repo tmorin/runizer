@@ -54,6 +54,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-33 | The diagnosis of a stopped loop is validated by one more agent only when it splits a run or changes a scope. Exception to S-17: it is already the third eye |
 | S-34 | The measures are committed with the project, to give one view of the whole, whoever or whatever ran the runs |
 | S-35 | Runizer never changes its own settings from the measures: it shows, and may propose |
+| S-36 | A wave may change several repositories: the settings file has a place for them from the start; one repository is delivered first |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5

@@ -97,5 +97,5 @@ rewritten.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| Q-1 | Several repositories in one wave? | keep the map in the form now, deliver one repository first | adding it later would change the form of the file. |
+| Q-1 | Several repositories in one wave? | **Accepted (S-36):** keep the map in the form now, deliver one repository first | adding it later would change the form of the file. |
 | Q-2 | The rest of the table? | as recommended | completes what was decided |
