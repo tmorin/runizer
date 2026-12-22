@@ -9,7 +9,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 1. `docs/vision.html`: the vision, in English (open it in a browser). The artifact "Runizer en bref" is the same page in French.
 2. `docs/decisions.md`: the decisions of the operator.
 3. `docs/spec/`: common ground, wave, run, knowledge (state in `README.md`).
-4. `docs/ana/`: the reasons. `ana-20261222-trials.md` holds what was tried. `ana-20261222-application.md` is replaced: do not start from it.
+4. `docs/ana/`: the reasons. `ana-20261222-trials.md` holds what was tried. `ana-20261222-cut.md` proposes the parts of the first version. `ana-20261222-application.md` is replaced: do not start from it.
 
 `docs/CLAUDE.md` says which document wins. `spikes/llm-sim/` is a simulated model, for tests without tokens (`python3 -m unittest discover -s spikes/llm-sim`). `spikes/trials/` holds the trials, never taken into the product.
 
