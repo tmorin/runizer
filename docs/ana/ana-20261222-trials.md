@@ -32,15 +32,29 @@ Claude Code 2.1.356, a small model, Linux, in a cloud session, with the login of
 | Are refusals seen? | CG-19 | as with the simulated model: a rule that refuses is seen, a tool taken away is not |
 | Is a launch stopped with all it started? | CG-16 | yes, in under one second, nothing left |
 | Is the state of the quota given before the limit is reached? | CG-92 | **yes, at each launch**: allowed or not, the share used of the five-hour and seven-day windows, and the time each one starts again |
-| What does a launch cost before any work? | CG-70 | each request to the model carried about 24 000 tokens of context, in one session, mostly read from the cache after the first. What they are made of, and what a second launch reads from the cache, is not known |
+| What does a launch cost before any work? | CG-70 | each request to the model carried about 24 000 tokens of context, in one session, mostly read from the cache after the first. See the next table |
 
-**Each case was tried once,** with a small model, in empty folders, far from the limit of the quota. Whether the state of the quota allows a pause before the limit is therefore to be tried. The number of launches counts, but how much is not known.
+**Each case was tried once,** with a small model, in empty folders, far from the limit of the quota. Whether the state of the quota allows a pause before the limit is therefore to be tried. The number of launches counts less than feared, if they look alike.
 
 Counted from the specifications, without rework: 4 to 5 launches for a light run, 9 to 10 for a full run of three tasks, 36 to 41 for a wave of three such runs.
 
+**The base cost of a launch** (`cost.py`, each case once, launches close in time):
+
+| First request of a launch | Tokens | Of which new |
+| --- | --- | --- |
+| a launch, with 37 tools | 24 128 | 24 128 |
+| the same again, in the same folder | 24 128 | **2** |
+| the same in another folder | 24 127 | 7 814 |
+| the same folder, **another form of result** | 24 125 | **24 125** |
+| the session continued, same form | 24 229 | 103 |
+| without the skills | 24 313 | 24 313 |
+| six tools only (read, edit, write, shell, two searches) | **8 148** | 8 148 |
+| no tool | 3 559 | 2 488 |
+
+The list of tools makes two thirds of the base. The cache serves the next launch only if the tools **and the form of the result** are the same. The model used and the time between two launches count too; not tried.
+
 ## 3. Still open
 
-- What the 24 000 tokens are made of, and what the cache keeps from one launch to the next.
 - The restore point on a large repository, and its time; the trial puts back every file, not only those changed.
 - A process that clears its environment loses the mark of the launch.
 - The machine of the operator, and macOS: the same script can be run there.

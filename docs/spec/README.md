@@ -19,8 +19,8 @@ Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 Then S-68 to S-73. All the changes of that day were read by a fresh agent, then corrected.
 
-Then S-74, not read again. No question is open.
+Then S-74 to S-83, not read again.
 
 **Known points to settle:**
 
-- RN-92 asks the second call of a light run to name its files before it writes. If an agent gives its result only at the end, this cannot be done: the first call would name them. To be decided with the application.
+- The threshold of the pause before the limit of the quota (CG-92, S-82).

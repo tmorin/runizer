@@ -311,7 +311,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | --- | --- | --- |
 | CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again. Before that, every file about to be put back is copied to `local/` and named on the page: the stop counts as a part of the launch interrupted (CG-8A), and a change made by the human during it is never lost |
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted. Each reason is lifted separately |
-| CG-92 | S | For the quota, Runizer goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
+| CG-92 | S | When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82); until the threshold is chosen, it waits for the refusal of the harness. It goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)

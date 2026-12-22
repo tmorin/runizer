@@ -84,6 +84,9 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-78 | The analysis of the application starts again from zero, in two documents of two pages at most: the cut and what is hard to change later; then the first part only. Each later part is analysed when it starts. The former analysis serves only for the facts it checked |
 | S-79 | Runizer is compared with the direct use of Claude Code on five to ten real needs, from the light run on: time of the human, defects found afterwards, tokens |
 | S-80 | The operator asked the agent to run the trials itself, in the working session. An exception to S-76 and PR-18 for these trials; the automatic tests still spend no token |
+| S-81 | In a light run, the first launch names the files to change as well as the checks |
+| S-82 | Runizer pauses before the limit of the quota is reached, to leave a part of it to the human. The threshold is chosen once a quota almost used up has been seen |
+| S-83 | The needs used to compare Runizer with Claude Code alone (S-79) are listed by the operator before any result is known |
 
 **How they replace one another**
 

@@ -71,7 +71,7 @@ with its reason. For a run alone, also: the facts and the cause, briefly; the te
 | RN-11 | S | Each check that is a test named through the test command is run at once if the test command comes from the settings or is already accepted; any other command, once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A) |
+| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if more than five files are named (RN-92), if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A) |
 
 ## 3. Design
 
@@ -175,9 +175,9 @@ By the script alone, in this order:
 | --- | --- | --- |
 | RN-90 | S | Two calls of an author. The first gives the needs; the script tries the checks. The second gives design and planning in short, and the code, with one task |
 | RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks are frozen once tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any diagnosis that leads to the needs or the design, at that phase |
-| RN-92 | S | The files the task may touch are named by the second call before it writes; what goes beyond is listed for the verification |
+| RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and says so. The script undoes the work, and the run goes on at the design in the full form, once |
-| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, more than five files, or a check of its task that is a command other than a named test is treated in the same way |
+| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test is treated in the same way |
 
 ## 11. Run alone
 
@@ -238,7 +238,7 @@ Not settled before, open to correction:
 - A run alone that is split keeps its identifier and becomes a wave (RN-86).
 - A run alone blocked leaves its work in the folder (RN-A4).
 - The tasks of a lane that wrote a file nobody planned are done again one after the other (RN-47).
-- A light run touches five files at most (RN-94).
-- What a light run may touch is named before it writes; an action, a contract or a data format makes it full (RN-92, RN-94).
+- A light run touches five files at most (RN-14, RN-94).
+- What a light run may touch is named by its first call; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).
 - Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). Accepted (S-53, S-54).
