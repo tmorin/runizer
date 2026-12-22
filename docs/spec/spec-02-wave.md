@@ -34,7 +34,8 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | --- | --- | --- | --- |
 | none | launch accepted | `analysing` 1 | WV-02, WV-03 |
 | `analysing` 1 to 3 | result accepted | next step | |
-| `analysing` 1 to 3 | the step asks to stop | the same | a validator confirms the stop: a question is sent. Or refuses it: back to the author, one round of that step |
+| `analysing` 1 to 4 | the step asks to stop | the same | a validator confirms the stop: a question is sent. Or refuses it: back to the author, one round of that step |
+| `analysing` n | result refused by the script, or rework asked at step 5 | the same | one round (CG-47) |
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes | `analysing` 5 | |
 | `analysing` 4 | review asks for a rework | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
@@ -46,7 +47,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | scope changed, run split, repair run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
-| `closing` | the objective is false because of a finished run, and the repair run is not used | `supervising` | WV-66 |
+| `closing` | the repair run applies, and the closing was asked neither by the human nor because of a limit | `supervising` | WV-66 |
 | `closing` | page written, commit made | `closed` | |
 | any but the ends | the human closes the wave | `closing` | WV-13 |
 | any but the ends | answer to a question | the state named by the option | CG-64; for a question about a run, the state of the wave does not change |
@@ -59,7 +60,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | WV-11 | S | Once the first run has started, reopening a step is refused, and closing the wave is proposed |
 | WV-12 | S | A wave never closes because the human did not answer |
 | WV-13 | S | When the human closes the wave, in this order: no new launch; the launches moving are stopped and undone; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
-| WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs |
+| WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No full pass of the tests is made; the page says so |
 
 ## 3. Steps 1 to 4: understand and choose
 
@@ -76,7 +77,7 @@ One author writes the four, one step after another; one review reads them togeth
 | --- | --- | --- |
 | WV-20 | S | Each step receives the accepted results of the earlier ones, not the conversation that produced them |
 | WV-21 | S | A result whose checks fail goes back to the author without calling a validator. It counts as a round of the step |
-| WV-22 | V | A stop asked in steps 1 to 3 is judged at once by a fresh agent |
+| WV-22 | V | A stop asked in steps 1 to 4 is judged at once by a fresh agent |
 | WV-23 | A | If the need is vague, chooses what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22) |
@@ -98,7 +99,7 @@ estimated.
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-35 | S | If only one run is left, the repair of tests not counted, the wave ends `replaced`, and the run alone starts with the same settings and profile. It receives facts, cause, objective and solution |
 | WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks |
-| WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these are shown on the final page (CG-A3). It never blocks the wave |
+| WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these are shown on the final page (CG-A3). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
 ## 5. Step 6: supervision
@@ -123,7 +124,7 @@ estimated.
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair run goes first. **[later]** with `parallel.runs`, takes with it those of its lane that can also start |
 | WV-42 | S | Gives the run its line of the roadmap, the advice of the finished runs, and the causes of block of the others |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
-| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target. Only the runs concerned, and those that depend on them, wait |
+| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target. Only the runs concerned, and those that depend on them, wait. A no gives up the run and those that depend on it |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |
 | WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open |
 
@@ -158,12 +159,12 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-60 | S | Only a run neither `done` nor `given-up` may change. What may change: expected result, criteria declared, dependencies, lane, form |
-| WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason |
+| WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason. A run given up no longer declares its criteria: the script lists them as missing |
 | WV-62 | V | Is it a real correction, and not a way to make a check pass? |
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
 | WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
-| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion or a test newly red depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one |
+| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion or a test newly red depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state, the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
 | WV-67 | V | Is the finished run really at fault, and does the objective depend on it? |
 | WV-68 | S | Once it is used, a defect of a finished run is filed as a need, and what is false or red is shown on the final page |
 | WV-69 | S | A finished run is never reopened, and its commit never undone |
@@ -193,17 +194,17 @@ In this order:
 
 1. **S** takes in the origin (WV-47), then makes a full pass (CG-A9), unless one was made on the same files.
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
-3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is, `partly` otherwise. If the repair run applies (WV-66), the wave goes back to the supervision here.
+3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. If the repair run applies (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).
 5. **S** makes the page, copies the measures, and the files of the wave if the settings say so, commits, then pushes if the settings say so.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-90 | S | The observation is made again whatever the runs said, including when runs were given up |
-| WV-91 | S | **Nothing blocks a closing.** An origin that does not fit, a test still red, a push that fails are shown on the page |
+| WV-91 | S | **Nothing blocks a closing.** An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-93 | S | An update of knowledge refused twice is dropped and noted |
-| WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is asked to the human and filed as a need. The wave closes without waiting for this answer |
+| WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
 | WV-95 | S | The commit of the closing holds only knowledge, measures, and the files of the wave if the settings say so. Without any change there is none |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
@@ -238,5 +239,6 @@ Not settled before, open to correction:
 - The repair of the tests is a run put first by the script, which cannot block the wave (WV-36, WV-37).
 - The repair run takes all the failures known, and goes before every run not finished (WV-66).
 - A failed merge of the origin calls no diagnosis (WV-49).
-- Nothing blocks a closing (WV-91).
+- Nothing blocks a closing (WV-91), and a closing at a limit launches no agent (WV-14).
+- A sensitive run is never light (WV-32).
 - A run in parallel that no longer fits counts as a return from the verification **[later]**.

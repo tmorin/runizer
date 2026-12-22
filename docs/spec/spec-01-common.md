@@ -96,7 +96,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-13 | S | The script checks: the form, the identifiers, the allowed values, and the files really changed. It believes nothing else that the agent says |
 | CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits` is always undone, and the work counts as failed |
 | CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
-| CG-16 | S | A launch that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone. This is an interruption (CG-46): it is launched once more |
+| CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone. This is an interruption (CG-46): it is launched once more |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, as they are. Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
 | CG-19 | A | When the harness refuses an action, looks for another way. If there is none, the result says so, with the access missing: it goes to the diagnosis |
@@ -190,7 +190,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | `wrong-check` | the check is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
 | `disagreement` | this agent settles each open finding against the criteria; goes on after the review, or with one rework | the same |
 | `missing-intention` | Runizer chooses and marks it "not confirmed", or escalates if a wrong guess is costly (S-32); goes on where it stopped | the same |
-| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective depends on it; this run waits for it, then goes on at its verification. Otherwise `no-answer-left`, and a need is filed | not allowed |
+| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective depends on it; this run waits for it, then goes on at its verification. Otherwise a need is filed, the failure joins the list of CG-A3 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
 | `missing-access` | block | block |
 | `wrong-objective` | block | goes on at the objective, before the first run; block afterwards |
 
@@ -222,7 +222,7 @@ what goes on meanwhile.
 | CG-62 | S | The question is sent at once; what does not depend on it goes on (S-12) |
 | CG-63 | S | Runizer never answers in the place of the human. Without an answer it waits, without a maximum |
 | CG-64 | S | An answer is accepted in every state but the ends, and recorded as given, with its date and how it came: typed, or passed on by an assistant. An answer to a question already closed is refused |
-| CG-65 | S | A yes for what cannot be undone names one action and one target, and covers one execution. If the action changed, failed or was interrupted, it is asked again |
+| CG-65 | S | A yes for what cannot be undone names one action and one target, and covers one execution. If the action changed, failed or was interrupted, it is asked again. A line is written in the journal before such an action. If no line of its end follows, it is never launched again by CG-16, CG-46 or CG-90: the human is asked |
 | CG-66 | S | A choice marked "not confirmed" is written at once in the status file, and listed on the final page |
 | CG-67 | S | For the kinds `undo`, `protection` and `limit`, the answer is accepted only from an interactive terminal (S-45). The refusal says so. It is a convention: agents have the rights of the operator |
 | CG-68 | V | Whether a rule loosens a protection is judged by a validator, never by a script |
@@ -247,7 +247,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
 | CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures |
 | CG-74 | S | The measures stop nothing, unless a limit was given |
-| CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison |
+| CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared |
 
 ## 10. Files of the project and git
 
@@ -257,7 +257,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
 | CG-82 | S | A push or a pull request needs an explicit setting |
 | CG-83 | S | At the start, changes not committed in the project stop the launch, with their list. A run alone with `commit: never` leaves them alone and names them on its page |
-| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, so that it is recognised after a crash |
+| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, merge, closing), so that it is recognised after a crash |
 
 **Restore points**
 
@@ -272,7 +272,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-88 | S | Between two launches, and before each commit, the files are compared with those left by the last action. A difference is a foreign change: it is never undone nor committed, and is shown |
-| CG-89 | S | If it touches a file changed by the wave, or planned by the tasks of the run under way, the wave pauses and asks: keep it and take it into the work, or let the human remove it. A plan made afterwards is compared too |
+| CG-89 | S | If it touches a file changed by the wave, planned by the tasks of the run under way, or brought by the origin, the wave pauses and asks: keep it and take it into the work, or let the human remove it. A plan made afterwards is compared too |
 | CG-8A | S | A change made during a launch cannot be told from the work of the agent. If it falls outside the files allowed to the launch, CG-14 applies, but a file is copied to `local/` before it is undone, and shown |
 | CG-8B | S | A result of tests or a verdict is tied to the exact state of the files, foreign changes included, and is reused only while nothing changes. If foreign changes were there at the verification, the page names them |
 
@@ -281,7 +281,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again |
-| CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted |
+| CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted. Each reason is lifted separately |
 | CG-92 | S | For the quota, Runizer goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
 
