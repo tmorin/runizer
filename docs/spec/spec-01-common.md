@@ -14,8 +14,7 @@ choose by itself.
 **Reading a requirement.** Each has an identifier, never reused, and one actor: **S** script, **A** agent, author, **V** agent, validator, **H** human.
 A requirement of S is tested by running it. Of A and V only the exchange is tested, never the judgement.
 
-**First version or later (S-46).** A requirement belongs to the first version, unless it is marked **[later]**. Later: parallel work, several repositories, waves
-without commits, pull requests, one branch per run.
+**First version or later (S-46).** A requirement belongs to the first version, unless it is marked **[later]**. Later: waves without commits, pull requests, one branch per run (S-58).
 
 ## 1. Words
 
@@ -34,6 +33,8 @@ without commits, pull requests, one branch per run.
 | Round | one check or one review inside a loop |
 | Escalation | a question to the human |
 | Project, host | the repository where Runizer is launched; the machine it runs on |
+| Repository | the project, or another one declared in `repos` |
+| Copy | a second working folder of a repository, on its own branch, made by the script for a run done in parallel |
 | Origin | the branch the wave came from |
 | Foreign change | a change of the files of the project made neither by the script nor during a launch |
 | Restore point | a private copy of the files, taken by the script before a launch |
@@ -49,6 +50,7 @@ without commits, pull requests, one branch per run.
   local/                        never committed
     lock
     restore/                    restore points, apart from the history of the project
+    copies/<run>/               copies, for the runs done in parallel
     waves/<wave>/
       journal.jsonl             what happened, in order: the only source of the state
       wave.md                   the wave, readable, made by the script
@@ -126,7 +128,7 @@ The keys, their defaults and what goes together are in `docs/ana/ana-20261222-se
 | CG-24 | S | A run whose change touches `.runizer/settings.yaml` does not pass its verification. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | Without a known harness, the start is refused |
-| CG-27 | S | A value whose requirement is marked [later] is refused as "not delivered yet": `parallel` on, more than one repository, `branch: run`, `exit: pull-request`, and `commit: never` for a wave. A run alone accepts `commit: never` |
+| CG-27 | S | A value whose requirement is marked [later] is refused as "not delivered yet": `branch: run`, `exit: pull-request`, and `commit: never` for a wave. A run alone accepts `commit: never` |
 | CG-28 | S | `instruction` is given to every launch of an agent, `commit_trailer` ends every commit |
 | CG-34 | S | Runizer never changes the settings, nor behaves differently, because of the measures. It may write a proposal on the final page (S-35) |
 
@@ -259,7 +261,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
 | CG-82 | S | A push or a pull request needs an explicit setting |
 | CG-83 | S | At the start, changes not committed in the project stop the launch, with their list. A run alone with `commit: never` leaves them alone and names them on its page |
-| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, merge, closing), so that it is recognised after a crash |
+| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing), so that it is recognised after a crash |
 
 **Restore points**
 
@@ -268,6 +270,20 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules |
 | CG-86 | S | To undo a launch, only the files that changed since its restore point are put back |
 | CG-87 | S | If a restore point cannot be taken (a repository without a commit inside the project, for instance), the start is refused, naming the folder |
+
+**Several repositories (S-36, S-58)**
+
+The project holds `.runizer/`, knowledge, the measures and the journal, for all the repositories. The others hold only their changes.
+
+| Id | Who | Requirement |
+| --- | --- | --- |
+| CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83), a restore point can be taken (CG-87). Otherwise the start is refused, naming it |
+| CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused |
+| CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed |
+| CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
+| CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
+| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The complete pass before an action that cannot be undone covers all those the wave has changed |
+| CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
 
 **Foreign changes (S-39)**
 
@@ -291,7 +307,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it. It is kept in knowledge with its evidence |
+| CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it. It is kept in knowledge with its evidence. The command that prepares a copy, `prepare`, is found in the same way when parallel runs are allowed |
 | CG-A1 | S | **Partial**: the tests the change can break. **Complete**: all the tests, and all the criteria already met that are commands. **Clock**: duration of the launches of agents since the last complete pass, divided by the duration of that pass. It goes on from one wave to the next |
 | CG-A2 | S | A task runs its own check and the tests it wrote or changed. A verification runs the checks of the run, the criteria it declares, those already met that the change can break, when they are commands, and partial or complete (CG-A3) |
 | CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, when no duration is known. Otherwise partial, and the debt is shown |
@@ -333,6 +349,8 @@ Not settled before, open to correction:
 - The table of needs (section 6).
 - The identifiers carry four random characters, so that two machines never give the same one.
 - One branch per run is [later]: it is useful mostly with pull requests, and needs branches to be joined.
+- A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. **To confirm by the operator.**
+- Knowledge and measures of all the repositories are in the project (CG-8I).
 - A question of kind `undo`, `protection` or `limit` is answered from an interactive terminal (CG-67).
 - The figures: 30 minutes of silence, 30 minutes between two tries of a quota, 10 seconds for the command that tells the human.
 - Tests: stopped at three times the expected duration; a need filed when a quarter slower.

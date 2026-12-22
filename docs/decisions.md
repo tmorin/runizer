@@ -61,12 +61,14 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-55 | Editing an item of knowledge by hand does not confirm it: a confirmation is explicit |
 | S-56 | The words of the human grow old like any evidence without a file: the human can be wrong. Only the human confirms them again |
 | S-57 | Agents may correct the instruction files for agents (`CLAUDE.md`, `AGENTS.md`), within the limits of the other documents of the project |
+| S-58 | Runs and tasks in parallel, and waves over several repositories, belong to the first version. Parallel work stays off by default (S-30) |
 
 **How they replace one another**
 
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
 - S-30 replaces S-9. S-42 is the only exception to S-13, with the split of a run. S-50 makes S-41 precise.
+- S-58 changes the end of S-36 and the list of S-46. Still later: waves without commits, pull requests and one branch per run.
 
 ## Principles kept from the first design
 

@@ -28,7 +28,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Line at the end of commits | none | **new** |
 | Form of the message | the form of the project | no key: the contribution guide and the history give it |
 | Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
-| Parallel | runs and tasks, both off (S-30) | **new:** `parallel` |
+| Parallel | runs and tasks, both off (S-30) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
 | Test command | in no document | **new:** `test`, command and folder, optional: given by the human, no agent can replace it by a weaker one. Otherwise the planning finds it, and it is reviewed. `related`, `fast`, `report` and `share` are added (S-51, `ana-20261222-tests-over-time.md`, section 6) |
 | Harness | chosen by the human | **new:** `harness`; without it, the one Runizer is launched from; if there is none (terminal, CI), the start is refused |
@@ -71,8 +71,8 @@ harness: claude-code             # the one Runizer is launched from
 profile: LOW                     # LOW
 instruction: "Answer in English."   # none
 parallel:
-  runs: false                    # false
-  tasks: false                   # false
+  runs: 2                        # false; a number, or true for 3
+  tasks: false                   # false; same
 repos:                           # default: this repository alone, with the values below
   main:
     path: .
@@ -80,7 +80,11 @@ repos:                           # default: this repository alone, with the valu
     commit: per-run              # per-run | never
     exit: none                   # none | push | pull-request
     test: {run: make test, in: .}   # none: found by the first step; also related, fast, report, share
+    prepare: {run: make install, in: .}   # none: found by the first step; makes a copy ready, for parallel runs
     include_run_files: false     # false
+  api:                           # another repository, with the same keys
+    path: ../api
+    test: {run: npm test, in: .}
 commit_trailer: "Refs: ABC-1"    # none
 limits:                          # none
   off_limits: [infra/prod/]
@@ -97,5 +101,5 @@ rewritten.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| Q-1 | Several repositories in one wave? | **Accepted (S-36):** keep the map in the form now, deliver one repository first | adding it later would change the form of the file. |
+| Q-1 | Several repositories in one wave? | **Accepted (S-36):** keep the map in the form now, deliver one repository first. **Changed by S-58:** several from the first version | adding it later would change the form of the file. |
 | Q-2 | The rest of the table? | **Accepted (S-38):** as recommended | completes what was decided |
