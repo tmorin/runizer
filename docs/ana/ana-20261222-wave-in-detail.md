@@ -43,6 +43,7 @@ The operator's decisions of 2026-12-22. They take precedence over the value stre
 | S-22 | The scope of a run may change during the wave |
 | S-23 | The maximum of the loops is a parameter, set by a profile: LOW, MEDIUM or HIGH |
 | S-24 | A run may be a branch leading to a pull request; so may a wave. Generally one commit per run. **The project has the last word on what is committed and how** |
+| S-25 | No limit of cost per wave: a long wave is not a sign of bad management |
 
 S-16 is the latest and wins. It replaces S-6, S-11 and S-14 (there is no planned stop any more), and changes the end of S-5: a rule no
 longer waits for the human, unless it loosens a protection (section 4). The operator confirmed the change to S-5
@@ -105,7 +106,6 @@ reworked; then it is checked again. The loop goes on **as long as it progresses*
 | Returns from the verification of a run to the code | 1 | 2 | 3 |
 | Authors and readers (Q-6) | one author for what is reviewed together; the code read once per run | same as LOW | one author per step or phase; the code read after each task |
 | Models and effort | economical | balanced | the strongest |
-| Limit of cost for a wave (Q-8) | low | medium | high |
 
 The profile has a default for the project and can be chosen with the need. It says **how much to spend, never what is protected**: in every
 profile an agent's work is validated by another agent, all the tests run, and the escalations are the same. Knowledge always gets one
@@ -134,8 +134,12 @@ answer follows from the cause:
 together still declare the whole objective. A finished run is never reopened. A scope is not reduced just to make a check pass: what is taken
 out goes to another run not yet started, or is shown as missing on the final page, which lists every change of scope with its reason.
 
-**Each answer serves once per run.** If the run stops again for the same cause, or no answer is left, it is blocked. This, with the limit of
-cost, is what keeps the loop from starting again one level up.
+**Each answer serves once per run.** If the run stops again for the same cause, or no answer is left, it is blocked. This is what keeps the loop from
+starting again one level up.
+
+**A wave ends without any limit of cost (S-25).** Its loops have a maximum, each answer serves once, a part is never split again and the
+wave adds no other run to itself: its length depends on the work, not on turning in circles. A script measures the cost and shows it, but
+stops nothing. When the quota of the harness is used up, the wave pauses and resumes later: it is neither a failure nor an escalation.
 
 **A block has a cause taken from a closed list, and a subject** (which check, which task, which access). A script can therefore see
 that the same block comes back.
@@ -253,7 +257,7 @@ the agents, author and validator, cannot arbitrate (S-20):
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
 | It cannot go on | an access is missing, a run is blocked, the objective proves wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
-| It would go beyond a limit | cost, duration, files off limits; given with the need, or by default for the project (Q-8) |
+| It would go beyond a limit | cost, duration, files off limits; only if the human or the project gave one |
 
 - An escalation is **one question**, readable alone, with the options and a recommendation.
 - It is sent at once. Everything that does not depend on it goes on; the wave waits only when nothing else can move (S-12).
@@ -304,11 +308,11 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
 | Q-6 | May one agent write what one validation reads together? | yes in LOW and MEDIUM, no in HIGH | five full runs of four tasks take about 84 agent calls with separate authors, about 50 without. Each piece of work is still validated by another agent; a mistake in a task is seen later |
 | Q-7 | What does Runizer do when the project says nothing? | one branch for the wave, one commit per run, no push, no pull request, no merge; the final page says where the branch is | nothing leaves the machine without the project having said so, and the merge stays with whoever reviews |
-| Q-8 | Is there a limit of cost when the human gives none? | yes, the one of the profile, counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
+| Q-8 | Is there a limit of cost when the human gives none? | **No (S-25).** The first recommendation, a limit by default, was rejected | a long wave is not a sign of bad management |
 | Q-9 | When a run is too big, is it split inside the wave? | yes, once, into two or three parts which share exactly its checks. **Accepted with S-22** | it is the operator's idea. The number of runs stays bounded, since a part is never split |
 | Q-10 | Which values, and which default profile? | the table of section 3, and MEDIUM by default | An autonomous Runizer needs a little more room before it stops. The values are a judgement, to be adjusted once the first runs are counted.: HIGH may come later |
 
-Q-6, Q-7, Q-8 and Q-10 are **open**. Q-9 and Q-10 detail S-21, which two
+Q-6, Q-7 and Q-10 are **open**. Q-9 and Q-10 detail S-21, which two
 fresh agents challenged (the loop, the split).
 
 ## 7. Counter-review (2026-12-22)

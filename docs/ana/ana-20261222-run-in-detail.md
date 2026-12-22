@@ -152,7 +152,7 @@ When a loop stops because the run holds several subjects, the run is replaced by
   verified alone. If the findings always come back on the same check, the run is not too big: the split would only copy the problem.
 - **Who:** the agent of the diagnosis proposes the parts. A script verifies that each check is in exactly one part and that nothing was
   added; another agent confirms that there really are several subjects.
-- **The parts** keep the limits and what remains of the cost. The last one also replays all the checks of the original run. The runs that
+- **The parts** keep the limits. The last one also replays all the checks of the original run. The runs that
   depended on it wait for the last part. A part is never split.
 - **Before the code,** each part starts again at design, with the first design as advice. **During the code,** the tasks already good
   become the first part, only if they answer at least one whole check with all the tests green. **At the verification,** no split: the
