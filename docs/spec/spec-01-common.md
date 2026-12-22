@@ -200,7 +200,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | --- | --- | --- |
 | CG-50 | S | The diagnosis is launched with an agent that is neither the author nor the validator |
 | CG-51 | S | A cause not allowed there is a malformed result |
-| CG-52 | S | A split, a change of scope or a repair run is validated by one more agent. The other answers are not (S-33) |
+| CG-52 | S | A split, a change of scope or a repair run is validated by one more agent. The other answers are not (S-33); a check corrected or a document reworked after an answer goes through its ordinary review |
 | CG-53 | S | Each cause is answered once per run, and once per wave for the steps of the wave. The second time it is a block `same-cause-twice` |
 | CG-54 | S | After an answer, the count of the loop starts again |
 | CG-55 | S | An answer refused by its validator is used up: the diagnosis is launched once more with the refusal. Refused again, it is a block `no-answer-left` |

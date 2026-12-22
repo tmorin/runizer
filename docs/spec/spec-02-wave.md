@@ -98,7 +98,7 @@ estimated.
 | WV-33 | V | Do the runs together lead to the objective? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? |
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-35 | S | If only one run is left, the repair of tests not counted, the wave ends `replaced`, and the run alone starts with the same settings and profile. It receives facts, cause, objective and solution |
-| WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks |
+| WV-36 | S | If there are tests to repair, the script puts a run before all the others: **the repair of the tests** (S-41). Nothing depends on it. Each test is one of its checks (RN-B0) |
 | WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these stay on the list and are shown on the final page (CG-A8). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
@@ -164,7 +164,7 @@ estimated.
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
 | WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
-| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state, the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
+| WV-66 | S | **Repair run.** One per wave at most, when a finished run proves wrong and a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, declares the criteria concerned, and goes before every run not finished. It is a run like any other; it cannot lead to another one. No run depends on it: when it reaches any end state (if split, its last part), the runs waiting for it resume at their verification, and what it did not repair follows WV-68 |
 | WV-67 | V | Is the finished run really at fault, and does the objective, or a test the wave broke, depend on it? |
 | WV-68 | S | Once it is used, a defect of a finished run is filed as a need, and what is false or red is shown on the final page |
 | WV-69 | S | A finished run is never reopened, and its commit never undone |
