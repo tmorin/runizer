@@ -45,7 +45,7 @@ run alone writes them in its retrospective.
 
 **Rules without waiting for the human (S-16).** A new rule applies from the next wave. The final page shows it, and the human may
 remove it at any time; Runizer does not propose it again without a new fact. One limit: a rule that **loosens a protection** (a test,
-a right, a limit, an escalation) is never added by Runizer alone. It is escalated, and not applied until answered.
+a right, a limit, an escalation) is never added by Runizer alone: see the wave, sections 3.7 and 4.
 
 A rule written as a decision ("we decided never to...") is still a rule.
 
@@ -60,7 +60,8 @@ A rule written as a decision ("we decided never to...") is still a rule.
 - Example: the code refunds within 14 days while the business says 30. Written as a business rule, the bug would become the
   reference. Runizer writes "the code does 14 days; intention unknown".
 - An item records what was observed. It names a cause only if the cause was tested.
-- An item that lets a run skip a check, or make a choice, has its evidence replayed first.
+- An item that lets a run skip a check, or make a choice, has its evidence replayed first. The result is noted in the run file; the item
+  itself is corrected at the retrospective (S-4).
 
 ## 4. What does not enter
 
@@ -82,8 +83,7 @@ There is no "lessons" family: a lesson becomes a fact, a proposed rule, a need, 
 
 ## 5. When it is read
 
-A short **index** and the accepted rules are given to every phase. The index says, for each document, **when** to read it. The program
-also says which family each phase must read:
+A script gives every phase the rules in force, a short **index** which says **when** to read each document, and the family it needs most:
 
 | Family | Wave | Run |
 | --- | --- | --- |
@@ -96,8 +96,8 @@ The verification also reads the domain.
 This is a minimum: the planning also names the items each task needs, a contract for instance. A light run reads what its phases
 read together. The items the design declares soon false are given as such to the phases that follow.
 
-Each phase names in its result the documents it read. The program checks that the name is there, which does not prove the reading.
-The retrospective and the closing read what they are about to correct.
+A script notes what each phase was given. Nothing proves that an agent used it. The retrospective and the closing read what they are about to
+correct.
 
 ## 6. Where it lives
 
@@ -117,18 +117,21 @@ The retrospective and the closing read what they are about to correct.
 | retrospective of a run | only the part the run read or touched, so that the effort stays small |
 | closing of a wave | the whole: what two runs said twice, the index, the documents that are full |
 
-- **Useful** is judged on use: did a phase read the item, and did it help or mislead? A script counts the readings the phases declare;
-  an agent judges. An item never read is a candidate for removal, not a sentence: a rare pitfall may be worth its line.
+- **Useful** is judged on use: was the item given to a phase, and did it help or mislead? A script counts, an agent judges.
+  An item rarely used is a candidate for removal, not a sentence.
+- **A rare but vital pitfall can be marked "keep".** Anyone may add the mark. A script refuses to remove such an item: that would loosen a
+  protection, so it is escalated.
 - Rationalising never changes the meaning of a rule or a decision, never loosens a protection, and does not rewrite the documents
   the project already had.
-- What is removed is listed with its reason in the knowledge commit, so it can be brought back.
+- What is removed is listed with its reason in the knowledge commit, and shown in the final
+  page, so it can be brought back.
 
 | Rule | Who checks |
 | --- | --- |
 | a size limit for the index and for each document; when full, split, or remove what is false, duplicated or useless | program for the limit, agent for the choice |
 | every document is in the index, every link leads somewhere | program |
-| every item has its evidence, the run it comes from and the date of its last check | program |
-| the evidence has changed, or cannot be watched and is old: the item is **doubtful**, and checked again before anyone relies on it | program flags, agent checks |
+| every item names its evidence, the run it comes from and the date of its last check | program for the presence, agent for the truth |
+| a file named as evidence has changed, or the evidence is not a file and is old: the item is **doubtful**, and checked again before anyone relies on it | program flags, agent checks |
 | rationalise, then complete an existing item, then add; small edits, never a full rewrite | agent; the program sees the size of the change |
 | an item proven false: the others written by the same run are checked again | agent |
 
@@ -162,7 +165,7 @@ Three agents worked separately on the operator's idea.
 
 **Counter-review:** a fresh agent then read this document: 8 findings (3 high, 4 medium, 1 low), all applied. The main ones: a choice
 made alone could steer everything after it, a run alone lost its decisions, and a false item stayed in use until corrected. S-16
-(escalation only) arrived afterwards; its effect on rules has not been reviewed.
+(escalation only) arrived afterwards; three more agents then read the whole design (wave, section 7).
 
 ## 10. Next step
 

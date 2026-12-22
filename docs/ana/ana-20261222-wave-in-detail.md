@@ -49,7 +49,7 @@ The operator also accepted sections 2 to 5 as the base of the wave.
 
 | Place | Holds | Lives |
 | --- | --- | --- |
-| **Wave file** | findings, diagnosis, objective, solution, roadmap, progress, advice to the next runs | as long as the wave, then archived |
+| **Wave file** | findings, diagnosis, objective, solution, roadmap, progress, advice to the next runs, decisions and rules proposed by the runs, needs discovered | as long as the wave, then archived |
 | **Run file** | what the run needs, designs, does and proves | as long as the run, then archived |
 | **Knowledge** | what stays true after the wave: facts, decisions, rules | with the project, in its own files, under git |
 
@@ -73,15 +73,26 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 | Findings, diagnosis, objective, solution | agent | a fresh agent, once for the four |
 | Roadmap | agent | script (dependencies, coverage), then a fresh agent (is the cut right?) |
 | Needs, design, planning of a run | agent | script, then a fresh agent, once for the three |
-| Code of a task | agent | script (its check), then another agent |
+| Code of a task | agent | script when its check is a command, then another agent (Q-6) |
+| A light run, needs to code | agent | another agent, once, at the verification |
 | Result of the run | script for every command; agent for the rest | this **is** the validation of the run |
 | Knowledge written by a retrospective or a closing | agent | script (form, evidence), then another agent (is it true, is it useful?) |
 | Objective reached or not | script when it is a command; otherwise agent | another agent, when an agent judged |
 
 - The validator is another agent, with a fresh memory. It receives the result and the criteria, not the explanations of the author.
-- A refusal gives one correction, then one new validation. After a second refusal the step stops, and the run or the wave is blocked.
+- The validator also looks for an escalation the author missed.
 - A validator is not validated in turn: the chain stops there.
-- A script is preferred for validating too, whenever a yes or a no can be computed.
+- A script is preferred for validating too, whenever a yes or a no can be computed. But a script only sees that something is **declared
+  and present**, never that it is true: that question always goes to the agent.
+- Author and validator can share the same mistake. The full tests, the replay of the objective and the final page are what is left
+  against it. Using another model for the validator would help; that choice belongs to the application.
+
+**Attempts: one rule for everything.** One correction, then blocked. It applies to a step, to a task, and to the whole run at its
+verification. Two exceptions: what concerns knowledge never blocks, it is dropped and noted; an interruption or a check that could not
+run uses up no attempt, but the second one at the same place blocks.
+
+**A block has a cause taken from a closed list, and a subject** (which check, which task, which access). A script can therefore see
+that the same block comes back.
 
 ### 3.1 Findings: what do we see?
 
@@ -98,7 +109,7 @@ wave, even while runs are moving: the current run stops, and the closing says wh
   find: it shows what prevents the gain today, or the gap to the target.
 - **Hands over:** the cause and how it was shown; the causes ruled out.
 - **Done when:** the cause explains the facts, and something observable supports it.
-- **Stops if:** the cause cannot be shown. The next wave or run is then an investigation, not a fix.
+- **Stops if:** the cause cannot be shown. Runizer escalates, and recommends an investigation instead of a fix.
 
 ### 3.3 Objective: what will be true once it is done?
 
@@ -107,7 +118,10 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - **Hands over:** the objective, the way to observe it, the starting value where there is one, the exclusions.
 - **Done when:** the observation has been tried on today's project, and gives "not yet", or cannot be tried yet for
   a stated reason (the thing to observe does not exist).
-- **Stops if:** nothing can observe the objective, or it holds several objectives: it is then several waves.
+- **If the need is vague** ("make it faster"), Runizer chooses what to measure, marks it "not confirmed", and tells the human at once
+  without waiting.
+- **If there are several objectives,** it keeps the first and files the others as needs.
+- **Stops if:** nothing can observe the objective.
 
 ### 3.4 Solution: how do we get there?
 
@@ -115,54 +129,56 @@ wave, even while runs are moving: the current run stops, and the closing says wh
 - **Does:** compares real options, "do nothing" included, with cost, risk and what cannot be undone. Recommends one.
 - **Hands over:** the options, the recommendation and its reason, then the choice.
 - **Done when:** the choice is made. A fresh agent has reviewed steps 1 to 4 once; what it finds is corrected.
-- **Decides:** Runizer, which keeps its recommendation and writes why. It escalates a solution that cannot be undone.
+- **Decides:** Runizer, which keeps its recommendation and writes why. What cannot be undone is named here, and escalated with the
+  roadmap.
 
 ### 3.5 Roadmap: in which order?
 
 - **Receives:** the objective and the solution chosen.
 - **Does:** cuts the work into runs. Each has a result that can be checked alone. Runs are linked only by real dependencies.
-  An intermediate checkpoint is added only where going on without it would be wasteful or dangerous.
-- **Hands over:** the runs, their expected results, their dependencies, the limits (attempts, what is off limits), the sensitive
+  Where going on blindly would be wasteful or dangerous, it adds a run that only checks.
+- **Hands over:** the runs, their expected results, their dependencies, the limits (cost, what is off limits), the sensitive
   runs with the reason, the decisions still awaited, and the expected cost.
-- **Done when:** a program has checked that every dependency exists, that there is no cycle, and that the objective is covered
-  by at least one run; then a fresh agent has agreed with the cut.
+- **Done when:** a program has checked that every dependency exists, that there is no cycle, and that at least one run
+  declares the objective; then a fresh agent has agreed that the cut really leads there.
 - **Stops if:** only one run is left: no wave is needed, and the run takes over the file (S-10).
-- **Decides:** Runizer. It escalates if the roadmap goes beyond a limit given with the need.
+- **Decides:** Runizer. It escalates if the roadmap goes beyond a limit. It also asks **now** for what cannot be undone, naming the run
+  and the target: that run and those that depend on it wait, the others start.
 
 ### 3.6 Supervision of the runs: where are we?
 
 Carried by a program, not by a model. The assistant that started Runizer shows progress and passes questions on.
 
-- **Receives:** the roadmap as launched.
+- **Receives:** the frozen roadmap.
 - **Does,** in a loop:
   1. take the first run whose dependencies are done;
   2. give it its need, the advice of earlier runs and knowledge;
   3. let it go through its seven phases;
   4. read its result on disk, not in what the agent says;
-  5. replay the checkpoint that follows, if there is one;
-  6. go on; if the run is blocked, skip the runs that depend on it.
+  5. go on; if the run is blocked or waits for the human, skip the runs that depend on it.
 - **Hands over:** each run done, blocked or not started, with the evidence.
 - **Done when:** no run can start any more.
-- **Decides:** nobody while it moves. For a blocked run the human has three answers, asked once, when nothing else can
-  move (Q-2). A checkpoint that fails is treated as a blocked run:
+- **Decides:** nobody while it moves. For a blocked run the human has three answers. They may give one as soon as they are
+  told; Runizer insists only when nothing else can move (Q-2):
 
 | Answer | Effect |
 | --- | --- |
-| Unblock | the human answers the question or lifts the obstacle; the run resumes where it stopped, or the checkpoint is replayed |
+| Unblock | the human answers the question or lifts the obstacle; the run resumes at the earliest phase the answer changes |
 | Give up the run | the runs that depend on it are given up too; the wave goes on to its closing |
 | Close the wave | the closing says what is missing; a new wave can start from there |
 
 None of the three changes the roadmap (S-7). "Unblock" is not offered when the roadmap itself is wrong, nor after the same block
-twice: this is what keeps the wave from turning in circles.
+twice: this is what keeps the wave from turning in circles. **A wave blocked before its first run** has the same three answers, on the
+step instead of the run.
 
 **Consequences of S-8**
 
 - A blocked run leaves unfinished changes. They must be set aside, and the project put back to its last sound state, before an
   independent run starts. Otherwise the next run inherits the broken work.
-- To resume that run, its changes are put back on the current state and its checks replayed. If they no longer fit, it stays
-  blocked.
-- An intermediate checkpoint counts as a dependency: if it fails, only what comes after it waits. A roadmap with a checkpoint
-  after every group would cancel S-8, hence "only where needed".
+- To resume that run, its changes are put back on the current state and its checks replayed. If they no longer fit, that is a new
+  block, with its own cause.
+- The project may have moved elsewhere while the wave waited. Before a run resumes, and before the closing, the branch of the wave takes in
+  the current state of the branch it came from, and the tests are run again. A conflict is a block.
 
 ### 3.7 Closing: is the objective reached?
 
@@ -171,11 +187,13 @@ twice: this is what keeps the wave from turning in circles.
   knowledge as a whole, where each run only did its own part (S-18), then adds the lasting decisions and rules. Archives the wave
   file.
 - **Hands over:** one page: objective reached, partly reached or not reached; what changed; what is not proven; what to try;
-  the choices made without the human; the rules added; the needs discovered.
+  the choices made without the human, first those on which the most was built; the rules added; the knowledge removed; the runs done in
+  light form; the cost; the needs discovered.
 - **Done when:** the page is written, and each decision or correction it lists is in knowledge. The wave closes even if the
   objective is not reached (Q-3).
-- **Decides:** Runizer, after a fresh agent has reviewed what enters knowledge. It escalates a rule that loosens a protection, without waiting
-  for the answer. The human picks the needs whenever they want.
+- **Decides:** Runizer, after a fresh agent has reviewed what enters knowledge. A rule that loosens a protection is
+  escalated and filed as a need: the wave closes, and a later run or wave writes the rule if the answer is yes. The human picks the needs
+  whenever they want.
 
 ## 4. Escalation: the only time the human is needed
 
@@ -188,14 +206,19 @@ The human gives the need, and that is the launch. Runizer then goes to the closi
 | It cannot know | an intention that no document gives, **and** a wrong guess would be costly to undo. Otherwise it chooses, and marks the choice "not confirmed" |
 | It cannot go on | an access is missing, a run is blocked, the roadmap is wrong |
 | It would loosen a protection | a rule that weakens a test, widens a right or a limit, or reduces what is escalated |
-| It would go beyond a limit given with the need | cost, duration, files off limits |
+| It would go beyond a limit | cost, duration, files off limits; given with the need, or by default for the project (Q-8) |
 
 - An escalation is **one question**, readable alone, with the options and a recommendation.
 - It is sent at once. Everything that does not depend on it goes on; the wave waits only when nothing else can move (S-12).
 - Without an answer Runizer never decides in the human's place on these cases. It waits, and what is done stays safe.
+- **What cannot be undone:** a yes covers one execution, on the target named. If the action changes, if it fails, or if it was
+  interrupted, Runizer asks again. It never retries it alone.
+- **A script stands behind the agents.** It recognises known dangerous commands, and changes to tests, rights or limits, and forces the
+  escalation whatever the agents said. An agent may add an escalation, never remove one. The script knows only what it was taught to
+  recognise: it is a second net, not a proof.
 - At any time the human may look, correct or stop. Nothing asks them to.
 
-What makes this acceptable: the work stays on its own branch, each run can be undone alone, and the final page lists the choices
+What makes this acceptable: the work stays on its own branch, a run can be undone except for what the human approved, and the final page lists the choices
 Runizer made by itself.
 
 ## 5. What changes
@@ -213,11 +236,23 @@ Q-1 to Q-4 were accepted as recommended on 2026-12-22, then S-16 settled Q-5 and
 | Q-3 | What if the objective is not reached although every run is done? | the wave closes and says so; the gap is a new need | a wave that adds runs to itself never ends (S-7) |
 | Q-4 | Does "go to the end" also choose the solution? | yes, except when it cannot be undone | otherwise the request means nothing |
 | Q-5 | Given S-15, is "go to the end" the default? | yes, and there is no planned stop at all | the work stays on its own branch and is never pushed unasked, so a wrong choice can be undone. The stops of section 4 remain: no shown cause or objective, nothing that cannot be undone, nothing left that can move |
+| Q-6 | May one agent write what one validation reads together? | yes: one author for steps 1 to 4, one for needs, design and planning; the code of all the tasks read once, by a fresh agent at the verification, each task having passed its own check first | five full runs of four tasks take about 84 agent calls today, about 50 this way. Each piece of work is still validated by another agent. A mistake in a task is seen later, though |
+| Q-7 | What becomes of the branch of the wave at the closing? | objective reached and everything green: Runizer merges it into the branch it came from, on this machine, and never pushes. Otherwise the branch stays and the final page says so | otherwise the next wave starts without the changes and without what was learnt. A project may ask to keep the merge for the human |
+| Q-8 | Is there a limit when the human gives none? | yes, a default cost for a wave, set once per project and counted by a script; at the limit, escalation | alone at night on a vague need, nothing else would stop it |
+
+Q-6 to Q-8 come from the second counter-review and are **open**. Until they are answered, the text keeps the version accepted before.
 
 ## 7. Counter-review (2026-12-22)
 
 A fresh agent read the first version: 10 findings (4 high, 5 medium, 1 low), all applied. The main ones: a failed checkpoint had no
 exit, a wrong roadmap could loop, resuming ignored the work set aside, and there was no way back before the launch.
+
+After S-15 to S-19, three fresh agents read the wave, the run and the knowledge together, from three angles: coherence, simulated
+cases, script or agent. 30 findings, many of them shared. All are dealt with here, except three that change something
+accepted (Q-6 to Q-8), and a few repetitions between the documents. These corrections have not been reviewed in turn. The main ones: escalation rested on the judgement of agents alone, the question about what cannot
+be undone came at an unclear moment, the checks of a run were never tried before the code, and a run alone had no final page.
+Simplified on the way: one rule for attempts instead of about eleven, no more checkpoint as a separate object, one
+retrospective per run.
 
 ## 8. Next step
 
