@@ -8,7 +8,7 @@
 > **Criteria, written before looking:** 1. 10 000 lines in 5 s, 200 MB at most. 2. Licence allowed by the project. 3. Released in the last year. 4. Weight added
 > **Out on reading:** `lib-c`, last released four years ago *`npm view lib-c time.modified`*
 >
-> | | What exists, `src/csv.js` | `lib-a` 4.2 | `lib-b` 1.9 |
+> | | What exists: plain text, no library | `lib-a` 4.2 | `lib-b` 1.9 |
 > | --- | --- | --- | --- |
 > | 1. time, memory | 0.4 s, 60 MB; no real spreadsheet | **1.8 s, 90 MB** | 7.1 s, 610 MB |
 > | 2. licence | — | MIT | MIT |
@@ -16,6 +16,7 @@
 > | 4. weight | 0 | 1.1 MB, 2 dependencies | 7 MB, 31 dependencies |
 >
 > **How it was measured:** `node bench.js`, 5 passes each, middle one kept; the invoices of `test/data`, repeated; same machine
+> **Facts:** E5 `lib-a` 4.2 writes 10 000 lines in 1.8 s, with 90 MB. *`node bench.js lib-a`*. E6 `lib-b` 1.9 takes 7.1 s. *`node bench.js lib-b`*
 > **What it says:** `lib-a` meets the four criteria. `lib-b` fails the first. What exists is enough if a spreadsheet is not wanted
 > **Limits:** one machine; formulas not tried. It would change if files went beyond 100 000 lines
 

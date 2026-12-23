@@ -12,7 +12,7 @@ The script has already run the tests and the commands. You read what it cannot j
 >
 > **Findings**
 > - F1 serious. A quote inside a name is not doubled. *`src/export.js:12`, on K1.* A customer named `Bo "Bob" Lee` shifts the columns. Right when: this name comes out whole, in one column
-> - F2 noted. `formatDate` exists already in `src/dates.js`. *`src/export.js:20`*
+> - F2 serious. `formatDate` is written again. *`src/export.js:20`.* The dates of the file and of the page will differ one day. Right when: that of `src/dates.js` is used
 >
 > **List of the script:** `src/columns.js`, outside the plan: justified, used twice. **Tests renamed:** none
 

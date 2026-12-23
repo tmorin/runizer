@@ -36,7 +36,8 @@ Usual size: 15 to 40 lines. **Only if the change touches them,** the approach al
 | Do the places named exist? Does the project already have this? | no; it would be written twice |
 | Is a contract, a data or an operation changed without its readers? | something else would break, or fail once in use |
 | Does a choice rest on a supposition, or contradict a requirement or the analysis? | it is hard to undo; always |
-| Is a part missing, or too much? | a migration passed over; an RFC for an ordinary change |
+| Is something touched and not said (components, data, operation, technologies)? If it is hard to come back: today's state, the ways compared, the passage and the return? | always |
+| Is it longer than the change deserves? | parts serve no check |
 | What happens when a step fails? | data lost, or a wrong result without a word |
 
 **Usual defects:** the state of things told again; a structure for a second use nobody asked for; a technology chosen because it is known; "we will have to see".

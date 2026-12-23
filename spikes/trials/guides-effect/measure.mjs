@@ -34,7 +34,7 @@ const COMMANDS = (process.env.TRIAL_COMMANDS ?? "").split(",").filter(Boolean).m
 const isV = (p) => p[0] === "V";
 function brief(p, arm) {
 	const role = isV(p) ? VALIDATOR : AUTHOR, q = isV(p) ? REVIEW[p] : p === "A3" ? NEEDS : WORK, out = [BASE, role, q];
-	if (arm === "guide") { const ns = { V1: ["01", "02", "06"], V2: ["06", "07", "08"], V3: ["09", "10"], V4: ["09", "10"], A1: ["09"], A2: ["09"], A3: ["01", "02", "06"] }[p]; out.push(common(isV(p) ? [4] : [2, 3]), ...ns.map((n) => guide(n, isV(p)))); }
+	if (arm === "guide") { const ns = { V1: ["01", "02", "06"], V2: ["06", "07", "08"], V3: ["09", "10"], V4: ["09", "10"], A1: ["09"], A2: ["09"], A3: ["01", "02", "06"] }[p]; out.push(common(isV(p) ? [2, 4] : [2, 3]), ...ns.map((n) => guide(n, isV(p)))); }
 	if (isV(p)) { if (existsSync(join(M, p, "inputs.md"))) out.push(`What was given to the author:\n\n${rd(M, p, "inputs.md")}`); if (existsSync(join(M, p, "product.md"))) out.push(`What you judge:\n\n${rd(M, p, "product.md")}`); }
 	else out.push(`The need, as given by the human: ${rd(M, `${p}.txt`).trim()}`);
 	return out.join("\n\n---\n\n");

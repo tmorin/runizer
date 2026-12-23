@@ -19,7 +19,7 @@ Usual size: 2 to 4 options, 5 lines each.
 2. For each: the criteria it makes true, the cost in runs and in things to keep alive, what cannot be undone. Suppose it was chosen and it failed: why, most likely (**pre-mortem**)?
 3. Take the principles in order; stop at the first that decides, and name it.
 4. When you cannot choose without measuring, and the choice is hard to undo or binds several runs, ask for a **technical analysis:** one question, and why. Then choose from it.
-5. Against a decision that the human confirmed: ask them.
+5. Against a decision of the project: say which and why; if the human confirmed it, ask them.
 
 ## Verify
 

@@ -6,7 +6,7 @@
 
 > | Run | Expected result | Criteria | After | Form | Touches |
 > | --- | --- | --- | --- | --- | --- |
-> | r01 | the service gives the invoices by pages | C4 | — | full | `src/api/list.js` |
+> | r01 | the page of invoices loads page by page, still sorted | C4 | — | full | `src/api/list.js`, `src/pages/invoices.js` |
 > | r02 | a user gets the file from the page | C1, C2, C3 | r01: it reads the pages | full | `src/pages/invoices.*`, `src/export.js` |
 >
 > **Lanes:** none, r02 needs r01
@@ -24,8 +24,7 @@ Usual size: 1 to 6 runs. One is often right.
 4. A dependency has a reason in words. Two runs at once share no file, nor anything outside the files.
 5. One repository per run. A shared contract changes by **expand and contract:** accept both, move, remove the old.
 6. What cannot be undone ends its run; first look for a way that can.
-7. Light only if: no contract, no format of data, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
-8. In doubt between one run and two, one.
+7. In doubt between one run and two, one.
 
 ## Verify
 
@@ -36,6 +35,6 @@ Usual size: 1 to 6 runs. One is often right.
 | Does a run hold two subjects, or do two hold one? | the check of one depends on the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
 | Is a light run light? | a condition fails |
-| Does something that cannot be undone, or that the project forbids, hide under an ordinary name? | always |
+| Does something that cannot be undone, or that the project forbids, hide under an ordinary name, or have work after it? | always |
 
 **Usual defects:** a run that prepares "for the next ones"; a last run that "finishes", without a result of its own.

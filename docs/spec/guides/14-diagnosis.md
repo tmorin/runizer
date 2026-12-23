@@ -5,8 +5,8 @@
 ## Template
 
 > **Cause:** `wrong-approach`. **Subject:** K3
-> **Shown by:** the two attempts stay above 20 s, for the same reason: the lines are read one request at a time. The design asks for them so: no correction of the code of T2 can change it
-> **What was learnt:** the page must ask for a whole page of lines at once, which the service allows. The writing of the file is right, and may be kept
+> **Shown by:** the two attempts stay above 20 s, for the same reason: the pages hold 50 lines, so 200 requests one after the other. The design asks for them so: no correction of the code of T2 can change it
+> **What was learnt:** ask for pages of 1 000 lines, which the service allows. The writing of the file is right, and may be kept
 > **Goes on at:** design
 
 Usual size: 10 lines. Each cause also returns what is in the last column below.
@@ -27,7 +27,7 @@ Usual size: 10 lines. Each cause also returns what is in the last column below.
 | Would the same way fail again, however well done? | `wrong-approach` | what was learnt; in a wave, the step where it goes on |
 | Are there several subjects, each of which would pass alone? | `too-big` | two or three parts in order, and the checks of each |
 | Is the aim itself against the facts? | `wrong-objective` | |
-| Otherwise, was it near, and did each try progress? | `hard` | |
+| Otherwise | `hard` | |
 
 3. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
 

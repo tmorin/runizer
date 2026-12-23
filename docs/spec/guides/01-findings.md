@@ -26,7 +26,8 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 1. Every sentence of the need is in a demand, or is context: say so. **For whom** and **what for** come from the need or the project; otherwise "not said".
 2. Look at today's **behaviour,** not only the code. A defect is made to happen again first: the fact is what is seen, not what the report says.
 3. Look for what will weigh on the solution: sizes, callers, rules written far from the code, earlier tries.
-4. The test command: what the automatic build runs comes before what the documentation says. One that ends well without naming a test proves nothing.
+4. If every demand is already true, or the facts contradict the need, hand back, with the evidence.
+5. The test command: what the automatic build runs comes before what the documentation says. One that ends well without naming a test proves nothing.
 
 ## Verify
 

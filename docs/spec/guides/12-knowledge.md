@@ -26,7 +26,7 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 
 1. What failed, was done twice, took a detour? **Would a line have avoided it?** If not, there is nothing to write.
 2. First correct what is false, shorten, join, remove. Then only add. Answer each item that the design said would become false.
-3. One idea per item, true tomorrow, with evidence that a script finds again. The code shows what is done, never what is wanted.
+3. One idea per item, in its family (domain, architecture, operational), true tomorrow, with evidence that a script finds again. The code shows what is done, never what is wanted.
 4. In a run of a wave, a rule or a decision is only **proposed.** What the human confirmed is not touched: report what is false.
 
 ## Verify
@@ -36,7 +36,8 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 | Would an agent go wrong without it? Will it be true after this wave? | no: refuse it |
 | Is it true, no further than its evidence? If it names a cause, was it tested? | an agent would do the wrong thing |
 | Is it said elsewhere? | two places will disagree one day |
-| Is a rule only what the code does today? In doubt between a fact and a rule, is it a rule? | it would freeze an accident; it would pass unseen |
+| Is a rule only what the code does today? Is what may be a rule written as a fact? | it would freeze an accident; or pass unseen |
+| Is it in the right family (domain: what it means; architecture: how it is built, and why; operational: how to work on it), and of the right kind? | it would not be given to whom it serves |
 | Does shortening or joining lose a condition or a "never"? Does it loosen a protection? | always |
 | Did the human remove it before? | nothing new speaks for it |
 | In a document: is it a fact proven false? | it is what a human wants, or instructions to agents: report it, change nothing |

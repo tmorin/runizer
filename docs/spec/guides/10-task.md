@@ -7,7 +7,7 @@
 The product is **the change in the files**. With it:
 
 > **Did:** `toLine` writes the seven columns; a value that holds a comma, a quote or a line end is put between quotes
-> **Tests written:** `export › seven columns`, `export › no invoice`
+> **Tests written:** `export › seven columns`
 > **Files added to the plan:** `src/columns.js`: the list was inside the page, and is now used twice
 
 For a light work, first the design in two sentences and the subject of the commit.
@@ -17,9 +17,8 @@ For a light work, first the design in two sentences and the subject of the commi
 1. **Test first:** write the test with the exact name given, see it fail for the right reason, make it pass, then **refactor** what you wrote, and only that. A **characterization test** expects what the code gives today, even wrong: break the code for a moment to see it fail.
 2. Write as the neighbours are written. Look first whether the project has it already.
 3. A file outside the plan is touched only if the task is impossible without it, and is said.
-4. Never silence a failure. Leave no trace of your search.
-5. For a rework: understand why it was refused. If the first idea was wrong, take it out, do not go round it.
-6. If the task cannot be done as planned, stop and hand back, with what you saw.
+4. For a rework: understand why it was refused. If the first idea was wrong, take it out, do not go round it.
+5. If the task cannot be done as planned, stop and hand back, with what you saw.
 
 ## Verify
 
