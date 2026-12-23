@@ -60,7 +60,7 @@ function folder(p) {
 async function one(id) {
 	const [p, arm] = id.split("-"); if (existsSync(join(OUT, `${id}.json`))) return;
 	const cwd = folder(p), b = brief(p, arm), writes = ["A1", "T1"].includes(p); writeFileSync(join(OUT, `${id}.brief.md`), b);
-	const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE" && !k.startsWith("CLAUDE_CODE_ENTRY") && !k.startsWith("TRIAL_")));
+	const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE" && !k.startsWith("CLAUDE_CODE_ENTRY") && !k.startsWith("TRIAL_"))); env.npm_config_ignore_scripts = "true";
 	const rights = ["Bash(node --test:*)", "Bash(node scripts/:*)", "Bash(node scripts/build-editor.mjs)", "Bash(node scripts/build-sample.mjs)", "Bash(git diff:*)", "Bash(git status:*)", ...(writes ? ["Edit", "Write"] : []), ...(p === "T1" ? ["Bash(node:*)", "Bash(npm install:*)", "Bash(npm view:*)"] : [])], t = Date.now();
 	const c = spawn("claude", ["-p", "--model", MODEL, "--effort", "medium", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Read,Edit,Write,Bash,Grep,Glob", "--allowedTools", ...rights, "--json-schema", FORM], { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
 	let out = "", err = ""; c.stdin.end(b); c.stdout.on("data", (x) => (out += x)); c.stderr.on("data", (x) => (err += x)); const lim = setTimeout(() => c.kill("SIGTERM"), 1200e3);
