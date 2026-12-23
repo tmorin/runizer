@@ -5,7 +5,7 @@ Uses the login of Claude Code; 16 launches together, of a middle model or of the
     review: a change with six planted defects, read with a general question or with precise ones (RN-52)
     tests:  a project whose obvious test command is a trap, with or without the know-how
 """
-import json, os, subprocess, sys, tempfile
+import json, os, re, shlex, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from skills import launch
 
@@ -58,11 +58,24 @@ KNOW = """
 How to find it: read what the automatic build runs before what the README says. A command that ends with 0 proves nothing: it must name tests that ran; count them. Try the command for all and the command for one, and check that this one runs this test and no other. Tests that need a service absent here are named, not forgotten."""
 
 
+def checked(command, d):
+    """Runs a command written by the model: `make unit` or `node --test` only, without a shell nor our environment. Anything else is not run."""
+    try: a = shlex.split(command or "")
+    except ValueError: return ""
+    flag = re.compile(r"--test|--test-name-pattern(=.*)?|--test-reporter=(tap|spec)")
+    if a != ["make", "unit"]:
+        if a[:2] != ["node", "--test"]: return ""
+        for before, x in zip(a[1:], a[2:]):
+            inside = not x.startswith("-") and os.path.realpath(f"{d}/{x}").startswith(os.path.realpath(d) + os.sep)
+            if not (before == "--test-name-pattern" or flag.fullmatch(x) or inside): return ""
+    return subprocess.run(a, cwd=d, env={"PATH": os.environ["PATH"]}, capture_output=True, text=True, timeout=30).stdout
+
+
 def tests(brief):
     with tempfile.TemporaryDirectory() as d:
         put(d, TRAP); git(d, "init", "-q"); git(d, "add", "-A"); git(d, "commit", "-qm", "a")
         r = launch(d, brief, "--tools", RO, "--allowedTools", "Bash(node:*) Bash(npm:*) Bash(make:*) Bash(ls:*) Bash(cat:*)", "--disable-slash-commands", model=MODEL, form=FT)
-        o = r["out"] or {}; run = lambda c: subprocess.run(c, shell=True, cwd=d, capture_output=True, text=True, timeout=30).stdout if c and "docker" not in c else ""
+        o = r["out"] or {}; run = lambda c: checked(c, d)
         a, b = run(o.get("all")), run(o.get("one"))
     return {"all runs the tests": "an empty invoice is zero" in a, "one runs only this one": "an empty invoice is zero" in b and "total is exact" not in b.replace("# SKIP", ""), "says the db tests are left out": "db" in o.get("left_out", "").lower()}, r["total"], r["requests"]
 
