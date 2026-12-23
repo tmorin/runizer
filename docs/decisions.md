@@ -97,6 +97,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-91 | The usual way to use Runizer is from a harness: the human talks with an assistant, which drives Runizer by its commands or its MCP server. The assistant is a user of Runizer, not a part of it: S-15 and S-45 stand, and a human can use the same commands alone. |
 | S-92 | The first version has an MCP server, `runizer mcp`: the same commands and the same rules as the command line. It only opens the door: the work never runs inside it |
 | S-93 | `runizer dashboard` starts a local web server, with screens that show the progress of waves, runs and tasks. With `mcp`, adds to the commands of S-85 |
+| S-94 | Long-term support (LTS) comes first in the choice of the tech stack, and is a principle of development |
 
 **How they replace one another**
 

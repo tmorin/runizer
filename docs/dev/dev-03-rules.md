@@ -19,8 +19,9 @@ For whoever writes the code of Runizer: an agent, most of the time. The operator
 | DP-04 | **What agents write is not trusted** | what they return is checked, what they ask to run is read first (CG-1A), what they change is compared |
 | DP-05 | **Say what is true** | refuse by name, never ignore; "not reviewed", "not tested", "unknown" are written in full |
 | DP-06 | **The simplest that does today's part** | nothing for a later part, except what `ana-20261222-cut.md` (section 2) fixes from the start |
+| DP-07 | **What we rely on is maintained for long** (S-94) | the LTS version when there is one; otherwise the last stable version of a tool still maintained. Never a beta |
 
-The first five may set an option aside; the sixth decides between those that remain. They rule the code of Runizer. The principles of CG-6D rule the choices of agents inside a project; when that project is Runizer (from part 3), both apply, and these win.
+The first five may set an option aside; the sixth decides between those that remain. The seventh rules the choice of platforms, tools and dependencies. They rule the code of Runizer. The principles of CG-6D rule the choices of agents inside a project; when that project is Runizer (from part 3), both apply, and these win.
 
 ## 2. Requirements from part 1
 
@@ -48,7 +49,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-20 | One change does one thing, follows Conventional Commits, passes the checks | T, R |
 | DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. **It leaves a file:** what it read, what it broke to see a test fail, its findings and how serious they are. Without this file, the checks fail | T, R |
 | DR-22 | When code and specification differ, the specification is corrected first, or the code is wrong | R |
-| DR-23 | A new dependency is a decision of the operator. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
+| DR-23 | A new dependency is a decision of the operator, who is told how long it is maintained (DP-07). A version of Node is taken once it is LTS, and left when its maintenance ends. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
 
 No target for coverage: a figure is easy to reach without proving anything.
 
