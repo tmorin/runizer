@@ -1,0 +1,111 @@
+// All that Runizer knows of Claude Code (CG-17). Tried with 2.1.357.
+import { z } from "zod";
+import {
+  fromJsonOrNothing,
+  type Harness,
+  type Launched,
+  type LaunchOrder,
+  OUTER_FORM,
+  type Refused,
+} from "../../domain/index.ts";
+import { isSet, run } from "../../process/index.ts";
+
+export const NAME = "claude-code";
+const COMMAND = "claude";
+/** The one that says "from inside me", and what goes with it (HA-14). No other is touched: the login may be there. */
+const INSIDE_ME = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID"];
+
+export async function find(folder: string): Promise<Harness | null> {
+  const ended = await run(COMMAND, ["--version"], { folder });
+  if (ended.missing || ended.exit !== 0) return null;
+  return { name: NAME, version: ended.out.trim().split(" ")[0] ?? "", around: isSet("CLAUDECODE") };
+}
+
+/** Six tools, taken away and never allowed (HA-11, HA-12); no server of tools, no command written as a skill. */
+const ARGUMENTS = [
+  "-p",
+  ...["--output-format", "stream-json", "--verbose"],
+  ...["--tools", "Read,Edit,Write,Bash,Glob,Grep"],
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  ...["--json-schema", JSON.stringify(OUTER_FORM)],
+];
+
+/** The brief goes by the standard input (HA-10). The model is the one that the human chose there (HA-30). */
+export async function launch({ folder, brief, mark }: LaunchOrder): Promise<Launched> {
+  const ended = await run(COMMAND, ARGUMENTS, {
+    folder,
+    input: brief,
+    without: (name) => INSIDE_ME.includes(name),
+    plus: { RUNIZER_LAUNCH: mark },
+  });
+  const read = readEvents(ended.out, ended.err.trim());
+  if (ended.missing)
+    return { ...read, ended: "unavailable", words: `the command ${COMMAND} does not start`, raw: "" };
+  return { ...read, raw: ended.out + ended.err };
+}
+
+const count = z.int().nonnegative().optional();
+/** An odd figure is an unknown one: it never hides the answer. */
+const last = z.looseObject({
+  type: z.literal("result"),
+  is_error: z.boolean().optional(),
+  api_error_status: z.number().nullish(),
+  result: z.string().optional(),
+  structured_output: z.unknown().optional(),
+  modelUsage: z
+    .record(
+      z.string(),
+      z.looseObject({
+        inputTokens: count,
+        outputTokens: count,
+        cacheReadInputTokens: count,
+        cacheCreationInputTokens: count,
+      }),
+    )
+    .optional()
+    .catch(undefined),
+  permission_denials: z
+    .array(
+      z.looseObject({ tool_name: z.string(), tool_input: z.looseObject({}).optional().catch(undefined) }),
+    )
+    .optional()
+    .catch(undefined),
+});
+/** An error of the message itself: the login, for instance, which has no number. */
+const message = z.looseObject({ type: z.literal("assistant"), error: z.string().optional() });
+const NOT_THE_SERVER = ["invalid_request", "max_output_tokens"];
+
+/** Neither the exit code nor the word "success" proves anything: only a result does (HA-20). */
+export function readEvents(out: string, err: string): Omit<Launched, "raw"> {
+  // A line that is not an event says nothing: it is kept raw.
+  const events = out.split("\n").map(fromJsonOrNothing);
+  const end = events.map((one) => last.safeParse(one).data).findLast((one) => one !== undefined);
+  const error = events.map((one) => message.safeParse(one).data).findLast((one) => one !== undefined)?.error;
+  const result = end?.structured_output ?? null;
+  const refusedByServer =
+    end?.is_error === true && (end.api_error_status ? end.api_error_status !== 400 : error !== undefined);
+  const unavailable = refusedByServer && !NOT_THE_SERVER.includes(error ?? "");
+  return {
+    ended: result !== null ? "answered" : unavailable ? "unavailable" : "no-result",
+    result,
+    // With a result, these are only its warnings: a folder that nobody trusted, for instance (HA-41).
+    words: [result === null ? (end?.result ?? "") : "", err].filter((text) => text !== "").join("\n"),
+    tokens: Object.fromEntries(
+      Object.entries(end?.modelUsage ?? {}).map(([model, used]) => [
+        model,
+        {
+          input: used.inputTokens ?? null,
+          output: used.outputTokens ?? null,
+          cache_read: used.cacheReadInputTokens ?? null,
+          cache_write: used.cacheCreationInputTokens ?? null,
+        },
+      ]),
+    ),
+    refused: (end?.permission_denials ?? []).map(({ tool_name, tool_input }) => ({
+      to: KIND_OF_TOOL[tool_name] ?? "other",
+      what: `${tool_name} ${tool_input?.["command"] ?? tool_input?.["file_path"] ?? ""}`.trim(),
+    })),
+  };
+}
+const KIND_OF_TOOL: Record<string, Refused["to"]> = { Edit: "write", Write: "write", Bash: "run" };

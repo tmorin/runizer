@@ -14,16 +14,15 @@ import {
   readLine,
   UnknownKind,
 } from "../domain/index.ts";
-import { append, hashOf, read, write } from "../files/index.ts";
+import { append, hashOf, names, read, write } from "../files/index.ts";
 
-/** What is longer than this goes in a file of `raw/`, named by the line (FM-51). */
+/** What is longer goes in a file of `raw/`, by the care of the one who writes the line (FM-51). */
 const LONGEST_LINE = 64 * 1024;
 
 const keptResult = z.looseObject({ form: z.literal(1), launch: z.string(), activity: z.string() });
 
 export interface Read {
   readonly lines: readonly Line[];
-  readonly byCommands: readonly CommandLine[];
   /** Lines cut or unreadable: ignored, and named (CG-04). */
   readonly unreadable: readonly string[];
 }
@@ -32,7 +31,7 @@ export class Journal {
   readonly folder: string;
   readonly #path: string;
   readonly #now: () => string;
-  /** The number of the last line that this process wrote or read. */
+  /** The number of the last line, once this process has written one. */
   #last: number | undefined;
 
   /** `folder` is the one of the wave, `.runizer/local/waves/<id>`. */
@@ -69,7 +68,10 @@ export class Journal {
 
   /** An accepted result is kept as it is, and never changes (FM-42). Returns its hash, for the line `accepted`. */
   keepResult(launch: string, activity: Activity, result: object): string {
-    const text = `${JSON.stringify({ form: 1, launch, activity, ...result }, null, 1)}\n`;
+    const text = `${JSON.stringify({ ...result, form: 1, launch, activity }, null, 1)}\n`;
+    const before = read(this.#resultPath(launch));
+    if (before !== undefined && before !== text)
+      throw new Error(`the result of ${launch} was already accepted`);
     write(this.#resultPath(launch), text);
     return hashOf(text);
   }
@@ -84,33 +86,56 @@ export class Journal {
     return result;
   }
 
+  /** What a launch received and gave back, as it came. */
+  rawFolder(launch: string): string {
+    return join(this.folder, "raw", launch);
+  }
+  keepRaw(launch: string, result: unknown, file = "result.json"): void {
+    write(join(this.rawFolder(launch), file), JSON.stringify(result, null, 1));
+  }
+  raw(launch: string, file = "result.json"): unknown {
+    return fromJson(read(join(this.rawFolder(launch), file)) ?? "null");
+  }
+
+  /** The message of a working process that failed: nobody sees it otherwise (EN-34). */
+  leaveDefect(text: string): void {
+    write(join(this.folder, "defect.txt"), text);
+  }
+  get defect(): string | undefined {
+    return read(join(this.folder, "defect.txt"));
+  }
+
   #resultPath(launch: string): string {
     return join(this.folder, "results", `${launch}.json`);
   }
 }
 
+/** The journals kept in this folder, the oldest first. */
+export const journalsIn = (folder: string, now: () => string): Journal[] =>
+  names(folder).map((id) => new Journal(join(folder, id), now));
+
 export function readJournal(text: string, path: string): Read {
   const lines: Line[] = [];
-  const byCommands: CommandLine[] = [];
   const unreadable: string[] = [];
+  /** The line before this one could not be read: a number may be missing. */
+  let hole = false;
   for (const [index, row] of text.split("\n").entries()) {
     if (row === "") continue;
     const value = fromJsonOrNothing(row);
     if (value === undefined) {
       unreadable.push(`line ${index + 1}: ${row.slice(0, 80)}`);
+      hole = true;
       continue;
     }
     const line = known(value, `${path}, line ${index + 1}`);
-    if (byCommand(line)) {
-      byCommands.push(line);
-      continue;
-    }
+    if (byCommand(line)) continue;
     const before = lines.at(-1)?.n ?? 0;
-    if (line.n !== before + 1 && !(line.n > before && unreadable.length > 0))
+    if (line.n !== before + 1 && !(line.n > before && hole))
       throw new Error(`${path}, line ${index + 1}: number ${line.n} after ${before}`);
     lines.push(line);
+    hole = false;
   }
-  return { lines, byCommands, unreadable };
+  return { lines, unreadable };
 }
 
 function known(value: unknown, place: string): Line | CommandLine {

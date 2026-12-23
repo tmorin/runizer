@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Answer } from "../tools/false-claude.ts";
+import { Project } from "../tools/project.ts";
+import { FILES, K, N, needs, work } from "../tools/results.ts";
+
+const checked = (project: Project) =>
+  project.journal().flatMap((one) => (one.kind === "checked" ? [`${one["check"]} ${one["answer"]}`] : []));
+
+test("CG-85 RN-90 FM-31 the change is on the branch of the run, its tests seen, nothing else moved", (t) => {
+  const project = new Project(t);
+  project.write("notes.txt", "mine");
+  project.agentsAnswer({ result: needs() }, { result: work(), files: FILES });
+  const main = project.git("rev-parse", "main");
+  const run = project.runizer("start", "--run", "Two decimals");
+  assert.match(run.stdout, /verification gave no result/);
+  const [id = ""] = project.runs().map((folder) => folder.split("/").at(-1));
+  assert.equal(project.git("branch", "--show-current"), `runizer/${id}`);
+  assert.equal(project.git("rev-parse", "main"), main);
+  assert.equal(project.git("rev-parse", "HEAD"), main);
+  assert.deepEqual(
+    project.git("status", "--porcelain").split("\n").sort(),
+    [" M test/total.test.js", "?? notes.txt", "M src/total.js"].sort(),
+  );
+  assert.equal(project.read("notes.txt"), "mine");
+  assert.deepEqual(checked(project), ["K1 not-yet", "K1 yes"]);
+  assert.match(project.launches()[1]?.brief ?? "", /"id":"K1".*Today: not yet/);
+});
+
+test("CG-14 CG-8A what the needs change is put back, with a copy", (t) => {
+  const project = new Project(t);
+  project.write("notes.txt", "mine");
+  project.agentsAnswer({
+    result: needs(),
+    files: { "src/total.js": "broken", "new.txt": "x", "notes.txt": null },
+  });
+  const run = project.runizer("start", "--run", "x");
+  assert.match(
+    run.stdout,
+    /L1: 3 files changed, and put back: new\.txt, notes\.txt, src\/total\.js; a copy is in/,
+  );
+  assert.equal(project.git("status", "--porcelain"), "?? notes.txt");
+  assert.equal(project.read("notes.txt"), "mine");
+  assert.equal(project.read(`${project.runs()[0]}/saved/L1/src/total.js`), "broken");
+});
+
+const wrong = { ...FILES, "src/total.js": "export const total = () => 0;\n" };
+const { "test/total.test.js": _tests, ...noTest } = FILES;
+const many = Object.fromEntries([1, 2, 3, 4, 5, 6].map((one) => [`f${one}.js`, ""]));
+const deep = Array.from({ length: 16 }, () => "d".repeat(200)).join("/");
+const tooLong = Object.fromEntries([1, 2, 3, 4].map((name) => [`${deep}/${name}`, ""]));
+const ENDS: [string, Answer, RegExp][] = [
+  ["RN-94 more than five files", { result: work(), files: many }, /6 files are changed, 5 at most/],
+  ["RN-94 names too long to be listed", { result: work(), files: tooLong }, /too long to be listed/],
+  ["RN-94 no longer light", { result: work({ not_light: "a contract" }), files: FILES }, /a contract/],
+  ["RN-56 a check is no, and nothing changed", { result: work() }, /no test that passes.*K1/],
+  [
+    "S-69 the settings changed",
+    { result: work(), files: { ".runizer/settings.yaml": "x" } },
+    /no agent may change \.runizer/,
+  ],
+  ["CG-A0 tests red", { result: work(), files: wrong }, /after the change, tests are red: total/],
+  ["CG-C2 the test of a check not seen", { result: work(), files: noTest }, /no test that passes.*K1/],
+  [
+    "CG-84 a subject of blanks",
+    { result: work({ subject: " \t" }), files: FILES },
+    /fields\.subject: it says nothing/,
+  ],
+  ["CG-13 a wrong form", { result: work({ subject: "a\nb" }), files: FILES }, /fields\.subject: one line/],
+  [
+    "CG-88 a file of the human removed",
+    { result: work(), files: { "notes.txt": null } },
+    /notes\.txt; as they were in/,
+  ],
+  [
+    "another branch taken by the agent",
+    { result: work(), runs: ["git", "switch", "-qc", "other"] },
+    /now on other at/,
+  ],
+  [
+    "CG-88 a file of the human changed",
+    { result: work(), files: { "notes.txt": "x" } },
+    /notes\.txt; as they were in/,
+  ],
+  [
+    "CG-C1 a commit made by the agent",
+    { result: work(), runs: ["git", "commit", "--allow-empty", "-qm", "x"] },
+    /now on runizer/,
+  ],
+];
+for (const [what, answer, said] of ENDS)
+  test(`${what}: the run ends, says why, commits nothing, and keeps the folder`, (t) => {
+    const project = new Project(t);
+    project.write("notes.txt", "mine");
+    project.agentsAnswer({ result: needs() }, answer);
+    const run = project.runizer("start", "--run", "x");
+    assert.match(run.stdout, said);
+    if (what.startsWith("CG-88"))
+      assert.equal(project.read(`${project.runs()[0]}/saved/L2/notes.txt`), "mine");
+    assert.equal(project.git("log", "--format=%an", "main"), "A Tester");
+    assert.equal(project.runizer("start", "--run", "x").status, 2);
+  });
+
+test("the project moved by the human before the code: no branch is made", (t) => {
+  const project = new Project(t);
+  const reading = { ...K, see: { read: "README.md", why: "a page" } };
+  project.agentsAnswer({ result: needs({ statements: [N, reading] }) });
+  project.write("package.json", '{"type":"module"} \n');
+  project.commit();
+  // The run of the only named test is the moment when the human commits.
+  project.write(
+    ".runizer/settings.yaml",
+    project.read(".runizer/settings.yaml").replace(/one: "/, 'one: "git commit --allow-empty -qm x; '),
+  );
+  project.commit();
+  assert.match(
+    project.runizer("start", "--run", "x").stdout,
+    /the project is now on main|and is now on main/,
+  );
+  assert.equal(project.git("branch", "--list", "runizer/*"), "");
+});
+
+test("FM-31 a branch `runizer` forbids `runizer/<run>`: refused at the start, nothing written", (t) => {
+  const project = new Project(t);
+  project.git("branch", "runizer");
+  const run = project.runizer("start", "--run", "x");
+  assert.equal(run.status, 2);
+  assert.match(run.stdout, /FM-31.*\n.*The branch runizer exists/);
+  assert.deepEqual(project.runs(), []);
+});
+
+test("CG-88 a file that the human makes during the run is theirs too", (t) => {
+  const project = new Project(t);
+  const settings = project.read(".runizer/settings.yaml");
+  project.write(".runizer/settings.yaml", settings.replace(/one: "/, 'one: "echo mine > late.txt; '));
+  project.commit();
+  project.agentsAnswer(
+    { result: needs() },
+    { result: work(), files: { ...FILES, "late.txt": "of the agent" } },
+  );
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /held your work, not committed, changed: late\.txt/);
+  assert.equal(project.read(`${project.runs()[0]}/saved/L2/late.txt`), "mine\n");
+});
+
+test("CG-14 what an agent stages is not staged any more", (t) => {
+  const project = new Project(t);
+  const files = { "src/total.js": "broken", "new.txt": "x" };
+  project.agentsAnswer({ result: needs(), files, runs: ["git", "add", "-A"] });
+  project.runizer("start", "--run", "x");
+  assert.equal(project.git("status", "--porcelain"), "");
+});
+
+test('CG-A0 a test known to pass, that the command for one test does not show, is not said "not yet"', (t) => {
+  const project = new Project(t);
+  const more = 'import { test } from "node:test";\ntest("a+b", () => {});\n';
+  project.write("test/more.test.js", more);
+  project.commit();
+  project.agentsAnswer({
+    result: needs({ statements: [N, { ...K, see: { test: "test/more.test.js › a+b" } }] }),
+  });
+  assert.match(project.runizer("start", "--run", "x").stdout, /does not show the test it is asked for: a\+b/);
+});

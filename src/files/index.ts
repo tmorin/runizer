@@ -2,14 +2,20 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
   closeSync,
+  copyFileSync,
+  cpSync,
   existsSync,
   fsyncSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   renameSync,
   rmSync,
+  statSync,
+  symlinkSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -19,6 +25,27 @@ import { basename, dirname, join } from "node:path";
 export function read(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
+
+/** Nothing if it does not exist, or if one of its parents is a file. */
+function lookAt(path: string) {
+  if (!existsSync(dirname(path)) || !statSync(dirname(path)).isDirectory()) return undefined;
+  return lstatSync(path, { throwIfNoEntry: false });
+}
+export const isFolder = (path: string): boolean => lookAt(path)?.isDirectory() ?? false;
+export const isLink = (path: string): boolean => lookAt(path)?.isSymbolicLink() ?? false;
+
+/** Something is there, and it is not a folder of its own. */
+export function isNoFolder(path: string): boolean {
+  if (existsSync(path) && !lstatSync(path).isDirectory()) return true;
+  return isLink(path);
+}
+
+/** Or one of the files of a folder. By the date that the system keeps: the date of the content could be written by anybody. */
+export const changedAfter = (path: string, time: string): boolean =>
+  isFolder(path)
+    ? readdirSync(path, { encoding: "utf8", recursive: true }).some((name) => written(join(path, name), time))
+    : written(path, time);
+const written = (path: string, time: string): boolean => (lookAt(path)?.ctime.toISOString() ?? "") > time;
 
 /** The names in a folder, sorted; none if it does not exist. */
 export function names(folder: string): string[] {
@@ -61,7 +88,46 @@ export function append(path: string, text: string): void {
   if (isNew) keepFolder(dirname(path));
 }
 
-function makeFolder(folder: string): void {
+/** Nothing if it does not exist. */
+export const remove = (path: string): void => rmSync(path, { force: true });
+
+/** A folder of ours, and all that it holds. */
+export const removeFolder = (path: string): void => rmSync(path, { recursive: true, force: true });
+
+/** What a path is: nothing for a folder, or if it does not exist. */
+export type Kind = "file" | "program" | "link";
+export function kindOf(path: string): Kind | null {
+  const seen = lookAt(path);
+  if (seen?.isSymbolicLink()) return "link";
+  if (!seen?.isFile()) return null;
+  return seen.mode & 0o100 ? "program" : "file";
+}
+export const readLink = (path: string): string => readlinkSync(path, "utf8");
+
+/** Copies one file, or one link as a link. */
+export function copy(from: string, to: string): void {
+  makeFolder(dirname(to));
+  remove(to);
+  if (kindOf(from) === "link") symlinkSync(readLink(from), to);
+  else copyFileSync(from, to);
+}
+
+/** What a folder still holds joins the copies; the place is free. */
+export function moveAside(folder: string, to: string): void {
+  makeFolder(dirname(to));
+  cpSync(folder, to, { recursive: true, verbatimSymlinks: true });
+  removeFolder(folder);
+}
+
+/** Writes a file as it was: its bytes, and whether it is a program or a link. */
+export function writeAs(kind: Kind, path: string, bytes: Buffer): void {
+  makeFolder(dirname(path));
+  remove(path);
+  if (kind === "link") symlinkSync(bytes, path);
+  else writeFileSync(path, bytes, { mode: kind === "program" ? 0o755 : 0o644 });
+}
+
+export function makeFolder(folder: string): void {
   const first = mkdirSync(folder, { recursive: true });
   if (first === undefined) return;
   for (let made = folder; made !== dirname(first); made = dirname(made)) keepFolder(dirname(made));

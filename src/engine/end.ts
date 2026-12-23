@@ -1,0 +1,110 @@
+// The end of a run: the commit of what was verified, and the page for the human.
+import { join } from "node:path";
+import { type LineContent, type LineOf, type Returned, type Run, stateAfter } from "../domain/index.ts";
+import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
+import { commitMessage, measuresOf, pageOf, runMark } from "../report/index.ts";
+import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
+import type { Begun } from "./work.ts";
+
+const METRICS = ".runizer/metrics";
+/** Where the measures wait for a commit. */
+const WAITING = `${LOCAL}/metrics`;
+
+/** An agent may write there: only files named as ours are, that are no link, and that replace nothing. */
+function waitingIn(top: string): string[] {
+  for (const folder of [METRICS, WAITING])
+    if (isNoFolder(join(top, folder))) throw new Error(`${folder} is not a folder`);
+  return names(join(top, WAITING)).filter(
+    (name) =>
+      /^\d{8}-[\w-]+\.jsonl$/.test(name) &&
+      kindOf(join(top, WAITING, name)) === "file" &&
+      kindOf(join(top, METRICS, name)) === null,
+  );
+}
+
+/** Only what was tested and read goes in the commit (CG-8B), with the measures of the run. */
+export async function doCommit(
+  { top, journal, harness_version }: Begun,
+  run: Run,
+  { needs, work, verdict }: Returned,
+): Promise<void> {
+  const { changed, created } = run;
+  if (!changed || !needs || !work) throw new Error("a commit without a change that was read");
+  const { main } = created.repositories;
+  const paths = changed.files.map((one) => one.path);
+  const say = (line: LineContent) => journal.add(line);
+
+  const here = await position(top);
+  if (here.branch !== main.branch || here.commit !== main.commit) {
+    say(blocked("project-moved", `the project is now on ${here.branch ?? "no branch"} at ${here.commit}`));
+    return;
+  }
+  const { lines } = journal.read();
+  // Those of the runs that made no commit go with this one (CG-07).
+  const waiting = waitingIn(top);
+  for (const name of waiting) write(join(top, METRICS, name), read(join(top, WAITING, name)) ?? "");
+  write(join(top, METRICS, `${created.id}.jsonl`), measuresOf(lines, run, verdict, harness_version));
+  const measures = [...waiting, `${created.id}.jsonl`].map((name) => `${METRICS}/${name}`);
+  const message = join(journal.folder, "commit.txt");
+  write(message, commitMessage(created, needs, work));
+  const made = await commit(top, [...paths, ...measures], {
+    verified: changed.after,
+    apart: measures,
+    message,
+    mark: runMark(created),
+  });
+  if ("moved" in made || "refused" in made) {
+    for (const path of measures) remove(join(top, path));
+    say(
+      "moved" in made
+        ? blocked("changed-since", `changed after they were verified: ${made.moved.join(", ")}`)
+        : blocked("commit-refused", `the project refuses the commit: ${made.refused}`),
+    );
+    return;
+  }
+  // A hook that stages files leaves them so, whatever the commit holds.
+  await unstage(top);
+  removeFolder(join(top, WAITING));
+  say({ kind: "committed", commit: made.commit, files: [...paths, ...measures] });
+  // The tests have told theirs; what is left comes from a hook, or from somebody else meanwhile (CG-88).
+  const said = lines.flatMap((one) => (one.kind === "foreign-change" ? one.files : []));
+  const more = (await others(top, changed)).map((one) => one.path);
+  const rest = more.filter((path) => !said.includes(path) && !measures.includes(path));
+  if (rest.length > 0) say({ kind: "foreign-change", files: rest.slice(0, 10), saved: null });
+  if ("other" in made)
+    say(
+      blocked(
+        "commit-changed",
+        `a hook changed the commit, or its files, after they were verified: ${made.other.join(", ")}`,
+      ),
+    );
+}
+
+/** What changed since the code was written, and is not a part of it: by somebody else, or by the tests. */
+export async function others(top: string, { after, files }: LineOf<"changed">): Promise<Change[]> {
+  const ours = files.map((one) => one.path);
+  return (await changedSince(top, after)).filter((one) => !ours.includes(one.path));
+}
+
+/** An action that could not be done, for a reason that the human must know. */
+export const blocked = (why: string, subject: string): LineContent => ({
+  ...{ kind: "state", of: "run", from: "running", to: "blocked", why, cause: "no-answer-left" },
+  subject: subject.slice(0, LONGEST_WORDS),
+});
+/** The rest is in the raw output. */
+export const LONGEST_WORDS = 1000;
+
+/** The page of the run; then nothing is left to go back to (CG-85). */
+export function finish({ top, journal, harness_version }: Begun, returned: (run: Run) => Returned): void {
+  const { lines } = journal.read();
+  const run = stateAfter(lines);
+  if (!run) return;
+  const all = returned(run);
+  write(join(journal.folder, "run.md"), pageOf(lines, run, all));
+  if (!run.committed)
+    write(
+      join(top, WAITING, `${run.created.id}.jsonl`),
+      measuresOf(lines, run, all.verdict, harness_version),
+    );
+  removeFolder(join(top, LOCAL, "restore"));
+}

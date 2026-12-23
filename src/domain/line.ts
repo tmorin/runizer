@@ -7,6 +7,7 @@ export const JOURNAL_FORM = 1;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
+const testsName = z.string().regex(/^T[1-9]\d*$/);
 const hash = z.string().regex(/^[0-9a-f]{64}$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
@@ -38,14 +39,6 @@ const tokens = z.strictObject({
 });
 export type Tokens = z.infer<typeof tokens>;
 
-/** What one pass of tests, or one named test, gave. */
-export const testsSeen = z.strictObject({
-  /** `null` when the output does not say it. */
-  exit: z.int().nullable(),
-  passed: z.array(z.string()),
-  failed: z.array(z.string()),
-});
-
 const state = z.strictObject({
   kind: z.literal("state"),
   of: z.literal("run"),
@@ -61,7 +54,7 @@ const state = z.strictObject({
 const contents = [
   z.strictObject({
     kind: z.literal("created"),
-    form: z.int(),
+    form: z.literal(JOURNAL_FORM),
     runizer: z.string(),
     what: z.literal("run"),
     /** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
@@ -75,8 +68,12 @@ const contents = [
       main: z.strictObject({
         path: z.literal("."),
         origin: z.string(),
+        /** Where the run works; made just before the code (FM-31). */
+        branch: z.string(),
         commit: z.string(),
+        /** The first ones; `foreign_count` says how many there are. */
         foreign: z.array(z.string()),
+        foreign_count: count,
       }),
     }),
   }),
@@ -98,16 +95,38 @@ const contents = [
     model_asked: z.string().nullable(),
     inputs_bytes: count,
     may_change: z.boolean(),
-    restore: z.string().nullable(),
+    /** The state of all the files before it (CG-85). */
+    restore: z.string(),
   }),
   z.strictObject({
     kind: z.literal("launch-ended"),
     launch: launchName,
     ended: z.enum(["answered", "no-result", "unavailable"]),
-    /** The words of the harness, when there is no answer. */
+    /** The words of the harness, when there is no answer, or its warnings. */
     words: z.string().optional(),
     figures: z.strictObject({ duration_ms: count, tokens: z.record(z.string(), tokens) }),
     tools_refused: z.array(z.strictObject({ to: z.enum(["write", "run", "other"]), what: z.string() })),
+  }),
+  /** What moved in the project during a launch, whoever did it (CG-8A). */
+  z.strictObject({
+    kind: z.literal("changed"),
+    launch: launchName,
+    count,
+    /** The first ones; `count` says how many there are. */
+    files: z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) })),
+    /** Those that held work of the human, not committed, when a launch that may write began (CG-88). */
+    yours: z.array(z.string()),
+    /** Files that git ignores, written meanwhile: no copy, not in the commit. The first ones, then how many. */
+    ignored: z.array(z.string()),
+    ignored_count: count,
+    /** The state of all the files after it: what is verified is tied to it (CG-8B). */
+    after: z.string(),
+    /** Put back as before (CG-14). */
+    undone: z.boolean(),
+    /** Where copies are: of what was undone, or of files of the human as they were. */
+    saved: z.string().nullable(),
+    /** An agent has made a commit, or changed branch. */
+    moved: z.string().nullable(),
   }),
   z.strictObject({
     kind: z.literal("judged"),
@@ -121,38 +140,48 @@ const contents = [
   z.strictObject({ kind: z.literal("accepted"), launch: launchName, activity, sha256: hash }),
   z.strictObject({
     kind: z.literal("tests-started"),
-    tests: z.int().positive(),
-    scope: z.enum(["complete", "checks"]),
+    tests: testsName,
+    /** All the tests; one known test, to try the way to run one; the test of a check. */
+    scope: z.enum(["complete", "sample", "check"]),
+    /** The names looked for. */
+    names: z.array(z.string()),
   }),
   z.strictObject({
     kind: z.literal("tests-ended"),
-    tests: z.int().positive(),
+    tests: testsName,
     duration_ms: count,
-    complete: testsSeen.nullable(),
+    exit: z.int().nullable(),
+    passed: count,
+    failed: count,
+    /** Those of the names looked for that passed. */
+    seen: z.array(z.string()),
+    /** One name that passed, to try the way to run one test. */
+    sample: z.string().optional(),
+    /** Why this pass proves nothing. */
+    problem: z.string().nullable(),
   }),
   z.strictObject({
     kind: z.literal("checked"),
     check: z.string(),
-    answer: z.enum(["yes", "no", "cannot-run"]),
+    answer: z.enum(["not-yet", "already-true", "yes", "no"]),
     proof: z.string(),
   }),
   z.strictObject({ kind: z.literal("committed"), commit: z.string(), files: z.array(z.string()) }),
+  /** Changed by others during the work, and left alone (CG-88). */
+  z.strictObject({
+    kind: z.literal("foreign-change"),
+    files: z.array(z.string()),
+    /** Where they are as they were. */ saved: z.string().nullable(),
+  }),
   z.strictObject({
     kind: z.literal("noted"),
-    what: z.enum(["submodules", "edited-by-hand"]),
+    what: z.literal("submodules"),
     text: z.string(),
   }),
 ] as const;
 
 const content = z.discriminatedUnion("kind", contents);
-/** One decision that changes several things is one line (EN-02). */
-const decided = z.strictObject({
-  kind: z.literal("decided"),
-  uses: z.array(z.string()),
-  lines: z.array(state).min(1),
-});
-
-export type LineContent = z.infer<typeof content> | z.infer<typeof decided>;
+export type LineContent = z.infer<typeof content>;
 export type LineOf<K extends LineContent["kind"]> = Extract<LineContent, { kind: K }>;
 /** A line of the working process: `n` follows `n`. */
 export type Line = LineContent & { readonly n: number; readonly at: string };
@@ -170,11 +199,10 @@ export type CommandLine = z.infer<typeof announced>;
 const place = { n: z.int().positive(), at: time };
 const known = z.discriminatedUnion("kind", [
   ...contents.map((one) => one.extend(place)),
-  decided.extend(place),
   announced,
 ] as unknown as [typeof announced, ...(typeof announced)[]]) as unknown as z.ZodType<Line | CommandLine>;
 
-const KINDS: readonly string[] = [...contents.map((one) => one.shape.kind.value), "decided", "announced"];
+const KINDS: readonly string[] = [...contents.map((one) => one.shape.kind.value), "announced"];
 
 /** Reads one line; the message of the error says the key, what was found and what is allowed. */
 export function readLine(value: unknown): Line | CommandLine {

@@ -46,7 +46,7 @@ export function refusal(review: string | undefined, state: string): string | und
   const rows = (review.split("## Broken on purpose\n")[1]?.split("\n## ")[0]?.match(/^\|/gm) ?? []).length;
   if (rows < 3) return "review.md broke nothing on purpose";
   const open = review.match(/^Serious findings still open: (\d+)$/m)?.[1];
-  if (open === "0" && /^\| serious \|/m.test(review)) return "a serious finding is still in the table";
+  if (open === "0" && /^\| serious +\|/m.test(review)) return "a serious finding is still in the table";
   return open === "0" ? undefined : `serious findings still open: ${open ?? "not said"}`;
 }
 

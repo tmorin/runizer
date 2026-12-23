@@ -18,7 +18,16 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       commit_trailer: null,
     },
     harness: "claude-code",
-    repositories: { main: { path: ".", origin: "main", commit: "3f2a9c1", foreign: ["notes.txt"] } },
+    repositories: {
+      main: {
+        path: ".",
+        origin: "main",
+        branch: "runizer/20261222-total-91bd",
+        commit: "3f2a9c1",
+        foreign: ["notes.txt"],
+        foreign_count: 1,
+      },
+    },
   },
   "worker-started": {
     kind: "worker-started",
@@ -44,7 +53,19 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     model_asked: null,
     inputs_bytes: 2100,
     may_change: false,
-    restore: null,
+    restore: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+  },
+  changed: {
+    ...{ kind: "changed", launch: "L1", count: 1, files: [{ path: "a b.js", how: "changed" }] },
+    ...{
+      after: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      yours: [],
+      ignored: [],
+      ignored_count: 0,
+      undone: true,
+      saved: ".runizer/local/waves/x/saved/L1",
+      moved: null,
+    },
   },
   "launch-ended": {
     kind: "launch-ended",
@@ -64,22 +85,14 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     errors: ["fields.files: missing"],
   },
   accepted: { kind: "accepted", launch: "L1", activity: "needs", sha256: "a".repeat(64) },
-  "tests-started": { kind: "tests-started", tests: 1, scope: "complete" },
+  "tests-started": { kind: "tests-started", tests: "T1", scope: "complete", names: ["two decimals"] },
   "tests-ended": {
-    kind: "tests-ended",
-    tests: 1,
-    duration_ms: 41000,
-    complete: { exit: 0, passed: ["list › pages"], failed: [] },
+    ...{ kind: "tests-ended", tests: "T1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },
+    ...{ seen: ["two decimals"], sample: "pages", problem: null },
   },
-  checked: { kind: "checked", check: "K1", answer: "yes", proof: "test:total.test.js › two decimals" },
+  checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },
   committed: { kind: "committed", commit: "3f2a9c1", files: ["src/total.js"] },
+  "foreign-change": { kind: "foreign-change", files: ["a.txt"], saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
-  decided: {
-    kind: "decided",
-    uses: ["L1"],
-    lines: [
-      { kind: "state", of: "run", from: "running", to: "running", phase: "code", why: "result-accepted" },
-    ],
-  },
 };
 export const ONE_OF_EACH: readonly LineContent[] = Object.values(examples);

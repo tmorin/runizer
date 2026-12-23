@@ -39,7 +39,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | | Claude Code (2.1.357) | OpenCode (1.19.6) |
 | --- | --- | --- |
 | Command | `claude -p` | `opencode run` |
-| Form of the result | imposed | not imposed: HA-21 |
+| Form of the result | imposed; a schema that holds `$schema` is refused (tried) | not imposed: HA-21 |
 | Rights without any set-up | refuses to write and to run | allows almost everything |
 | Tool refused | seen; the agent goes on | seen; if the human had to be asked, the launch ends there |
 | Reading elsewhere | `--add-dir` | `external_directory` |

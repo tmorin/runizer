@@ -1,0 +1,223 @@
+// The page of a run (RN-70), the message of its commit, and the lines to keep or to drop it (CG-B8).
+import {
+  checksByReading,
+  type Line,
+  type LineOf,
+  type Needs,
+  nameOf,
+  type Returned,
+  type Run,
+  type Work,
+} from "../domain/index.ts";
+import { code, seconds, shown, told } from "./words.ts";
+
+export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict }: Returned): string {
+  const { created, changed, committed, block } = run;
+  const { main } = created.repositories;
+  const files =
+    changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
+  const choices = [...(needs?.statements.D ?? []), ...(work?.statements.D ?? [])];
+  const noted = lines.flatMap((one) => {
+    if (one.kind === "foreign-change")
+      return [
+        `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
+      ];
+    if (one.kind === "changed" && one.ignored_count > 0)
+      return [
+        `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
+      ];
+    return one.kind === "noted" ? [`- ${told(one.text)}`] : [];
+  });
+  const undone = lines.flatMap((one) =>
+    one.kind === "changed" && one.undone
+      ? [
+          `- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}${one.saved ? `; a copy is in ${code(one.saved)}` : ""}`,
+        ]
+      : [],
+  );
+  const { foreign, foreign_count } = main;
+  const theirs =
+    foreign_count > 0
+      ? [
+          `- Your files unknown to git were there at the start, and for the tests (${foreign_count}): ${foreign.map(code).join(", ")}`,
+        ]
+      : [];
+  const found =
+    verdict?.findings.map((one) => `- ${one.severity}: ${told(one.text)} (${code(one.place)})`) ?? [];
+  const other =
+    [...(needs?.fields.other_needs ?? []), ...(work?.fields.other_needs ?? [])].map(
+      (one) => `- ${told(one.title)}: ${told(one.text)}`,
+    ) ?? [];
+  return [
+    `# ${told(created.title)}`,
+    `**${stateOf(run)}** ${block ? told(block.subject) : ""}`.trim(),
+    `Run \`${created.id}\`, light form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
+    ...section("What was asked", [`> ${told(created.need)}`]),
+    ...section("What changed", [
+      ...(work ? [`The author says: ${told(work.fields.did)}`, ""] : []),
+      ...(files.length > 0 ? files : ["No file."]),
+      ...(committed
+        ? ["", `One commit: ${committed.commit}`]
+        : files.length > 0
+          ? ["", "Nothing is committed."]
+          : []),
+    ]),
+    ...section("Checks", needs ? checksOf(lines, run, needs) : ["None was written."]),
+    ...section("Found by the reader", found),
+    ...section(
+      "Chosen without you, not confirmed",
+      choices.map((one) => `- ${told(one.text)}`),
+    ),
+    ...section("Met on the way, not done", other),
+    ...section("Put back after an agent that had to change nothing", undone),
+    ...section("Also", [...theirs, ...noted]),
+    ...section("Time and tokens", figures(lines)),
+    ...section("What this version does not do", [
+      "No retrospective, no knowledge, no second try after a failure. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+    ]),
+    ...section(
+      run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
+      afterwards(run),
+    ),
+  ].join("\n");
+}
+
+const section = (title: string, rows: readonly string[]): string[] =>
+  rows.length === 0 ? [] : ["", `## ${title}`, "", ...rows];
+
+export function stateOf({ state, committed }: Run): string {
+  if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
+  return state === "blocked" ? "Blocked:" : `Stopped while it was ${state}.`;
+}
+
+const outside = (path: string, needs: Needs | undefined): string =>
+  needs?.fields.files.includes(path) ? "" : ", outside the plan";
+
+/** Each check, its last answer, and what proves it (CG-C2). */
+function checksOf(lines: readonly Line[], run: Run, { statements }: Needs): string[] {
+  const last = new Map<string, LineOf<"checked">>();
+  for (const line of lines) if (line.kind === "checked") last.set(line.check, line);
+  return statements.K.map(({ id, text, see }) => {
+    const answered = run.checks[id];
+    const line = last.get(id);
+    if (!answered || !line) return `- ${id}. ${told(text)}\n  **Not answered**`;
+    const answer = `**${answered.replace("-", " ")}**${run.before[id] === "already-true" ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
+    // The script knows the name of a test, not its file nor what it is worth.
+    const how =
+      "test" in see
+        ? `the script ${answered === "yes" || answered === "already-true" ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
+        : `judged by an agent (${run.accepted.verification?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
+    return `- ${id}. ${told(text)}\n  ${answer}, ${how}`;
+  });
+}
+
+function figures(lines: readonly Line[]): string[] {
+  const activity = new Map(
+    lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
+  );
+  const rows = lines.flatMap((line) => {
+    if (line.kind === "tests-ended")
+      return [
+        `| ${line.tests} | tests: ${line.passed} passed, ${line.failed} failed | ${seconds(line.duration_ms)} | | |`,
+      ];
+    if (line.kind !== "launch-ended") return [];
+    const { duration_ms, tokens } = line.figures;
+    const read = total(Object.values(tokens).flatMap((one) => [one.input, one.cache_read, one.cache_write]));
+    const written = total(Object.values(tokens).map((one) => one.output));
+    return [
+      `| ${line.launch} | ${activity.get(line.launch)} | ${seconds(duration_ms)} | ${read} | ${written} |`,
+    ];
+  });
+  if (rows.length === 0) return ["No agent, no test."];
+  const each = lines.map((one) => {
+    if (one.kind === "tests-ended") return one.duration_ms;
+    return one.kind === "launch-ended" ? one.figures.duration_ms : 0;
+  });
+  const all = each.reduce((sum, one) => sum + one, 0);
+  return [
+    "| | What | Time | Tokens read | Tokens written |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows,
+    "",
+    `In all: ${seconds(all)}.`,
+  ];
+}
+/** Unknown is never zero (CG-72). */
+function total(each: readonly (number | null)[]): string {
+  const all = each.reduce((sum, one) => (sum === null || one === null ? null : sum + one), 0);
+  return each.length === 0 || all === null ? "unknown" : String(all);
+}
+
+/** The lines to type. Runizer types none of them. */
+export function afterwards(run: Run): string[] {
+  const { id, repositories } = run.created;
+  const { origin, branch } = repositories.main;
+  // Without its journal, a run is over for the next start; its page and its copies stay (CG-85).
+  const folder = `.runizer/local/waves/${id}`;
+  const journal = `rm ${typed(`${folder}/journal.jsonl`)}`;
+  const go = `git switch ${typed(origin)}`;
+  if (run.state === "done" && !run.committed)
+    return [
+      "Nothing to keep nor to drop, but the branch:",
+      "",
+      `    ${go} && git branch -d ${typed(branch)}`,
+    ];
+  const drop = `${go} && git branch -D ${typed(branch)}`;
+  if (run.state === "done")
+    return [
+      `To keep it:`,
+      "",
+      `    ${go} && git merge --no-edit ${typed(branch)}`,
+      "",
+      "To drop it:",
+      "",
+      `    ${drop}`,
+    ];
+  // Before the code there is no branch, and nothing to drop.
+  if (run.phase === "needs") return [];
+  const { files = [], count = 0, saved = null, yours = [] } = run.changed ?? {};
+  // A line to type must work: git refuses a file that is nowhere, and a name must be one that can be typed.
+  const left = files
+    .filter((one) => one.how !== "removed" || !(run.committed || yours.includes(one.path)))
+    .map((one) => one.path);
+  if (count > files.length || [...left, ...yours].some((path) => path !== shown(path)))
+    return [
+      `The files are left on the branch ${code(branch)}. They are too many, or the name of one of them cannot be typed: drop them by hand.`,
+    ];
+  // By the index: given names, `stash` stumbles on a file that is new, or that is not there any more.
+  const names = left.map(typed).join(" ");
+  const aside = `git --literal-pathspecs add -A -- ${names} && git stash push --staged && `;
+  return [
+    `The project is on the branch ${code(branch)}, with what the run left there. No other run starts in this folder before it is dropped. What is not committed, git keeps aside (\`git stash list\`):`,
+    "",
+    `    ${left.length > 0 ? aside : ""}${drop} && ${journal}`,
+    ...(saved
+      ? [
+          "",
+          "Then, to take back your files that are not there any more; those that are there stay so:",
+          "",
+          `    (cd ${typed(saved)} && cp -an --parents -- ${yours.map(typed).join(" ")} "$OLDPWD")`,
+        ]
+      : []),
+  ];
+}
+/** One word of a line to type. */
+const typed = (text: string): string =>
+  /^[\w./@+-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
+
+/** By this line, git finds the commit of a run (CG-84). */
+export const runMark = ({ id }: LineOf<"created">): string => `Runizer: ${id} run`;
+
+/** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
+export function commitMessage(created: LineOf<"created">, needs: Needs, work: Work): string {
+  const read = checksByReading(needs).map(
+    (one) => `${one.id} is read by an agent, not by a test: ${shown(one.text)}`,
+  );
+  return [
+    shown(work.fields.subject),
+    ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),
+    [...(created.settings.commit_trailer ? [created.settings.commit_trailer] : []), runMark(created)].join(
+      "\n",
+    ),
+  ].join("\n\n");
+}

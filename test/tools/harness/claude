@@ -1,0 +1,3 @@
+#!/bin/sh
+# The false harness: it takes the place of the command `claude` in the PATH of the tests.
+exec node "$(dirname "$0")/../false-claude.ts" "$@"

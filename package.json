@@ -15,12 +15,13 @@
     "node": ">=24"
   },
   "scripts": {
-    "types": "tsc",
+    "guides": "node test/tools/guides.ts",
+    "types": "npm run guides && tsc",
     "lint": "biome ci --colors=off .",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "npm run guides && node --test \"test/**/*.test.ts\"",
     "review": "node test/tools/review.ts",
     "check": "npm run types && npm run lint && npm test",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json"
+    "build": "npm run guides && rm -rf dist && tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "commander": "15.1.0",

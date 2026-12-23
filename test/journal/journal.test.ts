@@ -27,7 +27,6 @@ test("CG-01 FM-50 each kind of line is written, then read again, and equal", (t)
     read.lines,
     ONE_OF_EACH.map((line, index) => ({ n: index + 1, at: AT, ...line })),
   );
-  assert.deepEqual(read.byCommands, [{ at: AT, kind: "announced", token: "a91c", up_to: 3 }]);
   assert.deepEqual(read.unreadable, []);
 });
 
@@ -57,6 +56,7 @@ test("FM-51 a line too long is a defect, and nothing is written", (t) => {
   journal.add(ended);
   const before = readFileSync(path, "utf8");
   assert.throws(() => journal.add({ kind: "worker-ended", why: "x".repeat(70_000) }), /too long/);
+  assert.throws(() => journal.add({ kind: "worker-ended", why: "é".repeat(40_000) }), /too long/);
   assert.equal(readFileSync(path, "utf8"), before);
   assert.equal(journal.add(ended).n, 2);
 });
@@ -78,6 +78,26 @@ test("FM-06 a key nobody knows, a missing one or a wrong value is a damaged jour
   assert.throws(() => readJournal("\n[]\n", "j"), /j, line 2/);
 });
 
+test("FM-06 every form is strict: a key more, anywhere, is refused, by the one who writes too", (t) => {
+  const { journal } = made(t);
+  for (const [index, line] of ONE_OF_EACH.entries())
+    for (const [where, value] of withOneKeyMore(line)) {
+      const place = `${line.kind} ${where}`;
+      assert.throws(() => readJournal(text({ n: index + 1, at: AT, ...value }), "j"), /one_more/, place);
+      assert.throws(() => journal.add(value as LineContent), /one_more/, place);
+    }
+});
+/** The figures by model have free names. */
+function* withOneKeyMore(value: object, path = ""): Generator<[string, object]> {
+  if (path !== "/figures/tokens") yield [path, { ...value, one_more: 1 }];
+  for (const [key, inner] of Object.entries(value)) {
+    const first = Array.isArray(inner) ? inner[0] : inner;
+    if (typeof first !== "object" || first === null) continue;
+    for (const [where, one] of withOneKeyMore(first, `${path}/${key}`))
+      yield [where, { ...value, [key]: Array.isArray(inner) ? [one] : one }];
+  }
+}
+
 test("spec-06 §9 numbers follow each other: a hole or two writers are seen", () => {
   const line = (n: number) => ({ n, at: AT, kind: "worker-ended", why: "over" });
   assert.throws(() => readJournal(text(line(1), line(3)), "j"), /number 3 after 1/);
@@ -87,12 +107,15 @@ test("spec-06 §9 numbers follow each other: a hole or two writers are seen", ()
     readJournal(damaged, "j").lines.map((one) => one.n),
     [1, 3],
   );
+  assert.throws(() => readJournal(`${damaged}${text(line(7))}`, "j"), /number 7 after 3/);
+  assert.throws(() => readJournal(`${damaged}${text(line(2))}`, "j"), /number 2 after 3/);
 });
 
 test("FM-42 FM-53 an accepted result edited by hand stops the work, with its name", (t) => {
   const { journal, folder } = made(t);
   const sha256 = journal.keepResult("L1", "needs", { outcome: "done" });
   assert.deepEqual(journal.result("L1", sha256), { outcome: "done" });
+  assert.throws(() => journal.keepResult("L1", "needs", { outcome: "pass" }), /already accepted/);
   writeFileSync(join(folder, "results/L1.json"), '{"outcome":"pass"}');
   assert.throws(() => journal.result("L1", sha256), /L1\.json was changed/);
   assert.throws(() => journal.result("L2", sha256), /L2\.json is missing/);

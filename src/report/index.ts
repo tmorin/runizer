@@ -1,0 +1,107 @@
+// From facts to words. This piece touches nothing.
+import { type Line, type LineContent, type LineOf, nameOf, type Problem, type Run } from "../domain/index.ts";
+import { afterwards, stateOf } from "./page.ts";
+import { seconds, shown } from "./words.ts";
+
+export { measuresOf } from "./measures.ts";
+export { commitMessage, pageOf, runMark } from "./page.ts";
+
+/** What a start will do, said at once (CG-B7). It asks nothing. */
+export function willDo({ id, harness, settings, repositories: { main } }: LineOf<"created">): string {
+  return [
+    `Run ${id}`,
+    `  harness     ${harness}, profile ${settings.profile}, with the model chosen there`,
+    `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
+    "  commits     one, at the end; nothing is pushed",
+    "  written     .runizer/metrics/, with the commit; .runizer/local/, never committed",
+    `  tests       ${shown(settings.test.run)}${settings.test.in === "." ? "" : `, in ${shown(settings.test.in)}`}`,
+    `  one test    ${shown(settings.test.one)}, seen in ${shown(settings.test.report)}`,
+    ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
+    ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
+    "  cost        no limit",
+    ...(main.foreign_count > 0 ? [`  left alone  ${leftAlone(main)} (unknown to git)`] : []),
+  ].join("\n");
+}
+
+function leftAlone({ foreign, foreign_count }: LineOf<"created">["repositories"]["main"]): string {
+  const more = foreign_count - 10;
+  return shown(foreign.slice(0, 10).join(", ")) + (more > 0 ? `, and ${more} more` : "");
+}
+
+/** One line of the journal for someone who follows, or nothing if it is of no use to them. */
+export function followed(line: Line): string | null {
+  const said = sayContent(line);
+  return said === null ? null : `${line.at.slice(11, 19)}  ${said}`;
+}
+
+function sayContent(line: LineContent): string | null {
+  switch (line.kind) {
+    case "state":
+      return sayState(line);
+    case "foreign-change":
+      return `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
+    case "noted":
+      return shown(line.text);
+    case "committed":
+      return `  committed: ${line.commit.slice(0, 7)}, ${line.files.length} files`;
+    case "changed":
+      return saidChanged(line);
+    case "tests-started":
+      return `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
+    case "tests-ended":
+      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}`;
+    case "checked":
+      return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
+    case "launch-started":
+      return `  ${line.activity}: an agent works (${line.launch})`;
+    case "launch-ended":
+      return `  ${line.launch}: ${line.ended} in ${seconds(line.figures.duration_ms)}, ${tokensOut(line)}${line.ended === "answered" && line.words ? `\n  the harness warns: ${shown(line.words)}` : ""}`;
+    default:
+      return null;
+  }
+}
+function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">): string | null {
+  if (count === 0) return null;
+  const names =
+    shown(
+      files
+        .slice(0, 10)
+        .map((one) => one.path)
+        .join(", "),
+    ) + (count > 10 ? ", ..." : "");
+  const copies = saved ? `; a copy is in ${saved}` : "";
+  return `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}${copies}`;
+}
+const sayState = (line: LineOf<"state">): string => (line.to === "running" ? `${line.phase}` : line.to);
+
+/** Unknown is never zero (CG-72). */
+function tokensOut({ figures }: LineOf<"launch-ended">): string {
+  const each = Object.values(figures.tokens).map((one) => one.output);
+  const all = each.reduce((sum, one) => (sum === null || one === null ? null : sum + one), 0);
+  return each.length === 0 || all === null ? "tokens unknown" : `${all} tokens written`;
+}
+
+/** How the run ended (CG-B1). */
+export function ending(run: Run): string {
+  const { id } = run.created;
+  const said = run.committed ? `One commit: ${run.committed.commit.slice(0, 7)}.` : "Nothing is committed.";
+  const lines = afterwards(run).filter((row) => row !== "");
+  const page = `The page: .runizer/local/waves/${id}/run.md`;
+  return [`${stateOf(run)} ${shown(run.block?.subject ?? "")}`.trim(), said, page, ...lines].join("\n");
+}
+
+/** A refusal shows all that is wrong, each with what to type (CG-B6). */
+export function refused(id: string, problems: readonly Problem[]): string {
+  const each = problems.map(
+    ({ found, type_this }) => `- ${shown(found)}${type_this ? `\n    ${shown(type_this)}` : ""}`,
+  );
+  return [`Refused (${id}):`, ...each, "Nothing written, no agent launched."].join("\n");
+}
+
+/** The work stopped before its end. */
+export function stopped(run: Run | null, defect: string | null): string {
+  const where = run
+    ? `${run.created.id} stopped in ${run.phase ?? "its start"}`
+    : "The work stopped before it began";
+  return `${where}. To go on after a stop is not delivered yet.${defect ? `\nA defect of Runizer:\n${defect.split("\n").map(shown).join("\n")}` : ""}`;
+}

@@ -1,0 +1,87 @@
+// The commit of a run: these files, and no other, whatever is staged (RN-72).
+
+import { position } from "./branch.ts";
+import { git, words } from "./git.ts";
+import { changedSince, type Point } from "./point.ts";
+
+export type Committed =
+  /** These files are not those that were verified any more: nothing is committed. */
+  | { readonly moved: string[] }
+  | { readonly commit: string }
+  /** The project refused, by one of its hooks for instance: nothing is committed. */
+  | { readonly refused: string }
+  /** A hook changed what goes in the commit: it is made, and is not what was verified. */
+  | { readonly commit: string; readonly other: string[] };
+
+/** `verified`: the files must still be as they were then, but those `apart`; `message`: a file; `mark`: its last line, by which
+ * the commit is found again (CG-84). Hooks are never bypassed. */
+export async function commit(
+  top: string,
+  paths: readonly string[],
+  {
+    verified,
+    apart,
+    message,
+    mark,
+  }: { verified: Point; apart: readonly string[]; message: string; mark: string },
+): Promise<Committed> {
+  const input = paths.map((path) => `${path}\0`).join("");
+  // New files must be known to git before it can commit them alone.
+  await done(top, ["update-index", "--add", "--remove", "--replace", "-z", "--stdin"], input);
+  const wanted = entries(await done(top, ["ls-files", "-s", "-z"]), paths);
+  // Looked at once they are staged: what is staged is what was verified.
+  const moved = (await changedSince(top, verified))
+    .map((one) => one.path)
+    .filter((path) => paths.includes(path) && !apart.includes(path));
+  if (moved.length > 0) {
+    await unstage(top, input);
+    return { moved };
+  }
+  const { commit: before } = await position(top);
+  const ended = await git(
+    top,
+    ["commit", "--quiet", "--cleanup=verbatim", "-F", message, "--only", ...FROM_INPUT],
+    {
+      input,
+      plus: LITERAL,
+    },
+  );
+  const { commit: now } = await position(top);
+  if (ended.exit !== 0 || now === null || now === before) {
+    await unstage(top, input);
+    return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
+  }
+  const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
+  const touched = (
+    await done(top, ["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${now}^`, now])
+  ).split("\0");
+  const trailers = await done(top, ["log", "-1", "--format=%(trailers)"]);
+  const after = (await changedSince(top, verified)).map((one) => one.path);
+  const other = [
+    ...after.filter((path) => paths.includes(path) && !apart.includes(path)),
+    ...paths.filter((path) => made.get(path) !== wanted.get(path)),
+    ...touched.filter((path) => path !== "" && !paths.includes(path)),
+    ...(trailers.split("\n").includes(mark) ? [] : ["the last line of its message"]),
+  ];
+  return other.length > 0 ? { commit: now, other: [...new Set(other)] } : { commit: now };
+}
+
+const unstage = (top: string, input: string) =>
+  git(top, ["reset", "--quiet", ...FROM_INPUT], { input, plus: LITERAL });
+const FROM_INPUT = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+/** A name is a name, even with a star in it. */
+const LITERAL = { GIT_LITERAL_PATHSPECS: "1" };
+
+const done = async (top: string, args: readonly string[], input = ""): Promise<string> =>
+  words(args, await git(top, args, { input }));
+
+/** `<mode> <hash>` of each of these files, from the two ways git lists them. */
+function entries(text: string, paths: readonly string[]): Map<string, string> {
+  const wanted = new Set(paths);
+  const found = new Map<string, string>();
+  for (const entry of text.split("\0")) {
+    const [, mode, hash, path = ""] = entry.match(/^(\d+) (?:blob )?([0-9a-f]+)(?: \d)?\t([\s\S]*)$/) ?? [];
+    if (wanted.has(path)) found.set(path, `${mode} ${hash}`);
+  }
+  return found;
+}

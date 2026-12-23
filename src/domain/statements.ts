@@ -1,0 +1,110 @@
+// The statements that agents write (spec-06, section 8): one form for each type.
+import { z } from "zod";
+import type { Result } from "./result.ts";
+
+const text = z.string().min(1);
+const texts = z.array(text);
+const all = { text, from: texts.default([]) };
+const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);
+const base = <T extends string>(type: T) => ({ type: z.literal(type), id: id(type), ...all });
+
+const source = z.strictObject({
+  resource: text,
+  quote: z.string().optional(),
+  in: z.string().optional(),
+  exit: z.int().optional(),
+  harmless: z.boolean().optional(),
+});
+const sources = z.array(source).min(1);
+
+/** The way to observe: a test, a command, or a reading. */
+const see = z.union(
+  [
+    z.strictObject({ test: text }),
+    z.strictObject({
+      command: text,
+      in: z.string().optional(),
+      expects: z.strictObject({ exit: z.int(), output: z.string().optional() }),
+      harmless: z.boolean().optional(),
+      lasts: z.boolean().optional(),
+    }),
+    z.strictObject({ read: text, why: text }),
+  ],
+  { error: 'one of {"test"}, {"command", "in", "expects"}, {"read", "why"}' },
+);
+export type See = z.infer<typeof see>;
+
+const forms = {
+  N: z.strictObject({ ...base("N"), sources, for_whom: text.nullable(), what_for: text.nullable() }),
+  E: z.strictObject({ ...base("E"), sources }),
+  U: z.strictObject({ ...base("U"), tried: text, ruled_out: texts.default([]) }),
+  X: z.strictObject({ ...base("X"), why: text, need: text.optional() }),
+  // `confirmed` is given by the human only (FM-41).
+  D: z.strictObject({
+    ...base("D"),
+    principle: z.int().min(1).max(5),
+    set_aside: texts.default([]),
+    confirmed: z.literal(false, "false: only the human confirms").default(false),
+    against: texts.default([]),
+  }),
+  FR: z.strictObject(base("FR")),
+  NFR: z.strictObject(base("NFR")),
+  K: z.strictObject({ ...base("K"), see }),
+  F: z.strictObject({
+    ...base("F"),
+    place: text,
+    severity: z.enum(["serious", "noted"]),
+    status: z.enum(["open", "closed"]).default("open"),
+    on: text.optional(),
+    criterion: text.optional(),
+  }),
+};
+export type Kind = keyof typeof forms;
+export type Statement<K extends Kind> = z.infer<(typeof forms)[K]>;
+export type Statements = { readonly [K in Kind]: readonly Statement<K>[] };
+export type Named = { readonly id: string; readonly from: readonly string[] };
+
+/** The statements by type, and all that is wrong: the name, the key, what is allowed. */
+export function statementsOf(
+  result: Result,
+  allowed: readonly Kind[],
+): Statements & { readonly errors: string[] } {
+  const found = { N: [], E: [], U: [], X: [], D: [], FR: [], NFR: [], K: [], F: [] } as Record<
+    Kind,
+    unknown[]
+  >;
+  const errors: string[] = [];
+  for (const one of result.statements) {
+    const kind = allowed.find((name) => name === one.type);
+    if (!kind) {
+      errors.push(`${one.id}: type ${one.type}; allowed here: ${allowed.join(", ")}`);
+      continue;
+    }
+    const read = forms[kind].safeParse(one);
+    if (read.success) found[kind].push(read.data);
+    else
+      errors.push(
+        ...read.error.issues.map((issue) => `${one.id}: ${issue.path.join(".")}: ${issue.message}`),
+      );
+  }
+  return { ...(found as unknown as Statements), errors };
+}
+
+/** All of them, in one list. */
+export const everyOne = (statements: Statements): Named[] =>
+  KINDS.flatMap((kind): readonly Named[] => statements[kind]);
+const KINDS = Object.keys(forms) as Kind[];
+
+/** Links to a statement that does not exist (CG-C1). Knowledge and tests to repair are not given yet. */
+export const brokenLinks = (all: readonly Named[], known: ReadonlySet<string>): string[] =>
+  all.flatMap((one) =>
+    one.from.filter((name) => !known.has(name)).map((name) => `${one.id}: from: ${name} does not exist`),
+  );
+
+/** Numbers come from the agent: the script checks that each is given once (CG-08). */
+export function namesTwice(all: readonly Named[]): string[] {
+  const names = all.map((one) => one.id);
+  return [...new Set(names.filter((name, index) => names.indexOf(name) !== index))].map(
+    (name) => `${name}: this name is given twice`,
+  );
+}

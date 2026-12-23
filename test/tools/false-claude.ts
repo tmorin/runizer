@@ -1,0 +1,79 @@
+// Speaks as Claude Code 2.1.357 does, with answers prepared by the test: no model, no token (PR-18).
+// FALSE_CLAUDE names a folder: `answers.json` holds what each launch does, in order; what each one received is
+// written beside, `1.json`, `2.json`...
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+export interface Answer {
+  /** The result returned; without it, the launch ends without one. */
+  readonly result?: unknown;
+  /** Files written in the folder of the launch; removed with `null`. */
+  readonly files?: Readonly<Record<string, string | null>>;
+  /** A command that the agent runs. */
+  readonly runs?: readonly string[];
+  readonly refused?: readonly { tool_name: string; tool_input: Record<string, string> }[];
+  /** The server refuses, with this number. */
+  readonly status?: number;
+  readonly words?: string;
+  readonly errors?: string;
+}
+
+if (process.argv.includes("--version")) console.log("2.1.357 (Claude Code)");
+else await launch(process.env["FALSE_CLAUDE"] ?? "");
+
+async function launch(folder: string): Promise<void> {
+  let brief = "";
+  for await (const part of process.stdin.setEncoding("utf8")) brief += part;
+  let number = 1;
+  while (existsSync(join(folder, `${number}.json`))) number += 1;
+  const { env } = process;
+  const received = {
+    args: process.argv.slice(2),
+    brief,
+    mark: env["RUNIZER_LAUNCH"],
+    inside: env["CLAUDECODE"],
+  };
+  writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
+
+  const answers: Answer[] = JSON.parse(readFileSync(join(folder, "answers.json"), "utf8"));
+  const answer = answers[number - 1] ?? { words: `no answer was prepared for launch ${number}` };
+  for (const [path, text] of Object.entries(answer.files ?? {})) {
+    mkdirSync(dirname(path), { recursive: true });
+    if (text === null) rmSync(path);
+    else writeFileSync(path, text);
+  }
+  const [program, ...args] = answer.runs ?? [];
+  if (program) execFileSync(program, args, { stdio: "ignore" });
+  const say = (event: object) => console.log(JSON.stringify(event));
+  say({
+    type: "system",
+    subtype: "init",
+    cwd: process.cwd(),
+    model: "claude-sonnet-5",
+    permissionMode: "default",
+  });
+  if (answer.status)
+    say({
+      type: "assistant",
+      message: { content: [{ type: "text", text: answer.words }] },
+      error: "unknown",
+    });
+  if (answer.errors) console.error(answer.errors);
+  say({
+    type: "result",
+    subtype: "success",
+    is_error: answer.status !== undefined,
+    api_error_status: answer.status ?? null,
+    result: answer.words ?? JSON.stringify(answer.result),
+    ...(answer.result === undefined ? {} : { structured_output: answer.result }),
+    modelUsage: {
+      "claude-sonnet-5": {
+        ...{ inputTokens: 120, outputTokens: 340, cacheReadInputTokens: 800, cacheCreationInputTokens: 90 },
+        costUSD: 0.01,
+      },
+    },
+    permission_denials: answer.refused ?? [],
+  });
+  process.exitCode = answer.status ? 1 : 0;
+}

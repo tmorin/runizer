@@ -1,0 +1,132 @@
+// A small project of git, thrown away after the test, and the program run in it as a human would.
+import { execFileSync, type SpawnSyncReturns, spawn, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
+import type { TestContext } from "node:test";
+import type { Answer } from "./false-claude.ts";
+
+const PROGRAM = resolve("src/cli/main.ts");
+const RUN = "node --test --test-reporter=junit --test-reporter-destination=junit.xml";
+export const SETTINGS = `repos:
+  main:
+    path: .
+    test: {run: ${RUN}, one: "${RUN} --test-name-pattern={test}", report: junit.xml}
+`;
+const TEST = `import assert from "node:assert";
+import { test } from "node:test";
+import { total } from "../src/total.js";
+
+test("total of nothing", () => assert.equal(total([]), 0));
+test("total of one price", () => assert.equal(total([2]), 2));
+`;
+
+export class Project {
+  readonly top: string;
+  /** Replaces variables of the environment, for the programs run here. */
+  readonly env: Record<string, string | undefined>;
+
+  readonly #t: TestContext;
+
+  constructor(t: TestContext) {
+    this.#t = t;
+    this.top = mkdtempSync(join(tmpdir(), "runizer-project-"));
+    const home = mkdtempSync(join(tmpdir(), "runizer-home-"));
+    t.after(() => {
+      for (const folder of [this.top, home]) rmSync(folder, { recursive: true, force: true });
+    });
+    this.env = {
+      PATH: [resolve("test/tools/harness"), dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter),
+      HOME: home,
+      GIT_CONFIG_NOSYSTEM: "1",
+    };
+    this.git("init", "-q", "-b", "main");
+    this.git("config", "user.name", "A Tester");
+    this.git("config", "user.email", "tester@example.invalid");
+    this.write(".runizer/settings.yaml", SETTINGS);
+    this.write(".gitignore", "junit.xml\n");
+    this.write(
+      "src/total.js",
+      "export const total = (prices) => prices.reduce((sum, price) => sum + price, 0);\n",
+    );
+    this.write("package.json", '{"type":"module"}\n');
+    this.write("test/total.test.js", TEST);
+    this.commit();
+    this.agentsAnswer();
+  }
+
+  /** What the agents will answer, one launch after the other. */
+  agentsAnswer(...answers: Answer[]): void {
+    const folder = mkdtempSync(join(tmpdir(), "runizer-agents-"));
+    this.#t.after(() => rmSync(folder, { recursive: true }));
+    writeFileSync(join(folder, "answers.json"), JSON.stringify(answers));
+    this.env["FALSE_CLAUDE"] = folder;
+  }
+  /** What each launch received. */
+  launches(): { args: string[]; brief: string; mark?: string; inside?: string }[] {
+    const folder = this.env["FALSE_CLAUDE"] ?? "";
+    const files = readdirSync(folder).filter((name) => /^\d+\.json$/.test(name));
+    return files.sort().map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")));
+  }
+
+  git(...args: string[]): string {
+    return execFileSync("git", args, {
+      cwd: this.top,
+      env: this.env,
+      encoding: "utf8",
+      stdio: "pipe",
+    }).trim();
+  }
+  commit(): void {
+    this.git("add", "-A");
+    this.git("commit", "-qm", "First commit");
+  }
+  write(path: string, text: string): void {
+    mkdirSync(dirname(join(this.top, path)), { recursive: true });
+    writeFileSync(join(this.top, path), text);
+  }
+  read(path: string): string {
+    return readFileSync(join(this.top, path), "utf8");
+  }
+
+  runizer(...args: string[]): SpawnSyncReturns<string> {
+    return spawnSync(process.execPath, [PROGRAM, ...args], {
+      cwd: this.top,
+      env: this.env,
+      encoding: "utf8",
+    });
+  }
+  runizerLeft(...args: string[]) {
+    return spawn(process.execPath, [PROGRAM, ...args], {
+      cwd: this.top,
+      env: this.env,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    });
+  }
+
+  /** The folders of the runs, the oldest first. */
+  runs(): string[] {
+    const folder = ".runizer/local/waves";
+    return existsSync(join(this.top, folder))
+      ? readdirSync(join(this.top, folder)).map((id) => `${folder}/${id}`)
+      : [];
+  }
+  /** The lines of the journal of the last run. */
+  journal(): { readonly kind: string; readonly [key: string]: unknown }[] {
+    const last = this.runs().at(-1);
+    if (!last || !existsSync(join(this.top, last, "journal.jsonl"))) return [];
+    return this.read(`${last}/journal.jsonl`)
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  }
+}

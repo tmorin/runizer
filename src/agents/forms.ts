@@ -1,0 +1,151 @@
+// What each activity returns, shown by an example that the script itself accepts (a test checks it).
+import type { Activity } from "../domain/index.ts";
+
+export const EXAMPLE_OF_NEEDS = {
+  outcome: "done",
+  reason: "",
+  statements: [
+    {
+      type: "N",
+      id: "N1",
+      text: "The invoices can be taken out as CSV",
+      from: [],
+      sources: [{ resource: "human", quote: "let users export their invoices" }],
+      for_whom: "the users",
+      what_for: null,
+    },
+    {
+      type: "E",
+      id: "E1",
+      text: "No page exports anything today",
+      from: [],
+      sources: [
+        { resource: "repo:src/menu.js", quote: 'const pages = ["list", "detail"]' },
+        { resource: "command:grep -ri export src", in: ".", exit: 1 },
+      ],
+    },
+    {
+      type: "U",
+      id: "U1",
+      text: "Nothing turns an invoice into a line of text",
+      from: ["E1"],
+      tried: "looked for every writer of files in `src`: none",
+      ruled_out: ["a page that exists but is hidden: the menu lists them all"],
+    },
+    { type: "FR", id: "FR1", text: "With no invoice, the file holds the titles only", from: ["N1"] },
+    {
+      type: "K",
+      id: "K1",
+      text: "With no invoice, does the file hold the titles only?",
+      from: ["FR1"],
+      see: { test: "export.test.js › no invoice" },
+    },
+    {
+      type: "K",
+      id: "K2",
+      text: "Does the help say how to export?",
+      from: ["N1"],
+      see: { read: "docs/help.md", why: "no test can say that a page is clear" },
+    },
+    {
+      type: "D",
+      id: "D1",
+      text: "The separator is a comma",
+      from: ["N1"],
+      principle: 5,
+      set_aside: ["a semicolon"],
+      confirmed: false,
+    },
+    { type: "X", id: "X1", text: "To choose the columns", from: ["N1"], why: "nobody asked for it" },
+  ],
+  fields: {
+    run_form: "light",
+    not_light: "",
+    files: ["src/export.js", "test/export.test.js", "docs/help.md"],
+    changed_on_purpose: [],
+    other_needs: [{ title: "Wrong total", text: "The total is wrong when a line has no price" }],
+  },
+  question: null,
+};
+
+const shown = (example: object): string => `\`\`\`json\n${JSON.stringify(example, null, 1)}\n\`\`\``;
+
+const NEEDS = `\`outcome\` is \`done\` or \`handed-back\`. Example, for another project:
+
+${shown(EXAMPLE_OF_NEEDS)}
+
+- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other (\`NFR\` as \`FR\`).
+- **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from.
+- **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command as a check makes the run not light.
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change may touch, tests and documents included, five at most for a light run; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
+- **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
+
+export const EXAMPLE_OF_WORK = {
+  outcome: "done",
+  reason: "",
+  statements: [
+    {
+      type: "D",
+      id: "D2",
+      text: "The titles are in the language of the page",
+      from: ["FR1"],
+      principle: 2,
+      set_aside: ["always in English"],
+      confirmed: false,
+    },
+  ],
+  fields: {
+    did: "`toLine` writes the columns; a value that holds a comma is put between quotes",
+    design: "One function turns an invoice into a line; the page calls it for each one.",
+    subject: "feat(export): give the invoices as CSV",
+    tests_written: ["no invoice", "a comma in a name"],
+    files_added: [{ file: "src/columns.js", reason: "the list was inside the page, and is now used twice" }],
+    not_light: "",
+  },
+  question: null,
+};
+
+const LIGHT_WORK = `\`outcome\` is \`done\` or \`handed-back\`. The change itself is in the files. Example, for another project:
+
+${shown(EXAMPLE_OF_WORK)}
+
+- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`.
+- **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
+- **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
+- **\`files_added\`:** the files you changed that the needs did not name, each with its reason.
+- **\`not_light\`:** why the work is not small after all: an action outside the files, a contract, a data format, sensitive work, more than five files. An empty text otherwise.
+- **\`other_needs\`:** what you met on the way, as in the needs; it may be left out. \`fields\` holds no other key.
+- **Hand back** if a real choice appears that the needs do not settle, or if the work cannot be done as asked.`;
+
+export const EXAMPLE_OF_VERIFICATION = {
+  outcome: "rework",
+  reason: "",
+  statements: [
+    {
+      type: "F",
+      id: "F1",
+      text: "A quote inside a name is not doubled: the columns shift. Right when this name comes out whole",
+      from: [],
+      place: "src/export.js:12",
+      severity: "serious",
+      status: "open",
+      on: "K1",
+    },
+  ],
+  fields: { answers: [{ check: "K2", answer: "yes", place: "docs/help.md:8" }] },
+  question: null,
+};
+
+const VERIFICATION = `\`outcome\` is \`pass\` or \`rework\`. Example, for another project:
+
+${shown(EXAMPLE_OF_VERIFICATION)}
+
+- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned.
+- **\`answers\`:** each check whose \`see\` is a reading, once, with \`yes\`, \`no\` or \`cannot-tell\`, and the place that shows it. No other check: the script has seen the tests. An empty list if there is none.
+- **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
+
+export const FORM_OF: Record<Activity, string> = {
+  needs: NEEDS,
+  "light-work": LIGHT_WORK,
+  verification: VERIFICATION,
+};
