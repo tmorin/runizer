@@ -86,7 +86,7 @@ flowchart LR
 
 **An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
 
-## 3. Four scenes
+## 3. Scenes and screens
 
 ### From the need to the result
 
@@ -166,6 +166,31 @@ sequenceDiagram
   H->>A: go on
   A->>R: start
   R-->>A: w-12 goes on from its journal, and is followed
+```
+
+### Which run met which criterion?
+
+The screen of a wave in the dashboard, and `runizer trace` without a name (CG-CA, CG-CC). Here, during the wave:
+
+| Criterion | State | Runs | Proof |
+| --- | --- | --- | --- |
+| C1 A user gets a CSV of their invoices | seen true, at r02 | r02 | test `export.test.ts › seven columns` |
+| C2 10 000 invoices in less than 5 s | under way | r01 done, r03 in its code | test `list.test.ts › pages`, seen green at r01 |
+| C3 The button is on the page | **seen false,** at r05; at fault: r05 | r04 | test `page.test.ts › button`, red at r05 |
+| C4 The page is easy to read | checks passed | r04 | reading by a validator, at r04 |
+| C5 The old address still answers | waiting: question q-2 | r06 | |
+| C6 The export exists in French | **no run:** r07 given up | | |
+
+After the closing, each one is `confirmed`, `false` or `not observed`; the final page has the same table. A run alone shows its demands in the place of the criteria (CG-CB).
+
+A click on C2, or `runizer trace C2`, shows its chain:
+
+```
+N2 "It must stay quick with many invoices"
+└ C2 10 000 invoices in less than 5 s                 under way
+  ├ r01/NFR1 a page of the list in less than 200 ms
+  │ └ r01/K1 a page of 500, timed                     test list.test.ts › pages, seen green at r01
+  └ r03/K2 an export of 10 000 lines, timed           no proof yet
 ```
 
 ## 4. What a CLI command answers

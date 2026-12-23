@@ -142,6 +142,24 @@ intention was missing: statements `D` marked "not confirmed").
 | **I** action | what cannot be undone, and its target | Roadmap; planning |
 | **F** finding | a defect seen by a validator, on any statement or place in a file | Any review |
 
+```mermaid
+flowchart LR
+  N["<b>N</b> demand"] ==> C["<b>C</b> criterion"]
+  N ==> X["<b>X</b> exclusion"]
+  C ==> r["<b>r</b> run"]
+  r ==> R["<b>FR</b>, <b>NFR</b><br/>if they say more<br/>than the criterion"]
+  r ==> K["<b>K</b> check"]
+  R ==> K
+  K ==> V(["proof: test, command<br/>or reading"])
+  E["<b>E</b> fact"] -.-> U["<b>U</b> cause"] -.-> O["<b>O</b> option"] -.-> D["<b>D</b> choice"]
+  D -.-> r
+  D -.-> R
+  G(["item of<br/>knowledge"]) -.-> R
+  K -.-> T["<b>T</b> task"]
+```
+
+**Thick arrows:** the chain from the need to the proof; a hole in it is refused (CG-C1). **Dotted arrows:** the usual links; when one is missing, it is only shown to the reviewer (CG-C3). An arrow goes from the origin to what comes from it: in the results, it is the second that names the first, in `from`. Not drawn: an action `I` comes from a run or a choice; a finding `F` may be on anything; in a run alone, the demands go straight to the requirements and the checks.
+
 A risk stays text. A question left open is not a statement: it becomes a choice "not confirmed", or a question to the human.
 
 | Id | Who | Requirement |

@@ -43,17 +43,7 @@ A run alone writes N and E in its needs. **Not types:** a risk stays text; an op
 
 ## 3. What is refused, what is shown
 
-```mermaid
-flowchart LR
-  N["<b>N</b> demand"] --> C["<b>C</b> criterion"]
-  N --> X["<b>X</b> exclusion"]
-  C --> r["<b>r</b> run"]
-  r --> R["<b>FR</b>, <b>NFR</b><br/>if they say more"]
-  G["rule of knowledge,<br/>choice"] -.-> R
-  R --> K["<b>K</b> check"]
-  r --> K
-  K --> V["proof: test, command<br/>or reading; run"]
-```
+The drawing is in `../spec/spec-01-common.md`, section 4.
 
 **Refused by the script,** as the chain is broken:
 
@@ -96,13 +86,7 @@ Today: its line of the roadmap, the advice, the causes of block (WV-42). Propose
 
 One screen per wave in the dashboard, or per run alone, where the demands take the place of the criteria. The final page has the same table.
 
-| Criterion | State | Run | Proof |
-| --- | --- | --- | --- |
-| C1 A user gets a CSV of their invoices | **confirmed** at the closing | r02 | test `export.test.ts › seven columns`, seen green at the closing |
-| C2 10 000 invoices in less than 5 s | **seen true** at r02 | r01, r02 | test `export.perf.ts › 10 000 lines`, last seen green at r02 |
-| C3 The button is on the page | **seen false** at r05; at fault: r05 | r04 | test `page.test.ts › button`, red at r05 |
-| C4 The page is easy to read | **checks passed**, not observed yet | r04 | reading by a validator, r04 |
-| C5 The old address still answers | **no run** | | |
+The example is in `../dev/dev-05-interfaces.md`, section 3.
 
 - **The screen says only what the script saw,** with the place where it was seen last. The run at fault appears once the diagnosis has named it (CG-A9). Other states: not started, under way, waiting, not observed.
 - A run counts only once it is `done`: neither given up, nor waiting to join.
