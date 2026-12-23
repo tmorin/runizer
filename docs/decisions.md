@@ -115,6 +115,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-109 | A run receives the criteria it promises with all they come from, and every choice and exclusion of the wave. Changes what WV-42 gives |
 | S-110 | The dashboard and the final page show, for each criterion, its state, its run and its proof. The command `trace` follows the chain; adds to the commands of S-85 |
 | S-111 | Non-functional subjects are answered once per wave: speed, security and private data, reliability, access for all, maintenance, compatibility. Not in a run alone |
+| S-112 | Agents have the rights that the harness already has in the folder. Runizer adds none at the launch: the short list of S-86 says which tools exist, not which are allowed. Tried (`ana-20261223-first-use.md`, section 6) |
 
 **How they replace one another**
 
