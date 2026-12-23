@@ -186,7 +186,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 
 | Way | When |
 | --- | --- |
-| `status --wait`, by the command line, in the background | the usual one. It ends when an answer is awaited, at a pause, when the work is over, or when nothing works any more. The harness stops it after a time (30 minutes by default in Claude Code): the assistant launches it again, as it only reads |
+| `status --wait`, by the command line, in the background | the usual one, tried with Claude Code in a cloud session. It ends when an answer is awaited, at a pause, when the work is over, or when nothing works any more. The harness stops it after a time (30 minutes by default in Claude Code): the assistant launches it again, as it only reads |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 
