@@ -38,7 +38,7 @@ Each activity writes one result; the script makes it readable as a section of `w
 | 6. Retrospective | **P** advice for the next runs. Knowledge has its own model (`spec-04-knowledge.md`) |
 | Any review | **F** finding |
 
-A run alone writes N and E in its needs. A light run writes only K and T, and D if it chose something.
+A light run writes only K and T; a real choice makes it a full one (RN-93). A run alone, light or not, also writes N and E, in its needs.
 
 ## 3. What depends on what
 
@@ -65,23 +65,27 @@ Full line: compulsory. Dotted: possible. **One table holds it, in `domain`; the 
 | --- | --- | --- | --- |
 | N demand | the words of the need, quoted | a criterion or an exclusion | the objective |
 | E fact | its evidence | nothing required; "used by nothing" is only shown | the roadmap |
-| U cause | a fact | an option | the solution |
-| C criterion | a demand | a run that declares it | the roadmap |
-| O option, D choice | a cause; an option, a check or a fact | nothing required | |
-| K check | a criterion; for a run alone, a demand | a task, then a verdict | the planning, the verification |
-| r, for each criterion it declares | | a check | the needs (RN-10) |
+| U cause | a fact | an option. A cause ruled out carries its reason instead | the solution |
+| C criterion | a demand | a run that declares it, or the reason why it is missing (WV-61) | the roadmap |
+| X exclusion | a demand, a criterion or a run | nothing required | |
+| O option | a cause | nothing required | |
+| D choice | in the wave, an option; in a run, a check | nothing required | |
+| K check | a criterion; the expected result of its run, when it declares none; for a run alone, a demand | a task, then a verdict | the planning, the verification |
+| r, for each criterion it declares | a criterion; a check, when a run alone was split (RN-86) | one of its own checks | the needs (RN-10) |
 | T task | a check, or a finding | | |
-| I action | a check or a run | the yes of the human (CG-65) | before it is executed |
-| F finding | what it speaks of | closed by a new round | the review (CG-29) |
+| I action | a check or a run | the yes of the human, or of the settings (CG-65, CG-6G) | before it is executed |
+| F finding | any statement, or a place in a file | closed by a new round | the review (CG-29) |
 | P advice | the run | kept, or left out with its reason | the needs of the next runs |
 
 **The two kinds of gap:** *it comes from nothing*, so somebody added what was not asked; *it is answered by nothing*, so something was forgotten. Both send the work back to its author, before a reviewer is paid.
 
-**Exceptions, said by name:** a run that declares no criterion says what it is for (WV-31); the checks of a repair of the tests come from the list of tests (RN-B0); a task made by the script names the test or the finding it repairs (RN-31, RN-55); work with nothing to change has no task (RN-56).
+**Exceptions, each with its reason written:** a run that declares no criterion says what it is for (WV-31); a task made by the script names what it repairs (RN-31, RN-55, WV-72); work with nothing to change has no task (RN-56).
 
-**Tried** (`spikes/trials/statements/`): a complete example gives no gap; nine gaps put in it on purpose are all found; the chain is read in both directions. A script, no agent, no token.
+**A statement corrected** takes a new number and names the one it `replaces` (CG-08). The former one leaves the chain; citing it is refused.
 
-**What a script cannot see:** a link that exists but is false. The reviewer judges it, as it already judges whether the checks say what was asked (RN-32; for a light run, RN-52).
+**Tried** (`spikes/trials/statements/`): twelve gaps put in an example on purpose are all found, and one more in a run alone; twelve legitimate cases, split run, corrected check, run without criterion, run alone, are all accepted. The first table, tried by a fresh reader, refused most of these: the table must be tried on real runs before it is trusted. A script, no agent, no token.
+
+**What a script cannot see:** a link that exists but is false. The reviewer judges it, as it already judges whether the checks say what was asked (RN-32; for a light run, RN-52). Nor a part of the need that no demand holds: the review of steps 1 to 4 is asked one more question, "is every part of the need in a demand?".
 
 ## 4. What a run uses of the wave
 
@@ -89,8 +93,7 @@ Full line: compulsory. Dotted: possible. **One table holds it, in `domain`; the 
 
 **The full name** is used outside a wave or a run: `...-7f3a/C1`, `...-7f3a-r02/K3`; on a screen, `C1` and `r02/K3`.
 
-- **Split run:** the parts take its criteria, and a check keeps its name (RN-81).
-- **Check corrected** after a diagnosis: a new number, which names the one it replaces (CG-08).
+- **Split run:** the parts share its criteria. A check keeps its name (RN-81), and says which part holds it: it is judged there.
 - **No name of Runizer in the code nor in the tests** of the project: the link is in the verdict, by the name of the test.
 
 ## 5. What one sees
@@ -104,10 +107,10 @@ One screen per wave in the dashboard; the final page has the same table.
 | C3 The button is on the page | **broken since r05** | r04 | `page.test.ts › button` (r04/K1), red since r05 |
 | C4 The old address still answers | **no run** | | |
 
-- **Satisfied:** seen true at the verification of a run, which already observes the criteria it declares (CG-A2). **Confirmed:** seen true again at the closing (WV-90). The others: not started, under way, broken since, no run, false, not observed.
+- **Satisfied:** seen true at the verification of a run, which already observes the criteria it declares, when they are commands (CG-A2). When a criterion is judged by reading: "checks passed, not observed yet", until the closing. **Confirmed:** seen true again at the closing (WV-90). The others: not started, under way, broken since, proof no longer run since (the test was renamed or removed, RN-51), no run, false, not observed.
 - A click opens the chain, in both directions: from the criterion to the test, from the test to the words of the need.
 - Beside it, **the list of what is missing.**
-- When the tests cannot be named (CG-AE): "whole suite, tests not named".
+- "Proven by" also says "judged by an agent" (RN-54); "whole suite, tests not named" when they cannot be (CG-AE); and the repository when there are several.
 - For an assistant: `runizer trace [name]`, which only reads.
 
 **After the wave,** the chain stays on the machine, in the journal. To have it on another one: the setting `include_run_files`, which exists.
