@@ -177,7 +177,7 @@ The same content in two forms: text for a human, JSON for a program (`--json`, a
 | questions | those open, with their options, the advice, and **who may give each one**: the human alone, or the assistant for them |
 | next | the commands that make sense now |
 
-`next` and "who may give each one" let any assistant drive Runizer without having learnt it. The exit code says the same as the outcome.
+`next` and "who may give each one" let any assistant drive Runizer without having learnt it. The exit code is 0 for "accepted" and for every normal end of `start`, question and pause included: a harness shows another code as a failure (CG-B1).
 
 ## 5. How the assistant is told
 
@@ -185,7 +185,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 
 | Way | When |
 | --- | --- |
-| `start`, by the command line, in the background | the usual one. The waking was tried with Claude Code in a cloud session, not yet the whole chain. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
+| `start`, by the command line, in the background | the usual one. The whole chain was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that the command ended: the assistant then reads its output. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 
@@ -198,4 +198,3 @@ Three things are set once: Runizer is installed; the harness of the human is tol
 ## 7. Not settled
 
 - **Not tried:** the end of a session of the system that kills the processes of the user; a sandbox; OpenCode as the harness of the human.
-- **To be tried before the code:** the whole chain, from a real end of the work to the assistant told; a `start` cut, then launched again.

@@ -58,6 +58,18 @@ Counted from the specifications, without rework: 4 to 5 launches for a light run
 
 **The assistant is woken** (Claude Code, cloud session, 2026-12-23): a command left in the background ended about 100 seconds later, after the turn of the assistant was over; the harness called the assistant again, without the human. The simulated work had failed to start (wrong arguments): the command ended by its limit of time, so only the waking is shown, not the whole chain from the work to the assistant. Not tried in a terminal, nor with OpenCode.
 
+**The whole chain** (S-95; 2026-12-23, no tokens; `chain/`: `runizer.mjs`, `check.mjs`, `harness.py`):
+
+| Question | Result |
+| --- | --- |
+| Is the assistant woken by the work, without the human? | yes, with the real Claude Code and a simulated model: the human speaks once; the question ends `start`, which wakes the assistant; it answers, launches `start` again; the end wakes it again |
+| Does the work survive a `start` killed with its group? | yes; a question opened meanwhile is said at once by the next `start` |
+| And if the work itself is killed? | `start` ends and says so; launched again, it goes on from the journal |
+| Is an answer lost when it comes as the work ends? | no, 15 times out of 15, and no task was done twice |
+| Does a pause for the quota wake the assistant? | no: `start` stays, to the end |
+
+**What it corrected:** an end that nobody was following was never said, `start` being refused; of a question and a pause at the same moment, only one was said; an exit code other than 0 on a question was shown by Claude Code as "failed" (CG-B1, CG-B2). **Not tried:** a `start` stopped by the time limit of the harness, a session in a terminal, OpenCode.
+
 The harness killed with all its group, then its terminal closed: the work started apart goes on. A plain child, even with `nohup`, dies. In a group of processes that ends as a container does, the work dies too.
 
 **The base cost of a launch** (`cost.py`, each case once, launches close in time):

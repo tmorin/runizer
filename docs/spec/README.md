@@ -21,7 +21,7 @@ Then S-68 to S-73. All the changes of that day were read by a fresh agent, then 
 
 Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
-**Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-98 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The operator then decided the points left: S-99 to S-105 (CG-97, CG-B4, CG-B5; CG-AA removed), not read again.
+**Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-98 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The operator then decided the points left: S-99 to S-105 (CG-97, CG-B4, CG-B5; CG-AA removed), read by a fresh agent, then corrected. CG-B1 and CG-B2 were corrected again after the trial of the whole chain.
 
 **Known points to settle:**
 
