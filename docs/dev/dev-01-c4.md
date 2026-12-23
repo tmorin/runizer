@@ -5,154 +5,140 @@ status: draft
 concern: What is Runizer made of, and what does each piece know?
 ---
 
-# C4 model, first draft
+# C4 model, second draft
 
-Three levels of the C4 model: the system among its neighbours, what runs and what is stored, the pieces of the program. The fourth level, the code, is not drawn: it would be out of date at once. Drawn for the whole first version; the last column of section 3 says in which part each piece comes (S-84). This document says where things are; what they must do is in `../spec/`.
+Three levels of the C4 model: the system among its neighbours, what runs and what is stored, the pieces of the program. The code itself is not drawn. **Only the pieces of part 1 are meant to be exact;** the others give the direction, and are looked at again when their part starts (S-78).
 
-## 1. Context
+## 1. Context: the human talks with an assistant (S-91)
 
 ```mermaid
 flowchart TB
   human["<b>Human</b><br/>gives a need, answers questions,<br/>reads the final page"]
+  assistant["<b>Assistant, in a harness</b><br/>the conversation of the human"]
   runizer["<b>Runizer</b><br/>takes a change from the need<br/>to a verified result"]
-  harness["<b>Agent harness</b><br/>Claude Code, later OpenCode"]
-  model["<b>Model provider</b>"]
-  repos["<b>Git repositories</b><br/>the project, and others declared"]
-  tests["<b>Tools of the project</b><br/>tests, preparation of a copy"]
-  told["<b>Command of the human</b><br/>tells them that they are awaited"]
+  agents["<b>Agents, in a harness</b><br/>one launch per question asked"]
+  repos["<b>Git repositories</b>"]
+  tests["<b>Tests of the project</b>"]
 
-  human -->|"commands, answers"| runizer
-  runizer -->|"status, questions, final page"| human
-  runizer -->|"launches agents, reads their results"| harness
-  harness -->|"with its own login"| model
-  harness -->|"agents read and change files"| repos
-  runizer -->|"restore points, commits, branches"| repos
+  human -->|"talks"| assistant
+  assistant -->|"commands; later, MCP"| runizer
+  human -->|"same commands, alone;<br/>answers only they may give"| runizer
+  runizer -->|"launches, watches, stops"| agents
+  agents -->|"read and change files"| repos
+  runizer -->|"restore points, commits"| repos
   runizer -->|"runs"| tests
-  runizer -->|"calls, if set"| told
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef system fill:#1168bd,stroke:#0b4884,color:#fff
   classDef other fill:#6b6b6b,stroke:#4a4a4a,color:#fff
   class human person
   class runizer system
-  class harness,model,repos,tests,told other
+  class assistant,agents,repos,tests other
 ```
 
-- **Runizer never talks to a model** and never sees a login: the harness does (PR-17).
-- **Runizer itself opens no connection to the network.** Git may: to read the origin (WV-47), and to push when the settings ask for it (CG-82).
+- **The harness appears twice,** with two roles: the one where the human talks, and the ones Runizer launches. They may be the same product; they share nothing.
+- **The assistant is a user, not a part.** It may pass on an ordinary answer. An action that cannot be undone, a loosened protection, a raised limit: the human types the command (S-45, CG-67).
+- **Runizer never talks to a model** and never sees a login: the harness does (PR-17). It opens no connection to the network; git may, to read the origin (WV-47) or to push when the settings ask (CG-82).
 
-## 2. Containers: what runs, what is stored
+## 2. What runs, what is stored
 
 ```mermaid
 flowchart TB
-  human["<b>Human</b>"]
-  subgraph machine["Machine of the human (Linux)"]
-    subgraph rz["Runizer"]
-      work["<b>Working process</b><br/>holds the lock, writes the journal:<br/>start, or undo and confirm<br/>when nothing else works"]
-      ask["<b>Short commands</b><br/>status, measures, answer, pause...<br/>same program, another terminal"]
-      local[("<b>.runizer/local/</b><br/>journal, lock, restore points,<br/>results, pages. Never committed")]
-      kept[("<b>.runizer/ and docs/knowledge/</b><br/>settings, measures, needs,<br/>knowledge. Committed")]
-      account[("<b>Folder of the account</b><br/>command that tells the human,<br/>copies for parallel runs")]
-    end
-    agent["<b>Harness process</b><br/>one per launch"]
-    tools["<b>Tests of the project,<br/>command of the human</b>"]
-    code[("<b>Repositories</b>")]
+  caller["<b>Assistant or human</b>"]
+  subgraph rz["Runizer, on the machine of the human (Linux)"]
+    door["<b>Command</b><br/>start, status, answer, undo...<br/>answers at once, then ends"]
+    work["<b>Working process</b><br/>apart from the harness;<br/>the only one that writes the journal"]
+    box[("<b>Requests</b><br/>.runizer/local/requests/<br/>one file each")]
+    local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
+    kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
   end
+  agent["<b>Harness of an agent</b><br/>one process per launch"]
 
-  human --> work
-  human --> ask
-  work -->|"writes, then reads again on resuming"| local
+  caller --> door
+  door -->|"start: launches it"| work
+  door -->|"writes"| box
+  box -->|"read, noted in the journal"| work
+  door -->|"reads"| local
+  work --> local
   work --> kept
-  work --> account
-  ask -->|"reads"| local
-  ask -->|"reads the measures"| kept
-  ask -->|"requests"| work
   work -->|"starts, watches, stops"| agent
-  work -->|"runs"| tools
-  agent --> code
-  work -->|"git"| code
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef run fill:#1168bd,stroke:#0b4884,color:#fff
   classDef store fill:#2f7d5b,stroke:#1f5a40,color:#fff
   classDef other fill:#6b6b6b,stroke:#4a4a4a,color:#fff
-  class human person
-  class work,ask run
-  class local,kept,account store
-  class agent,tools,code other
+  class caller person
+  class door,work run
+  class box,local,kept store
+  class agent other
 ```
 
-- **One program, no server, no database.** The working process stays while something can move (CG-62) or while a pause for the quota waits (CG-92). It ends when only an answer is missing: nothing runs then.
-- **The state is in the journal only** (CG-01). The pages are made from it and can be made again.
-- **How a short command reaches the working process** when there is one, and writes when there is none (an answer given while nothing runs), is not settled: section 5.
+- **`start` launches the working process apart, and answers at once.** The work goes on when the command of the assistant ends (tried, `../ana/ana-20261222-trials.md`). No server, no database: the working process ends when the work ends, or when only an answer is missing.
+- **A command that asks for something writes one file in `requests/`.** The working process notes it in the journal, then deletes it; the command reads the outcome there. Two at once are both kept. When nothing works, the command takes the lock and does it itself. An old request to undo, give up or close is dropped and named, never applied late.
+- **How the assistant knows that it is awaited:** a command that ends only when an answer is awaited or the work is over, which a harness can leave in the background. Proposed: `status --wait`.
 
-## 3. Components: the pieces of the program
+## 3. The pieces of the program
 
 ```mermaid
 flowchart TB
-  cli["<b>cli</b><br/>commands, terminal"]
-  loop["<b>engine</b><br/>decide, do, write; again"]
-  decide["<b>decide</b><br/>state + time = next actions.<br/>Touches nothing"]
+  cli["<b>cli</b><br/>commands, answers<br/>for a human or an assistant"]
+  engine["<b>engine</b><br/>waits, asks decide,<br/>has it done, writes the line"]
+  decide["<b>decide</b><br/>lines = state; state + time =<br/>next actions. Touches nothing"]
   subgraph acts["Pieces that act"]
-    agents["<b>agents</b><br/>brief, result, checks of the form"]
-    workspace["<b>workspace</b><br/>git, restore points, files changed"]
-    tests["<b>tests</b><br/>partial, complete, durations"]
-    knowledge["<b>knowledge</b><br/>items, evidence, index"]
-    report["<b>report</b><br/>status, pages, measures, message"]
+    agents["<b>agents</b><br/>brief, result, form"]
+    workspace["<b>workspace</b><br/>git, restore points"]
+    tests["<b>tests</b><br/>runs them, reads the result"]
+    report["<b>report</b><br/>status, pages, measures"]
   end
   subgraph base["Base"]
-    journal["<b>journal</b><br/>lines, state, lock"]
-    settings["<b>settings</b><br/>read, checked, refused by name"]
-    process["<b>process</b><br/>start, watch, stop a tree.<br/>The only one that knows Linux"]
-    model["<b>model</b><br/>forms, identifiers, states, actions.<br/>Touches nothing; all may use it"]
+    journal["<b>journal</b><br/>lines, results,<br/>requests, lock"]
+    settings["<b>settings</b><br/>read and checked"]
+    process["<b>process</b><br/>the only one<br/>that knows Linux"]
   end
-  adapter["<b>adapter</b><br/>one per harness.<br/>The only one that knows it"]
+  adapter["<b>adapter</b><br/>the only one<br/>that knows a harness"]
 
-  cli --> loop
+  cli --> engine
   cli --> settings
-  loop --> decide
-  loop --> journal
-  loop --> acts
-  loop --> process
   cli --> report
-  cli --> journal
+  engine --> decide
+  engine --> acts
+  engine --> journal
+  engine --> process
   agents --> adapter
   adapter --> process
-  tests --> process
   workspace --> process
-  knowledge --> process
+  tests --> process
   report --> process
   journal --> process
 
   classDef pure fill:#8a5a00,stroke:#5e3d00,color:#fff
   classDef piece fill:#1168bd,stroke:#0b4884,color:#fff
   classDef edge fill:#6b3fa0,stroke:#482a6d,color:#fff
-  class decide,model pure
-  class cli,loop,agents,workspace,tests,knowledge,report,journal,settings piece
+  class decide pure
+  class cli,engine,agents,workspace,tests,report,journal,settings piece
   class process,adapter edge
 ```
 
-An arrow means "uses". Every piece may also use `model`; the arrows to it are not drawn. Any other use is forbidden, and a test checks it (DR-04). A piece that acts never uses another one: the engine passes from one to the next what they need.
+An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04). **knowledge** comes with part 2 and is not drawn. Two small pieces are not drawn either: **model** (forms that several pieces share, identifiers), which all may use, and **files** (writing safely, DR-07), which all but `decide` may use. A piece that acts never uses another one.
 
-| Piece | Holds | Specification | Part |
+| Piece | Holds | Part 1 | Later |
 | --- | --- | --- | --- |
-| **model** | the forms of the data, the identifiers, the names of states and actions | CG-08, CG-12 | 1, then each part |
-| **cli** | names of the commands, help, exit codes | CG-06, CG-22, S-85 | 1 |
-| **engine** | the loop: reads the state, asks `decide`, has the action done, writes the line | CG-01, CG-03, CG-90 | 1 |
-| **decide** | the rules: states of a wave, a run, a task; loops, diagnosis, escalation, profile | most of `spec-02` and `spec-03`; CG-09, CG-1A, CG-46, CG-60 to CG-6G | 1, then each part |
-| **journal** | the lines, the state computed from them, the locks | CG-01 to CG-06, CG-8D | 1; other repositories in 5 |
-| **settings** | `settings.yaml`, defaults, refusals | CG-20 to CG-28 | 1 |
-| **process** | starting; the time limits given by the caller; stopping a process and all it started; is this process alive? | CG-16, CG-AG | 1 |
-| **adapter** | command, models, events (so what a step is, for the silence of CG-16), quota of one harness | CG-16, CG-17, PR-16 | 1; OpenCode in 7 |
-| **agents** | what a launch receives; the form of what it returns | CG-10 to CG-15 | 1, then 2 |
-| **workspace** | restore points, files changed, commits, branches, copies | CG-80 to CG-8I | 1; commits in 2; repositories in 5; copies in 6 |
-| **tests** | the test command, then partial and complete passes, durations | CG-A0 to CG-AG | 1, then 2 to 5 |
-| **report** | `status.md`, pages, measures, message to the human | CG-02, CG-69, CG-6A, CG-70 to CG-76 | 1, then each part |
-| **knowledge** | reading, then writing and checking items | `spec-04` | 2 to read, 3 to write, 4 for the wave |
+| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `undo`, `give-up`, `measures` | the others; an MCP server would be a second door beside it |
+| **engine** | the checks before the first line; then waits for the end of an action, a request, or a time | one run | several |
+| **decide** | computes the state from the lines; gives what to start, what to stop, when to wake up | five states | cut inside by subject: wave, run, loop, questions, tests, profile |
+| **journal** | lines, accepted results, requests, lock | all | locks of other repositories |
+| **settings** | defaults, refusals by name | all keys; those not delivered are refused | |
+| **process** | starting, time limits given by the caller, stopping a process and all it started | all | another system |
+| **adapter** | command, models, events, quota, protected files of one harness | Claude Code | OpenCode (part 7) |
+| **agents** | what a launch receives and returns | one role | the others |
+| **workspace** | files changed, restore points, undoing | in the folder | commits (2), repositories (5), copies (6) |
+| **tests** | the command given by the settings | complete | partial, durations |
+| **report** | `status.md`, page, measures, message to the human | yes | wave |
+| **knowledge** | items, evidence, index | no | reading (2), writing (3) |
 
-Against the first cut in `ana-20261222-part-1.md`: the lock joins `journal`, as both protect the same thing; `agents` is apart from `adapter`, so that a second harness brings only what is its own; the loop leaves the command line and becomes `engine`; `model` and `tests` are new; `restore` is now `workspace`, and `launch` is `process`. This document wins for the names.
+**Compared with another cut,** by subject (wave, run, knowledge, each with its rules and its actions): easier to read, and for several agents at once; but nothing proves any more that the rules touch nothing, which is what makes stops and tests without tokens safe. Layers are kept, and `decide` is cut by subject inside.
 
-## 4. One step, from the state to the line
+## 4. How it goes on, and how it resumes
 
 ```mermaid
 sequenceDiagram
@@ -160,17 +146,19 @@ sequenceDiagram
   participant J as journal
   participant D as decide
   participant A as a piece that acts
-  E->>J: read the state
-  E->>D: state, time
-  D-->>E: next actions
-  E->>A: do one (a launch, a commit, tests)
-  A-->>E: what happened
-  E->>J: write the line, safe on disk
-  Note over E,J: a crash before the line: the action is found again on disk, or undone and done again.
-  Note over E,J: an action that cannot be undone: a line first (CG-65)
+  loop until the end, or until only an answer is missing
+    E->>D: lines of the journal, time
+    D-->>E: to start, to stop, when to wake up
+    E->>A: starts or stops, without waiting
+    A-->>E: later: it is over, with this result
+    E->>J: one line, safe on disk
+  end
 ```
+
+**Each action says three things:** how to do it, how to find on disk that it was done, how to undo it. On resuming, the engine first stops the processes left alive, then for an action without its line asks "was it done?": yes, the line is written; no, it is undone and done again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
 
 ## 5. Not settled
 
-- **Requests between terminals.** Proposed: a short command writes a request file in `local/`; the working process reads it and is the only one to write the journal. When nothing works, the command takes the lock and writes the line itself. To be tried before it is coded.
-- **Parallel runs (part 6).** One engine for several runs, as CG-01 asks: `decide` already returns several actions. To be looked at again with S-89 at part 4.
+- Does the working process outlive the end of the harness of the human itself? To be tried.
+- After `answer`, when nothing works: does the work go on by itself, or is `start` needed? Proposed: it goes on.
+- Several runs at once (part 6), looked at again with S-89 at part 4.

@@ -5,9 +5,9 @@ status: draft
 concern: With what is Runizer written, checked and delivered?
 ---
 
-# Tech stack, first draft
+# Tech stack, second draft
 
-Rule of choice: what the platform provides first; a dependency when our own code would be riskier (S-74); each one is a decision. Versions read from the registry on 2026-12-23.
+Rule of choice: what the platform provides first; a dependency when our own code would be riskier (S-74); each one is a decision. Versions read from the registry on 2026-12-23. **Each choice was tried together with the others on Node 24,** in a small program thrown away since.
 
 ## 1. What the user receives
 
@@ -23,26 +23,28 @@ Rule of choice: what the platform provides first; a dependency when our own code
 | Storage | **text files** (JSON lines, Markdown, YAML) | readable without Runizer | SQLite |
 | Git | **the `git` command** | what the human has, with their set-up | libraries that write git again |
 
-**Three dependencies at run time, that need no other package.** `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the file made by Bun.
+**Three dependencies at run time, that need no other package.** `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the file made by Bun; 20 000 lines of journal checked cost 25 ms more than reading them. Each library slows the start of a command: 34 ms for Node alone, 160 ms with the three. Target: a command answers in less than 0.3 s.
 
 ## 2. What the developers use
 
 | Need | Choice | Why | Set aside |
 | --- | --- | --- | --- |
-| Tests | **the runner of Node** (`node:test`) | runs TypeScript as it is; nothing to install | `vitest` (some thirty packages) |
+| Tests | **the runner of Node** (`node:test`) | runs TypeScript as it is, nothing to install, as quick as `vitest`. Its snapshots are not used: Bun does not have them | `vitest` (some thirty packages) |
 | Format and lint | **Biome 2.6** | one tool, 2 packages | ESLint and Prettier (some eighty packages or more) |
-| Types | **`tsc`, strictest options** | refuses a state forgotten by `decide` (tried) | |
-| Limits between pieces | **a test of ours** | a table and some twenty lines | `dependency-cruiser` (43 packages) |
+| Types | **`tsc`, strictest options** | refuses a state forgotten by `decide`. Run on the tests too, as the runner of Node does not check types | |
+| Limits between pieces | **rules of Biome,** one per piece | tried for `decide`; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
 | Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough | |
 | Automatic checks | **GitHub Actions, on Linux,** with Node 24 and 26 | the code is there; no secret | |
-| Building | **`tsc`** for npm, **`bun build --compile`** for the single file | Bun is installed apart from npm, at a fixed version, its checksum verified | a bundler |
+| Building | **`tsc`** for npm, **`bun build --compile`** for the single file | Bun as a package at a fixed version (`@oven/bun-linux-x64`), which runs no script at install | a bundler |
 
 During development nothing is built: Node reads TypeScript directly, if the code keeps to what can be erased (`erasableSyntaxOnly`: no `enum`, for instance).
 
+**A hole, and how it is closed.** No tool that works with TypeScript 7 sees a forgotten `await` on a file operation: a line could be believed written when it is not. So files are used through the calls of Node that wait (`writeSync`, `fsyncSync`), and the others are refused by Biome (DR-07). Only processes are waited for.
+
 ## 3. How it is delivered
 
-- **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key if npm still allows it (to be checked).
-- **Then as single files on GitHub**, with their checksums, for Linux on x64 and arm64. **To be settled first: the licence.** Bun holds parts under the LGPL (JavaScriptCore, tinycc), which ask that a user may link the program again with their own version. Runizer being open source, this looks possible; the conditions must be read and the notices joined.
+- **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator.
+- **Later as single files on GitHub**, with their checksums, for Linux (162 MB with Bun 1.5). **To be settled first: the licence.** Bun holds parts under the LGPL (JavaScriptCore, tinycc), which ask that a user may link the program again with their own version. Runizer being open source, this looks possible, but it is not certain, and no notice is inside the file: they must be joined.
 - **Versions `0.x`** until part 4 is finished: anything may change, and the notes say what.
 - **Runizer never updates itself**, sends nothing about its use, and says its version in each journal.
 
@@ -50,7 +52,7 @@ During development nothing is built: Node reads TypeScript directly, if the code
 
 ```
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
-src/adapter/<harness>/
+src/adapter/<harness>/  the names of a harness are nowhere else
 test/<piece>/       tests of a piece
 test/stories/       whole program, with the false harness
 test/tools/         false harness, simulated model
