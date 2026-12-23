@@ -78,7 +78,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-22 | V | A stop asked in steps 1 to 4 is judged at once by a fresh agent |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
-| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement of a run not finished, or by an exclusion that names the need filed |
+| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
@@ -211,7 +211,7 @@ In this order:
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 
-**The page,** in this order: objective reached, partly or not, criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
+**The page,** in this order: objective reached, partly or not, criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; how to keep or drop the work (CG-B8); what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
 "not confirmed", first those on which the most was built; what to try by hand; runs given up, split, changed or added; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found; time, waiting, time of the tests, tokens per model, share redone.
 

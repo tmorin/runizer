@@ -211,7 +211,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 
 | Way | When |
 | --- | --- |
-| `start`, by the command line, in the background | the usual one. The whole path was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant starts it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
+| `start`, by the command line, in the background | the usual one. The whole path was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant starts it again: it follows the same work. When the human types an answer themselves, the assistant must start it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 

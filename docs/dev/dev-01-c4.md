@@ -147,9 +147,9 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | May use |
 | --- | --- |
 | `cli`, `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
-| `commands` | `domain`, `journal`, `queries`, `knowledge`; starts `engine` through `process` |
-| `queries` | `domain`, `journal`, `report`, `settings`, `files` |
-| `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files` |
+| `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine` and for the clock |
+| `queries` | `domain`, `journal`, `report`, `settings`, `files`; `process`, for the clock |
+| `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock only |
 | `agents` | `domain`, `adapter`, `files`, `process` |
 | `workspace`, `shell`, `knowledge` | `domain`, `files`, `process`; never each other |
 | `adapter` | `domain`, `process`, `files` |
@@ -168,12 +168,12 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
-| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add the line `asked`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds the line `announced`: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line | adds `asked` and `announced`; `confirm`, `remove`: one item |
+| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add the line `asked`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds the line `announced`: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. While a work moves, they leave a line `asked` like the others, so that the change is not taken for that of an agent | adds `asked` and `announced`; `confirm`, `remove`: one item |
 | **queries** | what only shows: journal, state, `report` | reads only |
 | **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
 | **report** | from a state to a page, a status, measures, a message | **no** |
-| **agents**, **workspace**, **shell**, **knowledge** | a launch and its result; git, restore points, copies; the shell commands: tests of the project, checks, criteria, `prepare`, plan actions; the files of knowledge | yes |
+| **agents**, **workspace**, **shell**, **knowledge** | a launch and its result; git, restore points, copies; the shell commands: tests of the project, checks, criteria, `prepare`, plan actions, the message to the human (CG-6A); the files of knowledge | yes |
 | **adapter** | shell command, models, events, quota, protected files of one harness | yes |
 | **journal**, **settings**, **files**, **process** | the base: lines, results, locks; settings; writing safely (DR-07); the only one that knows Linux, the clock and the timers (DR-0C) | yes |
 

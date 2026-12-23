@@ -60,7 +60,7 @@ The drawing is in `../spec/spec-01-common.md`, section 4.
 **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a fact used by nothing; what a run received and did not cite; a requirement for a criterion that the run did not promise; a sentence of the need that no demand quotes.
 
 - **A refusal of form is not a round the first time** (as CG-15): the author receives the list and corrects the statements named. The same gap twice is a round.
-- **Only the script writes an exception,** from a closed list: missing, left on the list (WV-37), made by the script.
+- **Only the script writes an exception,** from a closed list: missing, left on the list (WV-37).
 - **The chain is made from the results in force:** the last accepted one of each activity, without the runs given up, nor the plan of a run that was split.
 - **A statement corrected** takes a new number and names the one it `replaces`. What was accepted before follows it; nothing is done again for the link alone.
 - **A wrong requirement** is corrected as a wrong check: requirements are frozen with the checks (RN-33), and the cause `wrong-check` covers both. Never made weaker.

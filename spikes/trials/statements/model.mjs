@@ -3,7 +3,7 @@
 // A statement: id, text, from; and when it applies: run (the part that holds it), replaces, script (a reason only the script writes), proof {test | command | reading, run, ok}, yes.
 export const TYPES = { N: "demand", E: "fact", U: "cause", C: "criterion", X: "exclusion", O: "option", D: "choice", r: "run", FR: "functional requirement", NFR: "non-functional requirement", K: "check", T: "task", I: "action", F: "finding" };
 const ASKED = ["N", "C", "FR", "NFR", "D", "K", "item", "test"]; // what may be the origin of something to deliver
-const SCRIPT = ["missing", "left on the list", "made by the script"]; // each lifts one gap: given to no run; without proof; asked by nobody
+const SCRIPT = ["missing", "left on the list"]; // each lifts one gap: given to no run; without proof
 const last = (id) => id.split("/").pop();
 export const type = (id) => /^(file|item|test):/.test(id) ? id.split(":")[0] : /^([A-Z]+)\d/.test(last(id)) ? last(id).match(/^[A-Z]+/)[0] : "r";
 const holder = (i) => i.run ?? (i.id.includes("/") ? i.id.slice(0, i.id.lastIndexOf("/")) : null);
@@ -30,7 +30,7 @@ export function gaps(items, over, { alone = false, past = () => false } = {}) { 
 		}
 		const freeRun = own && !cites(own).some((c) => type(c) === "C");
 		if (t === "C" && !from.some((c) => ASKED.includes(type(c)))) say("refused", i, "was asked by nobody");
-		if (["FR", "NFR", "K"].includes(t) && i.script !== "made by the script" && !from.some((c) => ASKED.includes(type(c)) || (c === run && freeRun))) say("refused", i, "was asked by nobody");
+		if (["FR", "NFR", "K"].includes(t) && !from.some((c) => ASKED.includes(type(c)) || (c === run && freeRun))) say("refused", i, "was asked by nobody");
 		if (t === "N" && over.has(alone ? "needs" : "objective") && !cited(i.id, alone || i.late ? ["X", "FR", "NFR", "K"] : ["C", "X"])) say("refused", i, "is answered by nothing");
 		if (t === "C" && !alone && over.has("roadmap") && i.script !== "missing" && !cited(i.id, ["r"]) && !cited(i.id, ["C"])) say("refused", i, "is given to no run");
 		if (t === "r" && over.has(`${i.id}/needs`)) for (const c of from.filter((c) => type(c) === "C")) if (!cited(c, ["FR", "NFR", "K"], (j) => (j.id.startsWith(`${i.id}/`) || holder(j) === i.id))) say("refused", i, `declares ${c}, and nothing in its needs serves it`);
