@@ -133,6 +133,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-127 | Runizer writes in the language of the project. There is no setting for it; an assistant passes the questions on in the language of its human |
 | S-128 | An agent never changes the skills of the project. A need that asks for it comes back to the human. Widens S-69 |
 | S-129 | The specification of the agents (`spec/spec-05-agents.md`) is accepted |
+| S-130 | The specification of the formats (`spec/spec-06-formats.md`) is accepted |
 
 **How they replace one another**
 

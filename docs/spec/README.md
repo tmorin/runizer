@@ -7,7 +7,8 @@
 | `spec-03-run.md` | same |
 | `spec-04-knowledge.md` | same |
 | `spec-05-agents.md` | accepted, 2026-12-23 (S-129): the first of the five documents of S-120 |
-| `spec-06-formats.md` | draft: the second |
+| `spec-06-formats.md` | accepted, 2026-12-23 (S-130): the second |
+| `spec-07-engine.md` | draft: the third |
 
 Each was read by fresh agents, then corrected; the last corrections of the run and of knowledge were not read again. What a document chose by itself is in its last section. An error found while coding is corrected here first.
 

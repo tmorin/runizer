@@ -1,7 +1,7 @@
 ---
 id: SPEC-06
 type: specification
-status: draft
+status: accepted
 concern: The exact form of what Runizer reads and writes
 ---
 
@@ -378,6 +378,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 {"n":7,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000}}
 {"n":8,"at":"2026-12-22T10:03:10.100Z","kind":"judged","launches":["L1"],"by":"script","passed":true}
 {"n":9,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","sha256":"5d41402a"}
+{"n":10,"at":"2026-12-22T10:03:10.300Z","kind":"decided","uses":["L1"],"lines":[{"kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"},{"kind":"noted","what":"submodules","text":"The inside of the submodule `lib` is not covered."}]}
 ```
 
 **Written by the working process:** `n` follows `n`, without a hole. **Written by a command:** no `n`; a `token` made at random, and the working process it speaks to (CG-B5). Every line may name `run`, `task`, `launch` and `repository`.
@@ -388,6 +389,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `worker-started`, `worker-ended` | process, start of the machine, versions of Runizer and of the harness, the token it was started for; why it ended | who may write |
 | `asked`, `announced` | a command and how it came; up to which line a `start` has said everything | written by commands |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |
+| `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
 | `state` | wave, run or task: from, to, why; the step or the phase. For `blocked`: `cause` and `subject` | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, figures, refusals of the harness, session | it no longer moves |
@@ -399,7 +401,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7; the answer, its date, how it came | what waits |
-| `paused`, `resumed` | the reason, the token if it was asked; for the quota, when it starts again | the marks |
+| `paused`, `resumed` | the reason (CG-91), the token if it was asked; for the quota, when it starts again | the marks |
 | `foreign-change` | the files, what they touch | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run | the lanes |
@@ -449,6 +451,6 @@ Not settled before, open to correction:
 - The names of branches; the line `Runizer:` and its kinds.
 - The places on the machine: those that Linux recommends (XDG).
 - The state of the tests stays on the machine (FM-55): a new worktree or another machine starts with a complete pass.
-- One outer form for all the agents (section 8): the harness no longer checks the inside. **Not tried** with real models on every activity: whether they follow a form given in the brief as well as one imposed.
+- One outer form for all the agents (section 8): the harness no longer checks the inside. Tried (`spikes/trials/result_form.py`), 24 launches of a middle and a small model, on `needs` and `retrospective`: 12 right out of 12 with the form in the brief, 12 out of 12 with the form imposed, and 10 to 17 % fewer tokens with the middle model. The other activities, and long results, were not tried.
 - 64 KB for a line.
 - The table of settings comes here from the analysis, which keeps the reasons and what goes together.

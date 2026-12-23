@@ -4,11 +4,10 @@
 | --- | --- | --- |
 | `vision.html` | the vision, in English. The artifact "Runizer en bref" is the same page in French: when one changes, the other is updated | — |
 | `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
-| `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats |
+| `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats, `EN-nn` engine |
 | `dev/` | how the product is made: C4 model, tech stack, principles and requirements of development, words of the code, interfaces. **Drafts** | `DP-nn` principle, `DR-nn` requirement |
 | `ana/` | the reasons, and what was compared | `ANA-<YYYYMMDD>-<SLUG>` |
 
-- **Order of authority:** decisions, vision, specifications, development (`dev/`), analyses. An analysis that differs from a specification is out of date; `ana-20261222-settings.md` and `ana-20261222-metrics.md` (section 2) are the exception: a specification refers to them for the
-  list of settings and of measures.
+- **Order of authority:** decisions, vision, specifications, development (`dev/`), analyses. An analysis that differs from a specification is out of date; `ana-20261222-settings.md` (section 2) is the exception: a specification refers to it for the settings that go together.
 - A decision is written in `decisions.md` first, then carried where it applies.
 - Ids are never renumbered nor used again.
