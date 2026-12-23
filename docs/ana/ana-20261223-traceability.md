@@ -80,7 +80,7 @@ flowchart LR
 | Trial | Result |
 | --- | --- |
 | Invented examples (`spikes/trials/statements/`) | 16 gaps found of 16; 15 legitimate cases accepted of 15; 5 cases where the wave changes, and the 8 states of a criterion |
-| Real cases, encoded by an agent (not kept here) | refused: requirements never checked; criteria promised and served by nothing; requirements nobody asked for; checks of what Runizer does itself (whole suite, files in scope) |
+| Real cases, encoded by an agent (not kept here) | refused: requirements never checked; criteria promised and served by nothing; requirements nobody asked for; checks of what Runizer does itself (whole suite, files in scope); 2 checks without proof, left out with a reason written by an agent |
 
 **What it will not do.** It catches few of the real defects. The others are false links or false content: a command that proves nothing, a test that mocks what it claims to test. The model finds what is **absent**, not what is **wrong**. Against that, two things exist already and count more: a check is run before the work and must fail (RN-11), and a fresh agent reads.
 
