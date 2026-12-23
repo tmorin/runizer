@@ -9,3 +9,5 @@ The first measure was too easy (`RESULTS.md`). Same two briefs, same model (Sonn
 - **Launches:** 8 cases x 2 briefs x 2 = 32; a third repetition for all if the difference is between 1 and 2 in 10.
 
 **How it is read:** the same rule as before: a difference counts if it goes the same way in most cases and is of at least 2 in 10. Otherwise no effect is seen, and the guides are cut further, down to what the specifications need.
+
+**After the blank try (written before the next launches).** The short brief found both causes and about 22 of the 23 defects, far above 80 %. The material was made to be hard, by a strong model, on a real project: making it harder again would test riddles, not work. So the reviews are not repeated. What is launched: A1 and T1, 2 x 2 each (8), where there is no ceiling known yet; and B1 to V4 once with the guides (6), only to see if they harm and what they cost. The reading of the blank try was not blind.
