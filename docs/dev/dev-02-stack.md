@@ -7,7 +7,7 @@ concern: With what is Runizer written, checked and delivered?
 
 # Tech stack, second draft
 
-Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dependency when our own code would be riskier (S-74); each one is a decision. Versions read from the registry on 2026-12-23. **Each choice was tried together with the others on Node 24,** in a small program thrown away since.
+Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dependency when our own code would be riskier (S-74); each one is a decision. Versions read from the registry on 2026-12-23. **Each choice was tried together with the others on Node 24,** in a small program (a part is kept in `spikes/trials/stack/`; the figures were measured once).
 
 ## 1. What the user receives
 

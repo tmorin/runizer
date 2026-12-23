@@ -1,0 +1,2 @@
+import { Client } from "@modelcontextprotocol/client"; import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+const [command, ...args] = process.argv.slice(2); const c = new Client({ name: "t", version: "0" }); await c.connect(new StdioClientTransport({ command, args })); console.log("mcp:", (await c.callTool({ name: "status", arguments: {} })).content[0].text); await c.close();

@@ -73,7 +73,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-03 | S | A line of the journal is written after the effect it reports. Each effect can be recognised if the line is missing, so that a resumed wave neither loses it nor does it twice |
 | CG-04 | S | A last line cut by a crash is ignored, and the action it was reporting is looked for on disk |
 | CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project |
-| CG-06 | S | One wave, or one run alone, at a time for a project on a host. A lock names its process; the lock of a dead process is taken over. A second start is refused, and says that an urgent fix can be made in another copy of the project, on the origin, from where the wave takes it in |
+| CG-06 | S | One wave, or one run alone, at a time in a working folder; two worktrees of the same project may each have their own (S-97). A lock names its process; the lock of a dead process is taken over. A second start with a need is refused in the same folder, and says that an urgent fix can be made in another copy of the project (a worktree, for instance), on the origin, from where the wave takes it in |
 | CG-07 | S | The measures are gathered in `local/`, then copied to `metrics/` just before a commit. Those of a run given up go with the next commit |
 | CG-09 | S | "Filed as a need" means: a file in `needs/` with what is wanted, why, and the run or wave it comes from, listed on the final page. The human launches a wave from it, or deletes it. Runizer never starts one by itself |
 
@@ -185,7 +185,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-43 | S | Only a serious finding causes a rework. The others are kept in the file |
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |
-| CG-46 | S | An interruption, or a check that could not run, is not a round. The second one at the same place stops the loop. A pause is never counted |
+| CG-46 | S | An interruption, or a check that could not run, is not a round. The second one at the same place stops the loop. A pause is never counted, nor a launch refused or cut by the quota: it is undone and done again (CG-90, CG-92) |
 | CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count |
 
 **When the loop stops: a diagnosis.** A fresh agent receives the work, the criteria and all the rounds, and returns **one** cause and its subject:
@@ -199,7 +199,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | `wrong-check` | the check is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
 | `disagreement` | this agent settles each open finding against the criteria; goes on after the review, or with one rework | the same |
 | `missing-intention` | Runizer chooses and marks it "not confirmed", or escalates if a wrong guess is costly (S-32); goes on where it stopped | the same |
-| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective, or a test the wave broke, depends on it; this run waits for it, then goes on at its verification. Otherwise a need is filed, the failure joins the list of CG-A8 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
+| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective, or a test the wave broke, depends on it; this run waits for it, then goes on where it stopped. Otherwise a need is filed, the failure joins the list of CG-A8 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
 | `missing-access` | block | block |
 | `wrong-objective` | block | goes on at the objective, before the first run; block afterwards |
 
@@ -245,7 +245,7 @@ what goes on meanwhile.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-69 | S | Every question, pause and end is written in `status.md` and shown in the terminal |
+| CG-69 | S | Every question, pause and end is written in `status.md` and shown by the `start` that follows the work (CG-B1) |
 | CG-6A | S | If the human has set a command in the configuration of their own account on the machine, it is called when an answer is awaited, when the wave pauses and when it ends. If `settings.yaml` holds such a command, it is refused |
 | CG-6B | S | The message is given on the standard input, never in the command line: wave, run, reason, where to answer. No code |
 | CG-6C | S | After 10 seconds the command is stopped. Its failure is noted, and changes nothing else |
@@ -312,10 +312,32 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again. Before that, every file about to be put back is copied to `local/` and named on the page: the stop counts as a part of the launch interrupted (CG-8A), and a change made by the human during it is never lost |
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted. Each reason is lifted separately |
 | CG-92 | S | When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82); until the threshold is chosen, it waits for the refusal of the harness. It goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
-| CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
-| CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The answers of CG-67 are refused there, with the command that the human must type |
-| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds and questions, from the journals and the committed measures, and follows them as they change (S-93). It only reads: it writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
-| CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused, except to read the state: an agent does not drive the run it works for. A convention, as in CG-67 |
+| CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
+| CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The answers of CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
+| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds and questions, from the journals and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
+| CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the folder that agent works in, except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
+
+**Commands (S-85, S-92, S-93, S-95, S-96)**
+
+| Command | What it does |
+| --- | --- |
+| `start <need>` | starts a wave, or a run alone with `--run`, then follows it (CG-B1). Also `--profile`, `--harness`, `--limit` |
+| `start` | goes on after a stop (CG-90), or follows the work if it is moving |
+| `status` | where the work is, what moves, time, tokens, open questions |
+| `answer <question> <option>` | CG-64, CG-67 |
+| `pause`, `resume` | CG-91, CG-93. `resume` only lifts a pause |
+| `give-up [run]` | RN-73 |
+| `close` | WV-13 |
+| `confirm`, `remove` | an item of knowledge (KN-54) |
+| `measures` | CG-76 |
+| `mcp`, `dashboard` | CG-94, CG-95 |
+
+| Id | Who | Requirement |
+| --- | --- | --- |
+| CG-B0 | S | Any other command or option is refused by name. On another system than Linux, `start` is refused with this reason (S-90) |
+| CG-B1 | S | `start` stays open and shows what happens. It ends when a new question is open, when the wave is paused for a reason that awaits the human, when nothing works any more, or at the end; it says which, by its text and its exit code. A pause for the quota does not end it: the work goes on by itself (CG-92) |
+| CG-B2 | S | The work is a process apart. If `start` is cut, by its harness, by the keyboard or with its terminal, the work goes on. Without a need, `start` follows the work again: it first shows the open questions, then ends for a new one only, or at once if nothing can move without an answer |
+| CG-B3 | S | Every command says which commands make sense now: after an accepted `answer` or `resume`, `start`, so that the assistant is told again |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)
 

@@ -19,6 +19,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | --- | --- | --- | --- |
 | `not-started` | it can start (WV-40), or a run alone is launched | needs | origin taken in (WV-47), commit of departure recorded |
 | needs | result accepted, checks tried | design | RN-10 to RN-14 |
+| needs | light run: result accepted, checks tried | code | no design phase of its own (RN-90, RN-91) |
 | needs | every check is already true | verification | nothing to do is a valid result |
 | needs, design, planning | result refused by the script | the same | one round (CG-47) |
 | needs, design, planning | loop stopped, or no approach (RN-22) | diagnosis | |
@@ -51,6 +52,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
 | any phase to verification | diagnosis | the phase given by the cause (`spec-01-common.md`, section 7), `blocked`, `split`, or `waiting` for the repair run | |
 | `waiting`, `blocked` | answer, or end of the repair run | the phase named | WV-52 |
+| `waiting`, `blocked` | its work no longer fits | `blocked` | cause `conflict` (WV-53) |
 | any but the ends | given up | `given-up` | RN-73 |
 
 | Id | Who | Requirement |
@@ -152,7 +154,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met |
+| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met; the files changed, and where their initial copy is: the commit of departure, or the restore point with the command that takes a file back from it (S-96) |
 | RN-71 | S | Without change nor knowledge, no commit is made: the measures wait for the next one (CG-07), and the run is `done` |
 | RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other is a failure of the verification: back to the code, with its message, and it counts as a return. A hook that changes files again at the second commit is one too |
 | RN-73 | S | **Given up.** Its work is set aside (WV-51). If it had started, a retrospective is made once, limited to facts true of the project as it stands. Its operations and measures are kept in `local/` and applied at the next commit of the wave; a run alone makes a commit of them. No retrospective is made when WV-14 applies |

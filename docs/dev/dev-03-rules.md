@@ -35,7 +35,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-02 | `domain` and `report` touch nothing: only the names on a list may be used there (no clock, chance, environment, `globalThis`). Time and identifiers are given to them | T |
 | DR-03 | Every state and event is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
 | DR-04 | A piece uses only what `dev-01-c4.md` allows. A change of these limits is a change of that document, and is read as such | T, R |
-| DR-0B | Every command is an ask or a read. A read writes nothing: each is run on a folder made read-only. A door adds only "asked", and each "asked" gets one outcome, even after a kill | T |
+| DR-0B | Every command is an ask or a read. A read writes nothing: each is run on a folder made read-only. `asks` adds only "asked", and each "asked" gets one outcome, even after a kill | T |
 | DR-05 | What comes from outside (settings, journal, results, events of a harness) goes through a described form before use | R |
 | DR-06 | Only `process` starts processes, with a list of arguments. A line goes to a shell only if the human wrote it, or a validator accepted it (CG-1A) | T |
 | DR-07 | Files are written through `files`: beside, safe on disk, renamed, folder included. Only calls that wait are used | T |
@@ -63,7 +63,7 @@ No target for coverage: a figure is easy to reach without proving anything.
 
 1. Its requirements have their tests, and all are green.
 2. A fresh agent has read all of it. It says itself how serious its findings are; no serious one remains.
-3. The operator has used it on a real change, in a project of theirs: stopped once, resumed once, undone once, and the folder is as it was.
+3. The operator has used it on a real change, in a project of theirs: stopped once, resumed once, and the end is the same.
 4. What was learned is in the specifications.
 5. The operator says "go on" (S-78).
 

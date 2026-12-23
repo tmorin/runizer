@@ -46,7 +46,7 @@ flowchart TB
 flowchart TB
   caller["<b>Assistant or human</b>"]
   subgraph rz["Runizer, on the machine of the human (Linux)"]
-    door["<b>Command</b><br/>start, status, answer, undo...<br/>answers at once, then ends"]
+    door["<b>Command</b><br/>start, status, answer, pause...<br/>start follows the work"]
     mcp["<b>MCP server</b><br/>runizer mcp: same commands,<br/>as long as the harness lives"]
     dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
@@ -77,9 +77,10 @@ flowchart TB
   class agent other
 ```
 
-- **`start` launches the working process apart, and answers at once.** The work goes on when the command of the assistant ends (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer is missing.
-- **A command that asks for something adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A demand to undo, give up or close, found long after a crash, is dropped and named, never applied late. **Waits for the operator (P-9):** CG-01 says today that one process writes the journal; it would become "one process decides and acts; a command only adds what is asked". That someone asked must be in the journal anyway (CG-64, CG-91): written so, it is stored once.
-- **How the assistant knows that it is awaited:** a command that ends only when an answer is awaited or the work is over, which a harness can leave in the background. Proposed: `status --wait`.
+- **`start` launches the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer or a `resume` is missing; it stays, asleep, during a pause for the quota.
+- **A command that asks for something adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A demand to give up or close, made to a working process that died before reading it, is dropped and named, never applied late. **Waits for the operator (P-9):** CG-01 says today that one process writes the journal; it would become "one process decides and acts; a command only adds what is asked". That someone asked must be in the journal anyway (CG-64, CG-91): written so, it is stored once.
+- **How the assistant knows that it is awaited:** `start` ends, and the harness tells the assistant (`dev-05-interfaces.md`, section 5).
+- **One lock per working folder** (CG-06, S-97) says who works there. Before a wave has a journal, it is what decides between two `start`.
 
 ## 3. The pieces of the program
 
@@ -92,7 +93,7 @@ flowchart TB
     mcp["<b>mcp</b>"]
     dash["<b>dashboard</b><br/>reads only"]
   end
-  asks["<b>asks</b><br/>start, answer, pause, resume,<br/>give-up, undo, close..."]
+  asks["<b>asks</b><br/>start, answer, pause, resume,<br/>give-up, close..."]
   reads["<b>reads</b><br/>status, measures, screens"]
   engine["<b>engine</b><br/>the working process"]
   subgraph acts["Pieces that act"]
@@ -135,11 +136,13 @@ flowchart TB
 
 An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04). Not drawn, to keep it readable: every piece may use `domain`, which uses nothing; three small pieces of the base, **settings**, **files** (writing safely, DR-07) and **process** (the only one that knows Linux), used by those that touch the outside. A piece that acts never uses another one.
 
+**Who does what is not obvious:** `agents` writes what a launch receives (CG-10), and hands on what the adapter knows, protected files and quota; `engine` gathers the measures and copies them at a commit (CG-07), `report` only gives them their form; `reads` also reads the committed measures; a door says a fact, "typed in a terminal" or "from inside a launch", and `accept` judges it (CG-67, CG-96). The checks of the start need git and the harness: the engine makes them, and a `start` is "accepted" only after them.
+
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
-| **asks** | the commands that may change something. Each one: is it possible (`accept`)? add the line "asked"; launch the working process if there is none; wait for the outcome | adds "asked" only |
-| **reads** | the commands that only read, `status --wait` included: journal, state, `report` | reads only |
+| **asks** | the commands that may change something. Each one: is it possible (`accept`)? add the line "asked"; launch the working process if there is none; wait for the outcome. `start` then follows the work, as a read does | adds "asked" only |
+| **reads** | the commands that only read: journal, state, `report` | reads only |
 | **engine** | the working process: the checks before the first line, then asks `decide`, has it done, adds the line, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
 | **report** | from a state to a page, a status, measures, a message | **no** |
@@ -157,9 +160,9 @@ An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04).
 
 **Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that an impossible one does not compile.
 
-**Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.05 s.
+**Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.1 s.
 
-**Tried in a sketch,** with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old demand to give up, dropped. **Not tried:** the whole run, the wave, parallel runs.
+**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old demand to give up, dropped. **Not tried:** the whole run, the wave, parallel runs.
 
 ## 4. How it goes on, and how it resumes
 
@@ -182,5 +185,4 @@ sequenceDiagram
 
 ## 5. Not settled
 
-- After `answer`, when nothing works: does the work go on by itself, or is `start` needed? Proposed: it goes on.
 - Several runs at once: the three functions and our own engine hold on paper only; S-89 is looked at again when waves are made.

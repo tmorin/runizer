@@ -9,21 +9,21 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 
 `dev-01-c4.md` says what the pieces are. This page says what passes between them, who waits for whom, and what the human sees. The examples of screens show the content, not the final words.
 
-## 1. The work is asynchronous, the commands are not
+## 1. One command to follow, a work apart
 
-**A wave lasts hours; a command lasts a second.** `start` launches a **working process** apart, answers and ends. The work goes on alone.
+**`start` stays open and shows the work, as an ordinary command.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95).
 
-Could `start` simply stay until the end, left in the background by the harness? It is simpler to say, and was argued seriously. It loses three things that are required:
+**Inside, the work is a process apart,** the working process. If `start` is cut, the work goes on, and `start` again follows it. If the work were inside `start`, three things would be lost:
 
-| What is lost | Why |
+| What would be lost | Why |
 | --- | --- |
-| **The rest goes on while a question waits** (CG-62) | to announce a question, the command would have to end, and stop the work that does not depend on it |
+| **The rest goes on while a question waits** (CG-62) | to announce a question, `start` must end, and would stop the work that does not depend on it |
 | **A pause lets a launch finish** (CG-91) | the only way to pause would be to kill, and pay again for the work of the agents |
-| **A wave of hours, alone, at night** | a harness limits its commands: in the Claude Code of today, 30 minutes by default in the background, 2 hours at most. By MCP, a call is shorter still |
+| **A wave of hours, alone, at night** | a harness limits its commands: in Claude Code, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
 
-And it saves almost nothing: the journal, the lock and the resuming are needed anyway. A service always there, for all projects, was set aside too: to install, to watch, to update, for no need here.
+A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
-**The asynchronism stays inside.** For who types, a command answers "accepted" or "refused, because...". Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. The working process ends by itself when the work is over, or when only an answer is missing. During a pause for the quota it stays, asleep, as it goes on by itself (CG-92).
+Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-92).
 
 **How a command reaches the working process** (waits for P-9, which changes CG-01):
 
@@ -76,7 +76,7 @@ flowchart LR
 | # | Between | By | What passes | Who waits | If it breaks |
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
-| 2 | assistant, Runizer | a command, or a tool of `runizer mcp` | an ask or a read; an answer in text or JSON | the assistant, about a second. `status --wait` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
+| 2 | assistant, Runizer | a command, or a tool of `runizer mcp` | an ask or a read; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
 | 3 | human, Runizer | a command typed in a real terminal | the same commands; and the answers that only they may give, on what cannot be undone, a protection, a limit (CG-67) | the human, about a second | typed again |
 | 4 | Runizer, human | a page in the browser | waves, runs, tasks, questions. Reads only | nobody | started again; nothing is lost |
 | 5 | Runizer, human | a command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
@@ -84,7 +84,7 @@ flowchart LR
 | 7 | Runizer, project | `git`, the test command | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
 | 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, the wave pauses and says so (CG-8A, CG-91) |
 
-**An agent never talks with Runizer while it works.** It receives a brief, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
+**An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
 
 ## 3. Four scenes
 
@@ -97,16 +97,15 @@ sequenceDiagram
   participant R as Runizer
   participant G as Agents
   H->>A: let users export their invoices
-  A->>R: start "..."
+  A->>R: start "..." (left in the background)
   R-->>A: accepted, w-12
   A-->>H: it is started, I tell you
-  A->>R: status --wait (in the background)
   loop alone, for hours
     R->>G: launch, with what it needs
     G-->>R: result
     R->>R: tests, checks, commits
   end
-  R-->>A: over: reached, page of w-12
+  R-->>A: start ends: reached, page of w-12
   A-->>H: done. Here is what changed
 ```
 
@@ -118,7 +117,7 @@ sequenceDiagram
   participant A as Assistant
   participant R as Runizer
   R-->>H: message: your answer is awaited
-  R-->>A: status --wait ends: question q-2
+  R-->>A: start ends: question q-2
   Note over R: what does not depend on it goes on
   A-->>H: keep the old address? I advise yes
   alt ordinary question
@@ -128,7 +127,7 @@ sequenceDiagram
     A-->>H: type this yourself: runizer answer q-3 yes
     H->>R: runizer answer q-3 yes
   end
-  R-->>A: accepted, the work goes on
+  A->>R: start (follows again)
 ```
 
 ### Stopping
@@ -165,7 +164,7 @@ sequenceDiagram
   Note over H: no message is possible
   H->>A: go on
   A->>R: start
-  R-->>A: w-12 goes on from its journal
+  R-->>A: w-12 goes on from its journal, and is followed
 ```
 
 ## 4. What a command answers
@@ -186,7 +185,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 
 | Way | When |
 | --- | --- |
-| `status --wait`, by the command line, in the background | the usual one. The waking was tried with Claude Code in a cloud session, not yet the whole chain. It ends when an answer is awaited, at a pause, when the work is over, or when nothing works any more. The harness stops it after a time (30 minutes by default in Claude Code): the assistant launches it again, as it only reads |
+| `start`, by the command line, in the background | the usual one. The waking was tried with Claude Code in a cloud session, not yet the whole chain. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 
@@ -199,5 +198,5 @@ Three things are set once: Runizer is installed; the harness of the human is tol
 ## 7. Not settled
 
 - **Not tried:** the end of a session of the system that kills the processes of the user; a sandbox; OpenCode as the harness of the human.
-- CG-69 says that a question is "shown in the terminal": the working process has none. It should say `status.md` and `status --wait`.
-- Section 3 supposes `pause --now` (P-10), and `undo` removed.
+- **To be tried before the code:** the whole chain, from a real end of the work to the assistant told; a `start` cut, then launched again.
+- Section 3 supposes `pause --now` (P-10).

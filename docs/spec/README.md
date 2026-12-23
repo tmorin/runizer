@@ -19,7 +19,9 @@ Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 Then S-68 to S-73. All the changes of that day were read by a fresh agent, then corrected.
 
-Then S-74 to S-93, not read again. S-92 and S-93 added CG-94 to CG-96.
+Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
+
+**Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-97 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The choices left to the operator are in `../ana/ana-20261222-part-1.md`, section 6.
 
 **Known points to settle:**
 

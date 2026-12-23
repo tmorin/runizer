@@ -30,8 +30,8 @@ The word of the specifications is the name in the code, and has one sense there 
 | **pause** | the mark *paused*: no new launch starts. Reasons: quota, foreign change, limit, the human | a stop. `--now` adds a stop to it | CG-91 |
 | **stop** | Runizer ends a process (a launch, with all it started), or the working process is found dead | a pause; the end of a loop (*loop stopped*, always qualified); a step that "asks to stop" (a question) | CG-16, CG-90 |
 | **interruption** | a launch ended without a result, not by its own fault; the second at the same place stops the loop | a stop asked by the human, which is never counted | CG-46 |
-| **go on** / **resume** | *go on*: `start` without a need, after a stop. *Resume*: lift a pause | each other | CG-90, CG-93, S-85 |
-| **undo** | the command: put the files back as before the run, saving each first | undoing one launch (code: *put back*, CG-86); the kind of question `undo`, which means "what cannot be undone" (always `QuestionKind`) | S-85 |
+| **go on** / **resume** / **follow** | *go on*: `start` without a need, after a stop. *Follow*: `start` shows a work that moves. *Resume*: lift a pause | each other | CG-90, CG-93, CG-B2 |
+| **put back** | the script gives files the content of a restore point (CG-86), saving first what it replaces | a command: there is none (S-96); the kind of question `undo`, which means "what cannot be undone" | CG-86, CG-90 |
 | **given-up** / **failed** | *given-up*: an end of a run, asked or decided. *failed*: an end of a task | each other; "refused" (by the script, with an id); "rework" (by a validator); "dropped" (an operation of knowledge, or an ask applied too late) | RN-73, spec-03 §5 |
 | **action** | something the script does to files or processes; `decide` gives actions, the engine has them done | an **effect**; a **plan action** (RN-45: the planned action that cannot be undone, one kind of action, always qualified) | CG-04, `cut` §2 |
 | **effect** | what an action has left on disk; a line reports it | something still to do | CG-03 |
