@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-TRIALS
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: What do small trials show that paper could not?
 ---
 
 # Trials before the application
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 Allowed by S-75. Each trial answers one question; it removes options, it does not choose. The harnesses change often: a fact holds for the version named.
 

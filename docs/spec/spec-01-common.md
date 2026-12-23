@@ -24,7 +24,7 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Run | one change, verified |
 | Task | a part of the code of a run, with its own check |
 | Step, phase | a part of a wave, a part of a run |
-| Lane | runs, or tasks, that can be done at the same time |
+| Lane | runs that can be done at the same time |
 | Launch | one execution of an agent or of a script |
 | Harness | the program that runs an agent (Claude Code, OpenCode) |
 | Adapter | the only part of Runizer that knows a given harness |
@@ -330,7 +330,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
 | CG-82 | S | A push or a pull request needs an explicit setting |
 | CG-83 | S | At the start, changes not committed of files that git knows stop the launch, with their list. New files not ignored do not (S-116): they are listed, and are foreign changes there from the start (CG-88, CG-89), so the wave asks before a plan, a join, the origin or an operation of knowledge touches one. If a launch changes one all the same, its first content is copied to `local/` and kept (CG-8A), and the wave asks before it goes into a commit. A copy for parallel runs does not have them, and the page says so if there are any. A run alone with `commit: never` is not stopped by changes not committed: it leaves them alone and names them on its page |
-| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing), so that it is recognised after a crash |
+| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing, measures), so that it is recognised after a crash |
 
 **Restore points**
 

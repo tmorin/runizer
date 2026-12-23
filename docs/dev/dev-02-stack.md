@@ -38,7 +38,7 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Types | **`tsc`, strictest options** | refuses a state forgotten by `decide`. Run on the tests too, as the runner of Node does not check types | |
 | Limits between pieces | **rules of Biome,** one per piece | tried for the pure piece; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
 | Types of Node | **`@types/node`** | needed by `tsc` | |
-| Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough | |
+| Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough. The false harness is a program that takes the place of the command `claude` in the PATH of the tests: it receives the same arguments and sends the same events, with results prepared for the test. So the real adapter is tested, and the product has nothing added for the tests | |
 | Automatic checks | **GitHub Actions, on Linux,** with Node 24 and 26 | the code is there; no secret | |
 | Building | **`tsc`** for npm, **`node --build-sea`** for the single file | the code must first be gathered into one file. `rolldown` (version 1, no script at install), a tool of development (S-103) | `esbuild` (still 0.x, a script at install) |
 
@@ -48,11 +48,11 @@ During development nothing is built: Node reads TypeScript directly, if the code
 
 ## 3. How it is delivered
 
-- **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator.
-- **Later as single files on GitHub**, with their checksums, for Linux, made by Node 26 (S-98). Tried: it works on a machine without Node, CLI commands and MCP server included, and starts in 0.15 s. 156 MB, some 30 MB once compressed. It asks for glibc 2.28 or later, `libatomic`, `libstdc++` and `libgcc_s`: so not Alpine. Before the first one is given, the licences of Node and of the six packages are joined (DR-26); all are compatible with ours. Node still marks this function "active development": the exception to DP-07 is accepted, as only this file depends on it, npm does not.
-- **Installed once per machine, at an exact version** (S-113): `npm install -g runizer@0.x.y`. No script runs at install.
+- **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator, at 1.0 at the latest; before, a file made on the machine is installed.
+- **At 1.0, also as single files on GitHub**, with their checksums, for Linux, made by Node 26 (S-98). Tried: it works on a machine without Node, CLI commands and MCP server included, and starts in 0.15 s. 156 MB, some 30 MB once compressed. It asks for glibc 2.28 or later, `libatomic`, `libstdc++` and `libgcc_s`: so not Alpine. Before the first one is given, the licences of Node and of the six packages are joined (DR-26); all are compatible with ours. Node still marks this function "active development": the exception to DP-07 is accepted, as only this file depends on it, npm does not.
+- **Installed once per machine, at an exact version** (S-113): `npm install -g runizer@<version>`. No script runs at install.
 - **The README shows, on its first screen:** what it does; what it needs; the two things to type; what it writes; how to limit the cost; what it never does; how to leave.
-- **Versions `0.x`** until waves work: anything may change, and the notes say what.
+- **Versions `0.x`** until 1.0 (`../roadmap.md`): anything may change, and the notes say what.
 - **Runizer never updates itself**, sends nothing about its use, and says its version in each journal.
 
 ## 4. The folders
@@ -61,8 +61,11 @@ During development nothing is built: Node reads TypeScript directly, if the code
 src/domain/<subject>/   wave, run, loop, question, tests, statement, knowledge, profile, changes
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
 src/adapter/<harness>/  the names of a harness are nowhere else
-src/agents/guides/  the guides, made from docs/spec/guides when the package is built, without the ids (GD-02)
+src/agents/guides/  the guides, made from docs/spec/guides by a script, without the ids (GD-02),
+                    before the tests and before the package is built; not in git
 test/<piece>/       tests of a piece, same folders as src/
 test/stories/       whole program, with the false harness
 test/tools/         false harness, simulated model
+review.md           the last review of the code (DR-21): the hash of src/ and test/ it read, what it
+                    broke, its findings. One file, replaced each time: git keeps the others
 ```

@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-SETTINGS
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: Which settings does a project have?
 ---
 
 # Settings of a project
+
+**Decided, and carried by the specifications, which win since then.** Section 2 is still used by a specification. What follows is left as it was.
 
 Asked by the operator on 2026-12-22: list the settings, and recommend. The settings are in one file that only the
 human changes (S-29), and Runizer never changes them from its measures (S-35).

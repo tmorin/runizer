@@ -23,9 +23,9 @@ Usual size: 10 lines. Each cause also returns what is in the last column below.
 | Is the check itself false, or impossible, given what was asked? | `wrong-check` | what is wrong in the check |
 | Do the author and the validator disagree while the facts are the same? | `disagreement`: settle each point against the criteria | for each finding: upheld or closed |
 | Was it already broken before this run? | `earlier-run-wrong` | the run, and what shows it |
-| Does the work need what the run may not touch? | `wrong-scope` | the scope corrected |
+| Does the work need what the run may not touch (another repository: see `too-big`)? | `wrong-scope` | the scope corrected |
 | Would the same way fail again, however well done? | `wrong-approach` | what was learnt; in a wave, the step where it goes on |
-| Are there several subjects, each of which would pass alone? | `too-big` | two or three parts in order, and the checks of each |
+| Are there several subjects, each of which would pass alone? Or must a second repository change, or work come after an action? | `too-big` | two or three parts in order, and the checks of each |
 | Is the aim itself against the facts? | `wrong-objective` | |
 | Otherwise | `hard` | |
 

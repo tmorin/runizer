@@ -191,7 +191,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 
 **Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.1 s.
 
-**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old `give-up`, dropped. **Not tried:** the whole run, the wave, parallel runs.
+**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old `give-up`, dropped. The whole run, the wave and parallel runs were tried on a model (`spec-07-engine.md`, section 7).
 
 ## 4. How it goes on, and how it starts again after a stop
 
@@ -210,7 +210,7 @@ sequenceDiagram
   end
 ```
 
-When it goes on after a stop, the engine first stops the processes left alive, then follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
+When it goes on after a stop, the engine first stops the processes left alive, except an action that cannot be undone, which is left to finish; then it follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short has its own line of end, `launch-ended` with `lost` (FM-52), and its identifier is not used again.
 
 **When the working process itself fails** (a defect, DR-08), it is detached and nobody sees it. It leaves its message in `.runizer/local/`; `start` and `status` show it, instead of waiting without end.
 
@@ -218,5 +218,4 @@ When it goes on after a stop, the engine first stops the processes left alive, t
 
 ## 5. Not settled
 
-- A copy is needed before parallel runs exist: a full run alone may ask for a technical analysis (AG-28).
-- Several runs at once: the three functions and our own engine hold on paper only; S-89 is looked at again when waves are made.
+- Several runs at once: the three functions and our own engine hold on a model only; S-89 is looked at again when waves are made.

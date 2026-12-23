@@ -23,7 +23,7 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 
 A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
-Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-B1, CG-92).
+Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving; `confirm` and `remove` too, when one moves. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-B1, CG-92).
 
 **How a command reaches the working process** (S-99, CG-01):
 
@@ -98,14 +98,14 @@ sequenceDiagram
   participant G as Agents
   H->>A: let users export their invoices
   A->>R: start "..." (left in the background)
-  R-->>A: accepted, w-12
+  R-->>A: accepted, wave …91bd
   A-->>H: it is started, I tell you
   loop alone, for hours
     R->>G: launch, with what it needs
     G-->>R: result
     R->>R: tests, checks, commits
   end
-  R-->>A: start ends: reached, page of w-12
+  R-->>A: start ends: reached, page of wave …91bd
   A-->>H: done. Here is what changed
 ```
 
@@ -139,11 +139,11 @@ sequenceDiagram
   participant R as Runizer
   participant G as Agents
   H->>A: stop, I need my machine
-  A->>R: pause w-12 --now
+  A->>R: pause 20261222-export-csv-91bd --now
   R->>G: stopped, with all they started
   R-->>A: paused. 1 launch will be done again
   H->>A: you can resume
-  A->>R: resume w-12
+  A->>R: resume 20261222-export-csv-91bd
   R->>G: a new launch of the same work
   A->>R: start (follows again)
 ```
@@ -160,12 +160,12 @@ sequenceDiagram
   R-->>H: message: over, or answer awaited
   H->>A: new conversation: where are we?
   A->>R: status
-  R-->>A: w-12, step 6, run 3 of 4
+  R-->>A: wave …91bd, step 6, run 3 of 4
   Note over R: the machine stops: nothing works any more
   Note over H: no message is possible
   H->>A: go on
   A->>R: start
-  R-->>A: w-12 goes on from its journal, and is followed
+  R-->>A: wave …91bd goes on from its journal, and is followed
 ```
 
 ### Which run met which criterion?
@@ -197,11 +197,7 @@ N2 "It must stay quick with many invoices"
 
 The same content in two forms: text for a human, JSON for a program (`--json`, and always by MCP).
 
-| Field | Holds |
-| --- | --- |
-| outcome | of a command: `accepted`; `refused`, with the reason; `pending`: asked, not seen yet |
-| questions | those open, with their options, the advice, and **who may give each one**: the human alone, or the assistant for them |
-| next | the commands and queries that make sense now |
+The fields and the exit codes are in `../spec/spec-06-formats.md`, section 7.
 
 `next` and "who may give each one" let any assistant drive Runizer without having learnt it. The exit code is 0 for "accepted" and for every normal end of `start`, question and pause included: a harness shows another code as a failure (CG-B1).
 
@@ -226,7 +222,7 @@ sequenceDiagram
   actor H as Human
   participant A as Assistant
   participant R as Runizer
-  H->>H: npm install -g runizer@0.x.y
+  H->>H: npm install -g runizer@<version>
   H->>A: with runizer, fix the date in the invoice footer
   A->>R: --help
   A->>R: start --run "..." (left in the background)

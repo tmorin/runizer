@@ -21,7 +21,7 @@ Usual size: 1 to 6 tasks. One is often right.
 1. **One behaviour, one task,** with its tests, proven in one go. Two exceptions, each a task alone, before the change: a **characterization test,** which keeps today's behaviour; a **preparatory refactoring,** which changes no behaviour and no test, and that the design asks for.
 2. Name every file it may touch, tests included. Search the tests for the old name or value: a file that holds it belongs to the task.
 3. Kind: *mechanical*, nothing to decide; *sensitive*, security, private data, money, loss of data; *hard*, a wrong first idea is likely; otherwise *other*.
-4. **Which document becomes false,** or lacks the change (README, help, list of changes, the architecture document named by the design)? It is part of a task.
+4. **Which document becomes false,** or lacks the change (README, help, list of changes, the architecture document named by the design)? It is part of a task, except the knowledge (`docs/knowledge/`), which the retrospective corrects.
 5. What cannot be undone is an action, with its exact command and target, whatever its innocent name, and why no way that can be undone would do. Nothing comes after it in this run.
 6. What must not be weakened is all that judges: tests, expected outputs, lists of exceptions.
 7. Partial tests: who uses what you change? If you cannot tell, the effect is "unknown".

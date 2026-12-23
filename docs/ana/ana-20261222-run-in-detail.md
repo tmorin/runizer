@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-RUN-IN-DETAIL
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: What does each phase of a run receive, do, hand over and decide?
 ---
 
 # The run, phase by phase
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 Third step of the restarted design, after `ana-20261222-wave-in-detail.md`. The settled decisions (S-nn) are in `docs/decisions.md`.
 This document stays above the application: no command, file format or tool is chosen here. What is not an S-nn is proposed;

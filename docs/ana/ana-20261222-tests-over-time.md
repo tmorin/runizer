@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-TESTS-OVER-TIME
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: Which tests are run, and when, so that a run does not take hours as the project grows?
 ---
 
 # Tests that grow
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 **Since then (S-105),** the links learnt and the search by halves were removed; what follows is left as it was.
 

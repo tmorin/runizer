@@ -87,7 +87,7 @@ Then the knowledge of the whole, with guide 12.
 
 **Your question: if the next step trusts this result, will it do the wrong thing?**
 
-1. **See for yourself.** Open the files, look for the words quoted, run the commands quoted, on the project as it is. A result that reads well may be false.
+1. **See for yourself.** Open the files, look for the words quoted, run the commands quoted that you judge harmless (point 5), on the project as it is. A result that reads well may be false.
 2. Then the questions of the guide, and these: does it agree with what it cites in `from`, and with the project **far from the place named** (other callers, rules, documents)? Do two parts disagree? Does the principle named decide a choice, or an earlier one? What is left out? Would less do the same? What **will** be is not false because it does not exist yet.
 3. **A finding says** the place, what is wrong, what goes wrong if it stays, what would make it right. Without a consequence, there is no finding.
 4. **`serious`:** the next step would do the wrong thing, or a criterion is not met. All the rest is `noted`. A preference is nothing. Zero findings is a valid answer; ten at most, the worst first.

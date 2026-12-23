@@ -22,7 +22,7 @@ What each file, message and result looks like. What they mean is in the other sp
 | FM-05 | S | Each form has a number, in the key `form`; it goes up only when an older reader would be wrong. A file without the key is in form 1. A number that this version does not know is refused by name |
 | FM-06 | S | **Read strictly or not.** A key unknown is refused in the settings, the results of agents and the journal. In the committed files made by Runizer, it is kept, and ignored: a newer version may have written it |
 | FM-07 | S | A committed form of an older version is always read, and written again in its new form only when the file changes for another reason. A journal is read if its number is known (CG-90) |
-| FM-08 | S | A name of statement is short inside its wave or its run (`C1`), whole in a file read outside it (`20261222-export-csv-91bd-r02/K3`), and `r02/K3` in the text of a commit or of a page that names the wave. The number of a launch is short: a wave never resets it |
+| FM-08 | S | A name of statement is short inside its wave or its run (`C1`), whole in a file read outside it (`20261222-export-csv-91bd-r02/K3`), and `r02/K3` in the text of a commit or of a page that names the wave. In a run, a short name is first that of the run: when the wave has the same one (`D1`), that of the wave is written whole. The number of a launch is short: a wave never resets it |
 | FM-09 | S | No committed form has a place for a credential, a name of user or of machine. The text of a command and its output are kept in `local/` only, except the evidence of knowledge |
 
 ## 2. Settings
@@ -322,7 +322,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Activity | `fields` |
 | --- | --- |
-| `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`; `not_observed`, `other_needs` |
+| `findings` | `test_command`, if nobody gave it: `command` (the key `run` of the settings), `in`, `one`, `report`; `prepare_command`: `command`, `in`; `not_observed`, `other_needs` |
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
 | `design` | `approach`, one text; `architecture_document`, if one changes; `rejected` with the reason, `answers`: for each `K`, how; `items_false` |

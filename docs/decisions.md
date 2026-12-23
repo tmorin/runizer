@@ -99,7 +99,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-93 | `runizer dashboard` starts a local web server, with screens that show the progress of waves, runs and tasks. With `mcp`, adds to the commands of S-85 |
 | S-94 | Long-term support (LTS) comes first in the choice of the tech stack, and is a principle of development |
 | S-95 | `start` stays open and follows the work: the harness of the human leaves it in the background, and its end wakes the assistant (a question, a pause, the end). The work is a process apart, which goes on if `start` is cut; `start` again follows it. There is no `status --wait`. By MCP, `start` answers at once |
-| S-96 | The command `undo` is removed. The final page lists the files changed and says where their initial copy is. Undoing the work of a launch stays inside Runizer (CG-86, CG-90). Changes S-85 |
+| S-96 | The command `undo` is removed. The final page lists the files changed and says where their initial copy is. Undoing the work of a launch stays inside Runizer (CG-86). Changes S-85 |
 | S-97 | One wave, or one run alone, at a time in a **working folder**, not in a project: two worktrees of the same project may each have their own. Makes CG-06 precise |
 | S-98 | The single file, for those who have no Node, is made by Node 26 itself, not by Bun. Accepted exception to "never a beta" (DP-07): Node does not declare this function stable yet. Changes the end of S-88 |
 | S-99 | A command writes what is asked in the journal itself. One process decides and acts. A `give-up`, a `close`, a `resume` or a yes to what cannot be undone, asked to a process that died before reading it, is dropped and named |
@@ -161,6 +161,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
 - S-121 replaces S-77, S-84 and S-87, and the cut in parts of `ana/ana-20261222-cut.md`. "Part 4" in S-89 now means: when waves and work on several runs are built. "First version" in S-58 now means the product; the roadmap says in which version. Several repositories before OpenCode, said by the operator for S-84, is a wish given to the roadmap.
 - S-134 replaces what S-30, S-58 and S-61 say of tasks. S-135 is the only exception to S-112. S-136 follows S-75 and does not change S-121.
+- S-133 is the only exception to S-39: a file planned by the run and changed during a stop may be committed; it is named on the page.
 - S-98 replaces "made into a single file by Bun" in S-88.
 - S-93 adds `mcp` and `dashboard` to the commands of S-85, S-110 adds `trace`; S-96 removes `undo` from them; S-95 says how `start` behaves.
 - S-86 takes the tools out of "the set-up of the operator" below. S-92 brings back an MCP server, as a door only.
@@ -184,4 +185,4 @@ Also decided then, and still true:
 ## Set aside
 
 The first design (December 20 to 22, 2026) was removed from the repository on 2026-12-22: register `arc` and its checker, ADR-0001 to ADR-0011, design plan, first analyses (December 20 and 21), prototypes. It described another product: sandbox, MCP server, plan
-approved in advance. Its technical choices (Python without dependency, for instance) are to be decided again with the application.
+approved in advance. Its technical choices (Python without dependency, for instance) were decided again (S-88, S-103).

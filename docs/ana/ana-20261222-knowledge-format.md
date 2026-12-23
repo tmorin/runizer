@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-KNOWLEDGE-FORMAT
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: Which documents and which format for the knowledge of a project?
 ---
 
 # Documents and format of knowledge
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 Asked by the operator on 2026-12-22: look at the frameworks that structure documentation, analyse them, select the most serious candidates. A
 research agent examined about 25 of them; the specification of the one recommended was read again at its source. What knowledge is, and how it lives,

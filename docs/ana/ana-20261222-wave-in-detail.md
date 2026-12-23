@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-WAVE-IN-DETAIL
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: What does each step of a wave receive, do, hand over and decide?
 ---
 
 # The wave, step by step
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 Second step of the restarted design. It details the seven steps of the wave fixed with the operator on 2026-12-22, starting
 from the vision (`docs/vision.html`). It stays above the application: no command, file format or tool

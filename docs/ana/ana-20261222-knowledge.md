@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-KNOWLEDGE
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: What does the shared knowledge hold, who writes it, when is it read, and how does it stay short?
 ---
 
 # Knowledge
+
+**Decided, and carried by the specifications, which win since then.** What follows is left as it was.
 
 Fourth step of the restarted design, after the wave (`ana-20261222-wave-in-detail.md`; the settled decisions S-nn are in `docs/decisions.md`) and the run (`ana-20261222-run-in-detail.md`).
 

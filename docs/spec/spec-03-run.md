@@ -232,6 +232,8 @@ By the script alone, in this order:
 | Stop during the retrospective | done again; the verdict stands |
 | Knowledge refused twice | dropped, noted, `done` |
 
+Identifiers no longer used: RN-23, RN-47, RN-A1.
+
 ## 14. Chosen here
 
 Not settled before, open to correction:

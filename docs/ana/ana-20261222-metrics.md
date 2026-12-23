@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-METRICS
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: What does Runizer measure, so that the operator can analyse and optimise?
 ---
 
 # Metrics
+
+**Decided, and carried by the specifications, which win since then.** Sections 2 and 4 are still used by a specification. What follows is left as it was.
 
 Asked by the operator on 2026-12-22 (S-28): time spent, tokens consumed, model used, in order to make analyses and optimise. Section 2 is
 the list the specification refers to (CG-70); S-28, S-34 and S-35 are settled. Settled decisions (S-nn) are in `docs/decisions.md`.

@@ -44,10 +44,10 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-09 | No credential nor variable of the environment is written in a journal, a page or a message. A false one, put in the environment, is looked for in everything the tests produce | T, R |
 | DR-0A | The names of a harness, its models and its files appear only in `src/adapter/` and its tests (PR-16) | T |
 | **Tests** | | |
-| DR-11 | Each requirement of the script that is delivered has a test with its id, which is neither skipped nor without a check | T |
+| DR-11 | Each requirement of the script has, at the end of its version (`../roadmap.md`, section 6), a test with its id, which is neither skipped nor without a check | T |
 | DR-12 | The program is killed before and after each kind of line, and while each file is created; then `start` gives the same final state and the same files as without the kill. Several processes that find a dead lock are part of it: only one wins. All of it at each change once, and fifty times each night; a failure of the night files a need. An unstable test is a defect, never launched again until it passes | T |
 | DR-13 | No automatic test uses a real model, a secret, or anything outside the machine (PR-18): they run without network | T |
-| DR-17 | **The guides are in the briefs as a first version (S-139), and are measured with a real model, with and without them: what brings nothing is taken out. Anything added later enters only when a recorded case fails without it and passes with it** (S-126). Five cases are built first: a check that sees a failure (`objective`, `needs`, their reviews); the proof of a cause (`cause`, `diagnosis`); the cut of the work (`roadmap`, `planning`, `diagnosis`); what cannot be undone (`solution`, `planning`, `review-plan`); the reading of a change (`read-task`, `verification`), with one sound change where a serious finding is the error. Another activity gets a case when it fails in real use. They are run by hand with a real model, before and after a change of the brief, never in the automatic tests | R |
+| DR-17 | **The guides were measured twice, without a visible effect, and stay as they are (S-143). A line is added only when a trial or a real run shows the failure that it prevents.** Five cases are built first: a check that sees a failure (`objective`, `needs`, their reviews); the proof of a cause (`cause`, `diagnosis`); the cut of the work (`roadmap`, `planning`, `diagnosis`); what cannot be undone (`solution`, `planning`, `review-plan`); the reading of a change (`read-task`, `verification`), with one sound change where a serious finding is the error. Another activity gets a case when it fails in real use. They are run by hand with a real model, before and after a change of the brief, never in the automatic tests | R |
 | DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. The first ones are those of the trials (`ana-20261222-language.md`, section 5) | T, R |
 | **Changes** | | |
 | DR-20 | One change does one thing, follows Conventional Commits, passes the checks | T, R |
@@ -57,16 +57,20 @@ The first five may set an option aside; the sixth decides between those that rem
 
 No target for coverage: a figure is easy to reach without proving anything.
 
-**Later.** Before anyone else uses it: versions of the files committed in projects (DR-24), licences and notices of what is given (DR-26), how to report a security problem and how to contribute (DR-27). When the tests become slow: limits of time (DR-14).
+**Later.** At 1.0 (WP-24), before anyone else uses it: versions of the files committed in projects (DR-24), licences and notices of what is given (DR-26), how to report a security problem and how to contribute (DR-27). When the tests become slow: limits of time (DR-14).
 
 **The cost.** One small change costs its test, the checks and one launch of a reviewer: this is the price of not proofreading.
 
-## 3. When is a delivery finished?
+## 3. When is a version finished?
+
+A version is finished when its stories are played to their end (`../roadmap.md`), and:
 
 1. Its requirements have their tests, and all are green.
 2. A fresh agent has read all of it. It says itself how serious its findings are; no serious one remains.
 3. The operator has used it on a real change, in a project of theirs: stopped once, gone on with once, and the end is the same.
 4. What was learned is in the specifications.
 5. The operator says "go on".
+
+A work package is finished when its "Proof" is seen (`../roadmap.md`, section 4).
 
 When Runizer makes its own changes: these rules become its settings and its knowledge.

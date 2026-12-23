@@ -43,6 +43,10 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
 **Guides, analysis and design (2026-12-23):** S-138 to S-142 gave `guides/`, added WV-28, RN-24, RN-25, AG-27 to AG-29 and FM keys, and changed the demand `N`. Two fresh agents looked for their impact on every document; the corrections were not read again.
 
+**Scenarios (2026-12-23):** `spec-09-scenarios.md` was walked by three fresh agents (S-144); CG-A0, CG-A9, CG-B2, CG-B6, CG-89, RN-32, RN-35 and the fields of `findings` were corrected.
+
+**Second check from top to bottom (2026-12-23):** five fresh agents, every file one by one. CG-27, CG-84, WV-73, FM-08, the step Findings and the guides 09, 10, 14, 15 were corrected, not read again.
+
 **Known points to settle:**
 
 - The threshold of the pause before the limit of the quota (CG-92, S-82).
