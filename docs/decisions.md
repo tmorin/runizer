@@ -94,6 +94,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-88 | The product is written in TypeScript: one code, run by Node, and made into a single file by Bun for those who have no Node (`ana/ana-20261222-language.md`) |
 | S-89 | Runizer has its own small workflow engine, without a framework. The question is opened again at part 4, with waves and work on several runs. Until then, what decides stays apart from what acts, so that the engine can be replaced |
 | S-90 | The first version supports Linux only. macOS and Windows wait for the community, if the need shows. On another system, `start` is refused with that reason. What depends on the system (finding and stopping processes) stays in one piece |
+| S-91 | The usual way to use Runizer is from a harness: the human talks with an assistant, which drives Runizer by its command line. The assistant is a user of Runizer, not a part of it: S-15 and S-45 stand, and a human can use the same commands alone. An MCP server is possible later |
 
 **How they replace one another**
 
