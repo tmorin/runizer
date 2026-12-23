@@ -1,56 +1,66 @@
-import { down, gaps, up } from "./model.mjs";
+import { chain, down, gaps, part, unheld, up } from "./model.mjs";
+const need = "Users must export their invoices. It must stay quick with many invoices. We would also like PDF.";
+const seen = (test, run) => ({ test, run, ok: true });
 const good = [
-	{ id: "N1", text: "users export their invoices" }, { id: "N2", text: "it stays quick with many invoices" }, { id: "N3", text: "also in PDF" },
-	{ id: "E1", text: "the list of invoices has no export" }, { id: "E2", text: "a customer has 12 000 invoices" },
-	{ id: "U1", text: "the service gives invoices one by one only", from: ["E1"] },
+	{ id: "N1", text: "users export their invoices", quote: "export their invoices" }, { id: "N2", text: "it stays quick", quote: "stay quick with many invoices" }, { id: "N3", text: "also in PDF", quote: "also like PDF" },
+	{ id: "E1", text: "the list of invoices has no export" }, { id: "E2", text: "a customer has 12 000 invoices" }, { id: "U1", text: "the service gives invoices one by one only", from: ["E1"] },
 	{ id: "C1", text: "a user gets a CSV of their invoices", from: ["N1"] }, { id: "C2", text: "10 000 invoices in less than 5 s", from: ["N2", "E2"] }, { id: "X1", text: "PDF is another need", from: ["N3"] },
-	{ id: "O1", text: "do nothing", from: ["U1"] }, { id: "O2", text: "a list in the service, then a CSV", from: ["U1"] }, { id: "D1", text: "O2: the simplest that can be tested", from: ["O2", "E2"] },
-	{ id: "r01", text: "a list in the service", from: ["C2"] }, { id: "r01/NFR1", text: "a page of the list is quick", value: "less than 200 ms", from: ["C2"] }, { id: "r01/K1", text: "a page in less than 200 ms", from: ["r01/NFR1"], proof: "list.test.ts > pages, commit 2ab0" }, { id: "r01/T1", text: "write the list", from: ["r01/K1"] }, { id: "r02", text: "the CSV", from: ["C1", "C2"] },
-	{ id: "r02/FR1", text: "the export gives a CSV with the seven columns of an invoice", from: ["C1", "D1"] }, { id: "r02/NFR1", text: "the export stays quick", value: "10 000 lines in less than 5 s", from: ["C2"] }, { id: "r02/NFR2", text: "the export is written in the audit log", value: "one line per export", from: ["item:operational/audit"] },
-	{ id: "r02/K1", text: "the file has the seven columns", from: ["r02/FR1"], proof: "export.test.ts > seven columns, commit 4c1e" }, { id: "r02/K2", text: "10 000 lines in less than 5 s", from: ["r02/NFR1"], proof: "export.perf.ts > 10 000 lines, commit 4c1e" }, { id: "r02/K3", text: "one line in the log", from: ["r02/NFR2"], proof: "audit.test.ts > export, commit 4c1e" },
-	{ id: "r02/T1", text: "write the CSV", from: ["r02/K1", "r02/K2", "r02/K3"] },
+	{ id: "O1", text: "do nothing", from: ["U1"] }, { id: "O2", text: "a list in the service, then a CSV", from: ["U1"] }, { id: "D1", text: "O2, the simplest that can be tested", from: ["O2", "E2"] },
+	{ id: "r01", text: "a list in the service", from: ["C2"] }, { id: "r02", text: "the CSV", from: ["C1", "C2"] },
+	{ id: "r01/NFR1", text: "a page of the list in less than 200 ms", from: ["C2"] }, { id: "r01/K1", text: "a page of 500, timed", from: ["r01/NFR1"], proof: seen("list.test.ts > pages", "r01") }, { id: "r01/T1", text: "write the list", from: ["r01/K1"] },
+	{ id: "r02/FR1", text: "the CSV has the seven columns of an invoice", from: ["C1", "D1"] }, { id: "r02/NFR1", text: "each export is written in the audit log", from: ["item:operational/audit"] },
+	{ id: "r02/K1", text: "the columns of a French and of an American invoice", from: ["r02/FR1"], proof: seen("export.test.ts > seven columns", "r02") }, { id: "r02/K2", text: "10 000 lines, timed", from: ["C2"], proof: seen("export.perf.ts > 10 000 lines", "r02") }, { id: "r02/K3", text: "one line in the log", from: ["r02/NFR1"], proof: { reading: "V", run: "r02" } },
+	{ id: "r02/D1", text: "write as a stream", from: ["r02/K2"] }, { id: "r02/T1", text: "write the CSV", from: ["r02/D1", "r02/K1"] },
 ];
-const over = new Set(["findings", "diagnosis", "objective", "solution", "roadmap", "r01/needs", "r01/planning", "r01/verification", "r02/needs", "r02/planning", "r02/verification"]);
-let bad = 0; const ok = (n, y, more = "") => { if (!y) bad++; console.log(`${y ? "ok  " : "FAIL"} ${n} ${more}`); };
-ok("a complete chain has no gap", gaps(good, over).length === 0, gaps(good, over).join("; "));
-const edit = (f) => { const l = structuredClone(good); return f(l) ?? l; };
-const cases = [
+const over = new Set(["objective", "roadmap", ...["r01", "r02"].flatMap((r) => [`${r}/needs`, `${r}/planning`, `${r}/verification`])]);
+let bad = 0, n = [0, 0, 0]; const ok = (kind, name, y, more = "") => { n[kind]++; if (!y) bad++; console.log(`${y ? "ok  " : "FAIL"} ${["", "legitimate: ", "over time: "][kind]}${name} ${more}`); };
+const get = (l, id) => l.find((i) => i.id === id), edit = (f) => { const l = structuredClone(good); return f(l) ?? l; }, refused = (g) => g.filter((x) => x.startsWith("refused"));
+ok(1, "the whole example", gaps(good, over).length === 0, gaps(good, over).join("; "));
+const wrong = [
 	["a demand forgotten by the objective", (l) => l.filter((i) => i.id !== "X1"), /N3 .*answered by nothing/],
-	["a criterion no run declares", (l) => { l.find((i) => i.id === "r02").from = ["C2"]; }, /C1 .*answered by nothing/],
-	["a check nobody asked for", (l) => { l.push({ id: "r02/K8", text: "in blue", from: [], proof: "x" }); }, /K8 .*comes from nothing/],
-	["a check no task serves", (l) => { l.find((i) => i.id === "r02/T1").from = ["r02/K1", "r02/K3"]; }, /K2 .*answered by nothing/],
-	["a check without proof", (l) => { delete l.find((i) => i.id === "r02/K1").proof; }, /K1 .*has no proof/],
-	["a link to nothing", (l) => { l.find((i) => i.id === "C1").from = ["N9"]; }, /cites N9/],
-	["a cause without a fact", (l) => { l.find((i) => i.id === "U1").from = []; }, /U1 .*comes from nothing/],
-	["an action without a yes", (l) => { l.push({ id: "r02/I1", text: "delete the old table", from: ["r02/K1"] }); }, /I1 .*no yes/],
-	["a criterion declared by a run and served by nothing in its needs", (l) => { l.find((i) => i.id === "r01/NFR1").from = ["r01"]; }, /r01 .*declares C2/],
-	["a choice of the wave without an option", (l) => { l.find((i) => i.id === "D1").from = ["E2"]; }, /D1 .*comes from nothing/],
-	["a citation of a statement replaced", (l) => { l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight columns", from: ["r02/FR1"], proof: "x" }, { id: "r02/T2", text: "again", from: ["r02/K9"] }); }, /T1 .*K1, which was replaced/],
-	["a functional requirement without a check", (l) => { l.find((i) => i.id === "r02/K1").from = ["r02/NFR1"]; }, /FR1 .*answered by nothing/],
-	["a non-functional requirement without a value", (l) => { delete l.find((i) => i.id === "r02/NFR1").value; }, /NFR1 .*no value/],
-	["a requirement nobody asked for", (l) => { l.push({ id: "r02/FR9", text: "in blue", from: [] }); }, /FR9 .*comes from nothing/],
+	["a criterion given to no run", (l) => { get(l, "r02").from = ["C2"]; get(l, "r02/FR1").from = ["D1"]; }, /C1 .*given to no run/],
+	["a criterion promised by a run and served by nothing", (l) => { get(l, "r01/NFR1").from = ["D1"]; }, /r01 .*declares C2/],
+	["a requirement without a check", (l) => { get(l, "r02/K1").from = ["C2"]; }, /FR1 .*has no check/],
+	["a requirement nobody asked for", (l) => { l.push({ id: "r02/FR9", text: "in blue" }); }, /FR9 .*asked by nobody/],
+	["the same, citing its own run", (l) => { l.push({ id: "r02/FR9", text: "in blue", from: ["r02"] }); }, /FR9 .*asked by nobody/],
+	["a check nobody asked for", (l) => { l.push({ id: "r02/K9", text: "in blue", proof: seen("x", "r02") }); }, /K9 .*asked by nobody/],
+	["a check without proof", (l) => { delete get(l, "r02/K1").proof; }, /K1 .*has no proof/],
+	["a proof written by an agent, not seen by the script", (l) => { get(l, "r02/K1").proof = { test: "it works", run: "r02" }; }, /K1 .*did not see pass/],
+	["a link to nothing", (l) => { get(l, "C1").from = ["N9"]; }, /cites N9/],
+	["a reason invented to escape the rules", (l) => { l.push({ id: "r02/K9", text: "blue", script: "obvious" }); }, /not on the list/],
+	["a citation, written later, of a check already replaced", (l) => { l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight columns", from: ["r02/FR1"], proof: seen("x", "r02") }, { id: "r02/T2", text: "again", from: ["r02/K1"] }); }, /T2 .*already replaced by r02\/K9/],
+	["an action without a yes", (l) => { l.push({ id: "r02/I1", text: "delete the old table", from: ["r02/K1"] }); }, /waits .*I1/],
 	["a fact nobody used", (l) => { l.push({ id: "E3", text: "the logo is green" }); }, /shown .*E3/],
+	["a requirement for a criterion its run did not promise", (l) => { l.push({ id: "r01/FR7", text: "f", from: ["C1"] }, { id: "r01/K7", text: "k", from: ["r01/FR7"], proof: seen("x", "r01") }); }, /shown .*FR7 .*does not declare/],
 ];
-for (const [name, f, want] of cases) { const g = gaps(edit(f), over); ok(name, g.some((x) => want.test(x)), g.join("; ")); }
-// legitimate cases: nothing may be refused
-const set = (l, id, o) => Object.assign(l.find((i) => i.id === id), o), more = (...x) => new Set([...over, ...x]);
+for (const [name, f, want] of wrong) { const g = gaps(edit(f), over); ok(0, name, g.some((x) => want.test(x)), g.join("; ")); }
+const more = (...x) => new Set([...over, ...x]);
 const right = [
-	["a run without criterion: its check comes from its own expected result", (l) => { l.push({ id: "r03", text: "tools for the tests", why: "serves r02" }, { id: "r03/FR1", text: "the tool answers", from: ["r03"] }, { id: "r03/K1", text: "the tool answers", from: ["r03/FR1"], proof: "x" }, { id: "r03/T1", text: "write it", from: ["r03/K1"] }); }, more("r03/needs", "r03/planning", "r03/verification")],
-	["a split run: a check moved to a part, not judged yet", (l) => { l.push({ id: "r04", text: "big", from: ["C1"] }, { id: "r04/FR1", text: "f", from: ["C1"] }, { id: "r04/K1", run: "r04a", text: "half", from: ["r04/FR1"], proof: "x" }, { id: "r04/T1", text: "t", from: ["r04/K1"] }, { id: "r04/K2", run: "r04b", text: "other half", from: ["r04/FR1"] }); }, more("r04/planning", "r04a/planning", "r04a/verification")],
-	["a check corrected by a diagnosis", (l) => { set(l, "r02/T1", { from: ["r02/K9", "r02/K2", "r02/K3"] }); l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight columns", from: ["r02/FR1"], proof: "x" }); }],
-	["a cause ruled out", (l) => { l.push({ id: "U2", text: "the network is slow", from: ["E1"], why: "ruled out: same delay without it" }); }],
-	["a criterion whose run was given up", (l) => { l.push({ id: "C3", text: "the button", from: ["N1"], why: "missing: r05 given up" }); }],
-	["a finding on a fact, one on a file", (l) => { l.push({ id: "F1", text: "not shown by its evidence", from: ["E1"] }, { id: "r02/F1", text: "nobody asked for this", from: ["file:src/csv.ts:12"] }); }],
-	["an exclusion written by a run", (l) => { l.push({ id: "r02/X1", text: "no choice of columns", from: ["C1"] }); }],
-	["a design choice of a run", (l) => { l.push({ id: "r02/D1", text: "write as a stream", from: ["r02/K2"] }); }],
-	["an action allowed by the settings", (l) => { l.push({ id: "r02/I1", text: "npm publish", from: ["r02/K1"], yes: "settings" }); }],
-	["a task made by the script to join a lane", (l) => { l.push({ id: "r02/T2", text: "make it fit", from: [], why: "WV-72" }); }],
-	["a light run of a wave: its check cites the criterion", (l) => { l.push({ id: "r06", text: "small", from: ["C1"], light: true }, { id: "r06/K1", text: "k", from: ["C1"], proof: "x" }, { id: "r06/T1", text: "t", from: ["r06/K1"] }); }, more("r06/needs", "r06/planning", "r06/verification")],
-	["a run with nothing to change", (l) => { set(l, "r01/K1", { why: "already true (RN-56)" }); return l.filter((i) => i.id !== "r01/T1"); }],
+	["a run without criterion cites its own expected result", (l) => { l.push({ id: "r03", text: "tools for the tests" }, { id: "r03/K1", text: "k", from: ["r03"], proof: seen("x", "r03") }); }, more("r03/needs", "r03/verification")],
+	["a task that cites only a choice, a check without a task", (l) => { get(l, "r02/T1").from = ["r02/D1"]; }],
+	["a check that cites its criterion, without a requirement in between", (l) => { get(l, "r01/K1").from = ["C2"]; return l.filter((i) => i.id !== "r01/NFR1"); }],
+	["a criterion whose run was given up, listed as missing by the script", (l) => { l.push({ id: "C3", text: "the button", from: ["N1"], script: "missing" }); }],
+	["a finding on anything, even replaced", (l) => { l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR1"], proof: seen("x", "r02") }, { id: "r02/F1", text: "f", from: ["r02/K1"] }, { id: "r02/F2", text: "f", from: ["file:src/csv.ts:12"] }); }],
+	["a choice made at the needs, cited by a requirement", (l) => { l.push({ id: "r02/D2", text: "seven columns, not confirmed", from: ["C1"] }); get(l, "r02/FR1").from.push("r02/D2"); }],
+	["the repair of the tests: checks made by the script, one resists", (l) => { l.push({ id: "tests", text: "t" }, { id: "tests/K1", text: "k", from: ["test:old.test"], script: "left on the list" }); }, more("tests/needs", "tests/verification")],
+	["the repair run cites the check it restores", (l) => { l.push({ id: "fix", text: "f" }, { id: "fix/FR1", text: "the columns are back", from: ["r02/K1"] }, { id: "fix/K1", text: "k", from: ["fix/FR1"], proof: seen("x", "fix") }); }, more("fix/needs", "fix/verification")],
+	["an action whose yes was given at the roadmap", (l) => { l.push({ id: "I1", text: "drop", from: ["r02"], yes: "human" }, { id: "r02/I1", text: "drop table old", from: ["I1"] }); }],
+	["a correction, the plan already accepted", (l) => { l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR1"], proof: seen("x", "r02") }); }],
+	["an answer of the human changes a requirement", (l) => { l.push({ id: "N4", text: "eight columns", quote: "answer q2" }, { id: "r02/FR5", replaces: "r02/FR1", text: "eight", from: ["N4", "C1"] }, { id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR5"], proof: seen("x", "r02") }); }],
 ];
-for (const [name, f, o] of right) { const g = gaps(edit(f), o ?? over).filter((x) => !x.startsWith("shown")); ok(`legitimate: ${name}`, g.length === 0, g.join("; ")); }
-const light = [{ id: "N1", text: "the help has a typo" }, { id: "E1", text: "help.ts, line 4" }, { id: "K1", text: "the help says receive", from: ["N1"], proof: "x" }, { id: "T1", text: "correct it", from: ["K1"] }];
-ok("legitimate: a light run alone", gaps(light, new Set(["needs", "planning", "verification"]), { alone: true, light: true }).length === 0);
-ok("a run alone that forgets a demand", gaps([...light, { id: "N2", text: "and in French" }], new Set(["needs"]), { alone: true, light: true }).some((x) => /N2/.test(x)));
-console.log("\nfrom C2 down to its tests:\n" + down(good, "C2").join("\n")); console.log("\nfrom r02/K1 up to the need:\n" + up(good, "r02/K1").join("\n"));
-console.log(bad ? `${bad} failed` : "\nall passed");
+for (const [name, f, o] of right) { const g = gaps(edit(f), o ?? over); ok(1, name, !g.some((x) => /^(refused|waits)/.test(x)), g.join("; ")); }
+const alone = [{ id: "N1", text: "typo" }, { id: "K1", text: "the help says receive", from: ["N1"], proof: seen("x", "alone") }, { id: "T1", text: "correct it", from: ["K1"] }], O = new Set(["needs", "planning", "verification"]);
+ok(1, "a small run alone: a demand, a check, a task", gaps(alone, O, { alone: true }).length === 0);
+ok(1, "a statement of a run of another wave", refused(gaps([...alone, { id: "NFR1", text: "as before", from: ["w-3-r02/D5"] }, { id: "K2", text: "k", from: ["NFR1"], proof: seen("x", "alone") }], O, { alone: true, past: (c) => c.startsWith("w-3") })).length === 0);
+// over time: the chain is made from the results in force
+const res = (run, activity, ...items) => ({ run, activity, items }), P = more("r04/needs", "r04b/planning");
+const base = [res(null, "wave", ...good), res(null, "roadmap", { id: "r04", text: "big", from: ["C1"] })];
+{ const l = [...base, res("r04", "needs", { id: "r04/FR1", text: "f", from: ["C1"] }), res("r04", "needs", { id: "r04/FR2", text: "f2", from: ["C1"] }, { id: "r04/K2", text: "k", from: ["r04/FR2"] })];
+	const c = chain(l); ok(2, "needs done again: the first ones leave the chain", !get(c, "r04/FR1") && refused(gaps(c, P)).length === 0);
+	ok(2, "a run given up leaves the chain", !chain(l, { r04: { state: "given-up" } }).some((i) => i.id.startsWith("r04")));
+	const s = [...l, res("r04", "planning", { id: "r04/T1", text: "t", from: ["r04/K2"] })]; ok(2, "a run split: its needs stay, its plan leaves", !get(chain(s, { r04: { parts: ["r04a"] } }), "r04/T1") && !!get(chain(s, { r04: { parts: ["r04a"] } }), "r04/K2")); }
+{ const loop = [...good, { id: "r02/F1", text: "forgot the header", from: ["r02/T2"] }, { id: "r02/T2", text: "t", from: ["r02/F1"] }]; ok(2, "a task reopened by a finding about itself: no endless loop", up(loop, "r02/T2").length === 2); }
+ok(2, "what r01 receives: its criterion and what it comes from, every choice and exclusion, not the other criterion", (() => { const p = part(good, "r01").map((i) => i.id); return ["C2", "N2", "E2", "D1", "X1"].every((x) => p.includes(x)) && !p.includes("C1"); })(), part(good, "r01").map((i) => i.id).join(" "));
+ok(0, "a sentence of the need that no demand holds is shown", unheld(`${need} It must work on a phone.`, good.filter((i) => i.quote)).join() === "It must work on a phone.");
+console.log("\nfrom C2 down to its proofs:\n" + down(good, "C2").join("\n")); console.log("\nfrom r02/K1 up to the need:\n" + up(good, "r02/K1").join("\n"));
+console.log(bad ? `\n${bad} failed` : `\nall passed: ${n[0]} gaps found, ${n[1]} legitimate cases accepted, ${n[2]} cases over time`);
