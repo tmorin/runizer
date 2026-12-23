@@ -5,9 +5,9 @@ status: draft
 concern: What is Runizer made of, and what does each piece know?
 ---
 
-# C4 model, second draft
+# C4 model, third draft
 
-Three levels of the C4 model: the system among its neighbours, what runs and what is stored, the pieces of the program. The code itself is not drawn. **Only the pieces of part 1 are meant to be exact;** the others give the direction, and are looked at again when their part starts (S-78).
+Three levels of the C4 model: the system among its neighbours, what runs and what is stored, the pieces of the program. The code itself is not drawn. It describes the whole first version, whatever the order in which it is made.
 
 ## 1. Context: the human talks with an assistant (S-91)
 
@@ -78,78 +78,88 @@ flowchart TB
 ```
 
 - **`start` launches the working process apart, and answers at once.** The work goes on when the command of the assistant ends (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer is missing.
-- **A command that asks for something adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A demand to undo, give up or close, found long after a crash, is dropped and named, never applied late. **Waits for the operator: CG-01 says today that one process writes the journal.** It would become "one process decides and acts; a command only adds what is asked".
+- **A command that asks for something adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A demand to undo, give up or close, found long after a crash, is dropped and named, never applied late. **Waits for the operator (P-9):** CG-01 says today that one process writes the journal; it would become "one process decides and acts; a command only adds what is asked". That someone asked must be in the journal anyway (CG-64, CG-91): written so, it is stored once.
 - **How the assistant knows that it is awaited:** a command that ends only when an answer is awaited or the work is over, which a harness can leave in the background. Proposed: `status --wait`.
 
 ## 3. The pieces of the program
 
+Two ideas shape this cut. **What asks is apart from what reads** (from CQRS): every command is on one of two lists, and a read never changes anything. **The code speaks the language of the specifications** (from DDD): the rules live in one pure piece, `domain`, cut by subject of the business, with the words of `dev-04-words.md`.
+
 ```mermaid
 flowchart TB
   subgraph doors["Doors"]
-    cli["<b>cli</b><br/>commands"]
-    mcp["<b>mcp</b><br/>same commands,<br/>for an assistant"]
-    dash["<b>dashboard</b><br/>screens, reads only"]
+    cli["<b>cli</b>"]
+    mcp["<b>mcp</b>"]
+    dash["<b>dashboard</b><br/>reads only"]
   end
-  commands["<b>commands</b><br/>one function per command,<br/>its rules and its answer"]
-  engine["<b>engine</b><br/>waits, asks decide,<br/>has it done, writes the line"]
-  decide["<b>decide</b><br/>lines = state; state + time =<br/>next actions. Touches nothing"]
+  asks["<b>asks</b><br/>start, answer, pause, resume,<br/>give-up, undo, close..."]
+  reads["<b>reads</b><br/>status, measures, screens"]
+  engine["<b>engine</b><br/>the working process"]
   subgraph acts["Pieces that act"]
-    agents["<b>agents</b><br/>brief, result, form"]
-    workspace["<b>workspace</b><br/>git, restore points"]
-    tests["<b>tests</b><br/>runs them, reads the result"]
-    report["<b>report</b><br/>status, pages, measures"]
+    agents["<b>agents</b>"]
+    workspace["<b>workspace</b>"]
+    tests["<b>tests</b>"]
+    knowledge["<b>knowledge</b>"]
   end
-  subgraph base["Base"]
-    journal["<b>journal</b><br/>lines, results, lock"]
-    settings["<b>settings</b><br/>read and checked"]
-    process["<b>process</b><br/>the only one<br/>that knows Linux"]
+  subgraph pure["Pure: touch nothing"]
+    report["<b>report</b><br/>state to page, status, measures"]
+    domain["<b>domain</b><br/>accept, evolve, decide<br/>wave, run, loop, question, tests,<br/>knowledge, profile, changes"]
   end
-  adapter["<b>adapter</b><br/>the only one<br/>that knows a harness"]
+  journal["<b>journal</b><br/>lines, results, locks"]
+  adapter["<b>adapter</b><br/>the only one that knows a harness"]
 
-  doors --> commands
-  commands --> engine
-  commands --> settings
-  commands --> report
-  engine --> decide
+  cli --> asks
+  mcp --> asks
+  cli --> reads
+  mcp --> reads
+  dash --> reads
+  asks -->|"adds what is asked"| journal
+  asks -.->|"launches"| engine
+  reads --> report
+  reads -->|"reads"| journal
+  engine -->|"adds what was done"| journal
+  engine --> report
   engine --> acts
-  engine --> journal
-  engine --> process
+  engine -->|"what now?"| domain
+  asks -->|"is it possible?"| domain
+  report --> domain
   agents --> adapter
-  adapter --> process
-  workspace --> process
-  tests --> process
-  report --> process
-  journal --> process
 
-  classDef pure fill:#8a5a00,stroke:#5e3d00,color:#fff
+  classDef pureC fill:#8a5a00,stroke:#5e3d00,color:#fff
   classDef piece fill:#1168bd,stroke:#0b4884,color:#fff
   classDef edge fill:#6b3fa0,stroke:#482a6d,color:#fff
-  class decide pure
-  class cli,mcp,dash,commands,engine,agents,workspace,tests,report,journal,settings piece
-  class process,adapter edge
+  class domain,report pureC
+  class cli,mcp,dash,asks,reads,engine,agents,workspace,tests,knowledge,journal piece
+  class adapter edge
 ```
 
-An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04). **knowledge** comes with part 2 and is not drawn. Two small pieces are not drawn either: **model** (forms that several pieces share, identifiers), which all may use, and **files** (writing safely, DR-07), which all but `decide` may use. A piece that acts never uses another one.
+An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04). Not drawn, to keep it readable: every piece may use `domain`, which uses nothing; three small pieces of the base, **settings**, **files** (writing safely, DR-07) and **process** (the only one that knows Linux), used by those that touch the outside. A piece that acts never uses another one.
 
-| Piece | Holds | Part 1 | Later |
-| --- | --- | --- | --- |
-| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `pause --now`, `undo`, `give-up`, `measures` | the others |
-| **commands** | what each command accepts, refuses and answers; who may give it (CG-67, CG-96). The doors add nothing to it | the same | the others |
-| **mcp** | the tools offered to an assistant, one per command (CG-94) | the same commands | the others |
-| **dashboard** | a local web server and its screens: waves, one wave, one run (CG-95) | no, or one run (question) | all |
-| **engine** | the checks before the first line; then waits for the end of an action, a new line of the journal, or a time | one run | several |
-| **decide** | computes the state from the lines; gives what to start, what to stop, when to wake up | the states of part 1 | cut inside by subject: wave, run, loop, questions, tests, profile |
-| **journal** | lines, accepted results, lock | all | locks of other repositories |
-| **settings** | defaults, refusals by name | all keys; those not delivered are refused | |
-| **process** | starting, time limits given by the caller, stopping a process and all it started | all | another system |
-| **adapter** | command, models, events, quota, protected files of one harness | Claude Code | OpenCode (part 7) |
-| **agents** | what a launch receives and returns | one role | the others |
-| **workspace** | files changed, restore points, undoing | in the folder | commits (2), repositories (5), copies (6) |
-| **tests** | the command given by the settings | complete | partial, durations |
-| **report** | `status.md`, page, measures, message to the human | yes | wave |
-| **knowledge** | items, evidence, index | no | reading (2), writing (3) |
+| Piece | Holds | Touches the outside |
+| --- | --- | --- |
+| **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
+| **asks** | the commands that may change something. Each one: is it possible (`accept`)? add the line "asked"; launch the working process if there is none; wait for the outcome | adds "asked" only |
+| **reads** | the commands that only read, `status --wait` included: journal, state, `report` | reads only |
+| **engine** | the working process: the checks before the first line, then asks `decide`, has it done, adds the line, writes the readable files, tells the human | yes |
+| **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
+| **report** | from a state to a page, a status, measures, a message | **no** |
+| **agents**, **workspace**, **tests**, **knowledge** | a launch and its result; git, restore points, copies; running the tests of the project; the files of knowledge | yes |
+| **adapter** | command, models, events, quota, protected files of one harness | yes |
+| **journal**, **settings**, **files**, **process** | the base | yes |
 
-**Compared with another cut,** by subject (wave, run, knowledge, each with its rules and its actions): easier to read, and for several agents at once; but nothing proves any more that the rules touch nothing, which is what makes stops and tests without tokens safe. Layers are kept, and `decide` is cut by subject inside.
+**The domain is three functions, without any effect:**
+
+| Function | Question | Used by |
+| --- | --- | --- |
+| `accept(state, ask)` | Is this possible now? Yes, or a refusal with the id of its requirement | `asks`, to refuse at once; `decide`, whose answer counts |
+| `evolve(state, line)` | What is the state after this line? | all who need the state |
+| `decide(state, time)` | What is to be done now? A list of actions; one of them is only "add this line" | `engine` |
+
+**Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that an impossible one does not compile.
+
+**Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.05 s.
+
+**Tried in a sketch,** with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old demand to give up, dropped. **Not tried:** the whole run, the wave, parallel runs.
 
 ## 4. How it goes on, and how it resumes
 
@@ -157,10 +167,10 @@ An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04).
 sequenceDiagram
   participant E as engine
   participant J as journal
-  participant D as decide
+  participant D as domain
   participant A as a piece that acts
   loop until the end, or until only an answer is missing
-    E->>D: lines of the journal, time
+    E->>D: decide: state, time
     D-->>E: to start, to stop, when to wake up
     E->>A: starts or stops, without waiting
     A-->>E: later: it is over, with this result
@@ -173,4 +183,4 @@ sequenceDiagram
 ## 5. Not settled
 
 - After `answer`, when nothing works: does the work go on by itself, or is `start` needed? Proposed: it goes on.
-- Several runs at once (part 6), looked at again with S-89 at part 4.
+- Several runs at once: the three functions and our own engine hold on paper only; S-89 is looked at again when waves are made.

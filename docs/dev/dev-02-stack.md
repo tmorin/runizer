@@ -36,7 +36,7 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Tests | **the runner of Node** (`node:test`) | runs TypeScript as it is, nothing to install, as quick as `vitest`. Its snapshots are not used: Bun does not have them | `vitest` (some thirty packages) |
 | Format and lint | **Biome 2.6** | one tool, 2 packages | ESLint and Prettier (some eighty packages or more) |
 | Types | **`tsc`, strictest options** | refuses a state forgotten by `decide`. Run on the tests too, as the runner of Node does not check types | |
-| Limits between pieces | **rules of Biome,** one per piece | tried for `decide`; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
+| Limits between pieces | **rules of Biome,** one per piece | tried for the pure piece; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
 | Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough | |
 | Automatic checks | **GitHub Actions, on Linux,** with Node 24 and 26 | the code is there; no secret | |
 | Building | **`tsc`** for npm, **`bun build --compile`** for the single file | Bun as a package at a fixed version (`@oven/bun-linux-x64`), which runs no script at install | a bundler |
@@ -50,12 +50,13 @@ During development nothing is built: Node reads TypeScript directly, if the code
 - **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator.
 - **Later as single files on GitHub**, with their checksums, for Linux (162 MB with Bun 1.5). **To be settled first: the licence.** Bun holds parts under the LGPL (JavaScriptCore, tinycc), which ask that a user may link the program again with their own version. Runizer being open source, this looks possible, but it is not certain, and no notice is inside the file: they must be joined.
 - **Proposed: the single file made by Node 26 (`node --build-sea`), rather than by Bun.** Tried: it works on a machine without Node, commands and MCP server included, starts in 0.15 s, 156 MB. For: the same program and the same LTS as everywhere else, no Bun, no question of the LGPL parts of Bun. Against: the function is still marked "active development" by Node, and the code must first be gathered into one file (`esbuild`, a tool of development). Changes S-88: decided by the operator.
-- **Versions `0.x`** until part 4 is finished: anything may change, and the notes say what.
+- **Versions `0.x`** until waves work: anything may change, and the notes say what.
 - **Runizer never updates itself**, sends nothing about its use, and says its version in each journal.
 
 ## 4. The folders
 
 ```
+src/domain/<subject>/   wave, run, loop, question, tests, knowledge, profile, changes
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
 src/adapter/<harness>/  the names of a harness are nowhere else
 test/<piece>/       tests of a piece

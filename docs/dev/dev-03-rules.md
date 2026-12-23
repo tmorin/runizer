@@ -18,22 +18,24 @@ For whoever writes the code of Runizer: an agent, most of the time. The operator
 | DP-03 | **Deciding is apart from doing** | a rule is tested without a file, a process or an agent |
 | DP-04 | **What agents write is not trusted** | what they return is checked, what they ask to run is read first (CG-1A), what they change is compared |
 | DP-05 | **Say what is true** | refuse by name, never ignore; "not reviewed", "not tested", "unknown" are written in full |
-| DP-06 | **The simplest that does today's part** | nothing for a later part, except what `ana-20261222-cut.md` (section 2) fixes from the start |
+| DP-06 | **The simplest that meets the requirements** | nothing for a need that no requirement names |
 | DP-07 | **What we rely on is maintained for long** (S-94) | the LTS version when there is one; otherwise the last stable version of a tool still maintained. Never a beta |
+| DP-08 | **The code speaks the language of the business** | the words of the specifications are the names in the code, one sense each (`dev-04-words.md`) |
 
-The first five may set an option aside; the sixth decides between those that remain. The seventh rules the choice of platforms, tools and dependencies. They rule the code of Runizer. The principles of CG-6D rule the choices of agents inside a project; when that project is Runizer (from part 3), both apply, and these win.
+The first five may set an option aside; the sixth decides between those that remain. DP-08 rules the names; DP-07 the choice of platforms, tools and dependencies. They rule the code of Runizer. The principles of CG-6D rule the choices of agents inside a project; when that project is Runizer, both apply, and these win.
 
-## 2. Requirements from part 1
+## 2. Requirements
 
 **T**: a tool or a test, in the automatic checks. **R**: the review by a fresh agent.
 
 | Id | Requirement | How |
 | --- | --- | --- |
 | **Code** | | |
-| DR-01 | The strictest options of TypeScript, on the code and on the tests. No `any`; a forced type only in `model`. The number of checks silenced never grows without a line in the review | T |
-| DR-02 | `decide` and `model` touch nothing: only the names on a list may be used there (no clock, chance, environment, `globalThis`). Time and identifiers are given to them | T |
-| DR-03 | Every state and event is treated: one forgotten does not compile. A line of the journal impossible in the present state is refused | T |
+| DR-01 | The strictest options of TypeScript, on the code and on the tests. No `any`; a forced type only in `domain`. The number of checks silenced never grows without a line in the review | T |
+| DR-02 | `domain` and `report` touch nothing: only the names on a list may be used there (no clock, chance, environment, `globalThis`). Time and identifiers are given to them | T |
+| DR-03 | Every state and event is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
 | DR-04 | A piece uses only what `dev-01-c4.md` allows. A change of these limits is a change of that document, and is read as such | T, R |
+| DR-0B | Every command is an ask or a read. A read writes nothing: each is run on a folder made read-only. A door adds only "asked", and each "asked" gets one outcome, even after a kill | T |
 | DR-05 | What comes from outside (settings, journal, results, events of a harness) goes through a described form before use | R |
 | DR-06 | Only `process` starts processes, with a list of arguments. A line goes to a shell only if the human wrote it, or a validator accepted it (CG-1A) | T |
 | DR-07 | Files are written through `files`: beside, safe on disk, renamed, folder included. Only calls that wait are used | T |
@@ -41,10 +43,10 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-09 | No credential nor variable of the environment is written in a journal, a page or a message | T, R |
 | DR-0A | The names of a harness, its models and its files appear only in `src/adapter/` and its tests (PR-16) | T |
 | **Tests** | | |
-| DR-11 | The analysis of a part lists its requirements. Each one of the script has a test with its id, which is neither skipped nor without a check. The reviewer breaks the code under one of the tests and sees it fail | T, R |
+| DR-11 | Each requirement of the script that is delivered has a test with its id, which is neither skipped nor without a check. The reviewer breaks the code under one of the tests and sees it fail | T, R |
 | DR-12 | The program is killed before and after each kind of line, and while each file is created; the end is the same. All of it at each change once, and fifty times each night. An unstable test is a defect, never launched again until it passes | T |
 | DR-13 | No automatic test uses a real model, a secret, or anything outside the machine (PR-18) | T |
-| DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. Part 1 starts with those of the trials (`ana-20261222-language.md`, section 5) | T, R |
+| DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. The first ones are those of the trials (`ana-20261222-language.md`, section 5) | T, R |
 | **Changes** | | |
 | DR-20 | One change does one thing, follows Conventional Commits, passes the checks | T, R |
 | DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. **It leaves a file:** what it read, what it broke to see a test fail, its findings and how serious they are. Without this file, the checks fail | T, R |
@@ -57,12 +59,12 @@ No target for coverage: a figure is easy to reach without proving anything.
 
 **The cost.** One small change costs its test, the checks and one launch of a reviewer: this is the price of not proofreading.
 
-## 3. When is a part finished?
+## 3. When is a delivery finished?
 
 1. Its requirements have their tests, and all are green.
-2. A fresh agent has read the whole part. It says itself how serious its findings are; no serious one remains.
+2. A fresh agent has read all of it. It says itself how serious its findings are; no serious one remains.
 3. The operator has used it on a real change, in a project of theirs: stopped once, resumed once, undone once, and the folder is as it was.
 4. What was learned is in the specifications.
-5. The operator says "go on". The next part is then analysed, not before (S-78).
+5. The operator says "go on" (S-78).
 
-From part 3, Runizer makes its own changes: these rules then become its settings and its knowledge.
+When Runizer makes its own changes: these rules become its settings and its knowledge.
