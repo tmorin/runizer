@@ -15,23 +15,20 @@ Usual size: 2 to 4 options, 5 lines each.
 
 ## Produce
 
-1. Begin with the smallest thing that removes the cause. Then look for ways of **another nature**, not variants: elsewhere in the project, with what exists, by taking something away rather than adding.
-2. "Do nothing" is a real option: say what it leaves false.
-3. For each: does it remove the cause? Which criteria does it make true? The cost in runs, places touched, things to keep alive afterwards. Suppose it was chosen and it failed: why, most likely (**pre-mortem**)? What cannot be undone.
-4. Take the principles in order; stop at the first that decides. Name it.
-5. If you cannot choose without measuring, **ask for a technical analysis:** one question, and why. When it comes back, choose from it and cite it.
-6. If the choice goes against a decision of the project, say which and why. If the human had confirmed it, ask them: it is theirs.
+1. Begin with the smallest thing that removes the cause. Then ways of **another nature**, not variants: with what exists, or by taking something away. "Do nothing" is an option: say what it leaves false.
+2. For each: the criteria it makes true, the cost in runs and in things to keep alive, what cannot be undone. Suppose it was chosen and it failed: why, most likely (**pre-mortem**)?
+3. Take the principles in order; stop at the first that decides, and name it.
+4. When you cannot choose without measuring, and the choice is hard to undo or binds several runs, ask for a **technical analysis:** one question, and why. Then choose from it.
+5. Against a decision that the human confirmed: ask them.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
-| Does the choice remove the cause shown? | it treats the symptom, without saying so |
-| Do its criteria really become true? | one stays false |
+| Does the choice remove the cause shown, and make its criteria true? | it treats the symptom; one stays false |
 | Is an obvious option missing, a simpler one above all? | it would probably have won |
-| Does the principle named decide? Does an earlier one say otherwise? Is a habit followed that causes a defect? | the choice would change |
-| Does a choice that binds several runs rest on a supposition? | a technical analysis was needed |
-| Are the costs countable, and those of the project? | they hide what is dear |
-| Is something that cannot be undone, or a choice that belongs to the human, passed over? | always |
+| Does the principle named decide? Is a habit followed that causes a defect? | the choice would change |
+| Does it rest on a supposition that should be measured? | it binds several runs |
+| Is something that cannot be undone, or that belongs to the human, passed over? | always |
 
-**Usual defects:** options made to lose; the one already preferred, dressed in advantages; a cost given as an adjective ("light"); a new dependency for a few lines; a solution larger than its cause.
+**Usual defects:** options made to lose; a cost given as an adjective ("light"); a solution larger than its cause.

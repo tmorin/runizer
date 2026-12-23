@@ -13,9 +13,8 @@ Usual size: 10 lines. Each cause also returns what is in the last column below.
 
 ## Produce
 
-1. Read all the rounds in order: what was asked, what was done, what was answered. **What stayed the same from one to the next?** There is the cause.
-2. See the failure yourself. Is it the one that was reported?
-3. Go down this list, and stop at the first that holds:
+1. **What stayed the same from one round to the next?** There is the cause. See the failure yourself: is it the one reported?
+2. Go down this list, and stop at the first that holds:
 
 | Ask | Then | It also returns |
 | --- | --- | --- |
@@ -30,7 +29,7 @@ Usual size: 10 lines. Each cause also returns what is in the last column below.
 | Is the aim itself against the facts? | `wrong-objective` | |
 | Otherwise, was it near, and did each try progress? | `hard` | |
 
-4. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
+3. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
 
 ## Verify
 

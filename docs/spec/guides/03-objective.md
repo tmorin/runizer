@@ -19,25 +19,20 @@ Usual size: 2 to 6 criteria.
 
 ## Produce
 
-1. Write a **state**, not a work: "a user gets a file", not "add an export".
-2. Say it as someone outside would see it. **If the code can be rewritten without changing what is seen, the criterion stays true:** if not, it is a choice of design, and has no place here.
-3. For each, first look for the observation: a test, a command, and a reading only when nothing else can say it. Then ask: would it be **false today**? Would it still be true if the work were badly done? A wish to **keep** something gives a criterion true today: say "to be kept".
-4. A figure comes from the need, from a fact, or from a choice marked "not confirmed". Never from nowhere. It names its conditions: the size, the command. A gain to reach needs a measure showing that it can be; without one, ask for the figures before and after, without a threshold.
-5. Think of the edges that the need implies: nothing, one, very many, not allowed, a failure in the middle.
-6. Nothing that only the human or a later step makes true: a commit, a push, an approval, a deployment.
-7. Answer the six subjects. "Not concerned" with a reason is the usual answer.
-8. Everything a demand asked and that is not here is an exclusion, with its reason.
+1. A **state** seen from outside, not a work nor a way: if the code can be rewritten without changing what is seen, the criterion stays true.
+2. For each, the observation: would it be **false today**, and still false if the work were badly done? A wish to keep something gives a criterion true today: say "to be kept".
+3. A figure comes from the need, a fact or a choice "not confirmed", with its conditions. A gain needs a measure showing that it can be reached; without one, ask for the figures before and after, without a threshold.
+4. Nothing that only the human or a later step makes true: a commit, an approval, a deployment.
+5. What a demand asked and is not here is an exclusion, with its reason.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
-| If all the criteria are true, can those for whom it is do what they wanted it for? | no, or in part, without an exclusion |
-| Does a criterion say how, or hold two states? | it ties the design, or cannot be judged |
-| Is a criterion more than the need? | nobody asked, and no choice says so |
+| If all is true, can those for whom it is do what they wanted it for? | no, or in part, without an exclusion |
 | Would the observation see a failure? | it passes with the work not done, or badly done |
+| Is a criterion more than the need, a way, or two states? | nobody asked; it ties the design; it cannot be judged |
 | Does a figure have an origin? | invented |
-| Is an exclusion a way to leave out what is hard? | the human would be surprised |
-| Are the answers on the six subjects right for this project? | a risk that can be seen is "not concerned" |
+| Is a subject "not concerned" that is, or an exclusion a way to leave out what is hard? | the human would be surprised |
 
-**Usual defects:** a criterion that says how; one already true and not said "to be kept"; two states in one ("and"); a criterion for each idea met.
+**Usual defects:** one already true and not said "to be kept"; a criterion for each idea met.

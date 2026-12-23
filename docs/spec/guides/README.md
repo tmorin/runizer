@@ -17,7 +17,7 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the guide without "Produce", so that it judges the result and not the way (CG-11). `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs) |
+| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives section 4, then the question and "Verify" of the guide: neither "Produce", so that it judges the result and not the way (CG-11), nor the template, so that it does not look for missing headings (the script does). Guides 11 and 15, made for a validator, are given whole. `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs) |
 | GD-02 | S | The guides say how to do well. What is compulsory stays in `spec-01` to `spec-08`, whose ids are cited: if they differ, the specification wins. The ids are taken out of the text given to an agent |
 | GD-03 | S | A guide holds on one page: 60 lines at most. It names no harness, no language and no tool of a project |
 | GD-04 | A | Before returning, reads its result once against "Verify", and corrects it. This is not a verdict: the script and the validator judge |
@@ -76,35 +76,19 @@ Then the knowledge of the whole, with guide 12.
 
 ## 3. Produce: the same for all
 
-1. **Read before you write:** what you were given, then what the project already does near the subject. What exists is reused, not written again.
-2. **Write for the one who uses your result,** named at the top of the guide: what they need to do the next step without asking you, and nothing more.
-3. **Separate what is, what will be, and what you suppose.** A fact has its place: a file and its words, a command and its output, the words of the human. What you remember of a library or a tool is supposed, until you see it in its source, its documentation or a trial.
-4. **One idea per statement,** in one short sentence that can be found true or false. "When a customer has no invoice, the file holds the titles only", not "handle empty cases properly".
-5. **No word that nobody can check:** fast, simple, robust, clean, secure, user-friendly, "if needed", "etc.". Give the figure, the case, or the list.
-6. **Name things by their real name:** path, function, command, column. Look that they exist.
-7. **Say each thing once.** Cite by its name what is said before you; do not write it again.
-8. **Nothing for a need that nobody stated.** No option "for later", no layer "just in case". What you find on the way goes in `other_needs`, not in the work.
-9. **When you choose,** name the principle, and what you set aside.
-10. **When you cannot, say so early.** A result handed back with its reason is worth more than one that pretends.
+1. **Read before you write:** what exists is reused, not written again.
+2. **Separate what is, what will be, and what you suppose.** A fact has its place: a file and its words, a command and its output, the words of the human. What you remember of a library or a tool is supposed, until you see it.
+3. **One idea per statement,** that can be found true or false. "When a customer has no invoice, the file holds the titles only", not "handle empty cases properly".
+4. **Say each thing once,** and nothing for a need that nobody stated. What you find on the way goes in `other_needs`, not in the work.
+5. **When you cannot, say so early.** A result handed back with its reason is worth more than one that pretends.
 
 ## 4. Verify: the same for all
 
 **Your question: if the next step trusts this result, will it do the wrong thing?**
 
 1. **See for yourself.** Open the files, look for the words quoted, run the commands quoted, on the project as it is. A result that reads well may be false.
-2. Go through these six questions, then those of the guide:
-
-| | Question | Typical defect |
-| --- | --- | --- |
-| **True** | Does it agree with the project and with what it cites? Which side is wrong? What **will** be is not false because it does not exist yet: only if it adds what is there, or changes what is gone | a path that does not exist, a quote cut from its meaning |
-| **Complete** | Is a case, a demand, a failure left out? | nothing says what happens when it fails |
-| **Said once** | Do two parts overlap, or disagree? | the same rule in two places, with two figures |
-| **Needed** | Who asked for this part? What is lost without it? | an option nobody wants |
-| **Simple** | Would less do the same? | a layer with a single use |
-| **Clear** | Could a newcomer do the next step from it alone? | a word never explained |
-
-3. **A finding says:** the place, what is wrong, what goes wrong if it stays, what would make it right. Without a consequence, there is no finding.
-4. **`serious`:** the next step would do the wrong thing, or a criterion is not met. All the rest is `noted`. A preference, a turn of phrase, another way as good as this one: nothing.
-5. **Do not look for something to say.** No finding is a valid answer. Ten findings at most, the worst first; if there are more serious ones, say so: the work is to be done again, not mended.
-6. **For each command** written in the result: can it be repeated without harm, and does it write nothing outside the project? Name those that pass, in `harmless`. The script runs no other.
-7. **On a second reading,** first say of each earlier finding whether it is closed; then read what changed.
+2. Then the questions of the guide, and these: does it agree with the project **far from the place named** (other callers, rules, documents)? Do two parts disagree? What is left out? Would less do the same? What **will** be is not false because it does not exist yet.
+3. **A finding says** the place, what is wrong, what goes wrong if it stays, what would make it right. Without a consequence, there is no finding.
+4. **`serious`:** the next step would do the wrong thing, or a criterion is not met. All the rest is `noted`. A preference is nothing. No finding is a valid answer; ten at most, the worst first.
+5. **For each command** written in the result: can it be repeated without harm, and does it write nothing outside the project? Name those that pass, in `harmless`. The script runs no other.
+6. **On a second reading,** first say of each earlier finding whether it is closed; then read what changed.

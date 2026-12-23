@@ -17,11 +17,9 @@ Usual size: one line for each criterion, 1 to 5 things to try.
 
 ## Produce
 
-1. Look at the project **as it is now**. What the runs said of themselves is not evidence.
+1. Look at the project **as it is now:** what the runs said of themselves is not evidence. What is seen working comes before what is read.
 2. Take the criterion word by word. True in part is no.
-3. Prefer what is seen working to what is read in the code. Give the place, or what was seen.
-4. `cannot tell` when it cannot be seen from here: say what would be needed.
-5. "To try" follows the use that the demands name, and is for a human who does not know the work: where to go, what to do, what they should see. First what matters most, and what no test proves.
+3. "To try" follows the use that the demands name, for a human who does not know the work: where to go, what to do, what they should see. First what no test proves.
 
 ## Verify
 
@@ -29,8 +27,8 @@ For a criterion that is false, or a test newly red, also name the finished run t
 
 | Question | Serious when |
 | --- | --- |
-| Does the place really show this criterion, and all of it? | the answer would change |
+| Does the place show this criterion, and all of it? | the answer would change |
 | Is a "yes" only a likely? | always: it is "cannot tell" |
-| Could the human do what is to be tried, with these words? | they would not know where, or what to see |
+| Could the human do what is to be tried, with these words? | no |
 
-**Usual defects:** "yes" because the code looks right; a criterion made softer so that it is true; a list to try that asks to run the tests again.
+**Usual defects:** a criterion made softer so that it is true; a list to try that asks to run the tests again.

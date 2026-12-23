@@ -27,27 +27,22 @@
 
 ## Produce
 
-1. Start from the criteria promised, and from what the demands are for: picture that person doing it to the end. Ask what a developer would have to **guess**: each guess is a requirement, or a choice.
-2. Write a requirement as: "when *this*, the program does *that*". The ordinary case, then the edges: nothing, one, many, each limit and just past it (**boundary values**), wrong, not allowed, a failure in the middle.
-3. Say what is seen from outside. A name of class or of library is design.
-4. One check, one question on a named example, this input and this output (**specification by example**), answered by yes or no. Prefer a test; a command; a reading at last, and say why.
-5. For each check, imagine the most likely bad work: does the check say no?
-6. **Run each command now.** It must say no, for the reason that this run removes. If it says no for another one (a file outside the run, tests already red, a command missing), write it otherwise. One that takes long is said `lasts`, and not run.
-7. A test not written yet is named exactly as it will be.
-8. Not a check: "all the tests pass", the script always sees to it; what only the human or a later step makes true (commit, push, approval); what cannot be undone, which is an action.
-9. Name each behaviour of today that this run changes or removes. All the rest stays.
+1. Picture the person of the demand going to the end. What would a developer have to **guess?** Each guess is a requirement, or a choice.
+2. "When *this*, the program does *that*": the ordinary case, then nothing, one, many, each limit and just past it (**boundary values**), wrong, not allowed, a failure in the middle. A name of class or library is design.
+3. One check, one question on a named example, this input and this output (**specification by example**). Prefer a test, then a command; a reading at last. Would it say no to the most likely bad work?
+4. **Run each command now:** it must say no, for the reason that this run removes. One that takes long is said `lasts`, and not run.
+5. Not a check: "all the tests pass"; what only the human or a later step makes true; what cannot be undone, which is an action.
+6. Name each behaviour of today that this run changes or removes. All the rest stays.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
-| All the checks at yes, is what the run promised true, and of use to those for whom it is? | it may still be false, or of no use |
+| All the checks at yes, is what was promised true, and of use to those for whom it is? | not surely |
 | Would each check say no to a bad work? | it passes in any case |
-| Does the test command run here, and name the tests? | no |
-| Are there several subjects? Is a change of today's behaviour not said? | the run is to be cut; a loss would pass for wanted |
-| Is an edge missing that a user will meet? | the result would be wrong, or lose data |
-| Does a requirement say how, or what nobody asked? | it ties the design, or adds work |
-| Can two developers understand a requirement in two ways? | they would build two things |
-| For a run alone: are the facts and the cause right? Is it light, if it says so? | no |
+| Is an edge missing that a user will meet, or a change of today's behaviour not said? | a wrong result, or a loss that would pass for wanted |
+| Does a requirement say how, or what nobody asked? Can it be read two ways? | it ties the design, adds work, or gives two programs |
+| Are there several subjects? | the run is to be cut |
+| For a run alone: are the facts, the cause and the test command right? Is it light, if it says so? | no |
 
-**Usual defects:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; "works correctly"; ten checks for one behaviour.
+**Usual defects:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; ten checks for one behaviour.

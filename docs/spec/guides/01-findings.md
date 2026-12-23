@@ -23,23 +23,19 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 
 ## Produce
 
-1. Cut the need into demands: one wish each, with the words that say it, **for whom** it is and **what for**. Look in the need, then in the project; if neither says it, write "not said": never invent a user or a use. Every sentence of the need is in a demand, or it is context: say so.
-2. For each demand, look at **today**: does it exist already, in part, under another name? See the behaviour, not only the code.
-3. Look for what will weigh on the solution: sizes, who uses it, rules written in the project, what was tried before.
-4. For a defect, make it happen again first. The fact is the output seen, not what the report says.
-5. For the test command, read what the automatic build runs before what the documentation says. A command that ends well without naming a test proves nothing.
-6. A fact that serves neither a demand nor the choice of the solution is left out.
+1. Every sentence of the need is in a demand, or is context: say so. **For whom** and **what for** come from the need or the project; otherwise "not said".
+2. Look at today's **behaviour,** not only the code. A defect is made to happen again first: the fact is what is seen, not what the report says.
+3. Look for what will weigh on the solution: sizes, callers, rules written far from the code, earlier tries.
+4. The test command: what the automatic build runs comes before what the documentation says. One that ends well without naming a test proves nothing.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
-| Is each sentence of the need in a demand, with its meaning? | a wish is lost, or changed |
-| Do the need or the project really say for whom, and what for? | invented; or said there, and left out |
+| Is each sentence of the need in a demand, with its meaning? | a wish is lost, changed or invented |
 | Does the evidence show this fact, and not another near it? | the next step would rest on something false |
-| Is an opinion or a cause shown as a fact? | always |
 | What fact would change everything, and was not looked for? | it can be seen from here |
 | Does the test command run here, and name the tests? | no |
 | Is "already done", or "contradicts the facts", really shown? | the wave would stop, or go on, wrongly |
 
-**Usual defects:** a cause or a solution shown as a fact ("the cache is badly made"); the absence of a thing "proven" by one search with one word; a demand made larger than the words.
+**Usual defects:** a cause or a solution shown as a fact; the absence of a thing "proven" by one search with one word.

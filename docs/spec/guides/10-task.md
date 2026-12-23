@@ -14,26 +14,22 @@ For a light work, first the design in two sentences and the subject of the commi
 
 ## Produce
 
-1. Read the files to change, one of their neighbours, and the tests near them. Write as they are written: names, form, errors, comments.
-2. **Test first** (test-driven development): write the test with the exact name given. See it fail for the right reason, then make it pass. A **characterization test** expects what the code gives today, even wrong, and passes at once: break the code for a moment to see it fail.
-3. A good test calls what a user or a caller calls, and looks at what comes out. It fails if the behaviour is wrong, and not if the code is only written otherwise.
-4. Change what the task asks. A file outside the plan is touched only if the task is impossible without it, and is said.
-5. Never silence a failure.
-6. Tests green, **refactor** what you wrote, and only that: no copy, nothing that your change made useless, no trace of your search (prints, trials, commented code).
-7. When it is a rework: understand why it was refused before you change anything. If your first idea was wrong, take it out, do not go round it.
-8. If the task cannot be done as planned, stop and hand back, with what you saw.
+1. **Test first:** write the test with the exact name given, see it fail for the right reason, make it pass, then **refactor** what you wrote, and only that. A **characterization test** expects what the code gives today, even wrong: break the code for a moment to see it fail.
+2. Write as the neighbours are written. Look first whether the project has it already.
+3. A file outside the plan is touched only if the task is impossible without it, and is said.
+4. Never silence a failure. Leave no trace of your search.
+5. For a rework: understand why it was refused. If the first idea was wrong, take it out, do not go round it.
+6. If the task cannot be done as planned, stop and hand back, with what you saw.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
 | Does the code do what the check asks, in the edges too? | one input gives a wrong result: name it |
-| Does each test fail if the code is wrong? | it would pass all the same |
-| Was a test made weaker, skipped, removed? | always |
-| For a test repaired: was it the code or the test that was wrong? Is what the test wanted kept? | the test now accepts the defect |
-| Does the change hold something that nobody asked for? | it changes a behaviour |
-| Does the project already have what was written? | written twice, with the same rule behind |
+| Does each test fail if the code is wrong? Was one made weaker, skipped, removed? | no; always |
+| For a test repaired: was it the code or the test that was wrong? | the test now accepts the defect |
+| Does the change hold what nobody asked for, or what the project already has? | it changes a behaviour; the same rule is written twice |
 | Can a failure pass in silence, data be lost, a right be got round? | always |
-| Does a document of the project now say something false? | a user or a developer would be misled |
+| Does a document of the project now say something false? | someone would be misled |
 
-**Usual defects:** changing a test so that it passes; a special case for the value in the test; a copy of what the project already has; a large tidying in passing.
+**Usual defects:** a special case for the value in the test; a large tidying in passing.

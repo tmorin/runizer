@@ -18,27 +18,24 @@ Usual size: 1 to 6 runs. One is often right.
 
 ## Produce
 
-1. **Vertical slices.** Look for the results that can each be **seen alone** and leave the project working. That is where to cut.
-2. Cut by what is delivered, never by trade ("the tests", "the documentation") nor by layer when a layer alone shows nothing.
-3. **Risk first.** Begin with what the others rest on, and with what is most uncertain: a bad surprise is worth having early.
-4. **Walking skeleton,** only when the parts do not exist yet: the first run joins them all, from end to end, with the least that really works and is tested. The next runs fill it out.
-5. A dependency has a reason in words: "it reads the pages". Without a reason, there is none.
-6. With several repositories: a run changes one, and leaves the others working. A shared contract changes by **expand and contract:** accept both, move, remove the old.
-7. What cannot be undone ends its run: what follows is another run. First look for a way that can, and say why there is none.
-8. Light only if: no contract, no format, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
-9. When in doubt between one run and two, one.
+1. **Vertical slices:** cut by results that can each be **seen alone** and leave the project working, never by trade ("the tests") nor by layer.
+2. **Risk first:** begin with what the others rest on, and with what is most uncertain.
+3. **Walking skeleton,** only when the parts do not exist yet: the first run joins them all, with the least that really works. The next runs fill it out.
+4. A dependency has a reason in words. Two runs at once share no file, nor anything outside the files.
+5. One repository per run. A shared contract changes by **expand and contract:** accept both, move, remove the old.
+6. What cannot be undone ends its run; first look for a way that can.
+7. Light only if: no contract, no format of data, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
+8. In doubt between one run and two, one.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
 | All the runs done, is the objective reached? | something is missing between them |
-| Everything new: is there a first run that joins the parts? | they would meet only at the end |
-| Is each one seen true alone, and does the project work after it? | no |
-| Does a run hold two subjects, or do two runs hold one? | the check of one would depend on the other |
+| Is each one seen true alone, and does the project work after it, in each repository? | no |
+| Does a run hold two subjects, or do two hold one? | the check of one depends on the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
-| Is a light run light? | one of the conditions fails |
-| Does something that cannot be undone hide under an ordinary name, or touch what the project forbids? Does work go on after it in the same run? | always |
-| With several repositories: does each run leave the others working? | no |
+| Is a light run light? | a condition fails |
+| Does something that cannot be undone, or that the project forbids, hide under an ordinary name? | always |
 
-**Usual defects:** a run that prepares "for the next ones"; two runs on the same files at the same time; a last run that "finishes", without a result of its own; a criterion that no run would see true.
+**Usual defects:** a run that prepares "for the next ones"; a last run that "finishes", without a result of its own.

@@ -12,12 +12,11 @@ For a gain, not a defect: what prevents it today; there may be nothing to prove 
 
 ## Produce
 
-1. Write **two or three explanations** that fit the facts, the most ordinary one included (strong inference). For each, ask: **if this were true, what else would I see? If it were false?** Go and look for the second.
-2. Vary one thing at a time: a smaller case, the part taken out. If it worked before, halve the history until the change that broke it (**bisect**).
-3. **Five whys:** go on asking why, each answer shown and not supposed, until it is something that this project can change. Stop there.
-4. One cause must explain **all** the facts. If two are needed, show each one alone.
-5. Keep the causes you ruled out, with what ruled them out: someone will think of them again.
-6. If nothing can show the cause, hand back: what was tried, what would be needed.
+1. Write **two or three explanations** that fit the facts, the most ordinary one included. For each: if it were false, what would I see? Look for that (strong inference).
+2. Vary one thing at a time. If it worked before, halve the history until the change that broke it (**bisect**).
+3. **Five whys,** each answer shown and not supposed, until something that this project can change.
+4. One cause explains **all** the facts. If two are needed, show each one alone.
+5. If nothing can show it, hand back: what was tried, what would be needed.
 
 ## Verify
 
@@ -25,8 +24,7 @@ For a gain, not a defect: what prevents it today; there may be nothing to prove 
 | --- | --- |
 | Does the cause explain every fact, those that disturb included? | one contradicts it |
 | Could the attempt have proven it false? | it would have succeeded in any case |
-| Take the cause away in thought: does the problem go? | not all of it |
-| Is it a cause, or the problem said again? | said again |
+| Take the cause away in thought: does the whole problem go? | no |
 | Was a more ordinary cause left out? | it explains as much, and was not looked at |
 
-**Usual defects:** the first plausible explanation; "it changed at the same time"; the symptom said in other words ("it is slow because the query is slow").
+**Usual defects:** the first plausible explanation; "it changed at the same time"; the symptom said in other words.
