@@ -136,7 +136,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-130 | The specification of the formats (`spec/spec-06-formats.md`) is accepted |
 | S-131 | The specification of the engine (`spec/spec-07-engine.md`) is accepted |
 | S-132 | Agents stay launched by the harness without a conversation (`claude -p`, `opencode run`). What is around is made lighter: three rules to start again after a stop, three ways for a launch to end, no server for OpenCode, nothing said twice |
-| S-133 | After a stop, the agent goes on with the work begun; it is not undone. A file that the human changed meanwhile may be taken for the work of the agent: it is named on the page |
+| S-133 | After a stop, the agent goes on with the work begun; it is not undone. A file that the human changed meanwhile may be taken for the work of the agent: it is named on the page. A file that the run did not plan stays a foreign change |
 | S-134 | Tasks are never done in parallel inside a run. Runs may still be |
 | S-135 | A launch may read the folder of its inputs and the repositories declared, even outside its own folder. It is the only right that Runizer adds |
 | S-136 | Before the roadmap, one trial of a whole light run with the real Claude Code, on a small project, thrown away afterwards: it shows which rules serve. It is not product code |

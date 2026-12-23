@@ -64,6 +64,8 @@ A **stop** is a kill, a crash or a machine switched off. Before anything new:
 | EN-33 | S | **Three stops in a row while the same thing moved:** the work is paused, reason `defect`, and the human is told. Otherwise a launch that fills the memory of the machine, for instance, would start again without end |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
+| EN-38 | S | **An agent never writes the state.** The journal and the results are in the folder of the project, so an agent could write there: they are compared around each launch. A difference stops the work, reason `defect`, with what changed |
+
 ## 5. Times
 
 | What | How long | Then |
@@ -97,6 +99,17 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 - **Runizer keeps its own engine** (S-89, to be looked at again with waves and parallel runs): on this model, some 170 lines hold the rules of the wave, of the run and of the lanes. The settling is beside them, much simpler than the real one.
 
 **Not in the model:** real files, git and processes (tried apart, for one run, in the other trials); foreign changes; the origin; `pause --now`; the limits; work set aside; several repositories; the repair of the tests; `close` and `give-up` given as commands; EN-33; a kill during the settling. Each has a row or a story here, not a proof.
+
+**A whole light run with the real Claude Code** (`spikes/trials/light-run/`, S-136), twice on four needs, 2026-12-23:
+
+| Need | End |
+| --- | --- |
+| a bug | commit, after 4 launches and 73 s |
+| an option; killed in the middle of the code, while the human changes two files | another agent finishes the work; one commit; the file nobody planned is left alone, the planned one is committed and named |
+| something already true | 3 launches, 31 s, no commit |
+| a new format of data | said to be full by the first launch; the trial stops there |
+
+Three rules proved their use. The verification caught a check held as proved before any code (CG-A0, corrected since). The "once more" of CG-15 repaired a result in the wrong form. The comparison with the restore point told the work from the changes of the human. **Not seen:** a rework asked by the reviewer for a real defect of the code, a quota, knowledge written (nothing was judged worth it, in the five runs that went that far). The project is very small, and only one model was used.
 
 **Read by three fresh agents** when the operator found the whole over-engineered (S-132): one of them wrote a program of 76 lines that launches, checks, reviews, corrects, works on two tasks at once, and goes on after a kill. It holds neither questions, nor foreign changes, nor actions that cannot be undone. Its idea of going on instead of undoing was taken (S-133); its idea of doing without a journal was not.
 
