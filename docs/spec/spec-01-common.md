@@ -113,11 +113,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-18 | S | Agents are launched with the set-up of the operator, except the tools: a short list, the same for every launch, to which the settings (`tools`) may add (S-86), except the tool that launches other agents (AG-07). They have the rights that the harness already has in this folder: Runizer adds none at the launch (S-112). Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
 | CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis. The script records the refusals that the harness reports; a tool taken away entirely is not reported |
 
-**Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
-intention was missing: statements `D` marked "not confirmed").
-
-**Result of a validator:** `verdict` (`pass` or `rework`), `findings`, and `missed_escalation`. A finding holds `id`, `criterion`, `place`, `severity` (`serious` or
-`noted`), `text`, and `status` (`open` or `closed`) for those of earlier rounds.
+**The form of a result** is in `spec-06-formats.md`, section 8. That of an author may hold an escalation, and marks "not confirmed" what it chose where an intention was missing (statements `D`). That of a validator holds a verdict, `pass` or `rework`, findings, and an escalation missed. A finding is `serious` or `noted`, `open` or `closed`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -133,7 +129,7 @@ intention was missing: statements `D` marked "not confirmed").
 | **C** criterion | the state wanted at the end, and how it is observed | Objective |
 | **X** exclusion | what will not be done, and why | Objective; needs |
 | **O** option | a way of doing it | Solution |
-| **D** choice | what was chosen, and why; a contract is one | Solution; design; any author, for an intention missing (`choices`) |
+| **D** choice | what was chosen, and why; a contract is one | Solution; design; any author, for an intention missing |
 | **r** run | a line of the roadmap, with the criteria it promises | Roadmap; the script (WV-36, WV-65, WV-66) |
 | **FR** functional requirement | what the software must do | Needs |
 | **NFR** non-functional requirement | how well, or the rule to respect; no figure is compulsory | Needs |

@@ -40,6 +40,10 @@ def keys(d, at=""):
         p = f"{at}.{k}" if at else k
         yield p
         if isinstance(v, dict): yield from keys(v, p)
+ops = [b for l, b in read if l == "json" and isinstance(b, list) and "do" in b[0]][0]
+asked = set(re.findall(r"^\| `([a-z-]+)` \|", open(here + "spec-04-knowledge.md").read().split("## 4. ")[1].split("## 5. ")[0], re.M))
+need({o["do"] for o in ops} == asked, f"operations: {asked ^ {o['do'] for o in ops}}")
+for h in (b for l, b in read if l == "markdown"): yaml.safe_load(h.split("---")[1])
 settings = [b for l, b in read if l == "yaml"][0]
 table = section(2).split("| Key | Values")[1]
 for k in keys(settings):
