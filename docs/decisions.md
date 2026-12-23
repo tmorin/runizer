@@ -145,6 +145,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-139 | The guides of the activities are accepted as a first version. Their effect is measured with the real Claude Code, with and without them, on defects that the validator does not know; a guide that brings nothing is shortened |
 | S-140 | Each demand also says for whom it is and what for, as a user story does, without a new document. What the need and the project do not say is written "not said", never invented; the validators look whether the result serves that use |
 | S-141 | The guides name the known methods that they follow, beside the instruction, which stays the rule: vertical slices, risk first, walking skeleton, expand and contract, test first, characterization test; after a review by fresh agents, also bisect, five whys, pre-mortem, boundary values, specification by example, preparatory refactoring, semantic conflict. No sprint, no points, no computed priority |
+| S-142 | In a run: needs, technical analysis if needed, design, planning, tasks. In a wave: objective, technical analysis if needed, solution. The agent that designs decides what it needs, on written conditions, and a validator says if a document is missing or too many. The analysis compares and measures, made by another agent in a copy thrown away; the design chooses. The design is one document, short or RFC. The architecture is decided in the design, and its document is changed with the code |
 
 **How they replace one another**
 

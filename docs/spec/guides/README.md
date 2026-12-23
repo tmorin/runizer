@@ -17,7 +17,7 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the guide without "Produce", so that it judges the result and not the way (CG-11). `review-analysis` receives guides 01 to 04, `review-plan` 06 to 08 (and 01, 02 for a run alone), `verification` 09 and 10 (and 01, 02, 06 for a light run, or one that comes straight from its needs) |
+| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the guide without "Produce", so that it judges the result and not the way (CG-11). `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs) |
 | GD-02 | S | The guides say how to do well. What is compulsory stays in `spec-01` to `spec-08`, whose ids are cited: if they differ, the specification wins. The ids are taken out of the text given to an agent |
 | GD-03 | S | A guide holds on one page: 60 lines at most. It names no harness, no language and no tool of a project |
 | GD-04 | A | Before returning, reads its result once against "Verify", and corrects it. This is not a verdict: the script and the validator judge |
@@ -33,35 +33,36 @@ The number follows the order in which a wave meets them.
 | [01 findings](01-findings.md) | `findings` | `review-analysis` | the demands and the facts |
 | [02 cause](02-cause.md) | `cause` | `review-analysis` | why it is so |
 | [03 objective](03-objective.md) | `objective` | `review-analysis` | the state wanted, and how it is seen |
-| [04 solution](04-solution.md) | `solution` | `review-analysis` | the options and the choice |
-| [05 roadmap](05-roadmap.md) | `roadmap` | `review-roadmap` | the runs and their order |
+| [04 technical analysis](04-tech-analysis.md), if asked | `tech-analysis` | `review-tech-analysis` | what the facts and the measures say, to choose |
+| [05 solution](05-solution.md) | `solution` | `review-analysis` | the options and the choice |
+| [06 roadmap](06-roadmap.md) | `roadmap` | `review-roadmap` | the runs and their order |
 
-**Each run**
+**Each run** (guide 04 again before the design, if asked)
 
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
-| [06 needs](06-needs.md) | `needs` | `review-plan` | what one run must make true |
-| [07 design](07-design.md) | `design` | `review-plan` | how |
-| [08 planning](08-planning.md) | `planning` | `review-plan` | the tasks |
-| [09 task](09-task.md) | `task`, `light-work` | `read-task`, `verification` | the change and its tests |
-| [10 verification](10-verification.md) | | `verification` | an answer for each check |
-| [11 knowledge](11-knowledge.md) | `retrospective`, `knowledge` | `review-knowledge` | what the project keeps |
+| [07 needs](07-needs.md) | `needs` | `review-plan` | what one run must make true |
+| [08 design](08-design.md) | `design` | `review-plan` | how |
+| [09 planning](09-planning.md) | `planning` | `review-plan` | the tasks |
+| [10 task](10-task.md) | `task`, `light-work` | `read-task`, `verification` | the change and its tests |
+| [11 verification](11-verification.md) | | `verification` | an answer for each check |
+| [12 knowledge](12-knowledge.md) | `retrospective`, `knowledge` | `review-knowledge` | what the project keeps |
 
 **The closing of the wave**
 
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
-| [12 observation](12-observation.md) | `observation` | `review-observation` | what is true at the end |
+| [13 observation](13-observation.md) | `observation` | `review-observation` | what is true at the end |
 
-Then the knowledge of the whole, with guide 11.
+Then the knowledge of the whole, with guide 12.
 
 **At any time, when needed**
 
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
-| [13 diagnosis](13-diagnosis.md) | `diagnosis` | (CG-52) | why it does not advance |
-| [14 request](14-request.md) | | `review-request` | is this request right? |
-| [15 repair](15-repair.md) | `repair` | `review-repair` | two works that fit again |
+| [14 diagnosis](14-diagnosis.md) | `diagnosis` | (CG-52) | why it does not advance |
+| [15 request](15-request.md) | | `review-request` | is this request right? |
+| [16 repair](16-repair.md) | `repair` | `review-repair` | two works that fit again |
 
 **What a human reads is made by the script** from these products (CG-02), without an agent: the wave (`wave.md`), the run (`run.md`), where it is (`status.md`), the final page, the needs filed, the index of knowledge.
 

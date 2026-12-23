@@ -100,7 +100,7 @@ models:
 | FM-11 | S | The type of a value is that of the table: `1.10` is not a text, `yes` is not `true`. A key given twice is refused |
 | FM-12 | S | `{files}` and `{test}` are replaced by the paths or the name, each one quoted for the shell. Without its mark, `related` or `one` is refused |
 
-**On the machine, not in the project:** `$XDG_CONFIG_HOME/runizer/config.yaml`, or `~/.config/runizer/config.yaml`. One key, `tell`: the command of CG-6A. The copies of parallel runs are in `$XDG_STATE_HOME/runizer/copies/`, or `~/.local/state/runizer/copies/`.
+**On the machine, not in the project:** `$XDG_CONFIG_HOME/runizer/config.yaml`, or `~/.config/runizer/config.yaml`. One key, `tell`: the command of CG-6A. The copies of parallel runs and of technical analyses are in `$XDG_STATE_HOME/runizer/copies/`, or `~/.local/state/runizer/copies/`.
 
 ```yaml
 tell: notify-send Runizer
@@ -324,9 +324,11 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | --- | --- |
 | `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`, when parallel runs are allowed; `not_observed`, `other_needs` |
 | `cause` | none of its own |
-| `design` | `approach`, `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
+| `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate `O`, its answer to each criterion; `says`, `limits` |
+| `design` | `form` (`short`, `rfc`) and `form_why`; `views`: for each one touched, its text; `architecture_document`; `approach`, `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
 | `objective` | `subjects`: for the six of CG-C9, `concerned`, `covered` or `not-concerned`, with a criterion, an item or a reason; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
+| `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
 | `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |

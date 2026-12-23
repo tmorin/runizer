@@ -25,6 +25,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | needs, design, planning | loop stopped, or no approach (RN-22) | diagnosis | |
 | needs | two repositories must change | diagnosis | `too-big` expected (CG-8E); for a part, a block `no-answer-left` |
 | needs | the expected result contradicts the project or the objective | diagnosis | `wrong-scope` or `wrong-objective` expected |
+| design | a technical analysis is asked | the same | it is made and reviewed, then the design is taken up again with it (AG-27) |
 | design | result accepted | planning | |
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
 | planning | work can only go on after an action (RN-36) | diagnosis | `too-big` expected; for a part, a block `no-answer-left` |
@@ -79,12 +80,15 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 
 ## 3. Design
 
-**The result holds:** the approach; the approaches rejected, and why; for each check, how the approach answers it; the items of knowledge the change will make false; the choices "not confirmed".
+**The result holds:** its form, short or RFC, and why; the approach; the approaches rejected, and why; for each check, how the approach answers it; the views that the change touches (components, data, qualities, operation, technologies); the items of knowledge the change will make false, and the architecture document to change; the choices "not confirmed". One document, never a design and an RFC.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-20 | S | Every check is answered by the approach. The items named exist |
 | RN-21 | A | If an intention is missing: chooses by the principles (CG-6D) and marks it "not confirmed"; asks for an escalation if a wrong choice is costly (S-32) |
+| RN-23 | A | Asks for a technical analysis when it cannot choose without measuring, and the choice is hard to undo or commands the rest (AG-27) |
+| RN-24 | A, V | Writes an RFC when several components change, a contract is shared, data must move, or it is hard to come back; otherwise the short form. The review says if a document is missing, or too many |
+| RN-25 | S | An architecture document named by the design is changed by a task of the planning, in the commit of the run: it says what is, never what is planned |
 | RN-22 | A | If no approach answers the checks within the limits, says so: it goes to the diagnosis |
 
 ## 4. Planning

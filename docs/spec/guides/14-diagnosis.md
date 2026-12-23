@@ -34,6 +34,6 @@ Usual size: 10 lines. Each cause also returns what is in the last column below.
 
 ## Verify
 
-The script checks the form, and that the cause is allowed here. Another agent judges only a split, a change of scope or a repair run (CG-52), with [request](14-request.md).
+The script checks the form, and that the cause is allowed here. Another agent judges only a split, a change of scope or a repair run (CG-52), with [request](15-request.md).
 
 **Usual defects:** `hard` by default: it only pays for the same thing dearer; `wrong-check` because the check disturbs; `too-big` because the work is long; two causes.

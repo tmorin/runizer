@@ -124,11 +124,11 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Type | What it is | Written by |
 | --- | --- | --- |
 | **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from; **for whom, and what for** (S-140), or "not said" | Findings; needs of a run alone; the script, for an answer that changes an intention |
-| **E** fact | what is observed, with its evidence | Findings; needs of a run alone |
+| **E** fact | what is observed, with its evidence | Findings; needs of a run alone; technical analysis |
 | **U** cause | why it is so | Diagnosis; needs of a run alone |
 | **C** criterion | the state wanted at the end, and how it is observed | Objective |
 | **X** exclusion | what will not be done, and why | Objective; needs |
-| **O** option | a way of doing it | Solution |
+| **O** option | a way of doing it | Solution; technical analysis |
 | **D** choice | what was chosen, and why; a contract is one | Solution; design; any author, for an intention missing |
 | **r** run | a line of the roadmap, with the criteria it promises | Roadmap; the script (WV-36, WV-65, WV-66) |
 | **FR** functional requirement | what the software must do | Needs |

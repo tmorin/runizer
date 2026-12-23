@@ -36,6 +36,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 1 to 3 | result accepted | next step | |
 | `analysing` 1 to 4 | the step asks to stop | the same | a validator confirms the stop: a question is sent. Or refuses it: back to the author, one round (CG-47) |
 | `analysing` n | result refused by the script, or rework asked at step 5 | the same | one round (CG-47) |
+| `analysing` 4 | a technical analysis is asked | the same | it is made and reviewed, then the step is taken up again with it (AG-27) |
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes, and the commands that waited give what was announced | `analysing` 5 | CG-1A |
 | `analysing` 4 | review passes, a command does not give what was announced | the step of that command | one round (CG-1A) |
@@ -80,6 +81,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
+| WV-28 | A | A choice of technology that binds several runs is made here, with a technical analysis if it must be measured. The runs do not make it again; a run that shows it wrong goes to the diagnosis |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
 ## 4. Step 5: roadmap

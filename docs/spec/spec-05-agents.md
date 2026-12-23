@@ -53,6 +53,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | `findings` | wave, step 1 | the need as given | spec-02 §3 | evidence can be seen again; the words of the human are quoted; how a test command is recognised (CG-A0) | the need is already met, contradicts the facts, or asks only for what no agent may change (CG-24) | `review-analysis` |
 | `cause` | wave, step 2 | the findings | spec-02 §3 | tries to prove the cause wrong | no cause can be shown | `review-analysis` |
 | `objective` | wave, step 3 | the steps before | spec-02 §3 | a criterion is a state that can be observed, and would be seen false today; the six subjects (CG-C9) | nothing can observe it, or all is already true | `review-analysis` |
+| `tech-analysis` | `solution` or `design`, when it cannot choose without measuring (AG-27) | the question and why; the needs, or the objective; the project | the criteria, the candidates `O`, the facts and measures `E`, what they say, their limits | the criteria are written first; what exists is a candidate; it does not choose | the question cannot be answered, even in part | `review-tech-analysis` |
 | `solution` | wave, step 4 | the steps before; the decisions of knowledge | spec-02 §3 | "do nothing" is an option; what is costly (S-32); a way that can be undone comes first (CG-6F) | the choice must be escalated | `review-analysis` |
 | `roadmap` | wave, step 5 | the steps before, the list of tests to repair | spec-02 §4 | a run is one subject, checked alone, in one repository; lanes; light or full | the objective cannot be reached by runs | `review-roadmap` |
 | `needs` | run, full or light; correction of a check | its line of the roadmap and what comes with it (WV-42); alone: the need as given | spec-03 §2 | a check is a question answered by yes or no; what is an action instead (RN-12); a requirement says more than the criterion; "all the tests pass" is not a check (RN-14) | two repositories must change; the result expected contradicts the project; what no agent may change is needed (CG-24) | `review-plan`; `verification` for a light run, or when every check is already true |
@@ -67,8 +68,11 @@ A script does what it can; the rest is asked of an agent, one question at a time
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| AG-20 | S | Only `task`, `light-work` and `repair` may change files. What another activity changes is undone (CG-14) |
+| AG-20 | S | Only `task`, `light-work` and `repair` may change files, and `tech-analysis` in its copy (AG-28). What another activity changes is undone (CG-14) |
 | AG-21 | S | A result handed back goes: from steps 1 to 4, to `review-request` (WV-22); from `light-work`, to the design (RN-93); from `repair`, or a task of the repair of the tests, on as after its last attempt (WV-49, WV-53, RN-B0); from `needs`, when what no agent may change is needed, to a block `no-answer-left` whose subject is its path; from anything else, to the diagnosis |
+| AG-27 | S | **A technical analysis (S-142)** is asked by `solution` or `design`, which hands back with `analysis_asked`: one question, and why. This is neither a round, nor a stop, nor a case for the diagnosis. The script launches `tech-analysis`, has it reviewed, then launches the one that asked again, with the accepted result. Two at most for a solution or a design; a third request goes to the diagnosis. A light run never has one: it is no longer light (RN-93) |
+| AG-28 | S | `tech-analysis` works in a copy of the project, made as for a lane, and may write there. The copy stays until its review has passed, so that the measure can be made again, then it is removed: nothing of it is committed. Outside the copy, CG-14 applies |
+| AG-29 | A | The one who asks chooses, never the one who measures. A choice that is hard to undo is still a question to the human (S-32), asked with the measures |
 | AG-22 | V | For a test repaired, RN-B1 is answered by `read-task` if the task is hard or sensitive, otherwise by `verification` |
 | AG-23 | S | If `review-observation` still asks for a rework at the maximum of the profile, the criterion is "not observed". There is no diagnosis (WV-91) |
 
@@ -79,6 +83,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | Activity | Judges | By | Also returns |
 | --- | --- | --- | --- |
 | `review-analysis` | steps 1 to 4 | spec-02 §3, WV-23 to WV-26, CG-C9, CG-6E | the commands judged harmless (CG-1A) |
+| `review-tech-analysis` | a technical analysis | are the criteria those of the need? are the conditions the same for all? it launches again the measure that decides | |
 | `review-roadmap` | the roadmap | WV-33, RN-36, CG-6E, CG-6H | |
 | `review-plan` | needs, design and planning; alone: facts and cause too | RN-32, RN-36, RN-A2, CG-6E, CG-6H, CG-A5 | the commands judged harmless |
 | `read-task` | the change of one task, hard or sensitive | its task and its check; RN-B1 for a test to repair | |
