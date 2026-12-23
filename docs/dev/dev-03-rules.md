@@ -32,24 +32,25 @@ The first five may set an option aside; the sixth decides between those that rem
 | --- | --- | --- |
 | **Code** | | |
 | DR-01 | The strictest options of TypeScript, on the code and on the tests. No `any`; a forced type only in `domain`. The number of checks silenced never grows without a line in the review | T |
-| DR-02 | `domain` and `report` touch nothing: only the names on a list may be used there (no clock, chance, environment, `globalThis`). Time and identifiers are given to them | T |
-| DR-03 | Every state and event is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
+| DR-02 | `domain` and `report` touch nothing: no clock, chance, environment, `globalThis`. Biome refuses names one by one and lets some through (tried: `Math.random`): a small test of ours accepts only the names on a list, `zod` included. Time and identifiers are given to them | T |
+| DR-03 | Every pair of a state and a kind of line, or a command, is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
 | DR-04 | A piece uses only what `dev-01-c4.md` allows. A change of these limits is a change of that document, and is read as such | T, R |
-| DR-0B | What is typed is a command or a query. A query writes nothing: each is run on a folder made read-only. `commands` adds only "asked", and each "asked" gets one outcome, even after a kill | T |
+| DR-0B | What is typed is a command or a query. A query writes nothing: the folder is compared before and after each one. `commands` adds only `asked` and `announced`, and each `asked` gets one outcome, even after a kill | T |
+| DR-0C | The clock and the timers come from `process` only, and are replaced in the tests: thirty minutes are not waited for | T |
 | DR-05 | What comes from outside (settings, journal, results, events of a harness) goes through a described form before use | R |
 | DR-06 | Only `process` starts processes, with a list of arguments. A line goes to a shell only if the human wrote it, or a validator accepted it (CG-1A) | T |
-| DR-07 | Files are written through `files`: beside, safe on disk, renamed, folder included. Only calls that wait are used | T |
-| DR-08 | An error is a refusal (clear message, its exit code) or a defect (stops the program, keeps the journal). An empty catch is refused; what is caught is treated or thrown again | T, R |
-| DR-09 | No credential nor variable of the environment is written in a journal, a page or a message | T, R |
+| DR-07 | Files are written through `files`: beside, safe on disk, renamed, folder included. Only calls that wait are used, and only by `files`. "Safe on disk" itself is read, not tested: killing a program loses nothing that the system already has | T, R |
+| DR-08 | An error is a refusal (clear message, its exit code) or a defect (stops the program, keeps the journal, leaves its message where `start` and `status` show it). An empty catch is refused; what is caught is treated or thrown again | T, R |
+| DR-09 | No credential nor variable of the environment is written in a journal, a page or a message. A false one, put in the environment, is looked for in everything the tests produce | T, R |
 | DR-0A | The names of a harness, its models and its files appear only in `src/adapter/` and its tests (PR-16) | T |
 | **Tests** | | |
-| DR-11 | Each requirement of the script that is delivered has a test with its id, which is neither skipped nor without a check. The reviewer breaks the code under one of the tests and sees it fail | T, R |
-| DR-12 | The program is killed before and after each kind of line, and while each file is created; the end is the same. All of it at each change once, and fifty times each night. An unstable test is a defect, never launched again until it passes | T |
-| DR-13 | No automatic test uses a real model, a secret, or anything outside the machine (PR-18) | T |
+| DR-11 | Each requirement of the script that is delivered has a test with its id, which is neither skipped nor without a check | T |
+| DR-12 | The program is killed before and after each kind of line, and while each file is created; then `start` gives the same final state and the same files as without the kill. Several processes that find a dead lock are part of it: only one wins. All of it at each change once, and fifty times each night; a failure of the night files a need. An unstable test is a defect, never launched again until it passes | T |
+| DR-13 | No automatic test uses a real model, a secret, or anything outside the machine (PR-18): they run without network | T |
 | DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. The first ones are those of the trials (`ana-20261222-language.md`, section 5) | T, R |
 | **Changes** | | |
 | DR-20 | One change does one thing, follows Conventional Commits, passes the checks | T, R |
-| DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. **It leaves a file:** what it read, what it broke to see a test fail, its findings and how serious they are. Without this file, the checks fail | T, R |
+| DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. It breaks the code under one of the tests and sees it fail. **It leaves a file:** the state of the code it read, what it broke, its findings and how serious they are. Without a file for this state of the code, the checks fail. They prove that the file is there, not who wrote it | T, R |
 | DR-22 | When code and specification differ, the specification is corrected first, or the code is wrong | R |
 | DR-23 | A new dependency is a decision of the operator, who is told how long it is maintained (DP-07). A version of Node is taken once it is LTS, and left when its maintenance ends. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
 
@@ -63,8 +64,8 @@ No target for coverage: a figure is easy to reach without proving anything.
 
 1. Its requirements have their tests, and all are green.
 2. A fresh agent has read all of it. It says itself how serious its findings are; no serious one remains.
-3. The operator has used it on a real change, in a project of theirs: stopped once, resumed once, and the end is the same.
+3. The operator has used it on a real change, in a project of theirs: stopped once, gone on with once, and the end is the same.
 4. What was learned is in the specifications.
-5. The operator says "go on" (S-78).
+5. The operator says "go on".
 
 When Runizer makes its own changes: these rules become its settings and its knowledge.

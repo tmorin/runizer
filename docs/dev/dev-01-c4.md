@@ -27,6 +27,7 @@ flowchart TB
   agents -->|"read and change files"| repos
   runizer -->|"restore points, commits"| repos
   runizer -->|"runs"| tests
+  runizer -->|"message: answer awaited,<br/>pause, end"| human
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
   classDef system fill:#1168bd,stroke:#0b4884,color:#fff
@@ -52,6 +53,7 @@ flowchart TB
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
     local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
     kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
+    account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs")]
   end
   agent["<b>Harness of an agent</b><br/>one process per launch"]
 
@@ -61,10 +63,12 @@ flowchart TB
   mcp -->|"does the same as"| door
   dash -->|"reads"| local
   dash -->|"reads"| kept
-  door -->|"start: launches it"| work
+  door -->|"reads"| kept
+  door -->|"start: starts it"| work
   door -->|"adds what is asked,<br/>reads the outcome"| local
   work -->|"follows the journal,<br/>adds what was done"| local
   work --> kept
+  work --> account
   work -->|"starts, watches, stops"| agent
 
   classDef person fill:#08427b,stroke:#052e56,color:#fff
@@ -73,14 +77,16 @@ flowchart TB
   classDef other fill:#6b6b6b,stroke:#4a4a4a,color:#fff
   class caller person
   class door,mcp,dash,work run
-  class local,kept store
+  class local,kept,account store
   class agent other
 ```
 
-- **`start` launches the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer or a `resume` is missing; it stays, asleep, during a pause for the quota.
-- **A command adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A `give-up`, a `close`, a `resume` or a yes to what cannot be undone, asked to a working process that died before reading it, is dropped and named, never applied late. One process decides and acts; a command only adds what is asked (S-99, CG-01, CG-B5).
+- **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer or a `resume` is missing; it stays, asleep, during a pause for the quota.
+- **A command adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. The journal stays the only source of state. If there is no working process, the command starts one, which does the same. The mechanism is in `dev-05-interfaces.md`, section 1.
+- **One exception, `start` with a need:** there is no journal yet. `start` gives the need to the working process, which checks the conditions to start, then creates the journal; a refusal comes back to `start` directly, and nothing is written (CG-21, WV-02).
+- **What was asked to a working process that died before reading it,** if it is a `give-up`, a `close`, a `resume` or a yes to what cannot be undone, is dropped and named, never applied late (S-99, CG-B5).
 - **How the assistant knows that it is awaited:** `start` ends, and the harness tells the assistant (`dev-05-interfaces.md`, section 5).
-- **One lock per working folder** (CG-06, S-97) says who works there. Before a wave has a journal, it is what decides between two `start`.
+- **One lock per working folder, and one in each repository declared** (CG-06, CG-8D, S-97) say who works there. Tried: when several processes find the lock of a dead one, a simple file gave several winners, 12 times out of 40. Taking over is therefore done under a second file, created by one process only. Before a wave has a journal, it is what decides between two `start`.
 
 ## 3. The pieces of the program
 
@@ -99,7 +105,7 @@ flowchart TB
   subgraph acts["Pieces that act"]
     agents["<b>agents</b>"]
     workspace["<b>workspace</b>"]
-    tests["<b>tests</b>"]
+    shell["<b>shell</b>"]
     knowledge["<b>knowledge</b>"]
   end
   subgraph pure["Pure: touch nothing"]
@@ -115,7 +121,9 @@ flowchart TB
   mcp --> queries
   dash --> queries
   commands -->|"adds what is asked"| journal
-  commands -.->|"launches"| engine
+  commands -.->|"starts"| engine
+  commands -->|"start follows"| queries
+  commands -->|"confirm, remove"| knowledge
   queries --> report
   queries -->|"reads"| journal
   engine -->|"adds what was done"| journal
@@ -130,41 +138,62 @@ flowchart TB
   classDef piece fill:#1168bd,stroke:#0b4884,color:#fff
   classDef edge fill:#6b3fa0,stroke:#482a6d,color:#fff
   class domain,report pureC
-  class cli,mcp,dash,commands,queries,engine,agents,workspace,tests,knowledge,journal piece
+  class cli,mcp,dash,commands,queries,engine,agents,workspace,shell,knowledge,journal piece
   class adapter edge
 ```
 
-An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04). Not drawn, to keep it readable: every piece may use `domain`, which uses nothing; three small pieces of the base, **settings**, **files** (writing safely, DR-07) and **process** (the only one that knows Linux), used by those that touch the outside. A piece that acts never uses another one.
+An arrow means "uses". The table gives all the uses allowed, base included; a test refuses any other (DR-04).
 
-**Who does what is not obvious:** `agents` writes what a launch receives (CG-10), and hands on what the adapter knows, protected files and quota; `engine` gathers the measures and copies them at a commit (CG-07), `report` only gives them their form; `queries` also reads the committed measures; a door says a fact, "typed in a terminal" or "from inside a launch", and `accept` judges it (CG-67, CG-96). The checks of the start need git and the harness: the engine makes them, and a `start` is "accepted" only after them.
+| Piece | May use |
+| --- | --- |
+| `cli`, `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
+| `commands` | `domain`, `journal`, `queries`, `knowledge`; starts `engine` through `process` |
+| `queries` | `domain`, `journal`, `report`, `settings`, `files` |
+| `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files` |
+| `agents` | `domain`, `adapter`, `files`, `process` |
+| `workspace`, `shell`, `knowledge` | `domain`, `files`, `process`; never each other |
+| `adapter` | `domain`, `process`, `files` |
+| `journal`, `settings` | `domain`, `files`, `process` |
+| `report` | `domain` |
+| `domain`, `files`, `process` | nothing |
+
+**Who does what is not obvious:**
+
+- `agents` writes what a launch receives (CG-10), and hands on what the adapter knows: protected files, quota.
+- `engine` gathers the measures and copies them at a commit (CG-07); `report` only gives them their form.
+- A door says a fact, "typed in a terminal" or "from inside a launch"; `accept` judges it (CG-67, CG-96).
+- `domain` judges the result of an agent (form, links between statements, what is refused); `agents` only brings it back.
+- **The engine must not become the place where everything goes.** One action is one call to one piece that acts. The engine has no condition on the state: a sequence is several `decide`. The conditions to start are actions like the others.
 
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
-| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add the line "asked"; launch the working process if there is none; wait for the outcome. `start` then follows the work, as a query does | adds "asked" only |
+| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add the line `asked`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds the line `announced`: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line | adds `asked` and `announced`; `confirm`, `remove`: one item |
 | **queries** | what only shows: journal, state, `report` | reads only |
-| **engine** | the working process: the checks before the first line, then asks `decide`, has the actions done, adds the line, writes the readable files, tells the human | yes |
+| **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
 | **report** | from a state to a page, a status, measures, a message | **no** |
-| **agents**, **workspace**, **tests**, **knowledge** | a launch and its result; git, restore points, copies; running the tests of the project; the files of knowledge | yes |
+| **agents**, **workspace**, **shell**, **knowledge** | a launch and its result; git, restore points, copies; the shell commands: tests of the project, checks, criteria, `prepare`, plan actions; the files of knowledge | yes |
 | **adapter** | shell command, models, events, quota, protected files of one harness | yes |
-| **journal**, **settings**, **files**, **process** | the base | yes |
+| **journal**, **settings**, **files**, **process** | the base: lines, results, locks; settings; writing safely (DR-07); the only one that knows Linux, the clock and the timers (DR-0C) | yes |
 
 **The domain is three functions, without any effect:**
 
 | Function | Question | Used by |
 | --- | --- | --- |
 | `accept(state, command)` | Is this command possible now? Yes, or a refusal with the id of its requirement | `commands`, to refuse at once; `decide`, whose answer counts |
-| `evolve(state, line)` | What is the state after this line? | all who need the state |
-| `decide(state, time)` | What is to be done now? A list of actions; one of them is only "add this line" | `engine` |
+| `evolve(state, line)` | What is the state after this line? `journal` gives each line with the accepted result it names, so that nothing is read here | all who need the state |
+| `decide(state, now)` | What is to be done now? A list of actions; one of them is only "add this line". `now` holds the time, and which working process asks (CG-B5) | `engine` |
 
-**Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `statement` (the chain, S-107), `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that an impossible one does not compile.
+**A launch leaves two lines,** `launch-started` and `launch-ended`: between them it moves, and `pause --now` knows what to stop. `accept` is only a shortcut that refuses at once, without starting a process; `decide` has the last word.
+
+**Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `statement` (the chain, S-107), `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that most impossible ones do not compile; the sketch does not do it yet.
 
 **Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.1 s.
 
-**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old demand to give up, dropped. **Not tried:** the whole run, the wave, parallel runs.
+**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old `give-up`, dropped. **Not tried:** the whole run, the wave, parallel runs.
 
-## 4. How it goes on, and how it resumes
+## 4. How it goes on, and how it starts again after a stop
 
 ```mermaid
 sequenceDiagram
@@ -172,8 +201,8 @@ sequenceDiagram
   participant J as journal
   participant D as domain
   participant A as a piece that acts
-  loop until the end, or until only an answer is missing
-    E->>D: decide: state, time
+  loop until the end, or until only an answer or a resume is missing
+    E->>D: decide: state, now
     D-->>E: to start, to stop, when to wake up
     E->>A: starts or stops, without waiting
     A-->>E: later: it is over, with this result
@@ -181,7 +210,11 @@ sequenceDiagram
   end
 ```
 
-**Each action says three things:** how to do it, how to find on disk that it was done, how to undo it. On resuming, the engine first stops the processes left alive, then for an action without its line asks "was it done?": yes, the line is written; no, it is undone and done again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
+**Each action says three things:** how to do it, how to find on disk that it was done, how to undo it. When it goes on after a stop, the engine first stops the processes left alive, then for an action without its line asks "was it done?": yes, the line is written; no, it is undone and done again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
+
+**When the working process itself fails** (a defect, DR-08), it is detached and nobody sees it. It leaves its message in `.runizer/local/`; `start` and `status` show it, instead of waiting without end.
+
+**Known limits.** The folder must be on a disk of the machine: writing lines from several processes was tried there only, not on a network folder. Timers stop while the machine sleeps: the clock is looked at every minute. A lock seen from another container cannot be checked by its process: the working process refreshes it, and it counts as dead after five minutes without a sign.
 
 ## 5. Not settled
 

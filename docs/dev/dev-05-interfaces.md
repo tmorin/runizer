@@ -19,11 +19,11 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 | --- | --- |
 | **The rest goes on while a question waits** (CG-62) | to announce a question, `start` must end, and would stop the work that does not depend on it |
 | **A pause lets a launch finish** (CG-91) | the only way to pause would be to kill, and pay again for the work of the agents |
-| **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
+| **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, none in a session open on the machine; in one without anybody, or in the cloud, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
 
 A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
-Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-92).
+Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-B1, CG-92).
 
 **How a command reaches the working process** (S-99, CG-01):
 
@@ -34,7 +34,7 @@ sequenceDiagram
   participant W as Working process
   C->>J: asked: pause
   opt no working process
-    C->>W: launches it
+    C->>W: starts it
   end
   W->>J: sees the line, decides, acts
   W->>J: outcome: accepted, or refused
@@ -76,9 +76,9 @@ flowchart LR
 | # | Between | By | What passes | Who waits | If it breaks |
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
-| 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
+| 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say; by MCP it answers at once (CG-94). Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
 | 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection, to a higher limit (CG-67) | the human, about a second | typed again |
-| 4 | Runizer, human | a page in the browser | waves, runs, tasks, questions. Reads only | nobody | started again; nothing is lost |
+| 4 | Runizer, human | a page in the browser | waves, runs, tasks, rounds, questions; each criterion with its state, its run and its proof (S-110). Reads only | nobody | started again; nothing is lost |
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then diagnosis (CG-15) |
 | 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
@@ -139,12 +139,13 @@ sequenceDiagram
   participant R as Runizer
   participant G as Agents
   H->>A: stop, I need my machine
-  A->>R: pause --now
+  A->>R: pause w-12 --now
   R->>G: stopped, with all they started
   R-->>A: paused. 1 launch will be done again
   H->>A: you can resume
-  A->>R: resume
+  A->>R: resume w-12
   R->>G: a new launch of the same work
+  A->>R: start (follows again)
 ```
 
 ### The conversation is closed, or the machine stops
@@ -185,7 +186,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 
 | Way | When |
 | --- | --- |
-| `start`, by the command line, in the background | the usual one. The whole chain was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
+| `start`, by the command line, in the background | the usual one. The whole path was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant starts it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 

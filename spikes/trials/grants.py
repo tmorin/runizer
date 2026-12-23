@@ -3,6 +3,7 @@
 
 The agent writes one file, then runs one shell command that writes another. Nobody can answer a question of permission.
 """
+# Result on 2026-12-23, Claude Code 2.1.357: works in cases 2, 3, 4, 5, 7; writes but runs nothing in 8; does nothing in 1 and 6.
 import json, os, pathlib, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 SIM = pathlib.Path(__file__).resolve().parents[1] / "llm-sim" / "llm_sim.py"

@@ -17,7 +17,7 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Runs on | **Node 26, the active LTS;** Node 24 accepted | 26 is LTS since 2026-10-28, maintained until April 2029. 24 is still maintained, until April 2028: accepting it costs one more line in the automatic checks | Node 22 (ends in April 2027); a version not yet LTS |
 | Without Node | **one file made by Node 26 itself** (S-98) | the same program and the same LTS as everywhere else | Bun: no LTS, parts under the LGPL |
 | Workflow | **our own engine** | decided (S-89) | DBOS, LangGraph, go-workflows, XState, Restate, Temporal |
-| Command line | **`commander` 15.1** | help, unknown commands and options; needs no other package | `parseArgs` of Node (no commands, no help), `yargs` (15 packages), `oclif` (a framework) |
+| Command line | **`commander` 15.1** | help, unknown CLI commands and options; needs no other package | `parseArgs` of Node (no commands, no help), `yargs` (15 packages), `oclif` (a framework) |
 | Settings | **`yaml` 2.9** | loses no key; needs no other package | a reader of our own |
 | Forms of data | **`zod` 4.6** | one description gives the type, the check and the JSON Schema that a harness asks for; needs no other package | checks written by hand: three descriptions of the same thing, which end up differing |
 | MCP server | **`@modelcontextprotocol/server` 2.6** | the official kit; brings two small packages, and `zod`, already there. Tried with Claude Code | version 1 of the kit (95 packages); a protocol written by hand |
@@ -25,9 +25,9 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Storage | **text files** (JSON lines, Markdown, YAML) | readable without Runizer | SQLite |
 | Git | **the `git` command** | what the human has, with their set-up | libraries that write git again |
 
-**Four dependencies at run time,** six packages in all. `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the single file; 20 000 lines of journal checked cost 25 ms more than reading them. Each library slows the start of a command: 34 ms for Node alone, 160 ms with the first three; the kit of MCP is loaded only by `runizer mcp`. Target: a command answers in less than 0.3 s.
+**Four dependencies at run time,** six packages in all. `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the single file; 20 000 lines of journal checked cost 25 ms more than reading them. Each library slows the start of a CLI command: from 34 to 50 ms for Node alone, from 160 to 220 ms with the first three, depending on the machine; the kit of MCP is loaded only by `runizer mcp`. Target: an answer in less than 0.3 s. **The margin is thin.** Tried: the program gathered in one file starts twice as fast; this is done for npm too if the target is missed.
 
-**Who has an LTS?** Only Node. TypeScript, Biome, `commander`, `yaml`, `zod`, and the kit of MCP have none: the last stable version is taken, at an exact number. Tried on Node 26.15 on 2026-12-23: the commands, the settings, the forms, the MCP server, the tests and the types all work.
+**Who has an LTS?** Only Node. TypeScript, Biome, `commander`, `yaml`, `zod`, and the kit of MCP have none: the last stable version is taken, at an exact number. Tried on Node 26.15 on 2026-12-23: the CLI commands, the settings, the forms, the MCP server, the tests and the types all work.
 
 ## 2. What the developers use
 
@@ -37,18 +37,19 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Format and lint | **Biome 2.6** | one tool, 2 packages | ESLint and Prettier (some eighty packages or more) |
 | Types | **`tsc`, strictest options** | refuses a state forgotten by `decide`. Run on the tests too, as the runner of Node does not check types | |
 | Limits between pieces | **rules of Biome,** one per piece | tried for the pure piece; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
+| Types of Node | **`@types/node`** | needed by `tsc` | |
 | Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough | |
 | Automatic checks | **GitHub Actions, on Linux,** with Node 24 and 26 | the code is there; no secret | |
 | Building | **`tsc`** for npm, **`node --build-sea`** for the single file | the code must first be gathered into one file. `rolldown` (version 1, no script at install), a tool of development (S-103) | `esbuild` (still 0.x, a script at install) |
 
 During development nothing is built: Node reads TypeScript directly, if the code keeps to what can be erased (`erasableSyntaxOnly`: no `enum`, for instance).
 
-**A hole, and how it is closed.** No tool that works with TypeScript 7 sees a forgotten `await` on a file operation: a line could be believed written when it is not. So files are used through the calls of Node that wait (`writeSync`, `fsyncSync`), and the others are refused by Biome (DR-07). Only processes are waited for.
+**A hole, and how it is closed.** Biome does not see a forgotten `await` on a file operation: a line could be believed written when it is not. `oxlint` sees it (tried), at the price of a second tool. A simpler way: files are used through the calls of Node that wait (`writeSync`, `fsyncSync`), and the others are refused by Biome (DR-07). Only processes are waited for.
 
 ## 3. How it is delivered
 
 - **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator.
-- **Later as single files on GitHub**, with their checksums, for Linux, made by Node 26 (S-98). Tried: it works on a machine without Node, commands and MCP server included, and starts in 0.15 s. 156 MB, 29 MB once compressed. It asks for glibc 2.28 or later and `libatomic`; the licence of Node is joined. Node still marks this function "active development": the exception to DP-07 is accepted, as only this file depends on it, npm does not.
+- **Later as single files on GitHub**, with their checksums, for Linux, made by Node 26 (S-98). Tried: it works on a machine without Node, CLI commands and MCP server included, and starts in 0.15 s. 156 MB, some 30 MB once compressed. It asks for glibc 2.28 or later, `libatomic`, `libstdc++` and `libgcc_s`: so not Alpine. Before the first one is given, the licences of Node and of the six packages are joined (DR-26); all are compatible with ours. Node still marks this function "active development": the exception to DP-07 is accepted, as only this file depends on it, npm does not.
 - **Versions `0.x`** until waves work: anything may change, and the notes say what.
 - **Runizer never updates itself**, sends nothing about its use, and says its version in each journal.
 
@@ -58,7 +59,7 @@ During development nothing is built: Node reads TypeScript directly, if the code
 src/domain/<subject>/   wave, run, loop, question, tests, statement, knowledge, profile, changes
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
 src/adapter/<harness>/  the names of a harness are nowhere else
-test/<piece>/       tests of a piece
+test/<piece>/       tests of a piece, same folders as src/
 test/stories/       whole program, with the false harness
 test/tools/         false harness, simulated model
 ```
