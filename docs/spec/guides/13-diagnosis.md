@@ -35,4 +35,4 @@ Usual size: 10 lines. What each cause must also return: `spec-05-agents.md`, sec
 
 ## Verify
 
-The script checks the form. Another agent judges only a split, a change of scope or a repair run (CG-52), with [request](request.md). For the others, what follows is the proof.
+The script checks the form. Another agent judges only a split, a change of scope or a repair run (CG-52), with [request](14-request.md). For the others, what follows is the proof.

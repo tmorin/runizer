@@ -24,23 +24,44 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 ## 1. The guides
 
+The number follows the order in which a wave meets them.
+
+**The wave, steps 1 to 5**
+
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
-| [findings](findings.md) | `findings` | `review-analysis` | the demands and the facts |
-| [cause](cause.md) | `cause` | `review-analysis` | why it is so |
-| [objective](objective.md) | `objective` | `review-analysis` | the state wanted, and how it is seen |
-| [solution](solution.md) | `solution` | `review-analysis` | the options and the choice |
-| [roadmap](roadmap.md) | `roadmap` | `review-roadmap` | the runs and their order |
-| [needs](needs.md) | `needs` | `review-plan` | what one run must make true |
-| [design](design.md) | `design` | `review-plan` | how |
-| [planning](planning.md) | `planning` | `review-plan` | the tasks |
-| [task](task.md) | `task`, `light-work` | `read-task`, `verification` | the change and its tests |
-| [verification](verification.md) | | `verification` | an answer for each check |
-| [repair](repair.md) | `repair` | `review-repair` | two works that fit again |
-| [knowledge](knowledge.md) | `retrospective`, `knowledge` | `review-knowledge` | what the project keeps |
-| [observation](observation.md) | `observation` | `review-observation` | what is true at the end |
-| [diagnosis](diagnosis.md) | `diagnosis` | (CG-52) | why it does not advance |
-| [request](request.md) | | `review-request` | is this request right? |
+| [01 findings](01-findings.md) | `findings` | `review-analysis` | the demands and the facts |
+| [02 cause](02-cause.md) | `cause` | `review-analysis` | why it is so |
+| [03 objective](03-objective.md) | `objective` | `review-analysis` | the state wanted, and how it is seen |
+| [04 solution](04-solution.md) | `solution` | `review-analysis` | the options and the choice |
+| [05 roadmap](05-roadmap.md) | `roadmap` | `review-roadmap` | the runs and their order |
+
+**Each run**
+
+| Guide | Author | Validator | Product |
+| --- | --- | --- | --- |
+| [06 needs](06-needs.md) | `needs` | `review-plan` | what one run must make true |
+| [07 design](07-design.md) | `design` | `review-plan` | how |
+| [08 planning](08-planning.md) | `planning` | `review-plan` | the tasks |
+| [09 task](09-task.md) | `task`, `light-work` | `read-task`, `verification` | the change and its tests |
+| [10 verification](10-verification.md) | | `verification` | an answer for each check |
+| [11 knowledge](11-knowledge.md) | `retrospective`, `knowledge` | `review-knowledge` | what the project keeps |
+
+**The closing of the wave**
+
+| Guide | Author | Validator | Product |
+| --- | --- | --- | --- |
+| [12 observation](12-observation.md) | `observation` | `review-observation` | what is true at the end |
+
+Then the knowledge of the whole, with guide 11.
+
+**At any time, when needed**
+
+| Guide | Author | Validator | Product |
+| --- | --- | --- | --- |
+| [13 diagnosis](13-diagnosis.md) | `diagnosis` | (CG-52) | why it does not advance |
+| [14 request](14-request.md) | | `review-request` | is this request right? |
+| [15 repair](15-repair.md) | `repair` | `review-repair` | two works that fit again |
 
 **What a human reads is made by the script** from these products (CG-02), without an agent: the wave (`wave.md`), the run (`run.md`), where it is (`status.md`), the final page, the needs filed, the index of knowledge.
 

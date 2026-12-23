@@ -2,7 +2,7 @@
 
 **Question:** is what was asked true, and only that? **Used by:** the script: with your "yes", the change is committed.
 
-The script has already run the tests and the commands. You read what it cannot judge. This guide is for the validator; what it judges is in [task](task.md), "Verify".
+The script has already run the tests and the commands. You read what it cannot judge. This guide is for the validator; what it judges is in [task](09-task.md), "Verify".
 
 ## Template
 

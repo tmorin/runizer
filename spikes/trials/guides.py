@@ -7,9 +7,9 @@ part = lambda a, b: spec[spec.index(a):spec.index(b)]
 acts = set(re.findall(r"^\| `([a-z-]+)` \|", part("## 2. The authors", "## 4. The diagnosis"), re.M)) | {"diagnosis"}
 table = readme[readme.index("## 1. The guides"):readme.index("## 2. Template")]
 bad += [f"{a}: no guide" for a in sorted(acts) if f"`{a}`" not in table]
-files = {os.path.basename(f)[:-3] for f in glob.glob(root + "guides/*.md")} - {"README"}; linked = set(re.findall(r"\]\(([a-z]+)\.md\)", table))
+files = {os.path.basename(f)[:-3] for f in glob.glob(root + "guides/[0-9][0-9]-*.md")}; linked = set(re.findall(r"\]\(([0-9a-z-]+)\.md\)", table))
 bad += [f"{f}: in one place only" for f in sorted(files ^ linked)]
-JUDGE = {"verification", "request"}
+JUDGE = {"10-verification", "14-request"}
 for f in sorted(files):
     t = open(f"{root}guides/{f}.md").read(); n = len(t.splitlines())
     for h in ["**Question:**", "**Used by:**", "## Template", "## Verify"] + ([] if f in JUDGE else ["## Produce"]):
