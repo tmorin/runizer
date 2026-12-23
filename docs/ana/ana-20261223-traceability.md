@@ -30,7 +30,7 @@ Each activity writes one result; the script makes it readable as a section of `w
 | 4. Solution | **O** option. **D** choice |
 | 5. Roadmap | **r** run. **I** action that cannot be undone |
 | 7. Closing | verdict of each **C** |
-| **Run** 1. Needs | **K** check. **X** exclusion |
+| **Run** 1. Needs | **FR** functional requirement: what the software must do. **NFR** non-functional requirement: how well, or under which rule (speed, security, access for all...). **K** check: how one sees it. **X** exclusion |
 | 2. Design | **D** choice |
 | 3. Planning | **T** task. **I** action |
 | 4. Code | the change, and the names of its tests |
@@ -38,7 +38,9 @@ Each activity writes one result; the script makes it readable as a section of `w
 | 6. Retrospective | **P** advice for the next runs. Knowledge has its own model (`spec-04-knowledge.md`) |
 | Any review | **F** finding |
 
-A light run writes only K and T; a real choice makes it a full one (RN-93). A run alone, light or not, also writes N and E, in its needs.
+**Four levels, not to be mixed:** the *criterion* is the state the human wants at the end; the *requirement* is what the software must do for it; the *check* is how it is proven; the *test* is what proves it.
+
+A light run writes only K and T, and its checks cite the criterion; a real choice makes it a full one (RN-93). A run alone, light or not, also writes N and E, in its needs.
 
 ## 3. What depends on what
 
@@ -50,9 +52,11 @@ flowchart LR
   U --> O["<b>O</b> option"]
   O --> D["<b>D</b> choice"]
   C --> r["<b>r</b> run"]
-  C --> K["<b>K</b> check"]
-  D -.-> K
-  r --> K
+  C --> R["<b>FR</b>, <b>NFR</b><br/>requirements"]
+  D -.-> R
+  G["rule of<br/>knowledge"] -.-> R
+  r --> R
+  R --> K["<b>K</b> check"]
   K --> T["<b>T</b> task"]
   T --> V["test, by its name"]
   V --> W["verdict:<br/>run, commit"]
@@ -70,8 +74,10 @@ Full line: compulsory. Dotted: possible. **One table holds it, in `domain`; the 
 | X exclusion | a demand, a criterion or a run | nothing required | |
 | O option | a cause | nothing required | |
 | D choice | in the wave, an option; in a run, a check | nothing required | |
-| K check | a criterion; the expected result of its run, when it declares none; for a run alone, a demand | a task, then a verdict | the planning, the verification |
-| r, for each criterion it declares | a criterion; a check, when a run alone was split (RN-86) | one of its own checks | the needs (RN-10) |
+| FR requirement | a criterion; the expected result of its run, when it declares none; for a run alone, a demand | a check | the needs |
+| NFR requirement | the same, or a rule of knowledge; it says the value to reach, or the rule to respect | a check | the needs |
+| K check | a requirement; in a light run, what a requirement would cite | a task, then a verdict | the planning, the verification |
+| r, for each criterion it declares | a criterion; a check, when a run alone was split (RN-86) | one of its own requirements; in a light run, a check | the needs (RN-10) |
 | T task | a check, or a finding | | |
 | I action | a check or a run | the yes of the human, or of the settings (CG-65, CG-6G) | before it is executed |
 | F finding | any statement, or a place in a file | closed by a new round | the review (CG-29) |
@@ -83,17 +89,19 @@ Full line: compulsory. Dotted: possible. **One table holds it, in `domain`; the 
 
 **A statement corrected** takes a new number and names the one it `replaces` (CG-08). The former one leaves the chain; citing it is refused.
 
-**Tried** (`spikes/trials/statements/`): twelve gaps put in an example on purpose are all found, and one more in a run alone; twelve legitimate cases, split run, corrected check, run without criterion, run alone, are all accepted. The first table, tried by a fresh reader, refused most of these: the table must be tried on real runs before it is trusted. A script, no agent, no token.
+**Tried** (`spikes/trials/statements/`): fifteen gaps put in an example on purpose are all found, and one more in a run alone; thirteen legitimate cases, split run, corrected check, run without criterion, run alone, are all accepted. The first table, tried by a fresh reader, refused most of these: the table must be tried on real runs before it is trusted. A script, no agent, no token.
 
 **What a script cannot see:** a link that exists but is false. The reviewer judges it, as it already judges whether the checks say what was asked (RN-32; for a light run, RN-52). Nor a part of the need that no demand holds: the review of steps 1 to 4 is asked one more question, "is every part of the need in a demand?".
+
+**The non-functional requirement that nobody thought of.** The model sees a requirement without a check, not a requirement that is absent, and these are the most often forgotten. So the objective of the wave, or the needs of a run alone, answers a short list, one line each, "concerned" with a criterion or "not concerned" with the reason: **speed, security and private data, reliability, access for all and languages, watching it in use, compatibility.** The script checks that each line is answered, the reviewer that the answer is right. What is true of the whole project is a rule of knowledge, and is not asked again.
 
 ## 4. What a run uses of the wave
 
 **It receives the part of the chain that concerns it** (changes WV-42): the criteria it declares, the demands they come from, the choice, the cause and the facts these cite. The script computes this part: the run gets what it needs, and not the whole wave. Its checks cite what they use, and the page shows what was received and not cited.
 
-**The full name** is used outside a wave or a run: `...-7f3a/C1`, `...-7f3a-r02/K3`; on a screen, `C1` and `r02/K3`.
+**The full name** is used outside a wave or a run: `...-7f3a/C1`, `...-7f3a-r02/FR3`; on a screen, `C1` and `r02/FR3`.
 
-- **Split run:** the parts share its criteria. A check keeps its name (RN-81), and says which part holds it: it is judged there.
+- **Split run:** the parts share its criteria and its requirements. A check keeps its name (RN-81), and says which part holds it: it is judged there.
 - **No name of Runizer in the code nor in the tests** of the project: the link is in the verdict, by the name of the test.
 
 ## 5. What one sees
@@ -108,6 +116,7 @@ One screen per wave in the dashboard; the final page has the same table.
 | C4 The old address still answers | **no run** | | |
 
 - **Satisfied:** seen true at the verification of a run, which already observes the criteria it declares, when they are commands (CG-A2). When a criterion is judged by reading: "checks passed, not observed yet", until the closing. **Confirmed:** seen true again at the closing (WV-90). The others: not started, under way, broken since, proof no longer run since (the test was renamed or removed, RN-51), no run, false, not observed.
+- Under each criterion, its requirements, functional and non-functional, each with its own state and proof.
 - A click opens the chain, in both directions: from the criterion to the test, from the test to the words of the need.
 - Beside it, **the list of what is missing.**
 - "Proven by" also says "judged by an agent" (RN-54); "whole suite, tests not named" when they cannot be (CG-AE); and the repository when there are several.
@@ -119,8 +128,9 @@ One screen per wave in the dashboard; the final page has the same table.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| T-1 | These thirteen types, and no more: N, E, U, C, X, O, D, r, K, T, I, F, P? | yes | each serves a check or another activity |
+| T-1 | These fifteen types, and no more: N, E, U, C, X, O, D, r, FR, NFR, K, T, I, F, P? | yes | each serves a check or another activity |
 | T-2 | One model of their dependencies, applied by the script, which refuses a result with a gap? | yes | found at once, without a token |
 | T-3 | The need of the human is cut into demands `N`, each quoted? | yes | the only way to see that a part of the need was forgotten |
 | T-4 | A run receives its part of the chain, instead of its line of the roadmap alone? | yes | without it, its needs cannot say what they use |
+| T-6 | The short list of non-functional subjects, answered once per wave? | yes | the only way to see one that nobody thought of; a few lines, once |
 | T-5 | The screen of the criteria, the same table on the final page, and the command `trace`? | yes | it is the question of the operator |
