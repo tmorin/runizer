@@ -318,18 +318,18 @@ Runizer: 20261222-export-csv-91bd-r02 run
 ]
 ```
 
-**Fields, by activity:**
+**Fields, by activity.** Every author may also return `other_needs`, what it met on the way: a list, each with a title and a text.
 
 | Activity | `fields` |
 | --- | --- |
 | `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`, when parallel runs are allowed; `not_observed`, `other_needs` |
-| `cause` | none |
+| `cause` | none of its own |
 | `design` | `approach`, `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
 | `objective` | `subjects`: for the six of CG-C9, `concerned`, `covered` or `not-concerned`, with a criterion, an item or a reason; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
-| `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`; `subject`: that of the commit |
+| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
+| `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |
 | `task`, `light-work` | `did`; `files_added`, with the reason; `tests_written`; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
 | `retrospective`, `knowledge` | `operations`, below; `reported`: what is false and may not be changed, or disagrees (KN-33, KN-37), with its sources; `still_true`: items named by the design and seen again (RN-60); `advice`, `other_needs`; `rules` and `decisions` proposed |
@@ -339,7 +339,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault` |
 | `review-request` | also `runs_to_correct` |
-| `diagnosis` | `cause`, `subject`, `goes_on_at`; by cause (`spec-05-agents.md`, section 4): `parts`, `scope`, `check_wrong`, `learnt`, `settled`, `choice`, `run_at_fault`, `access` |
+| `diagnosis` | `cause`, `subject`, `shown_by`, `goes_on_at`; by cause (`spec-05-agents.md`, section 4): `parts`, `scope`, `check_wrong`, `learnt`, `settled`, `choice`, `run_at_fault`, `access` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 

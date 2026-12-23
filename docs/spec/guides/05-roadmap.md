@@ -22,12 +22,10 @@ Usual size: 1 to 6 runs. One is often right.
 2. Cut by what is delivered, never by trade ("the tests", "the documentation") nor by layer when a layer alone shows nothing.
 3. First what the others rest on, and what is most uncertain: a bad surprise is worth having early.
 4. A dependency has a reason in words: "it reads the pages". Without a reason, there is none.
-5. A contract shared by two repositories changes in three times: accept both, move, remove the old.
-6. What cannot be undone is at the end of its run, alone.
+5. With several repositories: a run changes one, and leaves the others working. A shared contract changes in three times: accept both, move, remove the old.
+6. What cannot be undone ends its run: what follows is another run. First look for a way that can, and say why there is none.
 7. Light only if: no contract, no format, nothing sensitive, five files at most, one obvious way.
 8. When in doubt between one run and two, one.
-
-**Traps:** a run that prepares "for the next ones"; two runs on the same files at the same time; the last run that "finishes"; a criterion that no run would see true.
 
 ## Verify
 
@@ -38,4 +36,7 @@ Usual size: 1 to 6 runs. One is often right.
 | Does a run hold two subjects, or do two runs hold one? | the check of one would depend on the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
 | Is a light run light? | one of the conditions fails |
-| Does something that cannot be undone hide under an ordinary name? | always |
+| Does something that cannot be undone hide under an ordinary name, or touch what the project forbids? Does work go on after it in the same run? | always |
+| With several repositories: does each run leave the others working? | no |
+
+**Usual defects:** a run that prepares "for the next ones"; two runs on the same files at the same time; the last run that "finishes"; a criterion that no run would see true.

@@ -13,7 +13,7 @@
 > - E2 The service returns all the invoices at once. *`src/api/list.js`: "return db.all(...)"*
 > - E3 The customer with the most invoices has 12 000. *`make stats`: "max per customer: 12000"*
 >
-> **Test command:** all `npm test`; one `npm test -- -t "{test}"`, as the automatic build does
+> **Test command:** all `npm test`; one `npm test -- -t "{test}"`, as the automatic build does. *Or: none found, tried `make`, `npm test`*
 > **Not observed:** the time of the page in production, no access
 > **Other needs met:** the total is wrong when a line has no price
 
@@ -26,9 +26,7 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 3. Look for what will weigh on the solution: sizes, who uses it, rules written in the project, what was tried before.
 4. For a defect, make it happen again first. The fact is the output seen, not what the report says.
 5. For the test command, read what the automatic build runs before what the documentation says. A command that ends well without naming a test proves nothing.
-6. A fact that no demand needs is left out.
-
-**Traps:** a cause or a solution shown as a fact ("the cache is badly made"); the absence of a thing "proven" by one search with one word; a demand made larger than the words.
+6. A fact that serves neither a demand nor the choice of the solution is left out.
 
 ## Verify
 
@@ -38,4 +36,7 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 | Does the evidence show this fact, and not another near it? | the next step would rest on something false |
 | Is an opinion or a cause shown as a fact? | always |
 | What fact would change everything, and was not looked for? | it can be seen from here |
+| Does the test command run here, and name the tests? | no |
 | Is "already done", or "contradicts the facts", really shown? | the wave would stop, or go on, wrongly |
+
+**Usual defects:** a cause or a solution shown as a fact ("the cache is badly made"); the absence of a thing "proven" by one search with one word; a demand made larger than the words.

@@ -9,7 +9,7 @@ import yaml
 
 here = os.path.join(os.path.dirname(__file__), "../../docs/spec/")
 page = open(here + "spec-06-formats.md").read()
-others = "".join(open(here + f).read() for f in sorted(os.listdir(here)) if f != "spec-06-formats.md")
+others = "".join(open(here + f).read() for f in sorted(os.listdir(here)) if f.endswith(".md") and f != "spec-06-formats.md")
 wrong = []
 def need(ok, text): ok or wrong.append(text)
 

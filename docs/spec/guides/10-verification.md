@@ -2,12 +2,12 @@
 
 **Question:** is what was asked true, and only that? **Used by:** the script: with your "yes", the change is committed.
 
-The script has already run the tests and the commands. You read what it cannot judge. This guide is for the validator; what it judges is in [task](09-task.md), "Verify".
+The script has already run the tests and the commands. You read what it cannot judge. This guide is for the validator; it comes with that of the [task](09-task.md), whose "Verify" applies first.
 
 ## Template
 
 > **Checks by reading**
-> - K5 yes. *`README.md:34`, the command and an example*
+> - K5 yes. *`src/pages/invoices.html:41`: a real button, reached by the tab key*
 > - K6 no. *`src/pages/invoices.js:58`: the message is shown, but the button stays blocked*
 >
 > **Findings**
@@ -19,12 +19,10 @@ The script has already run the tests and the commands. You read what it cannot j
 ## Verify
 
 1. Read first what was asked: the promise of the run, the requirements, the checks. Then only the change: whole, not in samples.
-2. For each check by reading: `yes` or `no`, with the place that shows it. `cannot tell` is honest, and counts as no.
-3. For each check proven by a test, open the test: **would it pass with the code wrong?** Then it proves nothing.
-4. Follow the change to those who use it: who calls this function, reads this file, relies on this order?
-5. Try in thought the inputs that hurt: empty, one, very many, strange characters, twice, in the wrong order, refused.
-6. Go through the list of the script: each file outside the plan, each test touched, is justified or is a finding.
-7. For a light run, nobody read before you: are the facts, the cause and the checks themselves right?
+2. For each check by reading, by its name (`K5`): `yes` or `no`, with the place that shows it. `cannot tell` is honest, and counts as no.
+3. Follow the change to those who use it: who calls this function, reads this file, relies on this order?
+4. Go through the list of the script: each file outside the plan, each test touched, is justified or is a finding.
+5. For a light run, nobody read before you: are the facts, the cause and the checks themselves right?
 
 | | Serious when |
 | --- | --- |

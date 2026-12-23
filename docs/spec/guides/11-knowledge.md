@@ -20,7 +20,7 @@ A decision has three parts: **context, decision, rejected.** A rule is one sente
 > A correction is a new invoice that cancels it. The law asks for it.
 > *Evidence: `docs/legal.md`: "a sent invoice is final"*
 
-With them: advice for the next runs of this wave; needs met on the way. Usual size of an item: 3 to 15 lines.
+A **correction** names the item, the new text, the evidence and why. The usual answer is **none:** "the code and the README say it all". With them, apart: advice for the next runs of this wave; needs met on the way. Usual size of an item: 3 to 15 lines.
 
 ## Produce
 
@@ -29,9 +29,9 @@ With them: advice for the next runs of this wave; needs met on the way. Usual si
 3. Write what is true tomorrow, not the story of today.
 4. One idea per item, a title that says it whole, a line that says when to read it.
 5. Put it where it will be looked for: what it means (domain), how it is built and why (architecture), how to work on it (operational).
-6. Give evidence that a script can find again. The code shows what is done, never what is wanted.
-
-**Do not write:** what the code or a tool says by itself; advice true everywhere; a guess; a taste; what to do later: that is a need.
+6. Answer each item that the design said would become false: corrected, removed, or still true, and seen again.
+7. In a run of a wave, a rule or a decision is only **proposed,** apart from the operations: the closing writes them. What the human confirmed is not touched: report what is false.
+8. Give evidence that a script can find again. The code shows what is done, never what is wanted.
 
 ## Verify
 
@@ -44,3 +44,8 @@ With them: advice for the next runs of this wave; needs met on the way. Usual si
 | Is a rule only what the code does today? | it would freeze an accident |
 | Does shortening or joining lose a condition or a "never"? | always |
 | Does it loosen a protection? | always |
+| Did the human remove it before? | nothing new speaks for it |
+| If it names a cause: was it tested? Is it of this project, of the right kind and family? | no; in doubt between a fact and a rule, a rule |
+| In a document: is it a fact proven false? | it is what a human wants: report it, change nothing. The same for the files of instructions to agents |
+
+**Do not write:** what the code or a tool says by itself; advice true everywhere; a guess; a taste; what to do later: that is a need.

@@ -8,7 +8,7 @@
 > **Tried against it:** with 100 invoices the answer takes 40 ms, with 12 000 it takes 9 s; without the lines, 0.6 s. The time follows the number of lines
 > **Ruled out:** the network: same time on the machine itself. The index: present, and used
 
-For a gain, not a defect: what prevents it today. For a target: the gap, with its figure. Usual size: one cause, 10 lines.
+For a gain, not a defect: what prevents it today; there may be nothing to prove wrong, say so. Both at once: one cause for each. For a target: the gap, with its figure. Usual size: one cause, 10 lines.
 
 ## Produce
 
@@ -19,8 +19,6 @@ For a gain, not a defect: what prevents it today. For a target: the gap, with it
 5. Keep the causes you ruled out, with what ruled them out: someone will think of them again.
 6. If nothing can show the cause, hand back: what was tried, what would be needed.
 
-**Traps:** the first plausible explanation; "it changed at the same time"; the symptom said in other words ("it is slow because the query is slow"); the person who wrote it.
-
 ## Verify
 
 | Question | Serious when |
@@ -30,3 +28,5 @@ For a gain, not a defect: what prevents it today. For a target: the gap, with it
 | Take the cause away in thought: does the problem go? | not all of it |
 | Is it a cause, or the problem said again? | said again |
 | Was a more ordinary cause left out? | it explains as much, and was not looked at |
+
+**Usual defects:** the first plausible explanation; "it changed at the same time"; the symptom said in other words ("it is slow because the query is slow").

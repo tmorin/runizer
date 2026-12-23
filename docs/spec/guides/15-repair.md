@@ -9,8 +9,6 @@ The product is **the change in the files**. With it:
 > **Sides**
 > - The run: export the invoices, sorted by date. *Kept by: the sort moved into `list()`*
 > - The origin: the list accepts a filter. *Kept by: the filter comes first, then the sort*
->
-> **Could not keep:** none
 
 ## Produce
 
@@ -21,8 +19,6 @@ The product is **the change in the files**. With it:
 5. Change nothing else.
 6. If the two intentions cannot both hold, hand back and say why: the human wanted one of them.
 
-**Traps:** taking one side whole; a test removed "since it is out of date"; both codes kept one after the other.
-
 ## Verify
 
 | Question | Serious when |
@@ -31,3 +27,5 @@ The product is **the change in the files**. With it:
 | Do the tests that came with each side still run, unchanged? | one was made weaker or left out |
 | Is there a disagreement without a conflict of lines? | something calls what no longer exists |
 | Does the repair do more than repair? | a behaviour changes for neither side |
+
+**Usual defects:** taking one side whole; a test removed "since it is out of date"; both codes kept one after the other.

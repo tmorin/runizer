@@ -19,10 +19,7 @@ Usual size: 2 to 4 options, 5 lines each.
 2. "Do nothing" is a real option: say what it leaves false.
 3. For each: does it remove the cause? Which criteria does it make true? The cost in runs, places touched, things to keep alive afterwards. What can go wrong. What cannot be undone.
 4. Take the principles in order; stop at the first that decides. Name it.
-5. If the choice goes against a decision of the project, say which and why.
-6. Ask the human only if a wrong guess would be costly **and** no principle decides.
-
-**Traps:** options made to lose; the one already preferred, dressed in advantages; a cost given as an adjective ("light"); a new dependency for a few lines; a solution larger than its cause.
+5. If the choice goes against a decision of the project, say which and why. If the human had confirmed it, ask them: it is theirs.
 
 ## Verify
 
@@ -31,6 +28,8 @@ Usual size: 2 to 4 options, 5 lines each.
 | Does the choice remove the cause shown? | it treats the symptom, without saying so |
 | Do its criteria really become true? | one stays false |
 | Is an obvious option missing, a simpler one above all? | it would probably have won |
-| Does the principle named decide? Does an earlier one say otherwise? | the choice would change |
+| Does the principle named decide? Does an earlier one say otherwise? Is a habit followed that causes a defect? | the choice would change |
 | Are the costs countable, and those of the project? | they hide what is dear |
 | Is something that cannot be undone, or a choice that belongs to the human, passed over? | always |
+
+**Usual defects:** options made to lose; the one already preferred, dressed in advantages; a cost given as an adjective ("light"); a new dependency for a few lines; a solution larger than its cause.

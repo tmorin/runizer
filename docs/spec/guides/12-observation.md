@@ -23,13 +23,14 @@ Usual size: one line for each criterion, 1 to 5 things to try.
 4. `cannot tell` when it cannot be seen from here: say what would be needed.
 5. "To try" is for a human who does not know the work: where to go, what to do, what they should see. First what matters most, and what no test proves.
 
-**Traps:** "yes" because the code looks right; a criterion made softer so that it is true; a list to try that asks to run the tests again.
-
 ## Verify
+
+For a criterion that is false, or a test newly red, also name the finished run that promised or broke it, or say that none did.
 
 | Question | Serious when |
 | --- | --- |
 | Does the place really show this criterion, and all of it? | the answer would change |
 | Is a "yes" only a likely? | always: it is "cannot tell" |
 | Could the human do what is to be tried, with these words? | they would not know where, or what to see |
-| If a criterion is false: which finished run promised it, or broke it? | (an answer, not a finding) |
+
+**Usual defects:** "yes" because the code looks right; a criterion made softer so that it is true; a list to try that asks to run the tests again.

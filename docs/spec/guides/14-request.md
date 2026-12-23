@@ -17,7 +17,8 @@ Start from "no": the human is disturbed, and the plan changed, only when there i
 | **A stop:** already done | the facts show it for **every** demand | one demand is still open; it was read in the code and not seen |
 | **A stop:** the facts say otherwise, no cause can be shown | another reading of the need was tried, and does not hold | another reading goes on |
 | **A split** | each part has a result that is seen alone, in order, and the project works after each | parts by layer or by file; a part that proves nothing |
-| **A change of scope** | the work needed it from the start, and the first scope was a mistake | it makes the check easier; it takes in the work of another run |
-| **A repair run** | the finished run is shown at fault, and a criterion depends on it | the fault is in the run under way; the defect touches no criterion |
+| **A stop:** nothing can observe it, or only what no agent may change would do | building a way to see it was thought of; the path is on the list | a test or a reading would do |
+| **A change of scope** | the work needed it from the start, and the first scope was a mistake | it makes the check easier; it takes in the work of another run. Name the runs that depend on it and must be corrected |
+| **A repair run** | the finished run is shown at fault, and a criterion, or a test that the wave broke, depends on it | the fault is in the run under way; the defect touches neither |
 
 **Read a question as the human will:** one sentence that asks one thing; options that are really different, each with what follows; an advice, and its reason; no word of the inside of Runizer. A right question badly put is `serious`: the answer would be worth nothing.

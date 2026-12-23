@@ -14,11 +14,14 @@
 > - K2 With no invoice, does it hold the titles only? *from FR2. Test `export › no invoice`*
 > - K3 Are 10 000 lines ready in less than 5 s? *from C2. `node bench/export.js 10000`, exit 0*
 > - K4 Is there a line in the log after an export? *from NFR1. Test `export › is logged`*
+> - K5 Can the button be reached with the keyboard? *from C3. Reading `src/pages/invoices.html`, no test here opens a page*
+>
+> **Changes on purpose:** the list of invoices is read by pages, no longer at once
 >
 > **Left out:** X1 choosing the columns: nobody asked
 > **Advice kept:** from r01, sort by date before cutting into pages. **Left:** none
 
-For a run alone, first the demands, facts and cause, as in their guides, in a few lines; the test command; the form, and for a light run the files. Usual size: 3 to 8 checks.
+**When you receive the need itself, and no criteria** (a run alone), put first the demands, the facts and the cause, as in guides 01 and 02, in a few lines; the test command if it is not known; and say if the run is **light:** no contract, no format of data, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way. A light run names its files. Usual size: 3 to 8 checks.
 
 ## Produce
 
@@ -27,10 +30,10 @@ For a run alone, first the demands, facts and cause, as in their guides, in a fe
 3. Say what is seen from outside. A name of class or of library is design.
 4. One check, one question, answered by yes or no. Prefer a test; a command; a reading at last, and say why.
 5. For each check, imagine the most likely bad work: does the check say no?
-6. A test not written yet is named exactly as it will be.
-7. "All the tests pass" is not a check: the script always sees to it. What cannot be undone is not a check either: it is an action.
-
-**Traps:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; "works correctly"; ten checks for one behaviour.
+6. **Run each command now.** It must say no, for the reason that this run removes. If it says no for another one (a file outside the run, tests already red, a command missing), write it otherwise. One that takes long is said `lasts`, and not run.
+7. A test not written yet is named exactly as it will be.
+8. Not a check: "all the tests pass", the script always sees to it; what only the human or a later step makes true (commit, push, approval); what cannot be undone, which is an action.
+9. Name each behaviour of today that this run changes or removes. All the rest stays.
 
 ## Verify
 
@@ -38,7 +41,11 @@ For a run alone, first the demands, facts and cause, as in their guides, in a fe
 | --- | --- |
 | All the checks at yes, is what the run promised true? | it may still be false |
 | Would each check say no to a bad work? | it passes in any case |
+| Does the test command run here, and name the tests? | no |
+| Are there several subjects? Is a change of today's behaviour not said? | the run is to be cut; a loss would pass for wanted |
 | Is an edge missing that a user will meet? | the result would be wrong, or lose data |
 | Does a requirement say how, or what nobody asked? | it ties the design, or adds work |
 | Can two developers understand a requirement in two ways? | they would build two things |
 | For a run alone: are the facts and the cause right? Is it light, if it says so? | no |
+
+**Usual defects:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; "works correctly"; ten checks for one behaviour.

@@ -27,7 +27,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| AG-01 | S | The brief is made by the script from these four layers, in this order, and given as the message of the launch. The first three layers name no harness and no tool of a harness (PR-16) |
+| AG-01 | S | The brief is made by the script from these four layers, in this order, and given as the message of the launch. What a role does not receive from the guides is in GD-01. The first three layers name no harness and no tool of a harness (PR-16) |
 | AG-02 | S | The texts of the first three layers belong to Runizer. Nothing is written in the project, in the account of the human nor in the set-up of a harness to give them (S-115, S-123) |
 | AG-03 | S | The criteria of a result are one text, given to its author and to its validator |
 | AG-04 | S | The job of every launch holds: the inputs, as files; the files that may be changed, or none; the rules in force, the index and the items of knowledge (KN-40, KN-41); `instruction` (CG-28); the attempt, the failure before it and the findings still open; where the result goes. Beside this: the skills of the project, for the activities of AG-32; the rules removed by the human (KN-25), for `retrospective`, `knowledge` and `review-knowledge`; the subjects of block already used, for `diagnosis` |
