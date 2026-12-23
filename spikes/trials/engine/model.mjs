@@ -122,7 +122,8 @@ function verify(s, r, l, m, go, diagnose) {
 		if (r.straight) return go("design", { set: { straight: false } });
 		return r.count.back >= m.back ? diagnose() : [rec({ kind: "count", run: r.id, what: "back" }), rec({ kind: "state", run: r.id, phase: "code", set: { passed: Math.max(0, r.tasks - 1) } })];
 	}
-	if (r.copy) return s.joining ? [] : l?.ended === "joined" ? to(r, { set: { copy: false } }) : [{ do: "join", run: r.id }];
+	if (r.copy) return s.joining || s.runs.some((x) => x.id !== r.id && moves(x) && !x.copy) ? [] : // the run that joined keeps the folder until its commit (EN-21)
+		 l?.ended === "joined" ? to(r, { set: { copy: false } }) : [{ do: "join", run: r.id }];
 	if (r.action === "none" || r.action === "failed") return [...to(r, { to: "waiting" }), ask(s, r, "action", ["yes", "no"])];
 	if (r.action === "yes") return s.acts[r.id] === "started" ? [] : [{ do: "act", run: r.id }];
 	return go(r.retro ? "closing" : "retrospective");

@@ -134,6 +134,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-128 | An agent never changes the skills of the project. A need that asks for it comes back to the human. Widens S-69 |
 | S-129 | The specification of the agents (`spec/spec-05-agents.md`) is accepted |
 | S-130 | The specification of the formats (`spec/spec-06-formats.md`) is accepted |
+| S-131 | The specification of the engine (`spec/spec-07-engine.md`) is accepted |
 
 **How they replace one another**
 

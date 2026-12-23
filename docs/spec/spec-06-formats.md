@@ -405,7 +405,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `foreign-change` | the files, what they touch | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run | the lanes |
-| `join-started`, `joined` | the run, the restore point; the commit, or `put-back` | the lanes |
+| `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run, the branch, the commit | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
 | `committed`, `pushed` | repository, commit, kind; branch, refused or not | git |

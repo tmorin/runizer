@@ -38,7 +38,7 @@ export function play(seed, { kills = 0.02, bad = 0.25, worst = false } = {}) {
 	function recover() { // a new working process: what is alive is stopped, then each line without its end is settled
 		s = read(lines); disk.procs = {};
 		for (const id of Object.keys(s.moving)) add({ kind: "launch-ended", launch: id, ended: "lost" });
-		if (s.joining) { const at = s.joining, c = disk.commits.includes(`${at} join`); disk.halfJoin = null; add({ kind: "joined", run: at, as: c ? "joined" : "put-back-stop" }); if (!c) add({ kind: "state", run: at }); }
+		if (s.joining) { const at = s.joining; disk.halfJoin = null; add({ kind: "joined", run: at, as: "put-back-stop" }); add({ kind: "state", run: at }); }
 		for (const [r, a] of Object.entries(s.acts)) if (a === "started") add({ kind: "action-ended", run: r, ok: false });
 		for (const c of disk.commits) { const [r, what] = c.split(" "); if (what === "run" && !run(s, r).committed) add({ kind: "committed", run: r, what }); if (what === "closing" && !s.closed) add({ kind: "committed", what }); }
 	}
@@ -47,7 +47,7 @@ export function play(seed, { kills = 0.02, bad = 0.25, worst = false } = {}) {
 		if (a.do === "launch") { const id = `L${s.launches + 1}`; maybe(); by[id] = a.run; add({ kind: "launch-started", launch: id, run: a.run, activity: a.activity, of: a.of }); maybe(); disk.procs[id] = a; by[id] = a.run; stats.launches++; if (s.marks.length) disk.newWhilePaused = true; return holds(); }
 		if (a.do === "commit") return effect(() => disk.commits.push(`${a.run ?? "wave"} ${a.what}`), { kind: "committed", run: a.run, what: a.what });
 		if (a.do === "act") { add({ kind: "action-started", run: a.run }); maybe(); disk.acted[a.run] = (disk.acted[a.run] ?? 0) + 1; holds(); maybe(); return add({ kind: "action-ended", run: a.run, ok: !(rnd() < 0.2) }); }
-		if (a.do === "join") { if (s.joining) return; add({ kind: "join-started", run: a.run }); disk.halfJoin = a.run; holds(); maybe(); const ok = !(rnd() < bad); if (ok) disk.commits.push(`${a.run} join`); disk.halfJoin = null; maybe(); return add({ kind: "joined", run: a.run, as: ok ? "joined" : "put-back" }); }
+		if (a.do === "join") { if (s.joining) return; if (s.runs.some((x) => x.id !== a.run && x.state === "running" && !x.copy)) wrong.push("a join while another run has the folder"); add({ kind: "join-started", run: a.run }); disk.halfJoin = a.run; holds(); maybe(); const ok = !(rnd() < bad); disk.halfJoin = null; maybe(); return add({ kind: "joined", run: a.run, as: ok ? "joined" : "put-back" }); }
 	}
 	for (let turn = 0; turn < 3000 && s.launches < MOST; turn++) {
 		try {

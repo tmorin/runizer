@@ -8,7 +8,8 @@
 | `spec-04-knowledge.md` | same |
 | `spec-05-agents.md` | accepted, 2026-12-23 (S-129): the first of the five documents of S-120 |
 | `spec-06-formats.md` | accepted, 2026-12-23 (S-130): the second |
-| `spec-07-engine.md` | draft: the third |
+| `spec-07-engine.md` | accepted, 2026-12-23 (S-131): the third |
+| `spec-08-harness.md` | draft: the fourth |
 
 Each was read by fresh agents, then corrected; the last corrections of the run and of knowledge were not read again. What a document chose by itself is in its last section. An error found while coding is corrected here first.
 
@@ -33,6 +34,8 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 **Agents (2026-12-23):** S-123 to S-128 gave `spec-05-agents.md`, and changed CG-10, CG-18, CG-24 and the table of sizes. The reasons are in `../ana/ana-20261223-agents.md`.
 
 **Formats (2026-12-23):** `spec-06-formats.md` was read by two fresh agents, then corrected; these corrections were not read again. It took over the table of settings and the form of a result, before in `spec-01-common.md`.
+
+**Engine (2026-12-23):** `spec-07-engine.md` was accepted, then read by a fresh agent and corrected on fifteen points, none of which changes what was decided; these corrections were not read again.
 
 **Known points to settle:**
 
