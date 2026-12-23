@@ -322,7 +322,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Activity | `fields` |
 | --- | --- |
-| `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`, when parallel runs are allowed; `not_observed`, `other_needs` |
+| `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`; `not_observed`, `other_needs` |
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
 | `design` | `approach`, one text; `architecture_document`, if one changes; `rejected` with the reason, `answers`: for each `K`, how; `items_false` |

@@ -41,7 +41,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | code | light run: a real choice, an action, a contract, a data format, sensitive work, too many files | design | work undone, full form, once (RN-93, RN-94) |
 | verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
 | verification | every other check is yes, an action has its yes or is allowed | the same | the action is executed, then its checks are answered (RN-45) |
-| verification | every other check is yes, an action has no yes and is not allowed | `waiting` | the question was asked at the planning (RN-35) |
+| verification | every other check is yes, an action has no yes and is not allowed | `waiting` | the question was asked at the roadmap (WV-44) or at the planning (RN-35) |
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before "a check is no" |
 | verification | a test or a criterion broken by an earlier run | diagnosis | `earlier-run-wrong` expected |
 | verification | light run, or run that came straight from its needs: the checks do not say what was asked | needs | full form (RN-52, RN-91) |
@@ -102,7 +102,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
-| RN-35 | S | When the review passes, an action neither accepted nor allowed by the settings (CG-6G), or judged different from what was accepted, is asked about at once, with its exact command. The run goes on up to the action |
+| RN-35 | S | When the review passes, an action not yet asked about (WV-44) nor allowed by the settings (CG-6G), or judged different from what was asked or accepted, is asked about at once, with its exact command; this question replaces the one still open. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
 
 ## 5. Code
