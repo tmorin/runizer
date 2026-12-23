@@ -87,6 +87,8 @@ Every measure is in the good band: **speed separates no language.** Claude Code 
 
 ## 7. Questions for the operator
 
+**Decided:** L-2, TypeScript (S-88); L-1, our own engine, looked at again at part 4 (S-89).
+
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | L-1 | Our own engine, without framework nor state-machine library, looked at again at part 4? | yes | section 3 |

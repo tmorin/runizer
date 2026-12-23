@@ -2,7 +2,7 @@
 
 Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, on its own, with any agent harness. The project is in **design**: there is no product code.
 
-**Where we are (2026-12-22):** the vision and the four specifications are settled. Small throw-away trials come next (S-75 to S-79), then a short analysis of the application, one part at a time. Things once went too fast: no product code before the operator says so.
+**Where we are (2026-12-22):** the vision and the four specifications are settled. The trials are done; the product will be in TypeScript with its own small engine (S-88, S-89). Part 1 is analysed (`docs/ana/ana-20261222-part-1.md`) and waits for the operator. Things once went too fast: no product code before the operator says so.
 
 ## Read in this order
 

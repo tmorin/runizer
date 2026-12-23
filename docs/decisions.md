@@ -91,6 +91,8 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-85 | The commands are those of the same document (Q-2), the same for a run and a wave |
 | S-86 | Agents receive a short list of tools, the same for all; the settings of a project may add some. The rules of refusal of the operator still apply. Changes CG-18 |
 | S-87 | In the light run as first delivered, knowledge is read and not written; the page says so |
+| S-88 | The product is written in TypeScript: one code, run by Node, and made into a single file by Bun for those who have no Node (`ana/ana-20261222-language.md`) |
+| S-89 | Runizer has its own small workflow engine, without a framework. The question is opened again at part 4, with waves and work on several runs. Until then, what decides stays apart from what acts, so that the engine can be replaced |
 
 **How they replace one another**
 
