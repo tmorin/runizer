@@ -1,7 +1,7 @@
 ---
 id: ANA-20261223-AGENTS
 type: analysis
-status: draft
+status: decided (S-123 to S-128)
 authority: decision-support
 concern: Which agents and which skills does each activity left to a harness need?
 ---

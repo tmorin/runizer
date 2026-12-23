@@ -126,6 +126,12 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-120 | Before the roadmap, the technical and functional specifications go further, with the agents and the skills that each activity left to a harness needs |
 | S-121 | One roadmap covers the whole product. It gives the number of versions, the work packages and their order. Then the code is written, work package by work package, version by version. No cut exists before it: replaces S-77, S-84 and S-87 |
 | S-122 | An agent finds the test command when nobody gave it, in every version that runs tests (CG-A0). It is never left out to deliver sooner |
+| S-123 | The briefs of the agents are kept in Runizer: one base, three roles (author, validator, diagnosis), and for each activity its question, its criteria and its form. Nothing is installed in the project nor in the harness |
+| S-124 | The skills of the project are given as a short list (name, description, place) to the agents that write or judge what is written; they read the file when needed. The tools stay limited, to keep the first context light |
+| S-125 | The skills of the account of the human and those brought by plugins are not given |
+| S-126 | Runizer has no skill of its own at first. Five hard cases are built to find which know-how is needed; one enters only when a case fails without it |
+| S-127 | Runizer writes in the language of the project. There is no setting for it; an assistant passes the questions on in the language of its human |
+| S-128 | An agent never changes the skills of the project. A need that asks for it comes back to the human. Widens S-69 |
 
 **How they replace one another**
 

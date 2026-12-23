@@ -102,7 +102,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-10 | S | Each launch receives: its role and its question; the inputs, as files; the criteria; the allowed answers; the files it may change; the rules in force and the index of knowledge; the attempt and the previous failure, if any; the place and the form of its result |
+| CG-10 | S | Each launch receives: its role and its question; the inputs, as files; the criteria; the allowed answers; the files it may change; the rules in force and the index of knowledge; the attempt and the previous failure, if any; the place and the form of its result. The activities and their briefs are in `spec-05-agents.md` |
 | CG-11 | S | A validator receives the result and the criteria, never the explanations of the author |
 | CG-12 | A, V | It returns one result, in JSON, in the form given. Text meant for a human is Markdown inside it |
 | CG-13 | S | The script checks: the form, the identifiers, the links between statements (CG-C1), the allowed values, and the files really changed. It believes nothing else that the agent says |
@@ -110,7 +110,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
 | CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone, as in CG-90. This is an interruption (CG-46): it is launched once more. The stop is asked of the harness first, then every process bearing the mark of the launch is killed: killing the group alone is not enough |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
-| CG-18 | S | Agents are launched with the set-up of the operator, except the tools: a short list, the same for every launch, to which the settings (`tools`) may add (S-86). They have the rights that the harness already has in this folder: Runizer adds none at the launch (S-112). Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
+| CG-18 | S | Agents are launched with the set-up of the operator, except the tools: a short list, the same for every launch, to which the settings (`tools`) may add (S-86), except the tool that launches other agents (AG-07). They have the rights that the harness already has in this folder: Runizer adds none at the launch (S-112). Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
 | CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis. The script records the refusals that the harness reports; a tool taken away entirely is not reported |
 
 **Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
@@ -189,7 +189,7 @@ The keys, their defaults and what goes together are in `docs/ana/ana-20261222-se
 | CG-21 | S | An unknown key, an unknown value or a combination that makes no sense is refused before anything is written, naming the key and what is allowed |
 | CG-22 | S | The launch may only choose the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter |
 | CG-23 | S | The settings are read once, at the start, and copied in the journal. A resumed wave keeps them |
-| CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, on which the instruction files for agents (S-57) are not. The change wished for is filed as a need |
+| CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, with the folders of skills (S-128), and without the instruction files for agents (S-57). The lists of all the known harnesses apply together. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | The harness is the one named, otherwise the one Runizer is launched from, otherwise the only known one installed, which is said (S-118). With several, or none, the start is refused, with their names |
 | CG-27 | S | A value whose requirement is marked [later] is refused as "not delivered yet": `branch: run`, `exit: pull-request`, and `commit: never` for the project in a wave. A run alone accepts `commit: never` |
@@ -221,6 +221,8 @@ A profile sets the loops and the ceiling of the models (S-23, S-27). The values:
 | Task, other | medium | medium | yes |
 | Reading of a hard or sensitive task | medium | high | yes |
 | Verification of a run, reading | medium | high | yes |
+| Repair of works that do not fit, author and review | medium | high | yes |
+| Review of a request (`spec-05-agents.md`, section 3) | medium | high | no |
 | Light run, each call | medium | medium | does not apply |
 | Diagnosis | large | high | no |
 | Retrospective and closing, author and validator | medium | medium | no |
