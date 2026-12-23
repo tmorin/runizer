@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type TestContext, test } from "node:test";
+import { type LineContent, Refusal } from "../../src/domain/index.ts";
+import { Journal, readJournal } from "../../src/journal/index.ts";
+import { ONE_OF_EACH } from "../tools/lines.ts";
+
+const AT = "2026-12-22T10:00:00.000Z";
+
+function made(t: TestContext) {
+  const folder = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const open = () => new Journal(folder, () => AT);
+  return { folder, path: join(folder, "journal.jsonl"), journal: open(), open };
+}
+const ended: LineContent = { kind: "worker-ended", why: "é «quoted»\nsecond line" };
+const text = (...lines: object[]) => lines.map((line) => `\n${JSON.stringify(line)}\n`).join("");
+
+test("CG-01 FM-50 each kind of line is written, then read again, and equal", (t) => {
+  const { journal, open } = made(t);
+  for (const line of ONE_OF_EACH) journal.add(line);
+  journal.addByCommand({ kind: "announced", token: "a91c", up_to: 3 });
+  const read = open().read();
+  assert.deepEqual(
+    read.lines,
+    ONE_OF_EACH.map((line, index) => ({ n: index + 1, at: AT, ...line })),
+  );
+  assert.deepEqual(read.byCommands, [{ at: AT, kind: "announced", token: "a91c", up_to: 3 }]);
+  assert.deepEqual(read.unreadable, []);
+});
+
+test("CG-04 a last line that was cut is ignored and named, and the next one is not glued to it", (t) => {
+  const { journal, open, path } = made(t);
+  journal.add(ended);
+  appendFileSync(path, '\n{"n":2,"at":"2026-');
+  const next = open();
+  assert.deepEqual(next.read().unreadable, ['line 4: {"n":2,"at":"2026-']);
+  assert.equal(next.add(ended).n, 2);
+  assert.deepEqual(
+    open()
+      .read()
+      .lines.map((line) => line.n),
+    [1, 2],
+  );
+});
+
+test("FM-01 lines end with a line feed, and one line holds one object", (t) => {
+  const { journal, path } = made(t);
+  journal.add(ended);
+  assert.equal(readFileSync(path, "utf8"), text({ n: 1, at: AT, ...ended }));
+});
+
+test("FM-51 a line too long is a defect, and nothing is written", (t) => {
+  const { journal, path } = made(t);
+  journal.add(ended);
+  const before = readFileSync(path, "utf8");
+  assert.throws(() => journal.add({ kind: "worker-ended", why: "x".repeat(70_000) }), /too long/);
+  assert.equal(readFileSync(path, "utf8"), before);
+  assert.equal(journal.add(ended).n, 2);
+});
+
+test("FM-50 CG-90 a kind of line, or a form, of another version is refused", () => {
+  assert.throws(() => readJournal(text({ n: 1, at: AT, kind: "dreamt" }), "j"), Refusal);
+  const [created] = ONE_OF_EACH;
+  assert.throws(
+    () => readJournal(text({ n: 1, at: AT, ...created, form: 2, new_key: 1 }), "j"),
+    (error) => error instanceof Refusal && /form 2, written by Runizer 0\.0\.1/.test(error.message),
+  );
+});
+
+test("FM-06 a key nobody knows, a missing one or a wrong value is a damaged journal, named by its line", () => {
+  const good = { n: 1, at: AT, kind: "worker-ended", why: "over" };
+  assert.throws(() => readJournal(text({ ...good, extra: 1 }), "j"), /j, line 2: .*extra/s);
+  assert.throws(() => readJournal(text({ n: 1, at: AT, kind: "worker-ended" }), "j"), /why/);
+  assert.throws(() => readJournal(text({ ...good, at: "yesterday" }), "j"), /at/);
+  assert.throws(() => readJournal("\n[]\n", "j"), /j, line 2/);
+});
+
+test("spec-06 §9 numbers follow each other: a hole or two writers are seen", () => {
+  const line = (n: number) => ({ n, at: AT, kind: "worker-ended", why: "over" });
+  assert.throws(() => readJournal(text(line(1), line(3)), "j"), /number 3 after 1/);
+  assert.throws(() => readJournal(text(line(1), line(1)), "j"), /number 1 after 1/);
+  const damaged = `${text(line(1))}\n{"n":2,"a\n${text(line(3))}`;
+  assert.deepEqual(
+    readJournal(damaged, "j").lines.map((one) => one.n),
+    [1, 3],
+  );
+});
+
+test("FM-42 FM-53 an accepted result edited by hand stops the work, with its name", (t) => {
+  const { journal, folder } = made(t);
+  const sha256 = journal.keepResult("L1", "needs", { outcome: "done" });
+  assert.deepEqual(journal.result("L1", sha256), { outcome: "done" });
+  writeFileSync(join(folder, "results/L1.json"), '{"outcome":"pass"}');
+  assert.throws(() => journal.result("L1", sha256), /L1\.json was changed/);
+  assert.throws(() => journal.result("L2", sha256), /L2\.json is missing/);
+});

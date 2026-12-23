@@ -1,0 +1,190 @@
+// The lines of the journal (spec-06, section 9). Only the kinds that this version writes: another one makes
+// the journal unreadable for it (FM-50). A key that is not here is refused (FM-06).
+import { z } from "zod";
+
+/** The number of this form of journal (FM-05). */
+export const JOURNAL_FORM = 1;
+
+const time = z.iso.datetime({ precision: 3 });
+const launchName = z.string().regex(/^L[1-9]\d*$/);
+const hash = z.string().regex(/^[0-9a-f]{64}$/);
+const count = z.int().nonnegative();
+const command = z.string().min(1);
+
+/** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
+export const settingsRead = z.strictObject({
+  harness: z.string().nullable(),
+  profile: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  instruction: z.string().nullable(),
+  test: z.strictObject({ run: command, in: z.string(), one: command, report: z.string() }),
+  commit_trailer: z.string().nullable(),
+});
+export type SettingsRead = z.infer<typeof settingsRead>;
+
+export const PHASES = ["needs", "code", "verification", "closing"] as const;
+const phase = z.enum(PHASES);
+/** The states of a run that this version reaches. */
+const runState = z.enum(["not-started", "running", "blocked", "done"]);
+
+const activity = z.enum(["needs", "light-work", "verification"]);
+export type Activity = z.infer<typeof activity>;
+
+/** Tokens by kind; `null` is "unknown", never zero (CG-72). */
+const tokens = z.strictObject({
+  input: count.nullable(),
+  output: count.nullable(),
+  cache_read: count.nullable(),
+  cache_write: count.nullable(),
+});
+export type Tokens = z.infer<typeof tokens>;
+
+/** What one pass of tests, or one named test, gave. */
+export const testsSeen = z.strictObject({
+  /** `null` when the output does not say it. */
+  exit: z.int().nullable(),
+  passed: z.array(z.string()),
+  failed: z.array(z.string()),
+});
+
+const state = z.strictObject({
+  kind: z.literal("state"),
+  of: z.literal("run"),
+  from: runState,
+  to: runState,
+  phase: phase.optional(),
+  why: z.string(),
+  cause: z.enum(["no-answer-left", "missing-access"]).optional(),
+  subject: z.string().optional(),
+});
+
+/** What a line of the working process may hold, without `n` nor `at`. */
+const contents = [
+  z.strictObject({
+    kind: z.literal("created"),
+    form: z.int(),
+    runizer: z.string(),
+    what: z.literal("run"),
+    /** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
+    id: z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/),
+    title: z.string(),
+    need: z.string().min(1),
+    settings: settingsRead,
+    harness: z.string(),
+    /** The start: its branch, its commit, the files unknown to git (CG-83). */
+    repositories: z.strictObject({
+      main: z.strictObject({
+        path: z.literal("."),
+        origin: z.string(),
+        commit: z.string(),
+        foreign: z.array(z.string()),
+      }),
+    }),
+  }),
+  z.strictObject({
+    kind: z.literal("worker-started"),
+    pid: z.int(),
+    boot: z.string(),
+    runizer: z.string(),
+    harness_version: z.string().nullable(),
+  }),
+  z.strictObject({ kind: z.literal("worker-ended"), why: z.string() }),
+  state,
+  z.strictObject({
+    kind: z.literal("launch-started"),
+    launch: launchName,
+    activity,
+    attempt: z.int().positive(),
+    /** `null`: the model that the human chose in the harness. */
+    model_asked: z.string().nullable(),
+    inputs_bytes: count,
+    may_change: z.boolean(),
+    restore: z.string().nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal("launch-ended"),
+    launch: launchName,
+    ended: z.enum(["answered", "no-result", "unavailable"]),
+    /** The words of the harness, when there is no answer. */
+    words: z.string().optional(),
+    figures: z.strictObject({ duration_ms: count, tokens: z.record(z.string(), tokens) }),
+    tools_refused: z.array(z.strictObject({ to: z.enum(["write", "run", "other"]), what: z.string() })),
+  }),
+  z.strictObject({
+    kind: z.literal("judged"),
+    launches: z.array(launchName).min(1),
+    by: z.literal("script"),
+    passed: z.boolean(),
+    errors: z.array(z.string()),
+    /** In the right form, but not what was awaited: handed back, or a question. */
+    instead: z.string().optional(),
+  }),
+  z.strictObject({ kind: z.literal("accepted"), launch: launchName, activity, sha256: hash }),
+  z.strictObject({
+    kind: z.literal("tests-started"),
+    tests: z.int().positive(),
+    scope: z.enum(["complete", "checks"]),
+  }),
+  z.strictObject({
+    kind: z.literal("tests-ended"),
+    tests: z.int().positive(),
+    duration_ms: count,
+    complete: testsSeen.nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal("checked"),
+    check: z.string(),
+    answer: z.enum(["yes", "no", "cannot-run"]),
+    proof: z.string(),
+  }),
+  z.strictObject({ kind: z.literal("committed"), commit: z.string(), files: z.array(z.string()) }),
+  z.strictObject({
+    kind: z.literal("noted"),
+    what: z.enum(["submodules", "edited-by-hand"]),
+    text: z.string(),
+  }),
+] as const;
+
+const content = z.discriminatedUnion("kind", contents);
+/** One decision that changes several things is one line (EN-02). */
+const decided = z.strictObject({
+  kind: z.literal("decided"),
+  uses: z.array(z.string()),
+  lines: z.array(state).min(1),
+});
+
+export type LineContent = z.infer<typeof content> | z.infer<typeof decided>;
+export type LineOf<K extends LineContent["kind"]> = Extract<LineContent, { kind: K }>;
+/** A line of the working process: `n` follows `n`. */
+export type Line = LineContent & { readonly n: number; readonly at: string };
+
+const announced = z.strictObject({
+  at: time,
+  kind: z.literal("announced"),
+  token: z.string(),
+  /** The last line that a `start` has said (CG-B1). */
+  up_to: count,
+});
+/** A line written by a command: no `n`. */
+export type CommandLine = z.infer<typeof announced>;
+
+const place = { n: z.int().positive(), at: time };
+const known = z.discriminatedUnion("kind", [
+  ...contents.map((one) => one.extend(place)),
+  decided.extend(place),
+  announced,
+] as unknown as [typeof announced, ...(typeof announced)[]]) as unknown as z.ZodType<Line | CommandLine>;
+
+const KINDS: readonly string[] = [...contents.map((one) => one.shape.kind.value), "decided", "announced"];
+
+/** Reads one line; the message of the error says the key, what was found and what is allowed. */
+export function readLine(value: unknown): Line | CommandLine {
+  const kind = z.object({ kind: z.string() }).safeParse(value).data?.kind;
+  if (kind !== undefined && !KINDS.includes(kind)) throw new UnknownKind(kind);
+  const read = known.safeParse(value);
+  if (!read.success) throw new Error(z.prettifyError(read.error));
+  return read.data;
+}
+
+export class UnknownKind extends Error {}
+
+export const byCommand = (line: Line | CommandLine): line is CommandLine => line.kind === "announced";

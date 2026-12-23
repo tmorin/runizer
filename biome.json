@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!spikes", "!docs", "!.claude"]
+    "includes": ["**", "!spikes", "!docs", "!.claude", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -26,6 +26,9 @@
       "style": {
         "noNonNullAssertion": "error",
         "useImportType": "error"
+      },
+      "complexity": {
+        "useLiteralKeys": "off"
       }
     }
   },
