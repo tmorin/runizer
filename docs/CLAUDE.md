@@ -5,7 +5,7 @@
 | `vision.html` | the vision, in English. The artifact "Runizer en bref" is the same page in French: when one changes, the other is updated | — |
 | `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
 | `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats, `EN-nn` engine, `HA-nn` link with the harness, `GD-nn` guides of the activities, `SC-nn` scenarios |
-| `roadmap.md` | the versions, the work packages in order, which requirement in which version. **Draft** | `WP-nn` |
+| `roadmap.md` | the versions, the work packages in order, which requirement in which version. Accepted (S-145) | `WP-nn` |
 | `dev/` | how the product is made: C4 model, tech stack, principles and requirements of development, words of the code, interfaces. **Drafts** | `DP-nn` principle, `DR-nn` requirement |
 | `ana/` | the reasons, and what was compared | `ANA-<YYYYMMDD>-<SLUG>` |
 

@@ -1,7 +1,7 @@
 ---
 id: ROADMAP
 type: plan
-status: draft
+status: accepted
 concern: In which order is the whole product made, and what can each version do?
 ---
 
