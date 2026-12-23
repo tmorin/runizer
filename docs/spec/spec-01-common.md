@@ -36,6 +36,7 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Project, host | the repository where Runizer is launched; the machine it runs on |
 | Repository | the project, or another one declared in `repos` |
 | Copy | a second working folder of a repository, on its own branch, made by the script for a run done in parallel |
+| Working folder | the top folder of a worktree, where Runizer is launched; a command typed in a folder below acts on it |
 | Origin | the branch the wave came from |
 | Foreign change | a change of the files of the project, or of another repository declared, made neither by the script nor during a launch |
 | Restore point | a private copy of the files, taken by the script before a launch |
@@ -72,8 +73,8 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-02 | S | The readable files are made from the journal and the accepted results. An edit by hand has no effect, and is reported |
 | CG-03 | S | A line of the journal is written after the effect it reports. Each effect can be recognised if the line is missing, so that a resumed wave neither loses it nor does it twice |
 | CG-04 | S | A last line cut by a crash is ignored, and the action it was reporting is looked for on disk |
-| CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project |
-| CG-06 | S | One wave, or one run alone, at a time in a working folder; two worktrees of the same project may each have their own (S-97). A lock names its process; the lock of a dead process is taken over. A second start with a need is refused in the same folder, and says that an urgent fix can be made in another copy of the project (a worktree, for instance), on the origin, from where the wave takes it in |
+| CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project. The file is the one git names (`git rev-parse --git-path info/exclude`), shared by the worktrees of a project; the line is added once |
+| CG-06 | S | One wave, or one run alone, at a time in a working folder; two worktrees of the same project may each have their own (S-97). A lock names its process; the lock of a dead process is taken over. A second start with a need is refused in the same folder, and says that an urgent fix can be made in another working folder of the project (a worktree, for instance), on the origin, from where the wave takes it in |
 | CG-07 | S | The measures are gathered in `local/`, then copied to `metrics/` just before a commit. Those of a run given up go with the next commit |
 | CG-09 | S | "Filed as a need" means: a file in `needs/` with what is wanted, why, and the run or wave it comes from, listed on the final page. The human launches a wave from it, or deletes it. Runizer never starts one by itself |
 
@@ -278,8 +279,8 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules. It is taken without the filters of git |
-| CG-86 | S | To undo a launch, only the files that changed since its restore point are put back, byte for byte, line endings included |
+| CG-85 | S | Before each launch that may write, a restore point is taken: tracked files, changed or not, and new files not ignored. It is kept outside the history of the project and appears in none of its lists. Ignored files and the inside of submodules are not covered; the page says so when the project has submodules. It is taken without the filters of git. It is kept in `local/restore/`, never under a branch, a reference or the stash of git, which the worktrees of a project share |
+| CG-86 | S | To undo a launch, only the files that changed since its restore point are put back, byte for byte, line endings included. Of git, only what belongs to the working folder is put back: its current commit, its staged files, the branch it is on. Another branch or reference that moved is shown, never put back: it may belong to another worktree |
 | CG-87 | S | If a restore point cannot be taken (a repository without a commit inside the project, for instance), the start is refused, naming the folder |
 
 **Several repositories (S-36, S-58)**
@@ -289,7 +290,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83) unless it is only read, a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
-| CG-8D | S | A lock is put in each repository, in the folder git keeps for itself. A repository locked by another project is refused; the lock of a dead process is taken over, as in CG-06 |
+| CG-8D | S | A lock is put in each repository, in the folder git keeps for that working folder, which differs from one worktree to another. A repository only read is not locked. A repository locked by another wave is refused, by its name; the lock of a dead process is taken over, as in CG-06 |
 | CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
 | CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
@@ -315,7 +316,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
 | CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The answers of CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
 | CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds and questions, from the journals and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
-| CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the folder that agent works in, except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
+| CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the wave or the run that agent works for, or a folder that wave uses (project, repositories declared, copies), except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
 
 **Commands (S-85, S-92, S-93, S-95, S-96)**
 
@@ -332,11 +333,13 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | `measures` | CG-76 |
 | `mcp`, `dashboard` | CG-94, CG-95 |
 
+Every command accepts `--json`, which gives the same answer for a program.
+
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-B0 | S | Any other command or option is refused by name. On another system than Linux, `start` is refused with this reason (S-90) |
 | CG-B1 | S | `start` stays open and shows what happens. It ends when a new question is open, when the wave is paused for a reason that awaits the human, when nothing works any more, or at the end; it says which, by its text and its exit code. A pause for the quota does not end it: the work goes on by itself (CG-92) |
-| CG-B2 | S | The work is a process apart. If `start` is cut, by its harness, by the keyboard or with its terminal, the work goes on. Without a need, `start` follows the work again: it first shows the open questions, then ends for a new one only, or at once if nothing can move without an answer |
+| CG-B2 | S | The work is a process apart. If `start` is cut, by its harness, by the keyboard or with its terminal, the work goes on. Without a need, `start` follows the work again: it first shows the open questions, and ends at once if one of them was never announced by the end of a `start`, or if nothing can move without an answer or a `resume`; otherwise it ends as in CG-B1. When there is nothing to go on with, it is refused by name |
 | CG-B3 | S | Every command says which commands make sense now: after an accepted `answer` or `resume`, `start`, so that the assistant is told again |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)
