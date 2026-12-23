@@ -142,6 +142,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-136 | Before the roadmap, one trial of a whole light run with the real Claude Code, on a small project, thrown away afterwards: it shows which rules serve. It is not product code |
 | S-137 | The specification of the link with the harness (`spec/spec-08-harness.md`) is accepted |
 | S-138 | For each activity left to an agent, the specifications say what it produces, how, and how it is verified: a template, guidance to produce and guidance to verify, each said once for all, then for the activity. It comes before the scenarios |
+| S-139 | The guides of the activities are accepted as a first version. Their effect is measured with the real Claude Code, with and without them, on defects that the validator does not know; a guide that brings nothing is shortened |
 
 **How they replace one another**
 

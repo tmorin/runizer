@@ -1,7 +1,7 @@
 ---
 id: SPEC-10
 type: specification
-status: draft
+status: accepted
 concern: What each activity left to an agent produces, how it is produced, and how it is verified
 ---
 
