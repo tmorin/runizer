@@ -1,12 +1,14 @@
 ---
 id: ANA-20261222-LANGUAGE
 type: analysis
-status: draft
+status: decided
 authority: decision-support
 concern: In which language is the product written, and does it use a workflow framework or its own engine?
 ---
 
 # The language and the workflow engine
+
+**Decided:** S-88, S-89. Since then the single file is made by Node 26, not by Bun (S-98); what follows is left as it was.
 
 A study asked by the operator; P-1 and P-2 of `ana-20261222-part-1.md` were its hypotheses. Criteria, weights and rules were written before any measure, and none was changed. (L-n) marks what section 7 asks.
 

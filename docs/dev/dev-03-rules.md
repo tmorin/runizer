@@ -19,7 +19,7 @@ For whoever writes the code of Runizer: an agent, most of the time. The operator
 | DP-04 | **What agents write is not trusted** | what they return is checked, what they ask to run is read first (CG-1A), what they change is compared |
 | DP-05 | **Say what is true** | refuse by name, never ignore; "not reviewed", "not tested", "unknown" are written in full |
 | DP-06 | **The simplest that meets the requirements** | nothing for a need that no requirement names |
-| DP-07 | **What we rely on is maintained for long** (S-94) | the LTS version when there is one; otherwise the last stable version of a tool still maintained. Never a beta |
+| DP-07 | **What we rely on is maintained for long** (S-94) | the LTS version when there is one; otherwise the last stable version of a tool still maintained. Never a beta; one exception, accepted: the single file (S-98) |
 | DP-08 | **The code speaks the language of the business** | the words of the specifications are the names in the code, one sense each (`dev-04-words.md`) |
 
 The first five may set an option aside; the sixth decides between those that remain. DP-08 rules the names; DP-07 the choice of platforms, tools and dependencies. They rule the code of Runizer. The principles of CG-6D rule the choices of agents inside a project; when that project is Runizer, both apply, and these win.

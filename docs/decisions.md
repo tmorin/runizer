@@ -101,6 +101,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-95 | `start` stays open and follows the work: the harness of the human leaves it in the background, and its end wakes the assistant (a question, a pause, the end). The work is a process apart, which goes on if `start` is cut; `start` again follows it. There is no `status --wait`. By MCP, `start` answers at once |
 | S-96 | The command `undo` is removed. The final page lists the files changed and says where their initial copy is. Undoing the work of a launch stays inside Runizer (CG-86, CG-90). Changes S-85 |
 | S-97 | One wave, or one run alone, at a time in a **working folder**, not in a project: two worktrees of the same project may each have their own. Makes CG-06 precise |
+| S-98 | The single file, for those who have no Node, is made by Node 26 itself, not by Bun. Accepted exception to "never a beta" (DP-07): Node does not declare this function stable yet. Changes the end of S-88 |
 
 **How they replace one another**
 
@@ -112,6 +113,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-38 allows a limit of cost or duration, given by the human or the project; S-25 stays the default.
 - S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
 - S-84 completes the order of S-77.
+- S-98 replaces "made into a single file by Bun" in S-88.
 - S-93 adds `mcp` and `dashboard` to the commands of S-85; S-96 removes `undo` from them; S-95 says how `start` behaves.
 - S-86 takes the tools out of "the set-up of the operator" below. S-92 brings back an MCP server, as a door only.
 - S-58 changes the end of S-36 and the list of S-46. Still later: waves without commits, pull requests and one branch per run.
