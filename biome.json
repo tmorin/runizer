@@ -1,0 +1,325 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!spikes", "!docs", "!.claude"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 110
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noEmptyBlockStatements": "error"
+      },
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "useImportType": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "AbortSignal": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "Date": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "Function": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "Intl": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "Temporal": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "WebSocket": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "clearImmediate": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "clearInterval": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "clearTimeout": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "console": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "crypto": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "eval": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "fetch": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "global": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "globalThis": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "navigator": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "performance": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "process": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "queueMicrotask": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "require": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "setImmediate": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "setInterval": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06).",
+                  "setTimeout": "Only the piece `process` knows the clock, chance and the environment (DR-0C, DR-06)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/cli/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "AbortSignal": "A door knows its terminal, nothing else (DR-0C).",
+                  "Date": "A door knows its terminal, nothing else (DR-0C).",
+                  "Function": "A door knows its terminal, nothing else (DR-0C).",
+                  "Intl": "A door knows its terminal, nothing else (DR-0C).",
+                  "Temporal": "A door knows its terminal, nothing else (DR-0C).",
+                  "WebSocket": "A door knows its terminal, nothing else (DR-0C).",
+                  "clearImmediate": "A door knows its terminal, nothing else (DR-0C).",
+                  "clearInterval": "A door knows its terminal, nothing else (DR-0C).",
+                  "clearTimeout": "A door knows its terminal, nothing else (DR-0C).",
+                  "console": "A door knows its terminal, nothing else (DR-0C).",
+                  "crypto": "A door knows its terminal, nothing else (DR-0C).",
+                  "eval": "A door knows its terminal, nothing else (DR-0C).",
+                  "fetch": "A door knows its terminal, nothing else (DR-0C).",
+                  "global": "A door knows its terminal, nothing else (DR-0C).",
+                  "globalThis": "A door knows its terminal, nothing else (DR-0C).",
+                  "navigator": "A door knows its terminal, nothing else (DR-0C).",
+                  "performance": "A door knows its terminal, nothing else (DR-0C).",
+                  "queueMicrotask": "A door knows its terminal, nothing else (DR-0C).",
+                  "require": "A door knows its terminal, nothing else (DR-0C).",
+                  "setImmediate": "A door knows its terminal, nothing else (DR-0C).",
+                  "setInterval": "A door knows its terminal, nothing else (DR-0C).",
+                  "setTimeout": "A door knows its terminal, nothing else (DR-0C)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/process/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Function": "Not even here.",
+                  "WebSocket": "Not even here.",
+                  "eval": "Not even here.",
+                  "fetch": "Not even here.",
+                  "global": "Not even here.",
+                  "globalThis": "Not even here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/domain/**", "src/report/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "AbortController": "This piece touches nothing (DR-02).",
+                  "AbortSignal": "This piece touches nothing (DR-02).",
+                  "AggregateError": "This piece touches nothing (DR-02).",
+                  "ArrayBuffer": "This piece touches nothing (DR-02).",
+                  "AsyncDisposableStack": "This piece touches nothing (DR-02).",
+                  "Atomics": "This piece touches nothing (DR-02).",
+                  "BigInt": "This piece touches nothing (DR-02).",
+                  "BigInt64Array": "This piece touches nothing (DR-02).",
+                  "BigUint64Array": "This piece touches nothing (DR-02).",
+                  "Blob": "This piece touches nothing (DR-02).",
+                  "BroadcastChannel": "This piece touches nothing (DR-02).",
+                  "Buffer": "This piece touches nothing (DR-02).",
+                  "ByteLengthQueuingStrategy": "This piece touches nothing (DR-02).",
+                  "CloseEvent": "This piece touches nothing (DR-02).",
+                  "CompressionStream": "This piece touches nothing (DR-02).",
+                  "CountQueuingStrategy": "This piece touches nothing (DR-02).",
+                  "Crypto": "This piece touches nothing (DR-02).",
+                  "CryptoKey": "This piece touches nothing (DR-02).",
+                  "CustomEvent": "This piece touches nothing (DR-02).",
+                  "DOMException": "This piece touches nothing (DR-02).",
+                  "DataView": "This piece touches nothing (DR-02).",
+                  "Date": "This piece touches nothing (DR-02).",
+                  "DecompressionStream": "This piece touches nothing (DR-02).",
+                  "DisposableStack": "This piece touches nothing (DR-02).",
+                  "ErrorEvent": "This piece touches nothing (DR-02).",
+                  "EvalError": "This piece touches nothing (DR-02).",
+                  "Event": "This piece touches nothing (DR-02).",
+                  "EventSource": "This piece touches nothing (DR-02).",
+                  "EventTarget": "This piece touches nothing (DR-02).",
+                  "File": "This piece touches nothing (DR-02).",
+                  "FinalizationRegistry": "This piece touches nothing (DR-02).",
+                  "Float16Array": "This piece touches nothing (DR-02).",
+                  "Float32Array": "This piece touches nothing (DR-02).",
+                  "Float64Array": "This piece touches nothing (DR-02).",
+                  "FormData": "This piece touches nothing (DR-02).",
+                  "Function": "This piece touches nothing (DR-02).",
+                  "Headers": "This piece touches nothing (DR-02).",
+                  "Int16Array": "This piece touches nothing (DR-02).",
+                  "Int32Array": "This piece touches nothing (DR-02).",
+                  "Int8Array": "This piece touches nothing (DR-02).",
+                  "Intl": "This piece touches nothing (DR-02).",
+                  "Iterator": "This piece touches nothing (DR-02).",
+                  "Math": "This piece touches nothing (DR-02).",
+                  "MessageChannel": "This piece touches nothing (DR-02).",
+                  "MessageEvent": "This piece touches nothing (DR-02).",
+                  "MessagePort": "This piece touches nothing (DR-02).",
+                  "Navigator": "This piece touches nothing (DR-02).",
+                  "Performance": "This piece touches nothing (DR-02).",
+                  "PerformanceEntry": "This piece touches nothing (DR-02).",
+                  "PerformanceMark": "This piece touches nothing (DR-02).",
+                  "PerformanceMeasure": "This piece touches nothing (DR-02).",
+                  "PerformanceObserver": "This piece touches nothing (DR-02).",
+                  "PerformanceObserverEntryList": "This piece touches nothing (DR-02).",
+                  "PerformanceResourceTiming": "This piece touches nothing (DR-02).",
+                  "Promise": "This piece touches nothing (DR-02).",
+                  "Proxy": "This piece touches nothing (DR-02).",
+                  "QuotaExceededError": "This piece touches nothing (DR-02).",
+                  "RangeError": "This piece touches nothing (DR-02).",
+                  "ReadableByteStreamController": "This piece touches nothing (DR-02).",
+                  "ReadableStream": "This piece touches nothing (DR-02).",
+                  "ReadableStreamBYOBReader": "This piece touches nothing (DR-02).",
+                  "ReadableStreamBYOBRequest": "This piece touches nothing (DR-02).",
+                  "ReadableStreamDefaultController": "This piece touches nothing (DR-02).",
+                  "ReadableStreamDefaultReader": "This piece touches nothing (DR-02).",
+                  "ReferenceError": "This piece touches nothing (DR-02).",
+                  "Reflect": "This piece touches nothing (DR-02).",
+                  "Request": "This piece touches nothing (DR-02).",
+                  "Response": "This piece touches nothing (DR-02).",
+                  "SharedArrayBuffer": "This piece touches nothing (DR-02).",
+                  "Storage": "This piece touches nothing (DR-02).",
+                  "SubtleCrypto": "This piece touches nothing (DR-02).",
+                  "SuppressedError": "This piece touches nothing (DR-02).",
+                  "Symbol": "This piece touches nothing (DR-02).",
+                  "SyntaxError": "This piece touches nothing (DR-02).",
+                  "Temporal": "This piece touches nothing (DR-02).",
+                  "TextDecoder": "This piece touches nothing (DR-02).",
+                  "TextDecoderStream": "This piece touches nothing (DR-02).",
+                  "TextEncoder": "This piece touches nothing (DR-02).",
+                  "TextEncoderStream": "This piece touches nothing (DR-02).",
+                  "TransformStream": "This piece touches nothing (DR-02).",
+                  "TransformStreamDefaultController": "This piece touches nothing (DR-02).",
+                  "TypeError": "This piece touches nothing (DR-02).",
+                  "URIError": "This piece touches nothing (DR-02).",
+                  "URL": "This piece touches nothing (DR-02).",
+                  "URLPattern": "This piece touches nothing (DR-02).",
+                  "URLSearchParams": "This piece touches nothing (DR-02).",
+                  "Uint16Array": "This piece touches nothing (DR-02).",
+                  "Uint32Array": "This piece touches nothing (DR-02).",
+                  "Uint8Array": "This piece touches nothing (DR-02).",
+                  "Uint8ClampedArray": "This piece touches nothing (DR-02).",
+                  "WeakMap": "This piece touches nothing (DR-02).",
+                  "WeakRef": "This piece touches nothing (DR-02).",
+                  "WeakSet": "This piece touches nothing (DR-02).",
+                  "WebAssembly": "This piece touches nothing (DR-02).",
+                  "WebSocket": "This piece touches nothing (DR-02).",
+                  "WritableStream": "This piece touches nothing (DR-02).",
+                  "WritableStreamDefaultController": "This piece touches nothing (DR-02).",
+                  "WritableStreamDefaultWriter": "This piece touches nothing (DR-02).",
+                  "__dirname": "This piece touches nothing (DR-02).",
+                  "__filename": "This piece touches nothing (DR-02).",
+                  "assert": "This piece touches nothing (DR-02).",
+                  "async_hooks": "This piece touches nothing (DR-02).",
+                  "atob": "This piece touches nothing (DR-02).",
+                  "btoa": "This piece touches nothing (DR-02).",
+                  "buffer": "This piece touches nothing (DR-02).",
+                  "child_process": "This piece touches nothing (DR-02).",
+                  "clearImmediate": "This piece touches nothing (DR-02).",
+                  "clearInterval": "This piece touches nothing (DR-02).",
+                  "clearTimeout": "This piece touches nothing (DR-02).",
+                  "cluster": "This piece touches nothing (DR-02).",
+                  "console": "This piece touches nothing (DR-02).",
+                  "constants": "This piece touches nothing (DR-02).",
+                  "crypto": "This piece touches nothing (DR-02).",
+                  "decodeURI": "This piece touches nothing (DR-02).",
+                  "decodeURIComponent": "This piece touches nothing (DR-02).",
+                  "dgram": "This piece touches nothing (DR-02).",
+                  "diagnostics_channel": "This piece touches nothing (DR-02).",
+                  "dns": "This piece touches nothing (DR-02).",
+                  "domain": "This piece touches nothing (DR-02).",
+                  "encodeURI": "This piece touches nothing (DR-02).",
+                  "encodeURIComponent": "This piece touches nothing (DR-02).",
+                  "escape": "This piece touches nothing (DR-02).",
+                  "eval": "This piece touches nothing (DR-02).",
+                  "events": "This piece touches nothing (DR-02).",
+                  "exports": "This piece touches nothing (DR-02).",
+                  "fetch": "This piece touches nothing (DR-02).",
+                  "fs": "This piece touches nothing (DR-02).",
+                  "global": "This piece touches nothing (DR-02).",
+                  "globalThis": "This piece touches nothing (DR-02).",
+                  "http": "This piece touches nothing (DR-02).",
+                  "http2": "This piece touches nothing (DR-02).",
+                  "https": "This piece touches nothing (DR-02).",
+                  "inspector": "This piece touches nothing (DR-02).",
+                  "isFinite": "This piece touches nothing (DR-02).",
+                  "isNaN": "This piece touches nothing (DR-02).",
+                  "localStorage": "This piece touches nothing (DR-02).",
+                  "module": "This piece touches nothing (DR-02).",
+                  "navigator": "This piece touches nothing (DR-02).",
+                  "net": "This piece touches nothing (DR-02).",
+                  "node:ffi": "This piece touches nothing (DR-02).",
+                  "node:sea": "This piece touches nothing (DR-02).",
+                  "node:sqlite": "This piece touches nothing (DR-02).",
+                  "node:test": "This piece touches nothing (DR-02).",
+                  "os": "This piece touches nothing (DR-02).",
+                  "parseFloat": "This piece touches nothing (DR-02).",
+                  "parseInt": "This piece touches nothing (DR-02).",
+                  "path": "This piece touches nothing (DR-02).",
+                  "perf_hooks": "This piece touches nothing (DR-02).",
+                  "performance": "This piece touches nothing (DR-02).",
+                  "process": "This piece touches nothing (DR-02).",
+                  "punycode": "This piece touches nothing (DR-02).",
+                  "querystring": "This piece touches nothing (DR-02).",
+                  "queueMicrotask": "This piece touches nothing (DR-02).",
+                  "readline": "This piece touches nothing (DR-02).",
+                  "repl": "This piece touches nothing (DR-02).",
+                  "require": "This piece touches nothing (DR-02).",
+                  "sessionStorage": "This piece touches nothing (DR-02).",
+                  "setImmediate": "This piece touches nothing (DR-02).",
+                  "setInterval": "This piece touches nothing (DR-02).",
+                  "setTimeout": "This piece touches nothing (DR-02).",
+                  "stream": "This piece touches nothing (DR-02).",
+                  "string_decoder": "This piece touches nothing (DR-02).",
+                  "structuredClone": "This piece touches nothing (DR-02).",
+                  "sys": "This piece touches nothing (DR-02).",
+                  "timers": "This piece touches nothing (DR-02).",
+                  "tls": "This piece touches nothing (DR-02).",
+                  "trace_events": "This piece touches nothing (DR-02).",
+                  "tty": "This piece touches nothing (DR-02).",
+                  "unescape": "This piece touches nothing (DR-02).",
+                  "url": "This piece touches nothing (DR-02).",
+                  "util": "This piece touches nothing (DR-02).",
+                  "v8": "This piece touches nothing (DR-02).",
+                  "vm": "This piece touches nothing (DR-02).",
+                  "wasi": "This piece touches nothing (DR-02).",
+                  "worker_threads": "This piece touches nothing (DR-02).",
+                  "zlib": "This piece touches nothing (DR-02)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

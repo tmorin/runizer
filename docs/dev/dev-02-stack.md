@@ -66,6 +66,7 @@ src/agents/guides/  the guides, made from docs/spec/guides by a script, without 
 test/<piece>/       tests of a piece, same folders as src/
 test/stories/       whole program, with the false harness
 test/tools/         false harness, simulated model
-review.md           the last review of the code (DR-21): the hash of src/ and test/ it read, what it
-                    broke, its findings. One file, replaced each time: git keeps the others
+review.md           the last review of the code (DR-21): the hash of what it read (src/, test/ and the
+                    settings of the checks), what it broke, its findings. One file, replaced
+                    each time: git keeps the others
 ```
