@@ -47,7 +47,7 @@ flowchart TB
   caller["<b>Assistant or human</b>"]
   subgraph rz["Runizer, on the machine of the human (Linux)"]
     door["<b>Command</b><br/>start, status, answer, undo...<br/>answers at once, then ends"]
-    work["<b>Working process</b><br/>apart from the harness;<br/>the only one that writes the journal"]
+    work["<b>Working process</b><br/>apart from the harness; while it lives,<br/>the only one that writes the journal"]
     box[("<b>Requests</b><br/>.runizer/local/requests/<br/>one file each")]
     local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
     kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
@@ -123,9 +123,9 @@ An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04).
 
 | Piece | Holds | Part 1 | Later |
 | --- | --- | --- | --- |
-| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `undo`, `give-up`, `measures` | the others; an MCP server would be a second door beside it |
+| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `pause --now`, `undo`, `give-up`, `measures` | the others; an MCP server would be a second door beside it |
 | **engine** | the checks before the first line; then waits for the end of an action, a request, or a time | one run | several |
-| **decide** | computes the state from the lines; gives what to start, what to stop, when to wake up | five states | cut inside by subject: wave, run, loop, questions, tests, profile |
+| **decide** | computes the state from the lines; gives what to start, what to stop, when to wake up | the states of part 1 | cut inside by subject: wave, run, loop, questions, tests, profile |
 | **journal** | lines, accepted results, requests, lock | all | locks of other repositories |
 | **settings** | defaults, refusals by name | all keys; those not delivered are refused | |
 | **process** | starting, time limits given by the caller, stopping a process and all it started | all | another system |
