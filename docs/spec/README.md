@@ -19,7 +19,7 @@ Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
 
 Then S-68 to S-73. All the changes of that day were read by a fresh agent, then corrected.
 
-Then S-74 to S-83, not read again.
+Then S-74 to S-93, not read again. S-92 and S-93 added CG-94 to CG-96.
 
 **Known points to settle:**
 

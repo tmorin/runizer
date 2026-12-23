@@ -21,8 +21,8 @@ flowchart TB
   tests["<b>Tests of the project</b>"]
 
   human -->|"talks"| assistant
-  assistant -->|"commands; later, MCP"| runizer
-  human -->|"same commands, alone;<br/>answers only they may give"| runizer
+  assistant -->|"commands or MCP"| runizer
+  human -->|"dashboard; same commands;<br/>answers only they may give"| runizer
   runizer -->|"launches, watches, stops"| agents
   agents -->|"read and change files"| repos
   runizer -->|"restore points, commits"| repos
@@ -47,19 +47,23 @@ flowchart TB
   caller["<b>Assistant or human</b>"]
   subgraph rz["Runizer, on the machine of the human (Linux)"]
     door["<b>Command</b><br/>start, status, answer, undo...<br/>answers at once, then ends"]
-    work["<b>Working process</b><br/>apart from the harness; while it lives,<br/>the only one that writes the journal"]
-    box[("<b>Requests</b><br/>.runizer/local/requests/<br/>one file each")]
+    mcp["<b>MCP server</b><br/>runizer mcp: same commands,<br/>as long as the harness lives"]
+    dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
+    work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
     local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
     kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
   end
   agent["<b>Harness of an agent</b><br/>one process per launch"]
 
   caller --> door
+  caller --> mcp
+  caller --> dash
+  mcp -->|"does the same as"| door
+  dash -->|"reads"| local
+  dash -->|"reads"| kept
   door -->|"start: launches it"| work
-  door -->|"writes"| box
-  box -->|"read, noted in the journal"| work
-  door -->|"reads"| local
-  work --> local
+  door -->|"adds what is asked,<br/>reads the outcome"| local
+  work -->|"follows the journal,<br/>adds what was done"| local
   work --> kept
   work -->|"starts, watches, stops"| agent
 
@@ -68,20 +72,25 @@ flowchart TB
   classDef store fill:#2f7d5b,stroke:#1f5a40,color:#fff
   classDef other fill:#6b6b6b,stroke:#4a4a4a,color:#fff
   class caller person
-  class door,work run
-  class box,local,kept store
+  class door,mcp,dash,work run
+  class local,kept store
   class agent other
 ```
 
-- **`start` launches the working process apart, and answers at once.** The work goes on when the command of the assistant ends (tried, `../ana/ana-20261222-trials.md`). No server, no database: the working process ends when the work ends, or when only an answer is missing.
-- **A command that asks for something writes one file in `requests/`.** The working process notes it in the journal, then deletes it; the command reads the outcome there. Two at once are both kept. When nothing works, the command takes the lock and does it itself. An old request to undo, give up or close is dropped and named, never applied late.
+- **`start` launches the working process apart, and answers at once.** The work goes on when the command of the assistant ends (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer is missing.
+- **A command that asks for something adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. There is no other channel: the journal stays the only source of state. When nothing works, the command also launches the working process, so that there is a single way of doing things. A demand to undo, give up or close, found long after a crash, is dropped and named, never applied late. **Waits for the operator: CG-01 says today that one process writes the journal.** It would become "one process decides and acts; a command only adds what is asked".
 - **How the assistant knows that it is awaited:** a command that ends only when an answer is awaited or the work is over, which a harness can leave in the background. Proposed: `status --wait`.
 
 ## 3. The pieces of the program
 
 ```mermaid
 flowchart TB
-  cli["<b>cli</b><br/>commands, answers<br/>for a human or an assistant"]
+  subgraph doors["Doors"]
+    cli["<b>cli</b><br/>commands"]
+    mcp["<b>mcp</b><br/>same commands,<br/>for an assistant"]
+    dash["<b>dashboard</b><br/>screens, reads only"]
+  end
+  commands["<b>commands</b><br/>one function per command,<br/>its rules and its answer"]
   engine["<b>engine</b><br/>waits, asks decide,<br/>has it done, writes the line"]
   decide["<b>decide</b><br/>lines = state; state + time =<br/>next actions. Touches nothing"]
   subgraph acts["Pieces that act"]
@@ -91,15 +100,16 @@ flowchart TB
     report["<b>report</b><br/>status, pages, measures"]
   end
   subgraph base["Base"]
-    journal["<b>journal</b><br/>lines, results,<br/>requests, lock"]
+    journal["<b>journal</b><br/>lines, results, lock"]
     settings["<b>settings</b><br/>read and checked"]
     process["<b>process</b><br/>the only one<br/>that knows Linux"]
   end
   adapter["<b>adapter</b><br/>the only one<br/>that knows a harness"]
 
-  cli --> engine
-  cli --> settings
-  cli --> report
+  doors --> commands
+  commands --> engine
+  commands --> settings
+  commands --> report
   engine --> decide
   engine --> acts
   engine --> journal
@@ -115,7 +125,7 @@ flowchart TB
   classDef piece fill:#1168bd,stroke:#0b4884,color:#fff
   classDef edge fill:#6b3fa0,stroke:#482a6d,color:#fff
   class decide pure
-  class cli,engine,agents,workspace,tests,report,journal,settings piece
+  class cli,mcp,dash,commands,engine,agents,workspace,tests,report,journal,settings piece
   class process,adapter edge
 ```
 
@@ -123,10 +133,13 @@ An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04).
 
 | Piece | Holds | Part 1 | Later |
 | --- | --- | --- | --- |
-| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `pause --now`, `undo`, `give-up`, `measures` | the others; an MCP server would be a second door beside it |
-| **engine** | the checks before the first line; then waits for the end of an action, a request, or a time | one run | several |
+| **cli** | names of the commands, help, exit codes, answers readable by a program | `start`, `status`, `pause --now`, `undo`, `give-up`, `measures` | the others |
+| **commands** | what each command accepts, refuses and answers; who may give it (CG-67, CG-96). The doors add nothing to it | the same | the others |
+| **mcp** | the tools offered to an assistant, one per command (CG-94) | the same commands | the others |
+| **dashboard** | a local web server and its screens: waves, one wave, one run (CG-95) | no, or one run (question) | all |
+| **engine** | the checks before the first line; then waits for the end of an action, a new line of the journal, or a time | one run | several |
 | **decide** | computes the state from the lines; gives what to start, what to stop, when to wake up | the states of part 1 | cut inside by subject: wave, run, loop, questions, tests, profile |
-| **journal** | lines, accepted results, requests, lock | all | locks of other repositories |
+| **journal** | lines, accepted results, lock | all | locks of other repositories |
 | **settings** | defaults, refusals by name | all keys; those not delivered are refused | |
 | **process** | starting, time limits given by the caller, stopping a process and all it started | all | another system |
 | **adapter** | command, models, events, quota, protected files of one harness | Claude Code | OpenCode (part 7) |
@@ -159,6 +172,5 @@ sequenceDiagram
 
 ## 5. Not settled
 
-- Does the working process outlive the end of the harness of the human itself? To be tried.
 - After `answer`, when nothing works: does the work go on by itself, or is `start` needed? Proposed: it goes on.
 - Several runs at once (part 6), looked at again with S-89 at part 4.

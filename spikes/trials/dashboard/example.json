@@ -1,0 +1,113 @@
+{
+ "lastEvent": "14:07, run-2: task 2 refused once, correction under way",
+ "waves": [
+  {
+   "id": "w-12",
+   "title": "Let a user export their invoices",
+   "day": "today",
+   "state": "running",
+   "time": "1 h 42",
+   "tokens": "3.1 M",
+   "step": 5,
+   "runs": [
+    {
+     "id": "run-1",
+     "title": "Give the invoices of a user as a list",
+     "repo": "service",
+     "state": "done",
+     "phase": 7,
+     "time": "38 min",
+     "tokens": "1.2 M",
+     "tasks": []
+    },
+    {
+     "id": "run-2",
+     "title": "Write the list in a CSV file",
+     "repo": "service",
+     "after": "run-1",
+     "state": "running",
+     "phase": 3,
+     "time": "21 min",
+     "tokens": "0.8 M",
+     "tasks": [
+      {
+       "title": "Columns and their order",
+       "check": "the file has the seven columns asked",
+       "rounds": [
+        {
+         "s": "yes",
+         "t": "1: passed"
+        }
+       ]
+      },
+      {
+       "title": "Amounts and dates in the format of the country",
+       "check": "a French and an American invoice",
+       "rounds": [
+        {
+         "s": "no",
+         "t": "1: refused"
+        },
+        {
+         "s": "now",
+         "t": "2: being corrected"
+        }
+       ]
+      },
+      {
+       "title": "More than ten thousand invoices",
+       "check": "less than 5 seconds",
+       "rounds": []
+      }
+     ]
+    },
+    {
+     "id": "run-3",
+     "title": "Remove the former export",
+     "repo": "service",
+     "after": "run-1",
+     "state": "waiting",
+     "phase": 1,
+     "time": "6 min",
+     "tokens": "0.3 M",
+     "ask": {
+      "text": "Run 3: keep the old export address for the partners who still use it?",
+      "command": "runizer answer q-2 keep"
+     },
+     "tasks": []
+    },
+    {
+     "id": "run-4",
+     "title": "Add the button on the page of invoices",
+     "repo": "client",
+     "after": "run-2",
+     "state": "not-started",
+     "phase": -1,
+     "time": "",
+     "tokens": "0",
+     "tasks": []
+    }
+   ]
+  },
+  {
+   "id": "w-11",
+   "title": "Refuse an invoice without a customer",
+   "day": "yesterday",
+   "state": "reached",
+   "time": "52 min",
+   "tokens": "1.4 M",
+   "step": 7,
+   "runs": []
+  },
+  {
+   "id": "w-10",
+   "title": "Sign in again after a week",
+   "day": "18 December",
+   "state": "reached",
+   "time": "2 h 10",
+   "tokens": "3.9 M",
+   "step": 7,
+   "runs": []
+  }
+ ]
+}

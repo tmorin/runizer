@@ -313,6 +313,9 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted. Each reason is lifted separately |
 | CG-92 | S | When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82); until the threshold is chosen, it waits for the refusal of the harness. It goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this is what the refusal of CG-06 proposes for an urgent fix |
+| CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The answers of CG-67 are refused there, with the command that the human must type |
+| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds and questions, from the journals and the committed measures, and follows them as they change (S-93). It only reads: it writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
+| CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused, except to read the state: an agent does not drive the run it works for. A convention, as in CG-67 |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)
 

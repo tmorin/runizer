@@ -51,9 +51,12 @@ Counted from the specifications, without rework: 4 to 5 launches for a light run
 | --- | --- | --- |
 | Does the work go on when the command of the assistant ends? | yes, if Runizer starts its working process apart: the command answers in 0.04 s, and the work was still there at the next commands. Started in the ordinary way, it keeps the command of the assistant busy until the harness puts it in the background | `detached.mjs` |
 | Can another command reach it, by a file of request? | yes: read in less than 0.1 s, two at once both kept, stop obeyed, nothing left | same |
+| Can commands write straight into the journal while the work goes on, without that folder (P-9)? | yes: six writers at once, some killed, 3 rounds: every line said written is kept, in order; a line cut by a crash spoils only itself. Seen by the work in less than 1 ms. **Simpler: preferred** | `journal_writers.mjs` |
 | Can Runizer tell an assistant from a human at the terminal (CG-67)? | yes here: no terminal is attached to a command of the assistant. A convention, not a barrier | same |
+| Does the real Claude Code drive it by an MCP server (S-92)? | yes: connected, tools seen, `start` called (simulated model). **The work went on after Claude Code had ended** | `mcp.py`, `mcp_server.mjs` |
+| Can a dashboard follow the work without a dependency (S-93)? | yes: a change is on the screen in 0.2 s; another host and any writing are refused | `dashboard/` |
 
-Not tried: whether the working process outlives the end of the harness itself.
+Not tried: a harness killed, or its terminal closed, while the work goes on.
 
 **The base cost of a launch** (`cost.py`, each case once, launches close in time):
 

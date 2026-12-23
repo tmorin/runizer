@@ -20,10 +20,12 @@ Rule of choice: what the platform provides first; a dependency when our own code
 | Command line | **`commander` 15.1** | help, unknown commands and options; needs no other package | `parseArgs` of Node (no commands, no help), `yargs` (15 packages), `oclif` (a framework) |
 | Settings | **`yaml` 2.9** | loses no key; needs no other package | a reader of our own |
 | Forms of data | **`zod` 4.6** | one description gives the type, the check and the JSON Schema that a harness asks for; needs no other package | checks written by hand: three descriptions of the same thing, which end up differing |
+| MCP server | **`@modelcontextprotocol/server` 2.6** | the official kit; brings two small packages, and `zod`, already there. Tried with Claude Code | version 1 of the kit (95 packages); a protocol written by hand |
+| Dashboard | **`node:http`, one page without a framework** | tried: three screens, live, no dependency (`spikes/trials/dashboard/`) | React and others, Express |
 | Storage | **text files** (JSON lines, Markdown, YAML) | readable without Runizer | SQLite |
 | Git | **the `git` command** | what the human has, with their set-up | libraries that write git again |
 
-**Three dependencies at run time, that need no other package.** `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the file made by Bun; 20 000 lines of journal checked cost 25 ms more than reading them. Each library slows the start of a command: 34 ms for Node alone, 160 ms with the three. Target: a command answers in less than 0.3 s.
+**Four dependencies at run time,** six packages in all. `zod` is new: settings, lines of the journal, results of agents and events of a harness all come from outside and must be checked. Tried: a key unknown, a value not allowed, a number where a text is expected (`1.10`) are refused by their names; it works in the file made by Bun; 20 000 lines of journal checked cost 25 ms more than reading them. Each library slows the start of a command: 34 ms for Node alone, 160 ms with the first three; the kit of MCP is loaded only by `runizer mcp`. Target: a command answers in less than 0.3 s.
 
 ## 2. What the developers use
 
