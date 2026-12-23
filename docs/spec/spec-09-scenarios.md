@@ -76,8 +76,8 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 | 1 | Findings: three demands, each with the words quoted; facts with their evidence | CG-C1, WV-20 |
 | 2 | Cause, objective: C1 a CSV file, C2 10 000 invoices in less than 5 s; X1 PDF is another need, filed. The six subjects are answered; access for all gives C3, "not confirmed" | WV-24, CG-C9 |
 | 3 | Solution: three options, "do nothing" included. One review of the four steps, then the commands are tried on today's project: "not yet" | WV-26, CG-1A |
-| 4 | Roadmap: r01 a list by pages in the service, r02 the export, r03 the button; each after the one before. r02 will have two tasks, the others one. Read by another agent | WV-30 to WV-33 |
-| 5 | Each run: needs, design, planning, one review, its tasks, verification, retrospective, one commit. No knowledge to write | RN-01 to RN-73 |
+| 4 | Roadmap: r01 a list by pages in the service, r02 the export, r03 the button; each after the one before. Read by another agent | WV-30 to WV-33 |
+| 5 | Each run: needs, design, planning, one review, its tasks, verification, retrospective, one commit. r02 has two tasks, the others one. No knowledge to write | RN-01 to RN-73 |
 | 6 | In r02 the first check of a task fails; the second try, with the failure and more effort, passes. This task is `hard`: another agent reads it at once | RN-42, CG-32, RN-43 |
 | 7 | r03 receives the advice of r01 and r02 | WV-42 |
 | 8 | Closing: origin, tests, observation of each criterion again, knowledge as a whole, page, one commit | WV-90 to WV-97 |
@@ -259,7 +259,7 @@ In SC-03, run r02 must also write a real spreadsheet. Two packages could do it, 
 | With | When | Which |
 | --- | --- | --- |
 | a false harness, that returns prepared results: no token (PR-18) | at every change of the code | all, except SC-13 steps 3 to 5 |
-| the real harness, with a simulated model: no token (HA-02) | at every change of an adapter | SC-13 steps 3 to 5, the variant of SC-01 |
-| the real harness, on the machine of the operator | before a version is given | SC-02, SC-03, the variant of SC-01; SC-13 for OpenCode |
+| the real harness, with a simulated model: no token (HA-02) | at every change of an adapter | SC-13 steps 3 to 5, the first variant of SC-01 |
+| the real harness, on the machine of the operator | before a version is given | SC-02, SC-03, the first variant of SC-01; SC-13 for OpenCode |
 
 A scenario is held to when its end, its commits, its questions and its number of launches are those written here. With a real model, which may try more or less, the number of launches is only compared. A script does not check what the assistant says nor what the human does by hand. A number of launches that grows is a defect to explain: it is the cost that the human pays.

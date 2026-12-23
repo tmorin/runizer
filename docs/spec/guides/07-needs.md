@@ -23,7 +23,7 @@
 > **Left out:** X1 choosing the columns: nobody asked
 > **Advice kept:** from r01, sort by date before cutting into pages. **Not kept:** none
 
-**When you receive the need itself, and no criteria** (a run alone), put first, in a few lines: each demand with its words, for whom and what for; each fact with its evidence; the cause with what was tried against it; the test command if it is not known; and say if the run is **light,** with its files. Usual size: 3 to 8 checks.
+**When you receive the need itself, and no criteria** (a run alone), put first, in a few lines: each demand with its words, for whom and what for; each fact with its evidence; the cause with what was tried against it; the test command, and the one that prepares a fresh copy, if they are not known; and say if the run is **light,** with its files. Usual size: 3 to 8 checks.
 
 ## Produce
 

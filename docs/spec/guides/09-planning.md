@@ -34,6 +34,6 @@ Usual size: 1 to 6 tasks. One is often right.
 | Could an agent do this task from its text alone, and prove it when it ends? | it would have to guess; only the end of all would show an error |
 | Is there a task that no check, requirement, choice of the design or document asks for? | always |
 | Is work that is sensitive, hard or wide in its effect passed as ordinary? Is a related test left out? | yes |
-| Does something that cannot be undone hide in a task, differ from what the human accepted, touch what is forbidden, or have work after it? | always |
+| Does something that cannot be undone hide in a task, differ from what the human was asked or accepted, touch what is forbidden, or have work after it? | always |
 
 **Usual defects:** a task by file; a task "clean up"; a check that only the next task can make true; a removal hidden in "migrate".
