@@ -1,5 +1,7 @@
 # Do the guides help? Protocol, written before the first launch (S-139)
 
+**Model:** Sonnet, effort medium (asked by the operator: the usual model of a default setup). The grader is another, stronger model.
+
 **Two briefs compared.** `short`: the common rules of an agent, its role, the question of its activity, and what spec-05 already tells it in one line. `guide`: the same, plus what GD-01 gives (README sections, guide or guides). Same model, same effort, same tools, same form of result, same project, launches mixed.
 
 **Material** made by an agent that did not read the guides nor know what is compared: a small project, three needs, four works to review. Its answers are kept away from the folders where the agents work.
