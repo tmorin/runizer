@@ -154,21 +154,21 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met; the files changed, and where their initial copy is: the commit of departure, or the restore point with the command that takes a file back from it (S-96) |
+| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were |
 | RN-71 | S | Without change nor knowledge, no commit is made: the measures wait for the next one (CG-07), and the run is `done` |
 | RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other is a failure of the verification: back to the code, with its message, and it counts as a return. A hook that changes files again at the second commit is one too |
-| RN-73 | S | **Given up.** Its work is set aside (WV-51). If it had started, a retrospective is made once, limited to facts true of the project as it stands. Its operations and measures are kept in `local/` and applied at the next commit of the wave; a run alone makes a commit of them. No retrospective is made when WV-14 applies |
+| RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). Its measures are kept in `local/` and go with the next commit of the wave; a run alone makes a commit of them |
 
 ## 9. Split
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. During the code, it receives the checks already answered by the tasks passed. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
+| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
 | RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) or of an action (RN-36) needs only parts that each leave the project working |
 | RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
 | RN-84 | S | The last part has all the checks of the run at its verification |
-| RN-85 | S | **During the code,** if the tasks passed answer at least one whole check with no test newly red, these checks are exactly the first part, within the limit of three, and it goes on at its verification; the work of the other tasks is undone. Otherwise all the work is set aside, and given as advice |
+| RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |
 | RN-86 | S | A run alone that is split becomes a wave, in state `supervising`, whose steps 1 to 4 are its needs, whose criteria are its checks and whose roadmap is its parts. The identifier is kept. With `commit: never`, it is not split: it is a block, and the human is asked to cut the need |
 
 ## 10. Light run
@@ -210,7 +210,7 @@ By the script alone, in this order:
 | Everything already true | verification, no commit, `done` |
 | A task fails, then passes | two rounds; a launch one step up |
 | The verification finds a problem in a file no task owns | a new task, then the whole verification again |
-| Split during the code, one task passed that answers no whole check | the work is set aside; the first part starts at the design |
+| Split during the code, some tasks passed | the work is set aside; the first part starts at the design |
 | An action without a yes | everything else verified, `waiting`; after the yes: tests complete, action once, its checks |
 | An action allowed in the settings, same command and target | executed without a question, shown on the page |
 | The same with one word of the command changed | asked |

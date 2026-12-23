@@ -36,7 +36,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **action** | something the script does to files or processes; `decide` gives actions, the engine has them done | an **effect**; a **plan action** (RN-45: the planned action that cannot be undone, one kind of action, always qualified) | CG-04, `cut` §2 |
 | **effect** | what an action has left on disk; a line reports it | something still to do | CG-03 |
 | **command** | a word of `runizer`: `start`, `status`… typed, or called as a tool of MCP | a **shell command** (CG-1A, test command: always qualified); the "command" of CQRS (that is an *ask*) | S-85, CG-94 |
-| **ask** / **read** | every command is one or the other. An *ask* may change something and leaves a line `asked`; a *read* writes nothing | a question (Runizer asks the human); a request (a web request to the dashboard, CG-95) | P-9, CG-95, CG-96 |
+| **ask** / **read** | every command is one or the other. An *ask* may change something and leaves a line `asked`; a *read* writes nothing | a question (Runizer asks the human); a request (a web request to the dashboard, CG-95) | CG-01, CG-95, CG-96 |
 | **line** | one fact in the journal, never changed; its `kind` names the fact | a line of measures (*measure*, CG-70); an event | CG-03 |
 | **event** | what a harness emits while an agent works; also the column of the state tables of the specs | a type of the domain: a row "event" of a spec is in code a line kind or an ask | CG-17 |
 | **copy** | a second working folder of a repository, for a run done in parallel | a file saved before it is put back (CG-8A, CG-90): code says *saved file*; a restore point | spec-01 §1 |

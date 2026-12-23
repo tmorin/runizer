@@ -178,7 +178,7 @@ estimated.
 | WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. The same for `parallel.tasks`, which counts for the whole wave, all its runs together |
 | WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes two copies, prepares them and runs there, at the same time, the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
 | WV-77 | S | The next lane, the repair run or any other run starts or resumes once every run of the lane has joined, or is `waiting`, `blocked` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
-| WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. The first part of a split made during the code (RN-85) resumes from the branch kept |
+| WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |
 
 **Branch, push, pull request**
@@ -227,7 +227,7 @@ added, removed; needs found; time, waiting, time of the tests, tokens per model,
 | Everything done, the observation says no, r1 is at fault | the repair run, once; if it is still false, `partly` or `not-reached`, and a need |
 | A run alone of 20 minutes, a suite of one hour, complete pass made yesterday | partial at the verification and at the closing; the page says that a complete pass is owed |
 | Two tests red at the start, one resists | the repair of the tests comes first, repairs one, ends `done`; the other is on the page and fails no run |
-| r2 breaks a test nobody thought related; complete pass at r4 | the script names r2; the repair run comes before r4 goes on |
+| r2 breaks a test nobody thought related; complete pass at r4 | the diagnosis names r2; the repair run comes before r4 goes on |
 | The origin moves and conflicts, the agents fail | the merge is undone, the next run starts, the human is told, the wave closes and says so |
 | The human changes a file planned by the run under way | paused, one question, nothing overwritten |
 | The human answers about r1 while r3 is running | accepted; r1 resumes after r3 |

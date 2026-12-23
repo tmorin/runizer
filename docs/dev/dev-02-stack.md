@@ -39,7 +39,7 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Limits between pieces | **rules of Biome,** one per piece | tried for the pure piece; a small test of ours if it is not enough | `dependency-cruiser` (43 packages) |
 | Agents in the tests | **a false harness, and a simulated model,** in TypeScript | no token (PR-18). The simulated model of `spikes/llm-sim/` is in Python and short (260 lines): written again, so that one language is enough | |
 | Automatic checks | **GitHub Actions, on Linux,** with Node 24 and 26 | the code is there; no secret | |
-| Building | **`tsc`** for npm, **`node --build-sea`** for the single file | the code must first be gathered into one file. Proposed: `rolldown` (version 1, no script at install), a tool of development, waits for the operator (P-2) | `esbuild` (still 0.x, a script at install) |
+| Building | **`tsc`** for npm, **`node --build-sea`** for the single file | the code must first be gathered into one file. `rolldown` (version 1, no script at install), a tool of development (S-103) | `esbuild` (still 0.x, a script at install) |
 
 During development nothing is built: Node reads TypeScript directly, if the code keeps to what can be erased (`erasableSyntaxOnly`: no `enum`, for instance).
 

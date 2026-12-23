@@ -26,10 +26,10 @@ One file per run, and one for the steps of the wave, where lines are only added 
 | --- | --- | --- |
 | **Launch** | at the end of each launch of an agent or of a script | number (never reset) and reason: first, rework, back from verification, back to design, higher profile, split, resumed, relaunch after a harness failure. Wave, run, repository, phase, task, lane, role. Runner (section 4), harness and its version, version of Runizer, profile, form. Model asked, model really used, effort, and the need before the ceiling lowered it. Start, duration, tokens per model (input, output, cache read, cache write). Size of the knowledge and of the inputs given. How it ended: answered, malformed, stopped, killed |
 | **Verdict** | when work is judged by a script or a reviewer | the launch judged, the launch that judges, passed or failed, number of findings: serious, noted, still open |
-| **Link** | when a complete pass finds what the partial tests had missed | see below |
+| **Miss** | when a complete pass finds what the partial tests had missed | see below |
 | **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
 
-- **The link learnt** (CG-AB) has no launch of its own: the files changed, the test, the run at fault.
+- **The miss** (CG-AB) has no launch of its own: the files changed, the test, the run at fault.
 - **The verdict is apart from the launch:** a launch ends before anybody knows whether its work is good.
 - **Waiting is counted apart**, from the changes of state: quota pause, wait for the human. Otherwise a night of waiting looks like a slow run.
 - **With lanes, two durations:** the time elapsed, and the sum of the launches. The gap is what parallel work saves.

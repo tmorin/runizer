@@ -13,7 +13,7 @@ Each was read by fresh agents, then corrected; the last corrections of the run a
 
 **Checked from top to bottom (2026-12-22):** four fresh agents compared the vision, the decisions, the specifications and the analyses; what followed from a decision was corrected in all of them.
 
-Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35.
+Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35, and CG-AA since S-105.
 
 **Passed through the eight promises (S-67, 2026-12-22):** four fresh agents linked every requirement to a promise or a decision, then tried to break the promises. Errors that followed from a decision were corrected; these corrections were not read again.
 
@@ -21,7 +21,7 @@ Then S-68 to S-73. All the changes of that day were read by a fresh agent, then 
 
 Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
-**Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-98 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The choices left to the operator are in `../ana/ana-20261222-part-1.md`, section 6.
+**Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-98 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The operator then decided the points left: S-99 to S-105 (CG-97, CG-B4, CG-B5; CG-AA removed), not read again.
 
 **Known points to settle:**
 

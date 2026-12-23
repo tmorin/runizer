@@ -8,6 +8,8 @@ concern: Which tests are run, and when, so that a run does not take hours as the
 
 # Tests that grow
 
+**Since then (S-105),** the links learnt and the search by halves were removed; what follows is left as it was.
+
 Raised by the operator on 2026-12-22: tests grow run after run and wave after wave. If everything is run every time, a run ends up taking hours, even days. **Settled (S-47): what is
 verified, and when, is chosen.** How it is chosen, below, was accepted the same day (S-48 to S-51). It is the second version, after four fresh agents: known practices, a design from a blank page, a simulation, and the
 counter-review of the specifications (section 8).

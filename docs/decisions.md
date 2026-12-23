@@ -102,6 +102,13 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-96 | The command `undo` is removed. The final page lists the files changed and says where their initial copy is. Undoing the work of a launch stays inside Runizer (CG-86, CG-90). Changes S-85 |
 | S-97 | One wave, or one run alone, at a time in a **working folder**, not in a project: two worktrees of the same project may each have their own. Makes CG-06 precise |
 | S-98 | The single file, for those who have no Node, is made by Node 26 itself, not by Bun. Accepted exception to "never a beta" (DP-07): Node does not declare this function stable yet. Changes the end of S-88 |
+| S-99 | A command writes what is asked in the journal itself. One process decides and acts. A `give-up`, a `close`, a `resume` or a yes to what cannot be undone, asked to a process that died before reading it, is dropped and named |
+| S-100 | `pause --now` stops the agents at once and keeps the run; their launches are done again at the `resume` |
+| S-101 | An assistant may ask `pause`, `resume`, `give-up` and `close`, naming the exact run or wave; if several runs would end, it must confirm their number. Only what authorises, loosens or raises is typed by the human in person: an assistant may pass on a "no". Makes S-45 precise |
+| S-102 | The dashboard has no button, and no secret in its address: it only reads, and is seen from the machine only |
+| S-103 | At run time, four dependencies: `commander`, `yaml`, `zod`, `@modelcontextprotocol/server`. For development: TypeScript, Biome, `rolldown`. Delivered on npm first |
+| S-104 | No copy is kept once the work is over: git is the initial copy. The restore points serve only while the work moves. Changes the end of S-96 |
+| S-105 | Four mechanisms are removed: the search by halves of the run at fault, the part of the work kept when a run is split during the code, the retrospective of a run given up, the links learnt between files and tests |
 
 **How they replace one another**
 

@@ -25,7 +25,7 @@ A service always there, for all projects, was set aside: to install, to watch, t
 
 Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-92).
 
-**How a command reaches the working process** (waits for P-9, which changes CG-01):
+**How a command reaches the working process** (S-99, CG-01):
 
 ```mermaid
 sequenceDiagram
@@ -77,7 +77,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
 | 2 | assistant, Runizer | a command, or a tool of `runizer mcp` | an ask or a read; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
-| 3 | human, Runizer | a command typed in a real terminal | the same commands; and the answers that only they may give, on what cannot be undone, a protection, a limit (CG-67) | the human, about a second | typed again |
+| 3 | human, Runizer | a command typed in a real terminal | the same commands; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection, to a higher limit (CG-67) | the human, about a second | typed again |
 | 4 | Runizer, human | a page in the browser | waves, runs, tasks, questions. Reads only | nobody | started again; nothing is lost |
 | 5 | Runizer, human | a command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then diagnosis (CG-15) |
@@ -174,7 +174,7 @@ The same content in two forms: text for a human, JSON for a program (`--json`, a
 | Field | Holds |
 | --- | --- |
 | outcome | `accepted`; `refused`, with the reason; `pending`: asked, not seen yet |
-| questions | those open, with their options, the advice, and **who may answer**: the human alone, or the assistant for them |
+| questions | those open, with their options, the advice, and **who may give each one**: the human alone, or the assistant for them |
 | next | the commands that make sense now |
 
 `next` and "who may answer" let any assistant drive Runizer without having learnt it. The exit code says the same as the outcome.
@@ -199,4 +199,3 @@ Three things are set once: Runizer is installed; the harness of the human is tol
 
 - **Not tried:** the end of a session of the system that kills the processes of the user; a sandbox; OpenCode as the harness of the human.
 - **To be tried before the code:** the whole chain, from a real end of the work to the assistant told; a `start` cut, then launched again.
-- Section 3 supposes `pause --now` (P-10).
