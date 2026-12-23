@@ -49,7 +49,7 @@ const STORE = process.env.TRIAL_STORE; // node_modules, in a place that does not
 function folder(p) {
 	const d = realpathSync(mkdtempSync(join(tmpdir(), "archi-"))), skip = ["node_modules", "target"];
 	for (const f of readdirSync(join(M, "proj"))) if (!skip.includes(f)) cpSync(join(M, "proj", f), join(d, f), { recursive: true });
-	if (p === "T1") cpSync(STORE, join(d, "node_modules"), { recursive: true, verbatimSymlinks: true }); else symlinkSync(STORE, join(d, "node_modules"));
+	if (["A1", "T1"].includes(p)) cpSync(STORE, join(d, "node_modules"), { recursive: true, verbatimSymlinks: true }); else symlinkSync(STORE, join(d, "node_modules"));
 	mkdirSync(join(d, "target/kernel"), { recursive: true }); cpSync(join(M, "proj/target/kernel/viewpoint_kernel.wasm"), join(d, "target/kernel/viewpoint_kernel.wasm"));
 	const commit = () => { sh(d, "git", "init", "-q"); writeFileSync(join(d, ".git/info/exclude"), "node_modules\ntarget\n"); must(sh(d, "git", "add", "-A"), "add"); must(sh(d, "git", "-c", "user.name=dev", "-c", "user.email=d@example.invalid", "commit", "-qm", "chore: start"), "commit"); };
 	const patch = () => must(sh(d, "git", "apply", "--unsafe-paths", join(M, p, "patch.diff")), "patch");
