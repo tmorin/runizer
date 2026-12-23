@@ -1,7 +1,7 @@
 ---
 id: SPEC-09
 type: specification
-status: draft
+status: accepted
 concern: Do the specifications hold together, from the need of a human to the result?
 ---
 

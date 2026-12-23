@@ -11,7 +11,7 @@
 | `spec-07-engine.md` | accepted, 2026-12-23 (S-131): the third |
 | `spec-08-harness.md` | accepted, 2026-12-23 (S-137): the fourth |
 | `guides/` (SPEC-10) | accepted (S-139): a guide for each activity of an agent (S-138), before the scenarios |
-| `spec-09-scenarios.md` | draft: the last |
+| `spec-09-scenarios.md` | accepted (S-144) |
 
 Each was read by fresh agents, then corrected; the last corrections of the run and of knowledge were not read again. What a document chose by itself is in its last section. An error found while coding is corrected here first.
 
