@@ -1,7 +1,7 @@
 ---
 id: SPEC-05
 type: specification
-status: draft
+status: accepted
 concern: What each launch of an agent is asked, what it is told, what it returns, and what know-how it is given
 ---
 

@@ -2,7 +2,7 @@
 
 Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, on its own, with any agent harness. The project is in **design**: there is no product code.
 
-**Where we are (2026-12-23):** the vision and the four specifications are settled. The trials are done; the product will be in TypeScript with its own small engine (S-88, S-89). The whole product is being designed in `docs/dev/`; then one roadmap covers it all, with its versions and work packages (S-119 to S-122). Never sort features by version before it exists. The global review is done and its points decided (S-95 to S-105). Statements and traceability are decided (S-106 to S-111), and the first use too (S-112 to S-118). Five documents come before the roadmap (S-120): agents (`spec-05-agents.md`, draft), then formats, engine, link with the harness, scenarios. Things once went too fast: no product code before the operator says so.
+**Where we are (2026-12-23):** the vision and the four specifications are settled. The trials are done; the product will be in TypeScript with its own small engine (S-88, S-89). The whole product is being designed in `docs/dev/`; then one roadmap covers it all, with its versions and work packages (S-119 to S-122). Never sort features by version before it exists. The global review is done and its points decided (S-95 to S-105). Statements and traceability are decided (S-106 to S-111), and the first use too (S-112 to S-118). Five documents come before the roadmap (S-120): agents (`spec-05-agents.md`), formats (`spec-06-formats.md`, draft), then engine, link with the harness, scenarios. Things once went too fast: no product code before the operator says so.
 
 ## Read in this order
 

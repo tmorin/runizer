@@ -180,7 +180,7 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 
 ## 5. Settings
 
-The keys, their defaults and what goes together are in `docs/ana/ana-20261222-settings.md`, accepted as a whole (S-38).
+The keys and their defaults are in `spec-06-formats.md`, section 2; what goes together, in `docs/ana/ana-20261222-settings.md`, accepted as a whole (S-38).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
