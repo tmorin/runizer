@@ -9,9 +9,9 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 
 `dev-01-c4.md` says what the pieces are. This page says what passes between them, who waits for whom, and what the human sees. The examples of screens show the content, not the final words.
 
-## 1. One command to follow, a work apart
+## 1. One CLI command to follow, a work apart
 
-**`start` stays open and shows the work, as an ordinary command.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95).
+**`start` stays open and shows the work, as an ordinary program.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95).
 
 **Inside, the work is a process apart,** the working process. If `start` is cut, the work goes on, and `start` again follows it. If the work were inside `start`, three things would be lost:
 
@@ -19,7 +19,7 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 | --- | --- |
 | **The rest goes on while a question waits** (CG-62) | to announce a question, `start` must end, and would stop the work that does not depend on it |
 | **A pause lets a launch finish** (CG-91) | the only way to pause would be to kill, and pay again for the work of the agents |
-| **A wave of hours, alone, at night** | a harness limits its commands: in Claude Code, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
+| **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
 
 A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
@@ -56,8 +56,8 @@ flowchart LR
   project["<b>Project</b><br/>git, files, tests"]
 
   human <-->|"1. conversation"| assistant
-  assistant <-->|"2. commands or MCP"| runizer
-  human -->|"3. same commands; answers<br/>only they may give"| runizer
+  assistant <-->|"2. CLI commands or MCP"| runizer
+  human -->|"3. same CLI commands; answers<br/>only they may give"| runizer
   runizer -->|"4. progress"| screen --> human
   runizer -->|"5. a message: answer<br/>awaited, pause, end"| human
   runizer <-->|"6. launch, result"| agent
@@ -76,12 +76,12 @@ flowchart LR
 | # | Between | By | What passes | Who waits | If it breaks |
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
-| 2 | assistant, Runizer | a command, or a tool of `runizer mcp` | an ask or a read; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
-| 3 | human, Runizer | a command typed in a real terminal | the same commands; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection, to a higher limit (CG-67) | the human, about a second | typed again |
+| 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say. Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
+| 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection, to a higher limit (CG-67) | the human, about a second | typed again |
 | 4 | Runizer, human | a page in the browser | waves, runs, tasks, questions. Reads only | nobody | started again; nothing is lost |
-| 5 | Runizer, human | a command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
+| 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then diagnosis (CG-15) |
-| 7 | Runizer, project | `git`, the test command | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
+| 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
 | 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, the wave pauses and says so (CG-8A, CG-91) |
 
 **An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
@@ -167,25 +167,25 @@ sequenceDiagram
   R-->>A: w-12 goes on from its journal, and is followed
 ```
 
-## 4. What a command answers
+## 4. What a CLI command answers
 
 The same content in two forms: text for a human, JSON for a program (`--json`, and always by MCP).
 
 | Field | Holds |
 | --- | --- |
-| outcome | `accepted`; `refused`, with the reason; `pending`: asked, not seen yet |
+| outcome | of a command: `accepted`; `refused`, with the reason; `pending`: asked, not seen yet |
 | questions | those open, with their options, the advice, and **who may give each one**: the human alone, or the assistant for them |
-| next | the commands that make sense now |
+| next | the commands and queries that make sense now |
 
 `next` and "who may give each one" let any assistant drive Runizer without having learnt it. The exit code is 0 for "accepted" and for every normal end of `start`, question and pause included: a harness shows another code as a failure (CG-B1).
 
 ## 5. How the assistant is told
 
-This is the weak point: **no way to wake an assistant is both stable and common to the harnesses.** What works everywhere is that a harness tells its assistant when a command left in the background ends.
+This is the weak point: **no way to wake an assistant is both stable and common to the harnesses.** What works everywhere is that a harness tells its assistant when a shell command left in the background ends.
 
 | Way | When |
 | --- | --- |
-| `start`, by the command line, in the background | the usual one. The whole chain was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that the command ended: the assistant then reads its output. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
+| `start`, by the command line, in the background | the usual one. The whole chain was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant launches it again: it follows the same work. When the human types an answer themselves, the assistant must launch it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
 | MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
 
@@ -193,7 +193,7 @@ Harnesses and MCP are preparing better ways (messages sent to a conversation, ta
 
 ## 6. The first use
 
-Three things are set once: Runizer is installed; the harness of the human is told about it (MCP server registered, or a few lines in the instructions of the project); the human chooses, if they wish, the command that sends them a message, in their own account and not in the project (CG-6A). How `runizer` helps to do this is to be designed.
+Three things are set once: Runizer is installed; the harness of the human is told about it (MCP server registered, or a few lines in the instructions of the project); the human chooses, if they wish, the shell command that sends them a message, in their own account and not in the project (CG-6A). How `runizer` helps to do this is to be designed.
 
 ## 7. Not settled
 

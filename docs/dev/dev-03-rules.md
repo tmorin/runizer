@@ -35,7 +35,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-02 | `domain` and `report` touch nothing: only the names on a list may be used there (no clock, chance, environment, `globalThis`). Time and identifiers are given to them | T |
 | DR-03 | Every state and event is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
 | DR-04 | A piece uses only what `dev-01-c4.md` allows. A change of these limits is a change of that document, and is read as such | T, R |
-| DR-0B | Every command is an ask or a read. A read writes nothing: each is run on a folder made read-only. `asks` adds only "asked", and each "asked" gets one outcome, even after a kill | T |
+| DR-0B | What is typed is a command or a query. A query writes nothing: each is run on a folder made read-only. `commands` adds only "asked", and each "asked" gets one outcome, even after a kill | T |
 | DR-05 | What comes from outside (settings, journal, results, events of a harness) goes through a described form before use | R |
 | DR-06 | Only `process` starts processes, with a list of arguments. A line goes to a shell only if the human wrote it, or a validator accepted it (CG-1A) | T |
 | DR-07 | Files are written through `files`: beside, safe on disk, renamed, folder included. Only calls that wait are used | T |
