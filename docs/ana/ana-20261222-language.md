@@ -87,7 +87,7 @@ Every measure is in the good band: **speed separates no language.** Claude Code 
 
 ## 7. Questions for the operator
 
-**Decided:** L-2, TypeScript (S-88); L-1, our own engine, looked at again at part 4 (S-89).
+**Decided:** L-5, no trial, Linux only (S-90); L-2, TypeScript (S-88); L-1, our own engine, looked at again at part 4 (S-89).
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
