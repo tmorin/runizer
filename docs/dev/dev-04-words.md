@@ -51,7 +51,10 @@ The word of the specifications is the name in the code, and has one sense there 
 | **rule** | an item of knowledge that must be respected | what the domain applies: code cites the requirement; a *control* | KN |
 | **fact** | a statement `E`, with its evidence | an item of knowledge of type fact: *known fact*; what the journal says: *line* | CG-C1 |
 | **closing** | the last step of a wave | the last phase of a run: *run closing*; the last commit | S-1, S-2 |
-| **copy** | a second working folder of a repository, for a run done in parallel | a file saved before it is put back (CG-8A): code says *saved file*; a restore point | spec-01 §1 |
+| **copy** | a second working folder of a repository: for a run done in parallel, or for a technical analysis, thrown away and never joined | a file saved before it is put back (CG-8A): code says *saved file*; a restore point | spec-01 §1 |
+| **technical analysis** | one question measured for a solution or a design; it does not choose | steps 1 to 4 of a wave (`analysing`, `review-analysis`); a document of `docs/ana/` | AG-27 |
+| **architecture document** | a file of the project, named by the design, changed by a task | an item of knowledge of the family `architecture` | RN-25 |
+| **guide** | the text of one activity in a brief | a skill; the whole brief | GD-01 |
 | **human** / **assistant** | *human*: who decides (the specs' H; `human:operator` in knowledge). *assistant*: an agent in the harness where the human talks; a user of Runizer. A command records `by: typed` or `by: assistant` | "user" (only in doors); "operator" in code (it is the word of this project's own documents) | S-45, S-91, CG-64 |
 
 **Words of structure:** a **door** (`cli`, `mcp`, `dashboard`); the **working process**, the only one that decides and acts; a **piece**, a folder of `src/`; the **domain**, the pure piece; a **refusal**, a clear message with its exit code; a **defect**, which stops the program and keeps the journal (DR-08); **measures**, whose folder is `metrics/`.

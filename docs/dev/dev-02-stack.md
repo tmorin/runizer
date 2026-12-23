@@ -61,6 +61,7 @@ During development nothing is built: Node reads TypeScript directly, if the code
 src/domain/<subject>/   wave, run, loop, question, tests, statement, knowledge, profile, changes
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
 src/adapter/<harness>/  the names of a harness are nowhere else
+src/agents/guides/  the guides, made from docs/spec/guides when the package is built, without the ids (GD-02)
 test/<piece>/       tests of a piece, same folders as src/
 test/stories/       whole program, with the false harness
 test/tools/         false harness, simulated model

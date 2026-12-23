@@ -80,15 +80,14 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 
 ## 3. Design
 
-**The result holds:** its form, short or RFC, and why; the approach; the approaches rejected, and why; for each check, how the approach answers it; the views that the change touches (components, data, qualities, operation, technologies); the items of knowledge the change will make false, and the architecture document to change; the choices "not confirmed". One document, never a design and an RFC.
+**The result holds:** the approach, with what it changes in the components, the data, the operation and the technologies, if it does; the approaches rejected, and why; for each check, how the approach answers it; the items of knowledge the change will make false, and the architecture document to change; the choices "not confirmed".
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-20 | S | Every check is answered by the approach. The items named exist |
 | RN-21 | A | If an intention is missing: chooses by the principles (CG-6D) and marks it "not confirmed"; asks for an escalation if a wrong choice is costly (S-32) |
-| RN-23 | A | Asks for a technical analysis when it cannot choose without measuring, and the choice is hard to undo or commands the rest (AG-27) |
-| RN-24 | A, V | Writes an RFC when several components change, a contract is shared, data must move, or it is hard to come back; otherwise the short form. The review says if a document is missing, or too many |
-| RN-25 | S | An architecture document named by the design is changed by a task of the planning, in the commit of the run: it says what is, never what is planned |
+| RN-24 | A, V | One document, whose parts are there only if the change touches them (S-142). When several components change, data must move or it is hard to come back, it also says today's state, the ways compared, and how to pass to the new state and back: it is then an RFC. The review says if a part is missing, or too many |
+| RN-25 | S | The architecture document named by the design, outside `docs/knowledge/`, is changed by a task of the planning (one round if none names it), in the commit of the run: it says what is, never what is planned |
 | RN-22 | A | If no approach answers the checks within the limits, says so: it goes to the diagnosis |
 
 ## 4. Planning

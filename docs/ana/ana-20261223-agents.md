@@ -8,6 +8,8 @@ concern: Which agents and which skills does each activity left to a harness need
 
 # Agents, briefs and skills
 
+**Since then (S-138 to S-142):** each activity has a guide in its brief, and a technical analysis was added, which also writes facts `E`. What follows is left as it was.
+
 First of the five documents asked by S-120. An **activity** is one question given to an agent, in one launch. A **brief** is the text given for it. A **skill** is a folder with a file `SKILL.md`: a know-how that an agent reads when it needs it. (B-n) marks what section 7 asks. Two fresh agents attacked the draft: one walked the specifications launch by launch, the other tried to break the recommendations. All were changed but one.
 
 ## 1. In short

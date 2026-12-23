@@ -8,6 +8,8 @@ concern: Which statements does each activity write, what does each one depend on
 
 # Statements and traceability
 
+**Since then (S-138 to S-142):** each activity has a guide in its brief, and a technical analysis was added, which also writes facts `E`. What follows is left as it was.
+
 Asked by the operator: follow a criterion of a wave down to the run that met it and to the test that proved it; say which activity writes which statements; have a model of their dependencies, so that a script finds what is missing. (T-n) marks what section 7 asks.
 
 **Second version.** Three fresh agents attacked the first. Tried on real cases, its table refused too much: it asked every statement for a precise source. This one refuses only what breaks the chain from the need to the proof (section 4).

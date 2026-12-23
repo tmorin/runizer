@@ -81,7 +81,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
-| WV-28 | A | A choice of technology that binds several runs is made here, with a technical analysis if it must be measured. The runs do not make it again; a run that shows it wrong goes to the diagnosis |
+| WV-28 | A | A choice of technology that binds several runs is made here, not in the runs |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
 ## 4. Step 5: roadmap

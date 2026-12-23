@@ -28,6 +28,7 @@ They serve three times: to check the specifications before the code; to say in t
 | SC-11 | What Runizer refuses | Autonomy, truth |
 | SC-12 | What is learnt, wave after wave | Proven knowledge |
 | SC-13 | Another harness, without a shell | All, elsewhere |
+| SC-14 | A choice that must be measured | Truth, respect for the project |
 
 ## SC-01 The first use
 
@@ -237,6 +238,20 @@ The human uses OpenCode, with `runizer mcp`. OpenCode launches the agents too.
 | 7 | For what cannot be undone, the tool answers with the command to type in a terminal | CG-94, CG-67 |
 
 **The end is the same as in SC-03:** nothing outside the adapter knows that the harness changed (PR-16).
+
+## SC-14 A choice that must be measured
+
+In SC-03, run r02 must also write a real spreadsheet. Two packages could do it, or what the project has.
+
+| # | What happens | Rules |
+| --- | --- | --- |
+| 1 | The design hands back one question: which way holds 10 000 lines? No round is counted | AG-27 |
+| 2 | A copy is made, although nothing runs in parallel. Another agent writes the criteria, then measures three candidates, one of them what exists | AG-28 |
+| 3 | The reviewer launches again the measure that decides, and finds the same order. The copy is removed; nothing of it is committed | AG-28 |
+| 4 | The design is launched again with the figures. It chooses, says why, and names `docs/architecture.md`, where a component appears | AG-27, RN-24, RN-25 |
+| 5 | A task adds the package, another changes the document; one commit | RN-25 |
+
+**Launches:** 3 more than without the analysis. **Variants:** no network, so nothing can be installed: the design chooses by the principles, "not confirmed" (AG-29). The choice is hard to undo: the human is asked, with the figures (RN-21).
 
 ## How they are played
 

@@ -19,7 +19,7 @@ Each was read by fresh agents, then corrected; the last corrections of the run a
 
 **Checked from top to bottom (2026-12-22):** four fresh agents compared the vision, the decisions, the specifications and the analyses; what followed from a decision was corrected in all of them.
 
-Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-A1, KN-35, and CG-AA since S-105.
+Then S-63 to S-67. Identifiers no longer used: WV-11, WV-35, RN-23, RN-A1, KN-35, and CG-AA since S-105.
 
 **Passed through the eight promises (S-67, 2026-12-22):** four fresh agents linked every requirement to a promise or a decision, then tried to break the promises. Errors that followed from a decision were corrected; these corrections were not read again.
 
@@ -40,6 +40,8 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 **Engine (2026-12-23):** `spec-07-engine.md` was accepted, then read by a fresh agent and corrected on fifteen points, none of which changes what was decided; these corrections were not read again.
 
 **Lighter (2026-12-23):** three fresh agents challenged the link with the harness and the engine. S-132 to S-135 rewrote `spec-07` and `spec-08`, and changed CG-16, CG-18, CG-46, CG-90 to CG-92, CG-97, CG-B9, WV-13, WV-75, WV-76, RN-30, FM-40, FM-52. RN-47 is no longer used.
+
+**Guides, analysis and design (2026-12-23):** S-138 to S-142 gave `guides/`, added WV-28, RN-24, RN-25, AG-27 to AG-29 and FM keys, and changed the demand `N`. Two fresh agents looked for their impact on every document; the corrections were not read again.
 
 **Known points to settle:**
 

@@ -37,7 +37,7 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Escalation | a question to the human |
 | Project, host | the repository where Runizer is launched; the machine it runs on |
 | Repository | the project, or another one declared in `repos` |
-| Copy | a second working folder of a repository, on its own branch, made by the script for a run done in parallel |
+| Copy | a second working folder of a repository, made by the script: on its own branch for a run done in parallel; without a branch, and thrown away, for a technical analysis |
 | Working folder | the top folder of a worktree, where Runizer is launched; a command typed in a folder below acts on it |
 | Origin | the branch the wave came from |
 | Foreign change | a change of the files of the project, or of another repository declared, made neither by the script nor during a launch |
@@ -124,11 +124,11 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Type | What it is | Written by |
 | --- | --- | --- |
 | **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from; **for whom, and what for** (S-140), or "not said" | Findings; needs of a run alone; the script, for an answer that changes an intention |
-| **E** fact | what is observed, with its evidence | Findings; needs of a run alone; technical analysis |
+| **E** fact | what is observed, with its evidence | Findings; needs of a run alone; technical analysis, numbered by the script after the last one |
 | **U** cause | why it is so | Diagnosis; needs of a run alone |
 | **C** criterion | the state wanted at the end, and how it is observed | Objective |
 | **X** exclusion | what will not be done, and why | Objective; needs |
-| **O** option | a way of doing it | Solution; technical analysis |
+| **O** option | a way of doing it | Solution |
 | **D** choice | what was chosen, and why; a contract is one | Solution; design; any author, for an intention missing |
 | **r** run | a line of the roadmap, with the criteria it promises | Roadmap; the script (WV-36, WV-65, WV-66) |
 | **FR** functional requirement | what the software must do | Needs |
@@ -166,7 +166,7 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 | CG-C3 | S | **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a check that no task serves (RN-30); a fact used by nothing; what a run received and did not cite; a requirement or a check for a criterion that its run did not promise; a sentence of the need that no demand quotes. The reviewer judges whether the links are true, which the script cannot see |
 | CG-C4 | S | The first refusal under CG-C1 of a result is not a round: the author receives the list, and corrects the statements named. Any later refusal of that result is a round (CG-47). This holds for gaps 1 to 6; gap 7 is a failure of the verification (RN-55) |
 | CG-C5 | S | Only the script writes an exception, from a closed list, each lifting one gap: `missing`, gap 4 (WV-61); `left-on-list`, gap 7 (WV-37, RN-B0) |
-| CG-C6 | S | The chain is made from the last accepted result of each step and phase, without the runs given up, nor the design and the planning of a run that was split |
+| CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up, nor the design and the planning of a run that was split |
 | CG-C7 | S | A statement whose review has passed, if it is corrected, takes a new number and names the one it `replaces`. What was accepted before follows it, and is not done again for the link alone. A finding may cite a statement replaced |
 | CG-C8 | S | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
 | CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
@@ -211,6 +211,7 @@ A profile sets the loops and the ceiling of the models (S-23, S-27). The values:
 | Steps 1 to 4 of the wave, author | large | high | no |
 | Steps 1 to 4, review | large | high | no |
 | Roadmap, author and review | large | high | no |
+| Technical analysis, author and review | as the one that asked | high | no |
 | Needs, design, planning, author | medium | high | yes |
 | Needs, design, planning, review | medium | high | yes |
 | Task, mechanical | small | high | does not apply |
@@ -457,7 +458,7 @@ Not settled before, open to correction:
 - Knowledge and measures of all the repositories are in the project (CG-8I).
 - What authorises, loosens or raises is typed in an interactive terminal (CG-67).
 - The list of the set-up files of a harness belongs to its adapter (CG-24).
-- A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection.
+- A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection. The same for the packages that a technical analysis tries: its copy is not a sandbox.
 - The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
 - Tests: stopped at three times the expected duration.
 - A repair run is validated by one more agent (CG-52).

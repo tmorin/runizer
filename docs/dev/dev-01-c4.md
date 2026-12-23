@@ -53,7 +53,7 @@ flowchart TB
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
     local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
     kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
-    account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs")]
+    account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs<br/>and of technical analyses")]
   end
   agent["<b>Harness of an agent</b><br/>one process per launch"]
 
@@ -218,4 +218,5 @@ When it goes on after a stop, the engine first stops the processes left alive, t
 
 ## 5. Not settled
 
+- A copy is needed before parallel runs exist: a full run alone may ask for a technical analysis (AG-28).
 - Several runs at once: the three functions and our own engine hold on paper only; S-89 is looked at again when waves are made.

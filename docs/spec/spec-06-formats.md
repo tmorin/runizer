@@ -140,7 +140,7 @@ Seen in `src/export.js`, function `toCsv`.
 
 | Key | Values |
 | --- | --- |
-| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `profile-raised`, `split`, `goes-on` (after a launch cut), `malformed` |
+| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `profile-raised`, `split`, `goes-on` (after a launch cut), `malformed`, `with-analysis` (AG-27) |
 | `activity` | an activity of `spec-05-agents.md`, or `tests`, `check`, `prepare`, `action` for the script |
 | `at` of a launch | its start |
 | `knowledge` | the identifiers of the items given (KN-30, KN-44) |
@@ -324,8 +324,8 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | --- | --- |
 | `findings` | `test_command`, if nobody gave it: `command`, `in`, `one`, `report`, as in the settings; `prepare_command`: `command`, `in`, when parallel runs are allowed; `not_observed`, `other_needs` |
 | `cause` | none of its own |
-| `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate `O`, its answer to each criterion; `says`, `limits` |
-| `design` | `form` (`short`, `rfc`) and `form_why`; `views`: for each one touched, its text; `architecture_document`; `approach`, `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
+| `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
+| `design` | `approach`, one text; `architecture_document`, if one changes; `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
 | `objective` | `subjects`: for the six of CG-C9, `concerned`, `covered` or `not-concerned`, with a criterion, an item or a reason; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
@@ -361,7 +361,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-40 | S | A result is read in two times: the outer form, then the form of its activity. An error of either is malformed, and names the key, what was found and what is allowed. The "once more" of CG-15 is a new launch, which receives the wrong result and the errors |
-| FM-41 | S | An agent may not say `confirmed: true`, `replaces` nor an exception of CG-C5: refused by name. The script gives the whole names. **When a result returns a statement whose name was already accepted, with another content, the script gives it a new number, writes `replaces`, and corrects the links of the same result** (CG-C7) |
+| FM-41 | S | An agent may not say `confirmed: true`, `replaces` nor an exception of CG-C5: refused by name. The script gives the whole names. **When a result of the same step or phase returns a statement whose name was already accepted, with another content, the script gives it a new number, writes `replaces`, and corrects the links of the same result** (CG-C7) |
 | FM-42 | S | The accepted result is kept in `results/<launch>.json`: the outer form, plus `form`, `launch` and `activity`. It is never changed; a correction is another result |
 
 ## 9. The journal
@@ -405,7 +405,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `paused`, `resumed` | the reason (CG-91), the token if it was asked; for the harness, its words and when it is tried again | the marks |
 | `foreign-change` | the files, what they touch | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
-| `copy-made`, `copy-removed` | the run | the lanes |
+| `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run, the branch, the commit | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |

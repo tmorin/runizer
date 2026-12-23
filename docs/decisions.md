@@ -145,12 +145,13 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-139 | The guides of the activities are accepted as a first version. Their effect is measured with the real Claude Code, with and without them, on defects that the validator does not know; a guide that brings nothing is shortened |
 | S-140 | Each demand also says for whom it is and what for, as a user story does, without a new document. What the need and the project do not say is written "not said", never invented; the validators look whether the result serves that use |
 | S-141 | The guides name the known methods that they follow, beside the instruction, which stays the rule: vertical slices, risk first, walking skeleton, expand and contract, test first, characterization test; after a review by fresh agents, also bisect, five whys, pre-mortem, boundary values, specification by example, preparatory refactoring, semantic conflict. No sprint, no points, no computed priority |
-| S-142 | In a run: needs, technical analysis if needed, design, planning, tasks. In a wave: objective, technical analysis if needed, solution. The agent that designs decides what it needs, on written conditions, and a validator says if a document is missing or too many. The analysis compares and measures, made by another agent in a copy thrown away; the design chooses. The design is one document, short or RFC. The architecture is decided in the design, and its document is changed with the code |
+| S-142 | In a run: needs, technical analysis if needed, design, planning, tasks. In a wave: objective, technical analysis if needed, solution. The agent that designs decides what it needs, on written conditions, and a validator says if a document is missing or too many. The analysis compares and measures, made by another agent in a copy thrown away; the design chooses. The design is one document: short, with more parts when the change is structural, and then an RFC. An analysis never blocks. The architecture is decided in the design, and its document is changed with the code |
 
 **How they replace one another**
 
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
+- S-142 adds to S-27 an author for a technical analysis, and to S-30 a copy made for it even without parallel runs.
 - S-30 and S-58 replace S-9, and "runs follow one another" in S-2: this is now the default only.
 - S-42 is the only exception to S-13, with the split of a run. S-47 limits the criteria tried again under S-42 to those the change can break; a complete pass tries them all.
 - S-50 replaces the part of S-41 on unstable tests.
@@ -176,7 +177,7 @@ Also decided then, and still true:
 - The product is named Runizer, is open source (Apache 2.0), and everything in the repository is in English.
 - The first version works with Claude Code and OpenCode.
 - Agents are plain processes of the harness (`claude -p`, `opencode run`), with the set-up of the operator and without a sandbox. **Accepted risk:** an agent has the rights of the operator on the machine; the
-  deny rules of the harness are the protection.
+  deny rules of the harness are the protection. A technical analysis installs and runs packages that nobody has read (S-142): the same risk.
 
 ## Set aside
 
