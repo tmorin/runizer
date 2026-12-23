@@ -222,7 +222,7 @@ sequenceDiagram
   actor H as Human
   participant A as Assistant
   participant R as Runizer
-  H->>H: npm install -g runizer@<version>
+  H->>H: npm install -g runizer@VERSION
   H->>A: with runizer, fix the date in the invoice footer
   A->>R: --help
   A->>R: start --run "..." (left in the background)
