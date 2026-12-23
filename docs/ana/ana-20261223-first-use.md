@@ -1,7 +1,7 @@
 ---
 id: ANA-20261223-FIRST-USE
 type: analysis
-status: draft
+status: decided (S-112 to S-118)
 authority: decision-support
 concern: From "somebody hears of Runizer" to "the first run is finished and understood", with the fewest things to do and no surprise.
 ---
@@ -114,6 +114,8 @@ So: Runizer gives no right at the launch, though it could; the short list of S-8
 **The first screen of the README:** what it does, in one sentence; what it needs; the two things to type; what it writes; how to limit the cost; what it never does; how to leave.
 
 ## 8. Questions for the operator
+
+**Accepted by the operator on 2026-12-23,** as recommended. The specifications (CG-B6 to CG-BA) are the reference from now on. F-8 is done by the operator.
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |

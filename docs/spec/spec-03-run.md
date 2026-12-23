@@ -154,7 +154,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were |
+| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were. How to keep or drop the work (CG-B8) |
 | RN-71 | S | Without change nor knowledge, no commit is made: the measures wait for the next one (CG-07), and the run is `done` |
 | RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other is a failure of the verification: back to the code, with its message, and it counts as a return. A hook that changes files again at the second commit is one too |
 | RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). Its measures are kept in `local/` and go with the next commit of the wave; a run alone makes a commit of them |

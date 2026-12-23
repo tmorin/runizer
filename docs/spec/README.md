@@ -25,6 +25,8 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
 **Statements and traceability (2026-12-23):** S-106 to S-111 added CG-C0 to CG-CC and changed some twenty-five requirements. The reasons are in `../ana/ana-20261223-traceability.md`.
 
+**First use (2026-12-23):** S-112 to S-118 added CG-B6 to CG-BA and changed CG-18, CG-26, CG-83, CG-90. The reasons are in `../ana/ana-20261223-first-use.md`.
+
 **Known points to settle:**
 
 - The threshold of the pause before the limit of the quota (CG-92, S-82).

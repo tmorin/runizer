@@ -194,7 +194,33 @@ Harnesses and MCP are preparing better ways (messages sent to a conversation, ta
 
 ## 6. The first use
 
-Three things are set once: Runizer is installed; the harness of the human is told about it (MCP server registered, or a few lines in the instructions of the project); the human chooses, if they wish, the shell command that sends them a message, in their own account and not in the project (CG-6A). How `runizer` helps to do this is to be designed.
+Install, then ask (S-113 to S-118). Everything else is optional.
+
+```mermaid
+sequenceDiagram
+  actor H as Human
+  participant A as Assistant
+  participant R as Runizer
+  H->>H: npm install -g runizer@0.x.y
+  H->>A: with runizer, fix the date in the invoice footer
+  A->>R: --help
+  A->>R: start --run "..." (left in the background)
+  alt something is missing
+    R-->>A: all the problems, with what to type. Nothing written
+  else
+    R-->>A: branch, files written, cost, tests: what will be done
+    A-->>H: here is what it will do
+    Note over R: works
+    R-->>A: done. To keep: ... To drop: ...
+  end
+```
+
+- **Optional:** lines in the instruction file, so that the assistant thinks of Runizer by itself; the MCP server, for an assistant without a shell; the shell command that sends a message (CG-6A); a settings file.
+- **Rights:** agents have those that the harness already has in the folder (S-112, tried). A human who approves each request by hand has recorded none: the first start says which line to record (CG-B9).
+- **To try without touching one's folder:** a worktree (S-97).
+- **To leave:** `npm uninstall -g runizer`. `.runizer/`, `docs/knowledge/` and the branches stay, as plain files.
+
+**Not tried:** a real assistant told only "with runizer".
 
 ## 7. Not settled
 

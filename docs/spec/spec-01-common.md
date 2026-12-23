@@ -173,7 +173,7 @@ The keys, their defaults and what goes together are in `docs/ana/ana-20261222-se
 | CG-23 | S | The settings are read once, at the start, and copied in the journal. A resumed wave keeps them |
 | CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, on which the instruction files for agents (S-57) are not. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
-| CG-26 | S | Without a known harness, the start is refused |
+| CG-26 | S | The harness is the one named, otherwise the one Runizer is launched from, otherwise the only known one installed, which is said (S-118). With several, or none, the start is refused, with their names |
 | CG-27 | S | A value whose requirement is marked [later] is refused as "not delivered yet": `branch: run`, `exit: pull-request`, and `commit: never` for the project in a wave. A run alone accepts `commit: never` |
 | CG-28 | S | `instruction` is given to every launch of an agent, `commit_trailer` ends every commit |
 | CG-34 | S | Runizer never changes the settings, nor behaves differently, because of the measures. It may write a proposal on the final page (S-35) |
@@ -312,7 +312,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-80 | S | Only the script commits, changes branch, pushes or opens a pull request. The files of a commit are those it computed, never "everything" |
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
 | CG-82 | S | A push or a pull request needs an explicit setting |
-| CG-83 | S | At the start, changes not committed in the project stop the launch, with their list. A run alone with `commit: never` leaves them alone and names them on its page |
+| CG-83 | S | At the start, changes not committed of files that git knows stop the launch, with their list. New files not ignored do not (S-116): they are listed, and are foreign changes there from the start (CG-88, CG-89), so the wave asks before a plan or the origin touches one. If a launch changes one all the same, its first content is copied to `local/` and kept (CG-8A), and the wave asks before it goes into a commit. A copy for parallel runs does not have them, and the page says so if there are any. A run alone with `commit: never` leaves them alone and names them on its page |
 | CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing), so that it is recognised after a crash |
 
 **Restore points**
@@ -350,7 +350,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-90 | S | After any stop, the same command goes on from the journal. A launch without an accepted result is undone (CG-86) and done again. Before that, every file about to be put back is copied to `local/` and named on the page: the stop counts as a part of the launch interrupted (CG-8A), and a change made by the human during it is never lost |
+| CG-90 | S | After any stop, the same command goes on from the journal, if this version of Runizer knows its form: the first line gives its number. Otherwise it is refused, naming a version that does (S-117). A launch without an accepted result is undone (CG-86) and done again. Before that, every file about to be put back is copied to `local/` and named on the page: the stop counts as a part of the launch interrupted (CG-8A), and a change made by the human during it is never lost |
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: quota, foreign change, limit, the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted, except with `pause --now` (CG-97). Each reason is lifted separately |
 | CG-92 | S | When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82); until the threshold is chosen, it waits for the refusal of the harness. It goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
@@ -385,6 +385,11 @@ Every command accepts `--json`, which gives the same answer for a program.
 | CG-B3 | S | Every command says which commands make sense now: after an accepted `answer` or `resume`, `start`, so that the assistant is told again |
 | CG-B4 | S | `pause`, `resume`, `give-up` and `close` are recorded with how they came: typed, or asked by an assistant (by MCP, or without an interactive terminal, as in CG-67). An assistant must name the run or the wave; if several runs would end, it is refused once with their list, then accepted with their number, `--runs <n>` (S-101) |
 | CG-B5 | S | A line "asked" names the working process that held the lock, or none. A new working process drops, and names, a `give-up`, a `close`, a `resume` or a yes to what cannot be undone that was addressed to another process: it must be asked again. Addressed to none, it is applied by the process that the same command launched. Any other thing asked is applied (S-99) |
+| CG-B6 | S | **Conditions to start** (S-113). Also checked: the version of Node; the project is on a branch, otherwise the refusal gives the line that creates one; git can name the author of a commit, unless nothing is committed. All the problems are shown at once, each with what was found and what to type, then "nothing written, no agent launched" |
+| CG-B7 | S | **Every `start` with a need says at once what will be done** (S-114), from the settings and the case: identifier, harness, profile; branch and where it comes from, commits, whether it pushes; what is written in the project; limit of cost, or "no limit"; what is known of the tests; the files not known to git. It asks nothing. It gives no forecast of the cost, but the range measured in this project, once there is one |
+| CG-B8 | S | **At the end, how to keep the work and how to drop it** (S-114): the lines to type, only when they work as they are. Otherwise the page says what to do. Runizer types neither |
+| CG-B9 | S | If the harness refuses a launch because nobody is logged in, or because an agent has no right to write or to run anything, the work is a block `missing-access` at once: no second try, no diagnosis. The message of the harness is repeated, with the line to record there. One action refused among others follows CG-19 |
+| CG-BA | S | `--help` is written for an assistant as well as for a human (S-115): when to take `--run`, leave `start` in the background and not ask again and again, pass on at once what CG-B7 says, then the questions. It ends with a few lines that the human may paste in the instruction file of their harness. Runizer writes them nowhere |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)
 

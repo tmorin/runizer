@@ -50,6 +50,8 @@ During development nothing is built: Node reads TypeScript directly, if the code
 
 - **On npm first**, as `runizer` (the name was free on 2026-12-23), published by GitHub Actions without a stored key, with the proof of its origin that npm gives (documented by npm; asks for a public repository). The first publication is made by the operator.
 - **Later as single files on GitHub**, with their checksums, for Linux, made by Node 26 (S-98). Tried: it works on a machine without Node, CLI commands and MCP server included, and starts in 0.15 s. 156 MB, some 30 MB once compressed. It asks for glibc 2.28 or later, `libatomic`, `libstdc++` and `libgcc_s`: so not Alpine. Before the first one is given, the licences of Node and of the six packages are joined (DR-26); all are compatible with ours. Node still marks this function "active development": the exception to DP-07 is accepted, as only this file depends on it, npm does not.
+- **Installed once per machine, at an exact version** (S-113): `npm install -g runizer@0.x.y`. No script runs at install.
+- **The README shows, on its first screen:** what it does; what it needs; the two things to type; what it writes; how to limit the cost; what it never does; how to leave.
 - **Versions `0.x`** until waves work: anything may change, and the notes say what.
 - **Runizer never updates itself**, sends nothing about its use, and says its version in each journal.
 

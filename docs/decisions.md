@@ -116,6 +116,12 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-110 | The dashboard and the final page show, for each criterion, its state, its run and its proof. The command `trace` follows the chain; adds to the commands of S-85 |
 | S-111 | Non-functional subjects are answered once per wave: speed, security and private data, reliability, access for all, maintenance, compatibility. Not in a run alone |
 | S-112 | Agents have the rights that the harness already has in the folder. Runizer adds none at the launch: the short list of S-86 says which tools exist, not which are allowed. Tried (`ana-20261223-first-use.md`, section 6) |
+| S-113 | Installed once per machine. No `init`, no wizard, no command to check the set-up: `start` checks everything before it launches an agent, and shows all the problems at once |
+| S-114 | `start` always says what it will do: branch, commits, files written, limit of cost, tests. The end says how to keep or drop the work |
+| S-115 | Nothing to set up for the assistant: the human names Runizer, `--help` does the rest. Runizer may print lines for an instruction file, and never writes them nor any set-up of a harness |
+| S-116 | Files that git does not know do not stop the start. They are protected as the changes of someone else. Makes S-39 precise |
+| S-117 | After an update, a wave goes on if the new version knows the form of its journal; otherwise it is refused, naming a version that does |
+| S-118 | Without a harness named nor one it is launched from, Runizer takes the only one installed, and says so; with several, it is refused with their names |
 
 **How they replace one another**
 

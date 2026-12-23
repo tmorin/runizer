@@ -15,7 +15,7 @@ escalation, git and tests are in `spec-01-common.md` (CG-nn) and are not repeate
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-01 | H | Gives a need in their own words. May add what CG-22 allows |
-| WV-02 | S | Checks settings, harness, lock, state of the project and restore point (CG-06, CG-20 to CG-28, CG-83, CG-87), creates the wave, writes the need as given |
+| WV-02 | S | Checks settings, harness, lock, state of the project and restore point (CG-06, CG-20 to CG-28, CG-83, CG-87, CG-B6), creates the wave, writes the need as given |
 | WV-03 | S | With `branch: wave`, fetches, then creates the branch of the wave from the origin: the branch the project is on. If an earlier wave is not merged in it, says so at once and goes on |
 
 ## 2. States
