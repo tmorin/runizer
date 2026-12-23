@@ -27,7 +27,7 @@ human changes (S-29), and Runizer never changes them from its measures (S-35).
 | Line at the end of commits | none | **new** |
 | Form of the message | the form of the project | no key: the contribution guide and the history give it |
 | Permanent instruction | none | **new**, as "what the human always wants"; anything longer is knowledge |
-| Parallel | runs and tasks, both off (S-30) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
+| Parallel | runs only, off (S-30, S-134) | **new:** `parallel`, first version (S-58): `false`, a number, or `true` for 3. With it, `prepare`: the command that makes a copy ready |
 | Limits | cost, duration, files off limits, only if given | **new:** `limits`, empty by default |
 | Actions that cannot be undone | always asked (S-45) | **new:** `actions`, `allow` or `never`; the rest is asked (S-71) |
 | Tools of the agents | none | **new:** `tools`, added to the short list (S-86) |
@@ -76,7 +76,6 @@ profile: LOW                     # LOW
 instruction: "Answer in English."   # none
 parallel:
   runs: 2                        # false; a number, or true for 3
-  tasks: false                   # false; same
 repos:                           # default: this repository alone, with the values below
   main:
     path: .

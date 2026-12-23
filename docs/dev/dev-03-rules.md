@@ -14,7 +14,7 @@ For whoever writes the code of Runizer: an agent, most of the time. The operator
 | Id | Principle | In practice |
 | --- | --- | --- |
 | DP-01 | **The work of the human is never lost** | when in doubt, copy first, or stop and say why |
-| DP-02 | **A crash is a normal case** | every action says how it is done, found again, undone |
+| DP-02 | **A crash is a normal case** | every action follows one of the three rules of `spec-07-engine.md`, section 4 |
 | DP-03 | **Deciding is apart from doing** | a rule is tested without a file, a process or an agent |
 | DP-04 | **What agents write is not trusted** | what they return is checked, what they ask to run is read first (CG-1A), what they change is compared |
 | DP-05 | **Say what is true** | refuse by name, never ignore; "not reviewed", "not tested", "unknown" are written in full |

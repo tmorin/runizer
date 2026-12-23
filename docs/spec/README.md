@@ -37,6 +37,8 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
 **Engine (2026-12-23):** `spec-07-engine.md` was accepted, then read by a fresh agent and corrected on fifteen points, none of which changes what was decided; these corrections were not read again.
 
+**Lighter (2026-12-23):** three fresh agents challenged the link with the harness and the engine. S-132 to S-135 rewrote `spec-07` and `spec-08`, and changed CG-16, CG-18, CG-46, CG-90 to CG-92, CG-97, CG-B9, WV-13, WV-75, WV-76, RN-30, FM-40, FM-52. RN-47 is no longer used.
+
 **Known points to settle:**
 
 - The threshold of the pause before the limit of the quota (CG-92, S-82).

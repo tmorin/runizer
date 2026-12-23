@@ -210,7 +210,7 @@ sequenceDiagram
   end
 ```
 
-**Each action says three things:** how to do it, how to find on disk that it was done, how to undo it. When it goes on after a stop, the engine first stops the processes left alive, then for an action without its line asks "was it done?": yes, the line is written; no, it is undone and done again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
+When it goes on after a stop, the engine first stops the processes left alive, then follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short leaves a line of its own, and its identifier is not used again.
 
 **When the working process itself fails** (a defect, DR-08), it is detached and nobody sees it. It leaves its message in `.runizer/local/`; `start` and `status` show it, instead of waiting without end.
 

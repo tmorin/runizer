@@ -30,71 +30,39 @@ When several things are possible, in this order:
 2. the results that wait, in the order in which they ended;
 3. a join under way, then the next one, in the order of the roadmap;
 4. the first of the roadmap among the runs that can start or resume (WV-41), with its lane (WV-77);
-5. the tasks of a run (RN-40, RN-47).
+5. the next task of a run (RN-40).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-10 | S | The order depends only on the journal: the same journal gives the same decision |
 | EN-11 | S | During a pause, results are still taken into account, and the state changes; no launch, test, join, action nor commit starts. A run may then become `waiting`: its question is sent, and its work is set aside at the `resume`, as the human may be working in the folder (CG-93) |
 
 ## 3. What moves at the same time
 
-| | At the same time as |
-| --- | --- |
-| The steps of a wave, the closing | nothing |
-| A run outside a lane | nothing: one run at a time in the folder |
-| Runs of a lane, each in its copy | each other, up to `parallel.runs` |
-| Tasks of a lane, in the folder of their run | each other, up to `parallel.tasks` for the whole wave. Each run moving always has one task; the number bounds the others, given in the order of the roadmap |
-| A join, an action, a commit, taking in the origin | nothing that writes or tests in the same folder |
-| A question open | everything that does not depend on it |
+**Only the runs of a lane,** each in its copy, up to `parallel.runs`. Everything else is done one after the other: the steps of a wave, the tasks of a run (S-134), a run outside a lane. A question open stops only what depends on it.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-20 | S | In one folder, only one thing writes, except the tasks of a lane, which share no file (RN-30). Tests and reviews of a folder count as reading it: nothing writes there meanwhile |
+| EN-20 | S | In one folder, one thing at a time: a launch, tests, a join, an action, a commit |
 | EN-21 | S | A run that joins keeps the folder of the wave from its join to its commit, retrospective and closing included (WV-71). The others of its lane go on in their copies. If it becomes `waiting` or `blocked` in the meantime, or goes back to its code (WV-72), its work is set aside and the folder is given back |
-| EN-22 | S | A run that waits for the repair run does not depend on it (WV-66): it goes on when the repair run, or the last of its parts, reaches any end state, `given-up` included |
 
 ## 4. After a stop
 
-A **stop** is a kill, a crash or a machine switched off. In this order, before anything new:
+A **stop** is a kill, a crash or a machine switched off. Before anything new:
 
-1. take the lock; a dead process loses it (CG-06, CG-8D);
-2. read the journal; a cut line is ignored and named (CG-04);
-3. **stop what is still alive:** every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone: it is left to finish, and its output goes with the question (CG-65);
-4. settle each effect that may have been made without its line, with the table below;
-5. compare the files with those of the last line (CG-88);
-6. treat what was asked in the meantime (CG-B5), then go on with section 1.
-
-**How each effect is found again.** "Before" and "after" say where its lines are written.
-
-| Effect | Lines | Was it done? Look at | If not, or only half |
-| --- | --- | --- | --- |
-| Launch of an agent, tests | before and after | the line of its end; for one that is `lost`, the line `undone` | `lost`, then files saved, put back, `undone`, done again (CG-90). Not a round, nor an interruption |
-| Result accepted | after | `results/<launch>.json`, with its hash | judged again, from what `raw/<launch>/` holds |
-| Restore point | with the launch | its files, complete | taken again |
-| Branch made | after | the branch, and the commit where it starts | made again; elsewhere, the start is refused (FM-31) |
-| Commit | after | the last lines of the commits since the last one known (CG-84) | made again. A restore point is taken before a commit: files that differ from it were changed by the hooks of the project, not by the human, and are verified again (RN-72) |
-| Push | after | the branch on the server | pushed again; refused: WV-81 |
-| Work set aside, put back | after | the tip of `runizer-local/<run>`, against the one of its last line `set-aside` | set aside, the tip has moved: the work is safe, only the folder is put back; it has not: from the beginning. Put back: the folder goes back to the last commit, then again |
-| Copy made, removed | after | the list of the worktrees of git | half made: removed, then made again |
-| Join | before and after | nothing: without its line `joined`, it was not done. A join makes no commit: that of the run comes later | the folder is put back, foreign changes excepted, then done again |
-| Origin taken in | after | a commit of kind `merge` whose second parent is the origin | the folder is put back, then done again. The same to undo it (WV-49) |
-| Operation of knowledge, need filed | after | the file, compared with what the operation gives | written again: the same content twice changes nothing |
-| Action that cannot be undone | before and after | **nothing: it is never guessed** | the human is asked (CG-65), with the output already seen |
-| Message to the human | after | nothing | sent again: twice is better than never |
-| Measures | with a commit | the lines of the file, by wave and launch | the missing ones are added |
-| `local/tests/<repository>.json` | none | nothing | made again from the journal |
-| `prepare`, trial of two copies (WV-76) | after | nothing | the copies are removed, and it is done again |
-| Restore points removed, locks | none | nothing | removed at the next `start`; a dead process loses its locks |
-| Page, status | none | nothing | made again from the journal |
+1. take the lock (CG-06, CG-8D); read the journal, ignoring a cut line (CG-04);
+2. stop what is still alive: every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone, which is left to finish;
+3. apply the three rules below to what has no line of its end;
+4. treat what was asked in the meantime (CG-B5), then go on with section 1.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-30 | S | Each effect of the program has its row in this table. An effect without a row is not added |
-| EN-31 | S | Settling can itself be cut anywhere, and is then done again from the first point |
-| EN-32 | S | The same work without a stop and with stops gives the same final state, commits and answers asked, apart from the launches `lost`. An action may be asked about once more |
-| EN-33 | S | **Three stops in a row while the same thing moved** (same run, task and activity; or the same join, commit or taking in of the origin), whatever else has ended in between: the work is paused, reason `defect`, and the human is told. Otherwise a launch that kills the machine, by its memory for instance, would be started again without end |
-| EN-34 | S | After a working process ended by a defect (`defect.txt`), or with a journal that no rule can read, nothing is settled nor repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
+| EN-35 | S | **A commit is looked for in git,** by its last lines (CG-84). Found: its line is written. Not found: it is made again |
+| EN-36 | S | **An action that cannot be undone is never guessed:** the human is asked, with the output already seen (CG-65) |
+| EN-37 | S | **Everything else is done again.** A launch goes on with the work begun (CG-90); a result already given is judged again; tests, a push, a file, a message to the human are simply done once more. What moves the files of the project by itself (join, origin taken in, work set aside or taken again, commit with the hooks of the project) takes a restore point first, and starts again from it |
+| EN-31 | S | These rules can themselves be cut anywhere, and are then applied again |
+| EN-32 | S | With or without stops, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
+| EN-33 | S | **Three stops in a row while the same thing moved:** the work is paused, reason `defect`, and the human is told. Otherwise a launch that fills the memory of the machine, for instance, would start again without end |
+| EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
 ## 5. Times
 
@@ -104,25 +72,20 @@ A **stop** is a kill, a crash or a machine switched off. In this order, before a
 | Tests | CG-AG | CG-AG |
 | Between asking a process to stop and killing it | 10 seconds | killed, with all that bears its mark |
 | Command that tells the human | 10 seconds (CG-6C) | stopped |
-| Quota without a time to go on | 30 minutes (CG-92) | tried again |
+| Harness unavailable, without a time to go on | 30 minutes (CG-92) | tried again |
 | `limits.duration` | as set, waiting left out | paused, reason `limit` |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | EN-40 | S | The clock is looked at every minute, never one long timer: a machine that slept does not count the sleep as work, nor as a launch without a step |
-| EN-41 | S | A clock that goes back changes nothing: lines are ordered by their number, and a duration is never negative |
 
 ## 6. It always ends
 
-Without the human, the number of launches is bounded:
-
-- each loop has its maximum (CG-40), and a new count comes only from an answer to a diagnosis, a split, a return or a full form;
-- each cause is answered once per run (CG-53), a run is split once, there is one repair run per wave, and a light run becomes full once.
+Without the human, the number of launches is bounded: each loop has its maximum (CG-40), and a new count comes only from an answer to a diagnosis, once per cause (CG-53), a split, a return or a full form, once each. A rule that adds another new count says why the work still ends.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-50 | S | A new count is given only by these events. A rule that adds another one says why the work still ends |
-| EN-51 | S | For a run, a block that comes back with the same cause and the same subject is not offered "unblock" again (`spec-02-wave.md`, section 5): without this, a human or an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
+| EN-51 | S | For a run, a block that comes back with the same cause and the same subject is not offered "unblock" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
 
 ## 7. What was tried
 
@@ -130,30 +93,35 @@ Without the human, the number of launches is bounded:
 
 - **10 000 waves, 435 987 launches, 131 427 stops** (`node play.mjs 5000 10001`, then `20001`): all closed. Never twice the same commit, nor two writers in a folder, nor an action done more often than it was allowed, nor a launch during a pause; the state read again from the lines is always the same. The longest wave without a limit of cost has 257 launches.
 - **Does the trial see a fault?** Thirteen were put in one by one, and each was seen, one of them by a crash of the trial. At first, five were not: the trial had to be made harder. A fresh reader then found one more in the model itself, which gave the folder back too early after a join (EN-21); it is corrected, and now looked for.
-- **What it taught:** EN-02 comes from it: the first model wrote a decision in several lines, and waves stayed stuck. EN-22 too: a model where the runs *depended* on the repair run left three waves in ten thousand stuck. Without EN-51, or without CG-53, waves never end.
+- **What it taught:** EN-02 comes from it: the first model wrote a decision in several lines, and waves stayed stuck. The rule that a run waits for the repair run without *depending* on it (WV-66) was confirmed: a model where the runs *depended* on the repair run left three waves in ten thousand stuck. Without EN-51, or without CG-53, waves never end.
 - **Runizer keeps its own engine** (S-89, to be looked at again with waves and parallel runs): on this model, some 170 lines hold the rules of the wave, of the run and of the lanes. The settling is beside them, much simpler than the real one.
 
-**Not in the model:** real files, git and processes (tried apart, for one run, in the other trials); tasks in parallel; foreign changes; the origin; `pause --now`; the limits; work set aside; several repositories; the repair of the tests; `close` and `give-up` given as commands; EN-33; a kill during the settling. Each has a row or a story here, not a proof.
+**Not in the model:** real files, git and processes (tried apart, for one run, in the other trials); foreign changes; the origin; `pause --now`; the limits; work set aside; several repositories; the repair of the tests; `close` and `give-up` given as commands; EN-33; a kill during the settling. Each has a row or a story here, not a proof.
+
+**Read by three fresh agents** when the operator found the whole over-engineered (S-132): one of them wrote a program of 76 lines that launches, checks, reviews, corrects, works on two tasks at once, and goes on after a kill. It holds neither questions, nor foreign changes, nor actions that cannot be undone. Its idea of going on instead of undoing was taken (S-133); its idea of doing without a journal was not.
 
 ## 8. Stories to test
 
 | Story | Expected |
 | --- | --- |
-| Killed before and after each line, and during the settling | the same end (EN-32) |
+| Killed before and after each line, and while the rules of section 4 are applied | EN-32 |
 | Killed between the commit of a run and its line | one commit |
-| Killed during an action that cannot be undone | never done again without a yes |
-| The program dies, an action that cannot be undone still moves | it finishes; the human is asked, with its output |
+| Killed during an action that cannot be undone, dead or still moving | never done again without a yes; asked with its output |
+| An agent cut in the middle of a task | another one goes on with the files as they are; what it may not change is put back at the end |
+| The human changes a file while the work is stopped | nothing undone; the file is named on the page |
 | A hook of the project changes files, then the program is killed | no foreign change; verified again |
-| Killed while the work of a run is set aside | nothing lost, nothing set aside twice |
 | A launch that kills the program each time | paused after the third stop |
 | Two runs of a lane ready to join | one after the other; the second on the state left by the first |
 | The run that joins asks a question | its work is set aside, the next one joins |
 | The repair run is split, then its last part is given up | the runs that waited go on |
-| The human answers "go on" each time | the wave ends |
 | The machine sleeps two hours during a launch | the launch is not stopped for this reason |
-| `close` is asked while three launches move | nothing new starts; they are stopped and undone; then the closing |
+| `close` is asked while three launches move | nothing new starts; they are stopped, their work set aside; then the closing |
 
-## 9. Chosen here
+## 9. Identifiers no longer used
+
+EN-10, EN-22, EN-30, EN-41, EN-50 (S-132): said elsewhere, or part of EN-35 to EN-37.
+
+## 10. Chosen here
 
 Not settled before, open to correction:
 
@@ -161,4 +129,4 @@ Not settled before, open to correction:
 - The order of section 2.
 - A pause after three stops while the same thing moved (EN-33).
 - 10 seconds before a process is killed.
-- The message to the human may arrive twice after a stop.
+- An agent cut is followed by a new launch, never by the same session continued: one way only, for every harness.

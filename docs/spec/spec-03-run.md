@@ -89,14 +89,14 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 
 ## 4. Planning
 
-**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, its lane, the kind of work (mechanical, hard, sensitive, other), the knowledge it needs and the skills to follow (AG-33); the **actions**: the exact
+**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, the kind of work (mechanical, hard, sensitive, other), the knowledge it needs and the skills to follow (AG-33); the **actions**: the exact
 command and target of what cannot be undone; the tests that must not be weakened; the partial tests, and whether the effect is wide or unknown (CG-A5); the subject of the commit.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. Dependencies exist and form no cycle. Two tasks of a lane do not depend on each other and have no file in common. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
+| RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. Dependencies exist and form no cycle. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
 | RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests. If the list is learnt only after the review (CG-1A), and a check needs a test on it, the planning is redone: one round |
-| RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Do the lanes share something outside the files? Are the partial tests right? Are there several subjects? |
+| RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
 | RN-35 | S | When the review passes, an action neither accepted nor allowed by the settings (CG-6G), or judged different from what was accepted, is asked about at once, with its exact command. The run goes on up to the action |
@@ -115,7 +115,6 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-44 | S | An unstable test met under CG-AC gives a task of repair, added to the plan |
 | RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
 | RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |
-| RN-47 | S | With `parallel.tasks`, the tasks of a lane are launched together in the folder of the run, up to the number allowed (WV-75), from one restore point. Their checks are run when all are finished: the agents are told not to rely on tests meanwhile. A task that fails is then done again alone, its own files only being put back. A changed file that no task planned makes the lane fail, whatever else failed: its tasks are undone and done again one after the other, and this is not a round. After an interruption, only the files planned by the tasks not accepted are put back. The script cannot tell which task wrote a planned file: the verification reads the whole |
 
 ## 6. Verification
 
@@ -225,8 +224,6 @@ By the script alone, in this order:
 | The hook reformats files | verified again, then committed |
 | A check on a test not written yet | not yet; the run goes on |
 | `hard`, then `wrong-approach` | the work is kept as advice, the design starts from clean files |
-| Two tasks of a lane, one fails | the other is kept; the first is done again alone |
-| A task of a lane writes a file nobody planned | the lane is undone, its tasks done one after the other |
 | A run alone must change two repositories | it becomes a wave, one part per repository |
 | The origin moved during a run alone | taken in before the action, verified again |
 | Stop during the retrospective | done again; the verdict stands |
@@ -241,7 +238,6 @@ Not settled before, open to correction:
 - A hook that refuses the commit sends the run back to its code (RN-72).
 - A run alone that is split keeps its identifier and becomes a wave (RN-86).
 - A run alone blocked leaves its work in the folder (RN-A4).
-- The tasks of a lane that wrote a file nobody planned are done again one after the other (RN-47).
 - A light run touches five files at most (RN-14, RN-94).
 - What a light run may touch is named by its first call; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).

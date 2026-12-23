@@ -57,7 +57,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | --- | --- | --- |
 | WV-10 | S | Any event not in this table is refused, and changes nothing |
 | WV-12 | S | A wave never closes because the human did not answer |
-| WV-13 | S | When the human closes the wave, in this order: no new launch of a run; the launches moving are stopped and undone; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
+| WV-13 | S | When the human closes the wave, in this order: no new launch of a run; the launches moving are stopped; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
 | WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
 
 ## 3. Steps 1 to 4: understand and choose
@@ -175,8 +175,8 @@ estimated.
 | WV-72 | S | If it does not fit, or its checks fail once joined, a task "make it fit" is added to its plan, and it goes back to its code on the current state. This counts as a return from the verification. A restore point is taken before each join. If the join fails, waits or is interrupted, the folder is put back, foreign changes excepted, before the next one |
 | WV-73 | S | In a repository on `branch: current`, or without commits, the runs of a lane are done one after the other, and this is said once |
 | WV-74 | S | The block of a run does not stop those of its lane |
-| WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. The same for `parallel.tasks`, which counts for the whole wave, all its runs together |
-| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes two copies, prepares them and runs there, at the same time, the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
+| WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. |
+| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes one copy, prepares it and runs there the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
 | WV-77 | S | The next lane, the repair run or any other run starts or resumes once every run of the lane has joined, or is `waiting`, `blocked` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
 | WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |

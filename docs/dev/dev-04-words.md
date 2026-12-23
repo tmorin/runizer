@@ -34,7 +34,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **result** | what a launch returns, in the form given | a test report; the end of a wave (`reached`, `partly`, `not-reached`) | CG-12 |
 | **state** | where a wave, a run or a task is, computed from the journal; in code, `State` is all that `evolve` computes from one journal | a mark; a file (`status.md` is a rendering) | CG-01 |
 | **mark** | added to a state, not a state: of a wave, **paused** (set and lifted, with reasons) and **waiting** (computed) | a state: `waiting` is also one for a run and for a criterion, always qualified; the *mark of the processes* of a launch (qualified: *process mark*) | CG-91, spec-02 §2 |
-| **pause** | the mark *paused*: no new launch starts. Reasons: quota, foreign change, limit, the human | a stop. `--now` adds a stop to it | CG-91 |
+| **pause** | the mark *paused*: no new launch starts. Reasons: harness unavailable, foreign change, limit, defect, the human | a stop. `--now` adds a stop to it | CG-91 |
 | **stop** | Runizer ends a process (a launch, with all it started), or the working process is found dead | a pause; the end of a loop (*loop stopped*, always qualified); a step that "asks to stop" (a question) | CG-16, CG-90 |
 | **interruption** | a launch ended without a result, not by its own fault; the second at the same place stops the loop | a stop asked by the human, which is never counted | CG-46 |
 | **go on** / **resume** / **follow** | *go on*: `start` without a need, after a stop. *Follow*: `start` shows a work that moves. *Resume*: lift a pause | each other | CG-90, CG-93, CG-B2 |
@@ -51,7 +51,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **rule** | an item of knowledge that must be respected | what the domain applies: code cites the requirement; a *control* | KN |
 | **fact** | a statement `E`, with its evidence | an item of knowledge of type fact: *known fact*; what the journal says: *line* | CG-C1 |
 | **closing** | the last step of a wave | the last phase of a run: *run closing*; the last commit | S-1, S-2 |
-| **copy** | a second working folder of a repository, for a run done in parallel | a file saved before it is put back (CG-8A, CG-90): code says *saved file*; a restore point | spec-01 §1 |
+| **copy** | a second working folder of a repository, for a run done in parallel | a file saved before it is put back (CG-8A): code says *saved file*; a restore point | spec-01 §1 |
 | **human** / **assistant** | *human*: who decides (the specs' H; `human:operator` in knowledge). *assistant*: an agent in the harness where the human talks; a user of Runizer. A command records `by: typed` or `by: assistant` | "user" (only in doors); "operator" in code (it is the word of this project's own documents) | S-45, S-91, CG-64 |
 
 **Words of structure:** a **door** (`cli`, `mcp`, `dashboard`); the **working process**, the only one that decides and acts; a **piece**, a folder of `src/`; the **domain**, the pure piece; a **refusal**, a clear message with its exit code; a **defect**, which stops the program and keeps the journal (DR-08); **measures**, whose folder is `metrics/`.
