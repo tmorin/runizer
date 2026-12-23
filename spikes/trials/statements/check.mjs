@@ -1,4 +1,4 @@
-import { chain, down, gaps, part, unheld, up } from "./model.mjs";
+import { chain, down, gaps, part, state, unheld, up } from "./model.mjs";
 const need = "Users must export their invoices. It must stay quick with many invoices. We would also like PDF.";
 const seen = (test, run) => ({ test, run, ok: true });
 const good = [
@@ -46,7 +46,8 @@ const right = [
 	["the repair run cites the check it restores", (l) => { l.push({ id: "fix", text: "f" }, { id: "fix/FR1", text: "the columns are back", from: ["r02/K1"] }, { id: "fix/K1", text: "k", from: ["fix/FR1"], proof: seen("x", "fix") }); }, more("fix/needs", "fix/verification")],
 	["an action whose yes was given at the roadmap", (l) => { l.push({ id: "I1", text: "drop", from: ["r02"], yes: "human" }, { id: "r02/I1", text: "drop table old", from: ["I1"] }); }],
 	["a correction, the plan already accepted", (l) => { l.push({ id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR1"], proof: seen("x", "r02") }); }],
-	["an answer of the human changes a requirement", (l) => { l.push({ id: "N4", text: "eight columns", quote: "answer q2" }, { id: "r02/FR5", replaces: "r02/FR1", text: "eight", from: ["N4", "C1"] }, { id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR5"], proof: seen("x", "r02") }); }],
+	["a subject nobody asked for, cited from a choice not confirmed", (l) => { l.push({ id: "D2", text: "invoices are private: only their owner exports them, not confirmed" }, { id: "C3", text: "a user sees no invoice of another", from: ["D2"] }); get(l, "r02").from.push("C3"); l.push({ id: "r02/K8", text: "k", from: ["C3"], proof: seen("x", "r02") }); }],
+	["an answer of the human changes a requirement", (l) => { l.push({ id: "N4", text: "eight columns", quote: "answer q2", late: true }, { id: "r02/FR5", replaces: "r02/FR1", text: "eight", from: ["N4", "C1"] }, { id: "r02/K9", replaces: "r02/K1", text: "eight", from: ["r02/FR5"], proof: seen("x", "r02") }); }],
 ];
 for (const [name, f, o] of right) { const g = gaps(edit(f), o ?? over); ok(1, name, !g.some((x) => /^(refused|waits)/.test(x)), g.join("; ")); }
 const alone = [{ id: "N1", text: "typo" }, { id: "K1", text: "the help says receive", from: ["N1"], proof: seen("x", "alone") }, { id: "T1", text: "correct it", from: ["K1"] }], O = new Set(["needs", "planning", "verification"]);
@@ -61,6 +62,7 @@ const base = [res(null, "wave", ...good), res(null, "roadmap", { id: "r04", text
 	const s = [...l, res("r04", "planning", { id: "r04/T1", text: "t", from: ["r04/K2"] })]; ok(2, "a run split: its needs stay, its plan leaves", !get(chain(s, { r04: { parts: ["r04a"] } }), "r04/T1") && !!get(chain(s, { r04: { parts: ["r04a"] } }), "r04/K2")); }
 { const loop = [...good, { id: "r02/F1", text: "forgot the header", from: ["r02/T2"] }, { id: "r02/T2", text: "t", from: ["r02/F1"] }]; ok(2, "a task reopened by a finding about itself: no endless loop", up(loop, "r02/T2").length === 2); }
 ok(2, "what r01 receives: its criterion and what it comes from, every choice and exclusion, not the other criterion", (() => { const p = part(good, "r01").map((i) => i.id); return ["C2", "N2", "E2", "D1", "X1"].every((x) => p.includes(x)) && !p.includes("C1"); })(), part(good, "r01").map((i) => i.id).join(" "));
+for (const [want, runs, closing] of [["not started", {}], ["under way", { r01: { state: "done", saw: true }, r02: { state: "code" } }], ["waiting", { r01: { state: "done", saw: true }, r02: { state: "blocked" } }], ["seen false", { r01: { state: "done", saw: false }, r02: { state: "code" } }], ["seen true", { r01: { state: "done", saw: true }, r02: { state: "done", saw: true } }], ["checks passed", { r01: { state: "done", saw: "reading" }, r02: { state: "done", saw: "reading" } }], ["no run", { r01: { state: "given-up" }, r02: { state: "given-up" } }], ["confirmed", {}, "confirmed"]]) ok(2, `state of C2: ${want}`, state(good, "C2", runs, closing) === want, state(good, "C2", runs, closing));
 ok(0, "a sentence of the need that no demand holds is shown", unheld(`${need} It must work on a phone.`, good.filter((i) => i.quote)).join() === "It must work on a phone.");
 console.log("\nfrom C2 down to its proofs:\n" + down(good, "C2").join("\n")); console.log("\nfrom r02/K1 up to the need:\n" + up(good, "r02/K1").join("\n"));
 console.log(bad ? `\n${bad} failed` : `\nall passed: ${n[0]} gaps found, ${n[1]} legitimate cases accepted, ${n[2]} cases over time`);

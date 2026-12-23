@@ -78,7 +78,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-22 | V | A stop asked in steps 1 to 4 is judged at once by a fresh agent |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
-| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement of a run not finished, or by a need |
+| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
@@ -119,7 +119,7 @@ estimated.
 | --- | --- | --- |
 | WV-40 | S | A run can start when it is `not-started`, and all its dependencies are `done` |
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair of the tests (WV-36), then the repair run (WV-66), go first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
-| WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the wave (S-109); the advice of the finished runs, and the causes of block of the others. Computed again when the run resumes, or when its scope changes |
+| WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the steps of the wave (S-109); the advice of the finished runs, and the causes of block of the others. Computed again when the run resumes, or when its scope changes |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
 | WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |

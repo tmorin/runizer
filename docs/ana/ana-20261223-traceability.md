@@ -70,7 +70,7 @@ flowchart LR
 **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a fact used by nothing; what a run received and did not cite; a requirement for a criterion that the run did not promise; a sentence of the need that no demand quotes.
 
 - **A refusal of form is not a round the first time** (as CG-15): the author receives the list and corrects the statements named. The same gap twice is a round.
-- **Only the script writes an exception,** from a closed list: missing, already true (RN-56), left on the list (WV-37), made by the script.
+- **Only the script writes an exception,** from a closed list: missing, left on the list (WV-37), made by the script.
 - **The chain is made from the results in force:** the last accepted one of each activity, without the runs given up, nor the plan of a run that was split.
 - **A statement corrected** takes a new number and names the one it `replaces`. What was accepted before follows it; nothing is done again for the link alone.
 - **A wrong requirement** is corrected as a wrong check: requirements are frozen with the checks (RN-33), and the cause `wrong-check` covers both. Never made weaker.
@@ -79,7 +79,7 @@ flowchart LR
 
 | Trial | Result |
 | --- | --- |
-| Invented examples (`spikes/trials/statements/`) | 16 gaps found of 16; 14 legitimate cases accepted of 14; 5 cases where the wave changes |
+| Invented examples (`spikes/trials/statements/`) | 16 gaps found of 16; 15 legitimate cases accepted of 15; 5 cases where the wave changes, and the 8 states of a criterion |
 | Real cases, encoded by an agent (not kept here) | refused: requirements never checked; criteria promised and served by nothing; requirements nobody asked for; checks of what Runizer does itself (whole suite, files in scope) |
 
 **What it will not do.** It catches few of the real defects. The others are false links or false content: a command that proves nothing, a test that mocks what it claims to test. The model finds what is **absent**, not what is **wrong**. Against that, two things exist already and count more: a check is run before the work and must fail (RN-11), and a fresh agent reads.

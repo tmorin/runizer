@@ -3,7 +3,7 @@
 // A statement: id, text, from; and when it applies: run (the part that holds it), replaces, script (a reason only the script writes), proof {test | command | reading, run, ok}, yes.
 export const TYPES = { N: "demand", E: "fact", U: "cause", C: "criterion", X: "exclusion", O: "option", D: "choice", r: "run", FR: "functional requirement", NFR: "non-functional requirement", K: "check", T: "task", I: "action", F: "finding" };
 const ASKED = ["N", "C", "FR", "NFR", "D", "K", "item", "test"]; // what may be the origin of something to deliver
-const SCRIPT = ["missing", "already true", "left on the list", "made by the script"];
+const SCRIPT = ["missing", "left on the list", "made by the script"]; // each lifts one gap: given to no run; without proof; asked by nobody
 const last = (id) => id.split("/").pop();
 export const type = (id) => /^(file|item|test):/.test(id) ? id.split(":")[0] : /^([A-Z]+)\d/.test(last(id)) ? last(id).match(/^[A-Z]+/)[0] : "r";
 const holder = (i) => i.run ?? (i.id.includes("/") ? i.id.slice(0, i.id.lastIndexOf("/")) : null);
@@ -30,12 +30,12 @@ export function gaps(items, over, { alone = false, past = () => false } = {}) { 
 		}
 		const freeRun = own && !cites(own).some((c) => type(c) === "C");
 		if (t === "C" && !from.some((c) => ASKED.includes(type(c)))) say("refused", i, "was asked by nobody");
-		if (["FR", "NFR", "K"].includes(t) && !i.script && !from.some((c) => ASKED.includes(type(c)) || (c === run && freeRun))) say("refused", i, "was asked by nobody");
-		if (t === "N" && over.has(alone ? "needs" : "objective") && !cited(i.id, ["C", "X", "FR", "NFR", "K"])) say("refused", i, "is answered by nothing");
-		if (t === "C" && !alone && over.has("roadmap") && !i.script && !cited(i.id, ["r"]) && !cited(i.id, ["C"])) say("refused", i, "is given to no run");
+		if (["FR", "NFR", "K"].includes(t) && i.script !== "made by the script" && !from.some((c) => ASKED.includes(type(c)) || (c === run && freeRun))) say("refused", i, "was asked by nobody");
+		if (t === "N" && over.has(alone ? "needs" : "objective") && !cited(i.id, alone || i.late ? ["X", "FR", "NFR", "K"] : ["C", "X"])) say("refused", i, "is answered by nothing");
+		if (t === "C" && !alone && over.has("roadmap") && i.script !== "missing" && !cited(i.id, ["r"]) && !cited(i.id, ["C"])) say("refused", i, "is given to no run");
 		if (t === "r" && over.has(`${i.id}/needs`)) for (const c of from.filter((c) => type(c) === "C")) if (!cited(c, ["FR", "NFR", "K"], (j) => (j.id.startsWith(`${i.id}/`) || holder(j) === i.id))) say("refused", i, `declares ${c}, and nothing in its needs serves it`);
 		if (["FR", "NFR"].includes(t) && done("needs") && !cited(i.id, ["K"])) say("refused", i, "has no check");
-		if (t === "K" && done("verification") && !i.script && !(i.proof && (i.proof.reading || i.proof.ok))) say("refused", i, i.proof ? "has a proof that the script did not see pass" : "has no proof");
+		if (t === "K" && done("verification") && i.script !== "left on the list" && !(i.proof && (i.proof.reading || i.proof.ok))) say("refused", i, i.proof ? "has a proof that the script did not see pass" : "has no proof");
 		if (t === "I" && !i.yes && !from.some((c) => type(c) === "I" && items[at.get(c)]?.yes)) say("waits", i, "has no yes");
 		if (["U", "O", "D", "T"].includes(t) && !from.length && !i.script) say("shown", i, "says not what it comes from");
 		if (["FR", "NFR", "K"].includes(t) && own && !freeRun) for (const c of from) if (type(c) === "C" && !cites(own).includes(c)) say("shown", i, `serves ${c}, which its run does not declare`);
@@ -47,6 +47,18 @@ const walk = (items, id, next, line, depth = 0, seen = new Set()) => seen.has(id
 const text = (items) => (id) => { const i = items.find((x) => x.id === id), p = i?.proof; return `${id} ${i?.text ?? ""}${p ? `   <- ${p.test ?? p.command ?? `read by ${p.reading}`}, seen at ${p.run}` : ""}`; };
 export const down = (items, id) => walk(items, id, (x) => items.filter((j) => j.from?.includes(x) && ["C", "FR", "NFR", "K"].includes(type(j.id))).map((j) => j.id), text(items)); // from a statement to its proofs
 export const up = (items, id) => walk(items, id, (x) => items.find((j) => j.id === x)?.from ?? [], text(items)); // from a statement to the need
+const END = ["done", "given-up"];
+export function state(items, c, runs, closing) { // the state of a criterion; runs: { r01: { state, saw: true | false | "reading" } }, in the order they ended
+	if (closing) return closing;
+	const all = items.filter((i) => type(i.id) === "r" && i.from?.includes(c)).map((i) => runs[i.id] ?? { state: "not-started" }).filter((r) => r.state !== "given-up"), is = (...s) => all.some((r) => s.includes(r.state));
+	if (!all.length) return "no run";
+	const seen = all.filter((r) => r.state === "done" && r.saw !== undefined).at(-1);
+	if (seen?.saw === false) return "seen false";
+	if (is("waiting", "blocked")) return "waiting";
+	if (all.every((r) => r.state === "not-started")) return "not started";
+	if (all.some((r) => !END.includes(r.state))) return "under way";
+	return seen?.saw === true ? "seen true" : "checks passed";
+}
 export function part(items, run) { // what a run receives of the wave
 	const own = items.find((i) => i.id === run), got = new Set(), add = (id) => { if (got.has(id)) return; got.add(id); for (const c of items.find((i) => i.id === id)?.from ?? []) add(c); };
 	for (const c of own.from ?? []) add(c);

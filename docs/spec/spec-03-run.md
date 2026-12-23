@@ -176,7 +176,7 @@ By the script alone, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-90 | S | Two calls of an author. The first gives the needs; the script tries the checks. The second gives design and planning in short, and the code, with one task |
-| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks are frozen once tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any diagnosis that leads to the needs or the design, at that phase |
+| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once the checks are tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any diagnosis that leads to the needs or the design, at that phase |
 | RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and says so. The script undoes the work, and the run goes on at the design in the full form, once |
 | RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test is treated in the same way |
@@ -188,7 +188,7 @@ By the script alone, in this order:
 | RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it goes on as a wave (RN-86) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
-| RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the checks in place of the criteria |
+| RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
 | RN-A4 | S | `waiting` or `blocked`: its work stays in the folder, since nothing else runs. The answers are to unblock or to give up |
 | RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, measures, even if the run is given up. The page says so. The origin is not taken in |
 
