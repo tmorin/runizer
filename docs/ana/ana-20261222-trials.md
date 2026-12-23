@@ -56,7 +56,7 @@ Counted from the specifications, without rework: 4 to 5 launches for a light run
 | Does the real Claude Code drive it by an MCP server (S-92)? | yes: connected, tools seen, `start` called (simulated model). **The work went on after Claude Code had ended** | `mcp.py`, `mcp_server.mjs` |
 | Can a dashboard follow the work without a dependency (S-93)? | yes: a change is on the screen in 0.2 s; another host and any writing are refused | `dashboard/` |
 
-**The assistant is woken** (Claude Code, cloud session, 2026-12-23): a command left in the background waited for the work started apart; when it ended, after the turn of the assistant was over, the harness called the assistant again, without the human. Not tried in a terminal, nor with OpenCode.
+**The assistant is woken** (Claude Code, cloud session, 2026-12-23): a command left in the background ended about 100 seconds later, after the turn of the assistant was over; the harness called the assistant again, without the human. The simulated work had failed to start (wrong arguments): the command ended by its limit of time, so only the waking is shown, not the whole chain from the work to the assistant. Not tried in a terminal, nor with OpenCode.
 
 The harness killed with all its group, then its terminal closed: the work started apart goes on. A plain child, even with `nohup`, dies. In a group of processes that ends as a container does, the work dies too.
 
