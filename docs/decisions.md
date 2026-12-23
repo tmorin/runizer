@@ -141,6 +141,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-135 | A launch may read the folder of its inputs and the repositories declared, even outside its own folder. It is the only right that Runizer adds |
 | S-136 | Before the roadmap, one trial of a whole light run with the real Claude Code, on a small project, thrown away afterwards: it shows which rules serve. It is not product code |
 | S-137 | The specification of the link with the harness (`spec/spec-08-harness.md`) is accepted |
+| S-138 | For each activity left to an agent, the specifications say what it produces, how, and how it is verified: a template, guidance to produce and guidance to verify, each said once for all, then for the activity. It comes before the scenarios |
 
 **How they replace one another**
 
