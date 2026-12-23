@@ -32,7 +32,7 @@ Usual size: 2 to 6 criteria.
 
 | Question | Serious when |
 | --- | --- |
-| If all the criteria are true, does the human have what they asked? | no, or in part, without an exclusion |
+| If all the criteria are true, can those for whom it is do what they wanted it for? | no, or in part, without an exclusion |
 | Does a criterion say how, or hold two states? | it ties the design, or cannot be judged |
 | Is a criterion more than the need? | nobody asked, and no choice says so |
 | Would the observation see a failure? | it passes with the work not done, or badly done |

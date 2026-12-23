@@ -26,7 +26,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **criterion** | a state wanted at the end of a wave, with how it is observed (`C1`) | what a validator is given to judge by (CG-10: "the criteria" of a launch, qualified *criteria of the review*) | spec-02 |
 | **statement** | one numbered item of an accepted result, with its type and its `from` (`C1`, `NFR2`) | a sentence of a page; an instruction of the language | spec-01 §4 |
 | **requirement** | a statement `FR` or `NFR` of a run | a line of the specifications (`CG-13`): code cites its number, never the word | CG-C0 |
-| **demand** | a statement `N`, a quoted piece of the need | the need itself (the whole text); a command | S-108 |
+| **demand** | a statement `N`, a quoted piece of the need, for whom and what for | the need itself (the whole text); a command | S-108 |
 | **proof** | what shows that a check is true: a test or a shell command the script saw pass, or a reading | the evidence of a fact or of an item of knowledge: code says *evidence* | CG-C2 |
 | **chain** | the statements in force and their links, from the need to the proofs | a list of runs that depend on each other (*dependencies*) | CG-C6 |
 | **seen**, **confirmed** | *seen*: what the script observed at a run. *Confirmed*, of a criterion: observed at the closing | a decision or an item *confirmed* by the human: code says *agreed*; the screens and the CLI command `confirm` keep the word of the human | CG-CA |

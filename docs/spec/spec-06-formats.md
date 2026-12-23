@@ -274,7 +274,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
   "outcome": "done",
   "reason": "",
   "statements": [
-    {"type": "N", "id": "N1", "text": "The invoices can be taken out as CSV", "sources": [{"resource": "human:20261222-export-csv-91bd", "quote": "let users export their invoices"}]},
+    {"type": "N", "id": "N1", "text": "The invoices can be taken out as CSV", "for_whom": "the users", "what_for": null, "sources": [{"resource": "human:20261222-export-csv-91bd", "quote": "let users export their invoices"}]},
     {"type": "E", "id": "E1", "text": "No page exports anything today", "sources": [{"resource": "command:grep -ri export src", "in": ".", "exit": 1, "harmless": true}]}
   ],
   "fields": {"not_observed": [], "other_needs": []},
@@ -294,7 +294,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Type | Keys |
 | --- | --- |
-| `N` | `sources`, with the words quoted |
+| `N` | `sources`, with the words quoted; `for_whom` and `what_for`, `null` when neither the need nor the project says it |
 | `E` | `sources` |
 | `U` | `tried`: how it was tested; `ruled_out`: other causes, with the reason |
 | `C` | `see`: how it is observed; `today`: its starting value |

@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-const [M, OUT, PARTS, PAR = "4"] = process.argv.slice(2), G = join(import.meta.dirname, "../../../docs/spec/guides"), MODEL = "sonnet";
+const [M, OUT, PARTS, PAR = "4"] = process.argv.slice(2), G = process.env.TRIAL_GUIDES ?? join(import.meta.dirname, "../../../docs/spec/guides"), MODEL = "sonnet";
 mkdirSync(OUT, { recursive: true });
 const rd = (...p) => readFileSync(join(...p), "utf8");
 // a guide as an agent gets it: no heading of file, no id of requirement, no link (GD-02)

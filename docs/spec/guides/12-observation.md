@@ -21,7 +21,7 @@ Usual size: one line for each criterion, 1 to 5 things to try.
 2. Take the criterion word by word. True in part is no.
 3. Prefer what is seen working to what is read in the code. Give the place, or what was seen.
 4. `cannot tell` when it cannot be seen from here: say what would be needed.
-5. "To try" is for a human who does not know the work: where to go, what to do, what they should see. First what matters most, and what no test proves.
+5. "To try" follows the use that the demands name, and is for a human who does not know the work: where to go, what to do, what they should see. First what matters most, and what no test proves.
 
 ## Verify
 

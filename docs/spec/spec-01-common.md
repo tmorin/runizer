@@ -123,7 +123,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 
 | Type | What it is | Written by |
 | --- | --- | --- |
-| **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from | Findings; needs of a run alone; the script, for an answer that changes an intention |
+| **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from; **for whom, and what for** (S-140), or "not said" | Findings; needs of a run alone; the script, for an answer that changes an intention |
 | **E** fact | what is observed, with its evidence | Findings; needs of a run alone |
 | **U** cause | why it is so | Diagnosis; needs of a run alone |
 | **C** criterion | the state wanted at the end, and how it is observed | Objective |

@@ -27,7 +27,7 @@
 
 ## Produce
 
-1. Start from the criteria promised. Ask what a developer would have to **guess**: each guess is a requirement, or a choice.
+1. Start from the criteria promised, and from what the demands are for: picture that person doing it to the end. Ask what a developer would have to **guess**: each guess is a requirement, or a choice.
 2. Write a requirement as: "when *this*, the program does *that*". The ordinary case, then the edges: nothing, one, many, wrong, not allowed, a failure in the middle.
 3. Say what is seen from outside. A name of class or of library is design.
 4. One check, one question, answered by yes or no. Prefer a test; a command; a reading at last, and say why.
@@ -41,7 +41,7 @@
 
 | Question | Serious when |
 | --- | --- |
-| All the checks at yes, is what the run promised true? | it may still be false |
+| All the checks at yes, is what the run promised true, and of use to those for whom it is? | it may still be false, or of no use |
 | Would each check say no to a bad work? | it passes in any case |
 | Does the test command run here, and name the tests? | no |
 | Are there several subjects? Is a change of today's behaviour not said? | the run is to be cut; a loss would pass for wanted |
