@@ -45,6 +45,16 @@ Counted from the specifications, without rework: 4 to 5 launches for a light run
 | Can what an agent did to git itself be undone: commit, staged file, new branch, stash? | yes, on a small repository: branch, branches and staged files put back as before | `git_moved.py` |
 | Which library reads the settings without losing a key? | PyYAML reads the key `on` as `true` and accepts a key given twice; `ruamel.yaml` does neither | `yaml_reading.py` |
 
+**Driven from a harness** (S-91; 2026-12-23, no tokens, from Claude Code):
+
+| Question | Result | Trial |
+| --- | --- | --- |
+| Does the work go on when the command of the assistant ends? | yes, if Runizer starts its working process apart: the command answers in 0.04 s, and the work was still there at the next commands. Started in the ordinary way, it keeps the command of the assistant busy until the harness puts it in the background | `detached.mjs` |
+| Can another command reach it, by a file of request? | yes: read in less than 0.1 s, two at once both kept, stop obeyed, nothing left | same |
+| Can Runizer tell an assistant from a human at the terminal (CG-67)? | yes here: no terminal is attached to a command of the assistant. A convention, not a barrier | same |
+
+Not tried: whether the working process outlives the end of the harness itself.
+
 **The base cost of a launch** (`cost.py`, each case once, launches close in time):
 
 | First request of a launch | Tokens | Of which new |
