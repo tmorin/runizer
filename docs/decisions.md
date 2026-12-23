@@ -122,6 +122,10 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-116 | Files that git does not know do not stop the start. They are protected as the changes of someone else. Makes S-39 precise |
 | S-117 | After an update, a wave goes on if the new version knows the form of its journal; otherwise it is refused, naming a version that does |
 | S-118 | Without a harness named nor one it is launched from, Runizer takes the only one installed, and says so; with several, it is refused with their names |
+| S-119 | Everything is written anew: nothing is copied from another project |
+| S-120 | Before the roadmap, the technical and functional specifications go further, with the agents and the skills that each activity left to a harness needs |
+| S-121 | One roadmap covers the whole product. It gives the number of versions, the work packages and their order. Then the code is written, work package by work package, version by version. No cut exists before it: replaces S-77, S-84 and S-87 |
+| S-122 | An agent finds the test command when nobody gave it, in every version that runs tests (CG-A0). It is never left out to deliver sooner |
 
 **How they replace one another**
 
@@ -132,7 +136,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-50 replaces the part of S-41 on unstable tests.
 - S-38 allows a limit of cost or duration, given by the human or the project; S-25 stays the default.
 - S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
-- S-84 completes the order of S-77.
+- S-121 replaces S-77, S-84 and S-87, and the cut in parts of `ana/ana-20261222-cut.md`. "Part 4" in S-89 now means: when waves and work on several runs are built. "First version" in S-58 now means the product; the roadmap says in which version. Several repositories before OpenCode, said by the operator for S-84, is a wish given to the roadmap.
 - S-98 replaces "made into a single file by Bun" in S-88.
 - S-93 adds `mcp` and `dashboard` to the commands of S-85, S-110 adds `trace`; S-96 removes `undo` from them; S-95 says how `start` behaves.
 - S-86 takes the tools out of "the set-up of the operator" below. S-92 brings back an MCP server, as a door only.

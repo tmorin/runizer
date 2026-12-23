@@ -2,7 +2,7 @@
 
 Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, on its own, with any agent harness. The project is in **design**: there is no product code.
 
-**Where we are (2026-12-23):** the vision and the four specifications are settled. The trials are done; the product will be in TypeScript with its own small engine (S-88, S-89). The whole first version is being designed in `docs/dev/`; no roadmap yet. The global review is done and its points decided (S-95 to S-105). Statements and traceability are decided (S-106 to S-111), and the first use too (S-112 to S-118). Things once went too fast: no product code before the operator says so.
+**Where we are (2026-12-23):** the vision and the four specifications are settled. The trials are done; the product will be in TypeScript with its own small engine (S-88, S-89). The whole product is being designed in `docs/dev/`; then one roadmap covers it all, with its versions and work packages (S-119 to S-122). Never sort features by version before it exists. The global review is done and its points decided (S-95 to S-105). Statements and traceability are decided (S-106 to S-111), and the first use too (S-112 to S-118). Things once went too fast: no product code before the operator says so.
 
 ## Read in this order
 
@@ -10,7 +10,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 2. `docs/decisions.md`: the decisions of the operator.
 3. `docs/spec/`: common ground, wave, run, knowledge (state in `README.md`).
 4. `docs/dev/`: C4 model, tech stack, principles and requirements of development, words of the code, interfaces (drafts).
-5. `docs/ana/`: the reasons. `ana-20261222-trials.md` holds what was tried. `ana-20261222-cut.md` gives the parts of the first version, `ana-20261222-part-1.md` the analysis of the first one, `ana-20261222-comparison.md` the needs of the comparison, `ana-20261222-language.md` the study of the language and of the workflow frameworks. `ana-20261222-application.md` is replaced: do not start from it.
+5. `docs/ana/`: the reasons. `ana-20261222-trials.md` holds what was tried. `ana-20261222-cut.md` and `ana-20261222-part-1.md` are replaced (S-121), `ana-20261222-comparison.md` the needs of the comparison, `ana-20261222-language.md` the study of the language and of the workflow frameworks. `ana-20261222-application.md` is replaced: do not start from it.
 
 `docs/CLAUDE.md` says which document wins. `spikes/llm-sim/` is a simulated model, for tests without tokens (`python3 -m unittest discover -s spikes/llm-sim`). `spikes/trials/` holds the trials, never taken into the product.
 
