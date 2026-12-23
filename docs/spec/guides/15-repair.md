@@ -13,7 +13,7 @@ The product is **the change in the files**. With it:
 ## Produce
 
 1. For each side, find the **intention**: what does this change want to make true? Read the results of the runs, the messages of the commits, the tests that came with it. Not only the lines in conflict.
-2. Look also where git sees no conflict: a function renamed on one side and called on the other.
+2. **Semantic conflict:** look also where git sees none. A function renamed on one side and called on the other; a value or a default changed on one side, on which the other relies.
 3. Write what makes both true. It is often neither of the two texts.
 4. The tests of both sides stay, and pass. If one has to change, it is because the other side changed that behaviour on purpose: say it.
 5. Change nothing else.
@@ -25,7 +25,7 @@ The product is **the change in the files**. With it:
 | --- | --- |
 | Is the intention of each side the right one, and is it still true? | one is lost, or weakened |
 | Do the tests that came with each side still run, unchanged? | one was made weaker or left out |
-| Is there a disagreement without a conflict of lines? | something calls what no longer exists |
+| Is there a disagreement without a conflict of lines? | something calls what no longer exists, or relies on what changed |
 | Does the repair do more than repair? | a behaviour changes for neither side |
 
 **Usual defects:** taking one side whole; a test removed "since it is out of date"; both codes kept one after the other.

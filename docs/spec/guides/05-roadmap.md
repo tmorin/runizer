@@ -41,4 +41,4 @@ Usual size: 1 to 6 runs. One is often right.
 | Does something that cannot be undone hide under an ordinary name, or touch what the project forbids? Does work go on after it in the same run? | always |
 | With several repositories: does each run leave the others working? | no |
 
-**Usual defects:** a run that prepares "for the next ones"; two runs on the same files at the same time; the last run that "finishes"; a criterion that no run would see true.
+**Usual defects:** a run that prepares "for the next ones"; two runs on the same files at the same time; a last run that "finishes", without a result of its own; a criterion that no run would see true.

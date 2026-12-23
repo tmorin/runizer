@@ -22,7 +22,7 @@ Usual size: 2 to 6 criteria.
 1. Write a **state**, not a work: "a user gets a file", not "add an export".
 2. Say it as someone outside would see it. **If the code can be rewritten without changing what is seen, the criterion stays true:** if not, it is a choice of design, and has no place here.
 3. For each, first look for the observation: a test, a command, and a reading only when nothing else can say it. Then ask: would it be **false today**? Would it still be true if the work were badly done? A wish to **keep** something gives a criterion true today: say "to be kept".
-4. A figure comes from the need, from a fact, or from a choice marked "not confirmed". Never from nowhere. A gain to reach needs a measure showing that it can be; without one, ask for the figures before and after, without a threshold.
+4. A figure comes from the need, from a fact, or from a choice marked "not confirmed". Never from nowhere. It names its conditions: the size, the command. A gain to reach needs a measure showing that it can be; without one, ask for the figures before and after, without a threshold.
 5. Think of the edges that the need implies: nothing, one, very many, not allowed, a failure in the middle.
 6. Nothing that only the human or a later step makes true: a commit, a push, an approval, a deployment.
 7. Answer the six subjects. "Not concerned" with a reason is the usual answer.

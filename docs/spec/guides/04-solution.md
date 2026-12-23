@@ -17,7 +17,7 @@ Usual size: 2 to 4 options, 5 lines each.
 
 1. Begin with the smallest thing that removes the cause. Then look for ways of **another nature**, not variants: elsewhere in the project, with what exists, by taking something away rather than adding.
 2. "Do nothing" is a real option: say what it leaves false.
-3. For each: does it remove the cause? Which criteria does it make true? The cost in runs, places touched, things to keep alive afterwards. What can go wrong. What cannot be undone.
+3. For each: does it remove the cause? Which criteria does it make true? The cost in runs, places touched, things to keep alive afterwards. Suppose it was chosen and it failed: why, most likely (**pre-mortem**)? What cannot be undone.
 4. Take the principles in order; stop at the first that decides. Name it.
 5. If the choice goes against a decision of the project, say which and why. If the human had confirmed it, ask them: it is theirs.
 

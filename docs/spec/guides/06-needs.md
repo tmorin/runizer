@@ -28,9 +28,9 @@
 ## Produce
 
 1. Start from the criteria promised, and from what the demands are for: picture that person doing it to the end. Ask what a developer would have to **guess**: each guess is a requirement, or a choice.
-2. Write a requirement as: "when *this*, the program does *that*". The ordinary case, then the edges: nothing, one, many, wrong, not allowed, a failure in the middle.
+2. Write a requirement as: "when *this*, the program does *that*". The ordinary case, then the edges: nothing, one, many, each limit and just past it (**boundary values**), wrong, not allowed, a failure in the middle.
 3. Say what is seen from outside. A name of class or of library is design.
-4. One check, one question, answered by yes or no. Prefer a test; a command; a reading at last, and say why.
+4. One check, one question on a named example, this input and this output (**specification by example**), answered by yes or no. Prefer a test; a command; a reading at last, and say why.
 5. For each check, imagine the most likely bad work: does the check say no?
 6. **Run each command now.** It must say no, for the reason that this run removes. If it says no for another one (a file outside the run, tests already red, a command missing), write it otherwise. One that takes long is said `lasts`, and not run.
 7. A test not written yet is named exactly as it will be.

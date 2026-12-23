@@ -144,7 +144,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-138 | For each activity left to an agent, the specifications say what it produces, how, and how it is verified: a template, guidance to produce and guidance to verify, each said once for all, then for the activity. It comes before the scenarios |
 | S-139 | The guides of the activities are accepted as a first version. Their effect is measured with the real Claude Code, with and without them, on defects that the validator does not know; a guide that brings nothing is shortened |
 | S-140 | Each demand also says for whom it is and what for, as a user story does, without a new document. What the need and the project do not say is written "not said", never invented; the validators look whether the result serves that use |
-| S-141 | The guides name the known methods that they follow, beside the instruction, which stays the rule: vertical slices, risk first, walking skeleton, expand and contract, test first, characterization test. No sprint, no points, no computed priority |
+| S-141 | The guides name the known methods that they follow, beside the instruction, which stays the rule: vertical slices, risk first, walking skeleton, expand and contract, test first, characterization test; after a review by fresh agents, also bisect, five whys, pre-mortem, boundary values, specification by example, preparatory refactoring, semantic conflict. No sprint, no points, no computed priority |
 
 **How they replace one another**
 

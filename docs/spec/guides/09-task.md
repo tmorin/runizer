@@ -15,11 +15,11 @@ For a light work, first the design in two sentences and the subject of the commi
 ## Produce
 
 1. Read the files to change, one of their neighbours, and the tests near them. Write as they are written: names, form, errors, comments.
-2. **Test first** (test-driven development): write the test with the exact name given. See it fail for the right reason, then make it pass. A characterization test, which keeps today's behaviour, passes at once: break the code for a moment to see it fail.
+2. **Test first** (test-driven development): write the test with the exact name given. See it fail for the right reason, then make it pass. A **characterization test** expects what the code gives today, even wrong, and passes at once: break the code for a moment to see it fail.
 3. A good test calls what a user or a caller calls, and looks at what comes out. It fails if the behaviour is wrong, and not if the code is only written otherwise.
 4. Change what the task asks. A file outside the plan is touched only if the task is impossible without it, and is said.
 5. Never silence a failure.
-6. Take out what your change makes useless. Leave no trace of your search: prints, trials, commented code.
+6. Tests green, **refactor** what you wrote, and only that: no copy, nothing that your change made useless, no trace of your search (prints, trials, commented code).
 7. When it is a rework: understand why it was refused before you change anything. If your first idea was wrong, take it out, do not go round it.
 8. If the task cannot be done as planned, stop and hand back, with what you saw.
 

@@ -12,9 +12,9 @@ For a gain, not a defect: what prevents it today; there may be nothing to prove 
 
 ## Produce
 
-1. Write the explanation, then ask: **if this were true, what else would I see? If it were false?** Go and look for the second.
-2. Vary one thing at a time: a smaller case, the part taken out, the earlier version.
-3. Go on asking why until the answer is something that this project can change. Stop there.
+1. Write **two or three explanations** that fit the facts, the most ordinary one included (strong inference). For each, ask: **if this were true, what else would I see? If it were false?** Go and look for the second.
+2. Vary one thing at a time: a smaller case, the part taken out. If it worked before, halve the history until the change that broke it (**bisect**).
+3. **Five whys:** go on asking why, each answer shown and not supposed, until it is something that this project can change. Stop there.
 4. One cause must explain **all** the facts. If two are needed, show each one alone.
 5. Keep the causes you ruled out, with what ruled them out: someone will think of them again.
 6. If nothing can show the cause, hand back: what was tried, what would be needed.

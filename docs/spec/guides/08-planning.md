@@ -17,7 +17,7 @@ Usual size: 1 to 6 tasks. One is often right.
 
 ## Produce
 
-1. **Vertical slices,** smaller than those of the roadmap: a task is what one agent does and proves **in one go**: a behaviour with its tests, never "write the tests" apart. The one exception: a **characterization test,** which keeps today's behaviour, written before the change.
+1. **One behaviour, one task:** it is what one agent does and proves **in one go**: a behaviour with its tests, never "write the tests" apart. Two exceptions, each a task alone, before the change: a **characterization test,** which keeps today's behaviour; a **preparatory refactoring,** which changes no behaviour and no test, and that a choice of the design asks for.
 2. Give each one its check. If none fits, the cut is wrong.
 3. Order by what each one needs to exist, and give the reason only if it does not show.
 4. Name every file it may touch, tests included; say "new" if it is. Search the tests for the old name or value: a file that holds it belongs to the task.
@@ -35,7 +35,7 @@ Usual size: 1 to 6 tasks. One is often right.
 | All the tasks done, does each check say yes? | one is served by nothing |
 | Could an agent do this task from its text alone? | it would have to guess |
 | Is each task proven when it ends? | only the end of all would show an error |
-| Is there a task that no check, requirement or document asks for? | always |
+| Is there a task that no check, requirement, choice of the design or document asks for? | always |
 | Are kind, effect and partial tests right? | something sensitive or wide passes as ordinary |
 | Does an action hide in a task? Does it do what the human accepted, and touch nothing forbidden? Does work go on after it? | always |
 
