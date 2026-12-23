@@ -20,14 +20,14 @@
 > **What it says:** `lib-a` meets the four criteria. `lib-b` fails the first. What exists is enough if a spreadsheet is not wanted
 > **Limits:** one machine; formulas not tried. It would change if files went beyond 100 000 lines
 
-Usual size: one question, 2 to 4 candidates, one page.
+Usual size: one question, 2 to 4 candidates, one page, a few minutes of measures.
 
 ## Produce
 
 1. Write the criteria **before** you look at the candidates, from the needs and the rules of the project.
 2. **What exists** (the project, the language, its standard library) is always a candidate.
 3. Put out on reading what cannot do: licence, no more maintained, known flaws, not compatible. See it today with a command, whose output is the evidence; what you remember may be old.
-4. Try the rest (benchmark, proof of concept) in your copy, never on a real target: a real case of this project, the same conditions and the same care for all, several passes. Look for the measure that could contradict the first impression.
+4. Try the rest (benchmark, proof of concept) in your copy, never on a real target: a real case of this project, the same conditions and the same care for all, several passes. **Measure with the smallest thing that answers,** never with the whole suite of tests for each candidate. Look for the measure that could contradict the first impression.
 5. What could not be tried is written "not tried". Say what the figures say and how far they hold, not what to choose.
 
 ## Verify
@@ -39,5 +39,3 @@ Usual size: one question, 2 to 4 candidates, one page.
 | The same conditions for all, on a case like the real one? | one is favoured |
 | Is what exists, or an obvious candidate, left out? | it would probably have won |
 | Does the conclusion go further than the measures? | always |
-
-**Usual defects:** a comparison made to confirm; the figures of a vendor; an example of ten lines for a need of a million; popularity as a proof.

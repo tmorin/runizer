@@ -15,7 +15,7 @@ For a gain, not a defect: what prevents it today; there may be nothing to prove 
 1. Write **two or three explanations** that fit the facts, the most ordinary one included. For each: if it were false, what would I see? Look for that (strong inference).
 2. Vary one thing at a time. If it worked before, halve the history until the change that broke it (**bisect**).
 3. **Five whys,** each answer shown and not supposed, until something that this project can change.
-4. One cause explains **all** the facts. If two are needed, show each one alone.
+4. If two causes are needed, show each one alone.
 5. If nothing can show it, hand back: what was tried, what would be needed.
 
 ## Verify
@@ -26,5 +26,3 @@ For a gain, not a defect: what prevents it today; there may be nothing to prove 
 | Could the attempt have proven it false? | it would have succeeded in any case |
 | Take the cause away in thought: does the whole problem go? | no |
 | Was a more ordinary cause left out? | it explains as much, and was not looked at |
-
-**Usual defects:** the first plausible explanation; "it changed at the same time"; the symptom said in other words.
