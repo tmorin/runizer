@@ -17,7 +17,7 @@ Usual size: 1 to 6 tasks. One is often right.
 
 ## Produce
 
-1. A task is what one agent does and proves **in one go**: a behaviour with its tests, never "write the tests" apart. The one exception: a test that keeps today's behaviour, written before the change.
+1. **Vertical slices,** smaller than those of the roadmap: a task is what one agent does and proves **in one go**: a behaviour with its tests, never "write the tests" apart. The one exception: a **characterization test,** which keeps today's behaviour, written before the change.
 2. Give each one its check. If none fits, the cut is wrong.
 3. Order by what each one needs to exist, and give the reason only if it does not show.
 4. Name every file it may touch, tests included; say "new" if it is. Search the tests for the old name or value: a file that holds it belongs to the task.

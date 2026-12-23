@@ -18,20 +18,22 @@ Usual size: 1 to 6 runs. One is often right.
 
 ## Produce
 
-1. Look for the results that can each be **seen alone** and leave the project working. That is where to cut.
+1. **Vertical slices.** Look for the results that can each be **seen alone** and leave the project working. That is where to cut.
 2. Cut by what is delivered, never by trade ("the tests", "the documentation") nor by layer when a layer alone shows nothing.
-3. First what the others rest on, and what is most uncertain: a bad surprise is worth having early.
-4. A dependency has a reason in words: "it reads the pages". Without a reason, there is none.
-5. With several repositories: a run changes one, and leaves the others working. A shared contract changes in three times: accept both, move, remove the old.
-6. What cannot be undone ends its run: what follows is another run. First look for a way that can, and say why there is none.
-7. Light only if: no contract, no format, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
-8. When in doubt between one run and two, one.
+3. **Risk first.** Begin with what the others rest on, and with what is most uncertain: a bad surprise is worth having early.
+4. **Walking skeleton,** only when the parts do not exist yet: the first run joins them all, from end to end, with the least that really works and is tested. The next runs fill it out.
+5. A dependency has a reason in words: "it reads the pages". Without a reason, there is none.
+6. With several repositories: a run changes one, and leaves the others working. A shared contract changes by **expand and contract:** accept both, move, remove the old.
+7. What cannot be undone ends its run: what follows is another run. First look for a way that can, and say why there is none.
+8. Light only if: no contract, no format, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
+9. When in doubt between one run and two, one.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
 | All the runs done, is the objective reached? | something is missing between them |
+| Everything new: is there a first run that joins the parts? | they would meet only at the end |
 | Is each one seen true alone, and does the project work after it? | no |
 | Does a run hold two subjects, or do two runs hold one? | the check of one would depend on the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
