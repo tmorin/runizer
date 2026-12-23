@@ -93,5 +93,5 @@ The list of tools makes two thirds of the base. The cache serves the next launch
 - A process that clears its environment loses the mark of the launch.
 - The machine of the operator, and macOS: the same script can be run there.
 - The message of a quota really used up: to be kept the first time it happens.
-- OpenCode (S-76): stop, result, refusals, continued session.
+- OpenCode with a real model. Its stop, result and refusals were tried with a simulated one: `../spec/spec-08-harness.md`.
 - Long real launches, and what happens when the context is compacted: with the first part delivered.

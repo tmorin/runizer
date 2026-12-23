@@ -52,7 +52,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | closing | something is missing | the phase concerned | a missing retrospective is only noted |
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
 | any phase to verification | diagnosis | the phase given by the cause (`spec-01-common.md`, section 7), `blocked`, `split`, or `waiting` for the repair run | |
-| any phase | the harness refuses every launch: login or right missing (CG-B9) | `blocked` | without diagnosis; for the retrospective and the closing, only shown |
+| any phase | a right to write or to run is missing (CG-B9) | `blocked` | without diagnosis; for the retrospective and the closing, only shown |
 | `waiting`, `blocked` | answer, or end of the repair run | the phase named | WV-52 |
 | `waiting`, `blocked` | its work no longer fits | `blocked` | cause `conflict` (WV-53) |
 | any but the ends | given up | `given-up` | RN-73 |

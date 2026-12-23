@@ -1,7 +1,7 @@
 // Trial, thrown away later (S-136): a whole light run with the real Claude Code. The engine of spec-07, the briefs of spec-05, the forms of spec-06, as small as they can be.
 //   node run.mjs <folder of the project> [need]     without a need: goes on after a stop
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 const cwd = process.argv[2], L = join(cwd, ".runizer/local"), J = join(L, "journal.jsonl"), MODEL = process.env.TRIAL_MODEL ?? "sonnet";
 mkdirSync(join(L, "raw"), { recursive: true }); mkdirSync(join(L, "results"), { recursive: true }); writeFileSync(join(cwd, ".runizer/.gitignore"), "local/\n");
@@ -86,7 +86,7 @@ function harness(id, brief, writes) {
 }
 // What an agent wrote never becomes a path before it is checked: from the top of the project, inside it, links followed.
 const FAMILIES = ["domain", "architecture", "operational"], TYPES = ["Fact", "Decision", "Rule", "Reference"];
-const inside = (f, top = cwd) => { let d = resolve(cwd, f); while (!existsSync(d)) d = dirname(d); const r = relative(realpathSync(top), realpathSync(d)); return !f.startsWith("-") && !f.startsWith("/") && !r.startsWith("..") && !relative(cwd, resolve(cwd, f)).startsWith(".."); };
+const inside = (f, top = cwd) => { let d = resolve(cwd, f); while (!lstatSync(d, { throwIfNoEntry: false })) d = dirname(d); if (!existsSync(d)) return false; /* a link to nothing */ const r = relative(realpathSync(top), realpathSync(d)); return !f.startsWith("-") && !f.startsWith("/") && !r.startsWith("..") && !relative(cwd, resolve(cwd, f)).startsWith(".."); };
 // --- the script judges a result (FM-40, CG-C1, CG-29)
 function judge(a, o, s) {
 	const e = [], list = (k) => { if (!Array.isArray(o.fields[k])) e.push(`fields.${k}: a list is missing`); };
@@ -118,8 +118,9 @@ function judge(a, o, s) {
 const tap = (args) => { const r = spawnSync("node", ["--test", "--test-reporter=tap", ...args], { cwd, encoding: "utf8", timeout: 60e3 }); const c = (k) => Number(r.stdout.match(new RegExp(`^# ${k} (\\d+)`, "m"))?.[1] ?? 0); return { names: [...r.stdout.matchAll(/^\s*ok \d+ - (.*)$/gm)].map((m) => m[1].replace(/\\([#\\])/g, "$1")).filter((x) => !/ # (SKIP|TODO)/.test(x)), pass: c("pass"), fail: c("fail"), skipped: c("skipped"), out: r.stdout.split("\n").filter((l) => /not ok|error:|expected|actual/.test(l)).slice(0, 12).join("\n") }; };
 const named = (see) => { const [file, ...n] = see.test.split(" › "); if (!existsSync(join(cwd, file))) return { pass: 0, fail: 0, out: `${file} does not exist` }; const name = n.join(" › "), r = tap([`--test-name-pattern=^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, file]); if (!r.names.includes(name)) return { ...r, pass: 0, out: `no test of this name was run. ${r.out}` }; return r; }; // tried: for a name that does not exist, node says "pass 1"
 function tests(s, when) {
+	const before = own();
 	const ks = result(s.needs).statements.filter((x) => x.type === "K"), checks = ks.map((k) => (k.see.test ? { check: k.id, test: k.see.test, ...named(k.see), names: undefined } : { check: k.id, by: "reading" })).map((c) => (c.test ? { ...c, ok: c.pass > 0 && c.fail === 0 } : c)), { names, ...all } = tap([]);
-	add({ kind: "tests-ended", when, checks, all, tree: tree() });
+	if (guard(before, "a test")) add({ kind: "tests-ended", when, checks, all, tree: tree() });
 }
 // --- what now
 function decide(s) {
@@ -146,14 +147,17 @@ function decide(s) {
 	if (s.phase === "closing") return s.committed ? d({ end: "done" }) : { do: "commit" };
 	return launch(s.phase === "code" ? "light-work" : s.phase);
 }
+// git does not see these files: an agent, or a test it wrote, could decide in place of the script
+const own = () => new Map([J, ...readdirSync(join(L, "results")).map((f) => join(L, "results", f))].map((f) => [f, readFileSync(f, "utf8")]));
+const guard = (before, who) => { const now = own(); if (now.size === before.size && [...before].every(([f, x]) => now.get(f) === x)) return true; for (const f of now.keys()) if (!before.has(f)) rmSync(f); for (const [f, x] of before) writeFileSync(f, x); add({ kind: "decided", end: `defect: ${who} changed the journal or a result; put back` }); return false; };
 async function perform(s, a) {
 	if (a.do === "record") return add(a.line);
 	if (a.do === "tests") return tests(s, a.when);
 	if (a.do === "launch") {
 		const id = `L${s.launches + 1}`, writes = a.activity === "light-work", restore = s.cut?.restore ?? tree(), [role, text] = ACT[a.activity], brief = [BASE, role, text, job(s, a.activity)].join("\n\n---\n\n");
 		writeFileSync(join(L, "raw", `${id}.brief.md`), brief); add({ kind: "launch-started", launch: id, activity: a.activity, restore, brief_characters: brief.length });
-		const own = () => [J, ...readdirSync(join(L, "results")).sort().map((f) => join(L, "results", f))].map((f) => readFileSync(f, "utf8")).join("\0"), before = own(); // git does not see these files: an agent that writes here would decide in place of the script
-		const r = await harness(id, brief, writes); if (own() !== before) throw new Error(`${id} changed the journal or a result: stopped`); if (r.answer) writeFileSync(join(L, "results", `${id}.json`), JSON.stringify(r.answer, null, 1));
+		const before = own();
+		const r = await harness(id, brief, writes); if (!guard(before, id)) return; if (r.answer) writeFileSync(join(L, "results", `${id}.json`), JSON.stringify(r.answer, null, 1));
 		const wrong = changed(restore).filter((f) => (!writes || f.startsWith("docs/knowledge/") || f.startsWith(".claude/")) && !s.foreign?.includes(f)); if (wrong.length) { putBack(restore, wrong); add({ kind: "put-back", launch: id, files: wrong }); }
 		const { answer, ...more } = r; return add({ kind: "launch-ended", launch: id, ...more });
 	}
@@ -171,7 +175,7 @@ if (process.argv[1].endsWith("run.mjs")) {
 		const left = marked(); for (const p of left) try { process.kill(p, "SIGKILL"); } catch {}
 		const s = state(lines()); if (s.moving) {
 			const raw = join(L, "raw", `${s.moving.launch}.jsonl`), sign = existsSync(raw) ? statSync(raw).mtimeMs : Date.parse(s.moving.at), files = changed(s.moving.restore).filter((f) => existsSync(join(cwd, f)) && statSync(join(cwd, f)).mtimeMs > sign + 500);
-			const plan = s.needs ? result(s.needs).fields.files : [], mine = files.filter((f) => plan.includes(f)), not = files.filter((f) => !plan.includes(f)); if (mine.length) add({ kind: "noted", what: "changed-while-cut", files: mine }); if (not.length) add({ kind: "foreign-change", files: not }); add({ kind: "launch-ended", launch: s.moving.launch, ended: "lost" });
+			const plan = s.needs ? result(s.needs).fields.files : [], mine = files.filter((f) => left.length || plan.includes(f)), not = files.filter((f) => !mine.includes(f)); if (mine.length) add({ kind: "noted", what: "changed-while-cut", files: mine }); if (not.length) add({ kind: "foreign-change", files: not }); add({ kind: "launch-ended", launch: s.moving.launch, ended: "lost" });
 		}
 	}
 	for (let a; (a = decide(state(lines()))); ) await perform(state(lines()), a);

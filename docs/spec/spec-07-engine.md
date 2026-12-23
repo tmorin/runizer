@@ -59,12 +59,11 @@ A **stop** is a kill, a crash or a machine switched off. Before anything new:
 | EN-35 | S | **A commit is looked for in git,** by its last lines (CG-84). Found: its line is written. Not found: it is made again |
 | EN-36 | S | **An action that cannot be undone is never guessed:** the human is asked, with the output already seen (CG-65) |
 | EN-37 | S | **Everything else is done again.** A launch goes on with the work begun (CG-90); a result already given is judged again; tests, a push, a file, a message to the human are simply done once more. What moves the files of the project by itself (join, origin taken in, work set aside or taken again, commit with the hooks of the project) takes a restore point first, and starts again from it |
-| EN-31 | S | These rules can themselves be cut anywhere, and are then applied again |
-| EN-32 | S | With or without stops, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
+| EN-32 | S | With or without stops, even while these rules are applied, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
 | EN-33 | S | **Three stops in a row while the same thing moved:** the work is paused, reason `defect`, and the human is told. Otherwise a launch that fills the memory of the machine, for instance, would start again without end |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
-| EN-38 | S | **An agent never writes the state.** The journal and the results are in the folder of the project, so an agent could write there: they are compared around each launch. A difference stops the work, reason `defect`, with what changed |
+| EN-38 | S | **An agent never writes the state.** The journal and the results are in the folder of the project, so an agent could write there: they are compared around each launch and each pass of tests. If they differ, what Runizer wrote is put back first, then the wave is paused, reason `defect`, with what changed: otherwise the next `start` would believe the wrong lines |
 
 ## 5. Times
 
@@ -109,9 +108,7 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 | something already true | 3 launches, 31 s, no commit |
 | a new format of data | said to be full by the first launch; the trial stops there |
 
-Three rules proved their use. The verification caught a check held as proved before any code (CG-A0, corrected since). The "once more" of CG-15 repaired a result in the wrong form. The comparison with the restore point told the work from the changes of the human. **Not seen:** a rework asked by the reviewer for a real defect of the code, a quota, knowledge written (nothing was judged worth it, in the five runs that went that far). The project is very small, and only one model was used.
-
-**Read by three fresh agents** when the operator found the whole over-engineered (S-132): one of them wrote a program of 76 lines that launches, checks, reviews, corrects, works on two tasks at once, and goes on after a kill. It holds neither questions, nor foreign changes, nor actions that cannot be undone. Its idea of going on instead of undoing was taken (S-133); its idea of doing without a journal was not.
+Three rules proved their use. The verification caught a check held as proved before any code (CG-A0, corrected since). The "once more" of CG-15 repaired a result in the wrong form. The time of the last sign of the launch cut, with the plan, told the work from the changes of the human. **Not seen:** a rework asked by the reviewer for a real defect of the code, a file removed by the human during the stop, a quota, knowledge written (nothing was judged worth it, in the five runs that went that far). The project is very small, and only one model was used.
 
 ## 8. Stories to test
 
@@ -132,7 +129,7 @@ Three rules proved their use. The verification caught a check held as proved bef
 
 ## 9. Identifiers no longer used
 
-EN-10, EN-22, EN-30, EN-41, EN-50 (S-132): said elsewhere, or part of EN-35 to EN-37.
+EN-10, EN-22, EN-30, EN-31, EN-41, EN-50 (S-132): said elsewhere, or part of EN-35 to EN-37.
 
 ## 10. Chosen here
 
