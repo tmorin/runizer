@@ -98,6 +98,8 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-92 | The first version has an MCP server, `runizer mcp`: the same commands and the same rules as the command line. It only opens the door: the work never runs inside it |
 | S-93 | `runizer dashboard` starts a local web server, with screens that show the progress of waves, runs and tasks. With `mcp`, adds to the commands of S-85 |
 | S-94 | Long-term support (LTS) comes first in the choice of the tech stack, and is a principle of development |
+| S-95 | `start` stays open and follows the work: the harness of the human leaves it in the background, and its end wakes the assistant (a question, a pause, the end). The work is a process apart, which goes on if `start` is cut; `start` again follows it. There is no `status --wait`. By MCP, `start` answers at once |
+| S-96 | The command `undo` is removed. The final page lists the files changed and says where their initial copy is. Undoing the work of a launch stays inside Runizer (CG-86, CG-90). Changes S-85 |
 
 **How they replace one another**
 
