@@ -102,12 +102,12 @@ An agent returns a list of operations; it does not edit the files. The script ap
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines in all, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call |
+| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines in all, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call; the diagnosis of a loop and a repair, those of the phase or step where the work stopped, code for a merge; a validator, those of what it judges |
 
 | Family | Steps of the wave | Phases of the run |
 | --- | --- | --- |
 | Domain | findings, objective | needs, verification |
-| Architecture | diagnosis, solution, roadmap | design |
+| Architecture | diagnosis (step 2), solution, roadmap | design |
 | Operational | roadmap | planning, code, verification |
 
 | Id | Who | Requirement |

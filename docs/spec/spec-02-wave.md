@@ -41,7 +41,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | review passes, a command does not give what was announced | the step of that command | one round (CG-1A) |
 | `analysing` 4 | review asks for a rework | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
 | `analysing` 5 | checks and review pass | `supervising` | WV-44 |
-| `analysing` n | loop stopped | the step named by the diagnosis (CG-50) | |
+| `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by the diagnosis (CG-50) | |
 | `analysing` n | block | the same | a question is sent: correct and go on at the step named, or close |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | scope changed, run split, repair run added | the same | WV-60 to WV-69 |

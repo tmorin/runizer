@@ -35,7 +35,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | planning | review asks for a rework | the earliest phase with a serious finding | the phases after it are redone; one count for the three (CG-47) |
 | code | a task passes, others remain | code | next task |
 | code | every task passed | verification | |
-| code | the loop of a task stops | diagnosis | |
+| code | the loop of a task stops, or the task is handed back (AG-21) | diagnosis | |
+| needs | what no agent may change is needed (CG-24) | `blocked` | `no-answer-left`, without diagnosis |
 | code | light run: a real choice, an action, a contract, a data format, sensitive work, too many files | design | work undone, full form, once (RN-93, RN-94) |
 | verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
 | verification | every other check is yes, an action has its yes or is allowed | the same | the action is executed, then its checks are answered (RN-45) |
@@ -88,7 +89,7 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 
 ## 4. Planning
 
-**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, its lane, the kind of work (mechanical, hard, sensitive, other) and the knowledge it needs; the **actions**: the exact
+**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, its lane, the kind of work (mechanical, hard, sensitive, other), the knowledge it needs and the skills to follow (AG-33); the **actions**: the exact
 command and target of what cannot be undone; the tests that must not be weakened; the partial tests, and whether the effect is wide or unknown (CG-A5); the subject of the commit.
 
 | Id | Who | Requirement |
