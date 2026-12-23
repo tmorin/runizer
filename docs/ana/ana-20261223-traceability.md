@@ -1,7 +1,7 @@
 ---
 id: ANA-20261223-TRACEABILITY
 type: analysis
-status: draft
+status: decided (S-106 to S-111)
 authority: decision-support
 concern: Which statements does each activity write, what does each one depend on, and how does a script find what is missing?
 ---
@@ -113,6 +113,8 @@ One screen per wave in the dashboard, or per run alone, where the demands take t
 
 ## 7. Questions for the operator
 
+**Accepted by the operator on 2026-12-23,** all six as recommended. The specifications (CG-C0 to CG-CC) are the reference from now on.
+
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | T-1 | The fourteen types of section 1, FR and NFR written only when they say more than the criterion? | yes | a version with ten types finds the same gaps and saves almost nothing; one with five loses what was asked |
@@ -122,4 +124,4 @@ One screen per wave in the dashboard, or per run alone, where the demands take t
 | T-5 | The screen, the same table on the final page, and the command `trace`? | yes | it is the question of the operator |
 | T-6 | A short list of non-functional subjects, answered once per wave: speed, security and private data, reliability, access for all, maintenance, compatibility? "Concerned", "covered by this rule" or "not concerned", with the reason. Not in a run alone | yes | the model does not see a requirement that nobody wrote |
 
-Once accepted, about forty requirements of the four specifications change, most by a few words; the list was made by the third agent. The word "requirement" then has two senses, that of a run and that of the specifications: to be settled in `dev-04-words.md`.
+The two senses of the word "requirement" are settled in `dev-04-words.md`.

@@ -66,19 +66,19 @@ One author writes the four, one step after another; one review reads them togeth
 
 | Step | The result holds | The script checks | The validator asks | Stops when |
 | --- | --- | --- | --- | --- |
-| Findings | facts, each with its evidence (file, command and output, quote of a document, words of the human); the test command, if nobody gave it; what could not be observed; other needs met | each fact has evidence; files exist; quotes are found; after the review (CG-1A), commands are run again if they are declared harmless to repeat, and the test command is tried | does the evidence support the fact? is an opinion shown as a fact? | the need is already met, or contradicts the facts |
+| Findings | the demands `N`; facts `E`, each with its evidence (file, command and output, quote of a document, words of the human); the test command, if nobody gave it; what could not be observed; other needs met | each fact has evidence; files exist; quotes are found; after the review (CG-1A), commands are run again if they are declared harmless to repeat, and the test command is tried | does the evidence support the fact? is an opinion shown as a fact? is every part of the need in a demand? | the need is already met, or contradicts the facts |
 | Diagnosis | the cause, what shows it, how it was tested; causes ruled out and why. For an opportunity: what prevents the gain; for a target: the gap | the facts named exist; at least one attempt to prove it wrong | does the cause explain the facts? | no cause can be shown |
-| Objective | criteria `C1`..`Cn`, each a state with its observation (command, or what to read) and its starting value; exclusions; needs put aside | after the review (CG-1A), commands are run on today's project: "not yet", or the reason why it cannot be tried | is it the need, no more, no less? would the observation see a failure? | nothing can observe it, even by building a means to do so, or everything is already true |
+| Objective | criteria `C1`..`Cn`, each a state with its observation (command, or what to read) and its starting value; exclusions `X`; needs put aside; the answers on the non-functional subjects (CG-C9) | after the review (CG-1A), commands are run on today's project: "not yet", or the reason why it cannot be tried | is it the need, no more, no less? would the observation see a failure? | nothing can observe it, even by building a means to do so, or everything is already true |
 | Solution | options, "do nothing" included, each with cost, risk, what cannot be undone; the choice and its reason | two options at least; the fields are there; the decisions of knowledge it goes against are named | does the choice follow from the objective and the facts? was an escalation missed? | the choice must be escalated |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-20 | S | Each step receives the accepted results of the earlier ones, not the conversation that produced them |
+| WV-20 | S | Each step receives the accepted results of the earlier ones, and cites their statements, not the conversation that produced them |
 | WV-21 | S | A result whose checks fail goes back to the author without calling a validator. It counts as a round (CG-47) |
 | WV-22 | V | A stop asked in steps 1 to 4 is judged at once by a fresh agent |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
-| WV-24 | A | If there are several objectives, keeps the first and files the others as needs |
-| WV-25 | S | Once the first run has started, the criteria no longer change (S-22) |
+| WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
+| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement of a run not finished, or by a need |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
@@ -119,11 +119,11 @@ estimated.
 | --- | --- | --- |
 | WV-40 | S | A run can start when it is `not-started`, and all its dependencies are `done` |
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; the repair of the tests (WV-36), then the repair run (WV-66), go first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
-| WV-42 | S | Gives the run its line of the roadmap, the advice of the finished runs, and the causes of block of the others |
+| WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the wave (S-109); the advice of the finished runs, and the causes of block of the others. Computed again when the run resumes, or when its scope changes |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
 | WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a block; insists only when the wave is waiting |
-| WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open |
+| WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open. And the state of each criterion (CG-CA) |
 
 **Taking in the origin (S-40)**
 
@@ -211,7 +211,7 @@ In this order:
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 
-**The page,** in this order: objective reached, partly or not, criterion by criterion, each "proven by a command" or "judged by an agent"; what changed; what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
+**The page,** in this order: objective reached, partly or not, criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
 "not confirmed", first those on which the most was built; what to try by hand; runs given up, split, changed or added; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found; time, waiting, time of the tests, tokens per model, share redone.
 

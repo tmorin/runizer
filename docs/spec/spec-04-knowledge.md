@@ -35,7 +35,7 @@ docs/knowledge/
 | `description` | when to read it |
 | `generated` | who wrote the text (Runizer and its version, or `human:operator`), date and time. Unchanged by `shorten` and `move` |
 | `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct`, refused on an item confirmed by the human, removes those there are |
-| `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, with the reason of a decision and who chose |
+| `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, or the full name of the statement `D`, with the reason of a decision and who chose |
 | `x-runizer-keep` | `true`: only the human may remove it |
 
 The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. The ADR of the project are read and indexed, never written (S-66).

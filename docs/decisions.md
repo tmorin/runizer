@@ -109,6 +109,12 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-103 | At run time, four dependencies: `commander`, `yaml`, `zod`, `@modelcontextprotocol/server`. For development: TypeScript, Biome, `rolldown`. Delivered on npm first |
 | S-104 | No copy is kept once the work is over: git is the initial copy. The restore points serve only while the work moves. Changes the end of S-96 |
 | S-105 | Four mechanisms are removed: the search by halves of the run at fault, the part of the work kept when a run is split during the code, the retrospective of a run given up, the links learnt between files and tests |
+| S-106 | What the results say is written as statements, each with a type, a number and a link to what it comes from: fourteen types, among them the functional (FR) and non-functional (NFR) requirements, written only when they say more than the criterion |
+| S-107 | One model of the dependencies between these types: the script refuses what breaks the chain from the need to the proof, and shows the rest to the reviewer. A test or a command proves only if the script saw it pass |
+| S-108 | The need is cut into demands, each quoting the human or the document it comes from |
+| S-109 | A run receives the criteria it promises with all they come from, and every choice and exclusion of the wave. Changes what WV-42 gives |
+| S-110 | The dashboard and the final page show, for each criterion, its state, its run and its proof. The command `trace` follows the chain; adds to the commands of S-85 |
+| S-111 | Non-functional subjects are answered once per wave: speed, security and private data, reliability, access for all, maintenance, compatibility. Not in a run alone |
 
 **How they replace one another**
 
@@ -121,7 +127,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-19 and S-27 speak of the questions of `ana/ana-20261222-run-in-detail.md`, `-knowledge.md` and `-wave-in-detail.md` (section 6).
 - S-84 completes the order of S-77.
 - S-98 replaces "made into a single file by Bun" in S-88.
-- S-93 adds `mcp` and `dashboard` to the commands of S-85; S-96 removes `undo` from them; S-95 says how `start` behaves.
+- S-93 adds `mcp` and `dashboard` to the commands of S-85, S-110 adds `trace`; S-96 removes `undo` from them; S-95 says how `start` behaves.
 - S-86 takes the tools out of "the set-up of the operator" below. S-92 brings back an MCP server, as a door only.
 - S-58 changes the end of S-36 and the list of S-46. Still later: waves without commits, pull requests and one branch per run.
 

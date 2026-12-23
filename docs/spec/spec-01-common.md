@@ -29,6 +29,8 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 | Harness | the program that runs an agent (Claude Code, OpenCode) |
 | Adapter | the only part of Runizer that knows a given harness |
 | Check | a question answered by yes or no, by a command or by reading |
+| Statement | one numbered item of a result: a criterion, a check, a choice... (section 4) |
+| Requirement | in a run, what the software must do (FR) or the rule it must respect (NFR). Elsewhere in these pages, a line of the specifications |
 | Finding | a defect seen by a validator (the items of the step Findings are called facts) |
 | Final page | the final report of a wave, or of a run alone |
 | Round | one check or one review inside a loop |
@@ -87,13 +89,14 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Part of a split run | run, then letter | `...-r02a` |
 | Repair run (S-42) | wave, then `fix`, then the repository if there are several | `...-fix`, `...-fix-api` |
 | Repair of the tests (S-41) | wave, then `tests`, the same | `...-tests` |
-| Criterion, check, task, finding | `C1`, `K1`, `T1`, `F1` inside its wave or run | `K3` |
+| Statement | its type and a number, inside its wave or run (section 4) | `C1`, `K3`, `NFR2` |
+| The same, seen from outside | the full name | `...-7f3a/C1`, `...-7f3a-r02/K3`; on a screen `r02/K3` |
 | Need | date, short name, four random characters: `needs/<need>.md` | `20261222-export-csv-91bd` |
 | Launch | `L` and a number, never reset inside a wave | `L17` |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-08 | S | Identifiers are given by the script, never by an agent; the short name is made from the title of the need, which the human may give at the launch. Only the numbers inside a result come from an agent, and the script checks that they are unique. None is ever reused |
+| CG-08 | S | Identifiers are given by the script, never by an agent; the short name is made from the title of the need, which the human may give at the launch. Only the numbers inside a result come from an agent, and the script checks that they are unique; a result corrected before it is accepted keeps them. None is ever reused |
 
 ## 4. The exchange with an agent
 
@@ -102,7 +105,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-10 | S | Each launch receives: its role and its question; the inputs, as files; the criteria; the allowed answers; the files it may change; the rules in force and the index of knowledge; the attempt and the previous failure, if any; the place and the form of its result |
 | CG-11 | S | A validator receives the result and the criteria, never the explanations of the author |
 | CG-12 | A, V | It returns one result, in JSON, in the form given. Text meant for a human is Markdown inside it |
-| CG-13 | S | The script checks: the form, the identifiers, the allowed values, and the files really changed. It believes nothing else that the agent says |
+| CG-13 | S | The script checks: the form, the identifiers, the links between statements (CG-C1), the allowed values, and the files really changed. It believes nothing else that the agent says |
 | CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits`, or a set-up file of a harness (CG-24), is always undone, and the work counts as failed: it would take effect at the next launch |
 | CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
 | CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started, and its changes are undone, as in CG-90. This is an interruption (CG-46): it is launched once more. The stop is asked of the harness first, then every process bearing the mark of the launch is killed: killing the group alone is not enough |
@@ -111,7 +114,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis. The script records the refusals that the harness reports; a tool taken away entirely is not reported |
 
 **Result of an author:** the fields of the step or phase, plus `escalation` (none, or the question of section 8) and `choices` (what it chose where an
-intention was missing).
+intention was missing: statements `D` marked "not confirmed").
 
 **Result of a validator:** `verdict` (`pass` or `rework`), `findings`, and `missed_escalation`. A finding holds `id`, `criterion`, `place`, `severity` (`serious` or
 `noted`), `text`, and `status` (`open` or `closed`) for those of earlier rounds.
@@ -119,6 +122,43 @@ intention was missing).
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-29 | S | A verdict `pass` with a serious finding still open, or `rework` without one, is malformed |
+
+**Statements (S-106 to S-111)**
+
+| Type | What it is | Written by |
+| --- | --- | --- |
+| **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from | Findings; needs of a run alone; the script, for an answer that changes an intention |
+| **E** fact | what is observed, with its evidence | Findings; needs of a run alone |
+| **U** cause | why it is so | Diagnosis; needs of a run alone |
+| **C** criterion | the state wanted at the end, and how it is observed | Objective |
+| **X** exclusion | what will not be done, and why | Objective; needs |
+| **O** option | a way of doing it | Solution |
+| **D** choice | what was chosen, and why; a contract is one | Solution; needs; design |
+| **r** run | a line of the roadmap, with the criteria it promises | Roadmap |
+| **FR** functional requirement | what the software must do | Needs |
+| **NFR** non-functional requirement | how well, or the rule to respect; no figure is compulsory | Needs |
+| **K** check | how one sees it: a test, a command or a reading | Needs |
+| **T** task | a part of the work | Planning; the script (RN-31, RN-55, WV-72) |
+| **I** action | what cannot be undone, and its target | Roadmap; planning |
+| **F** finding | a defect seen by a validator, on any statement or place in a file | Any review |
+
+A risk stays text. A question left open is not a statement: it becomes a choice "not confirmed", or a question to the human.
+
+| Id | Who | Requirement |
+| --- | --- | --- |
+| CG-C0 | A | A requirement is written only if it says more than the criterion; otherwise the check cites the criterion. Each statement says in `from` what it comes from |
+| CG-C1 | S | **Refused, as the chain from the need to the proof is broken:** 1. a link to a statement that does not exist, or that was already replaced when the link was written; 2. a criterion, a requirement or a check that nobody asked for: it cites no demand, criterion, requirement, choice, item of knowledge, earlier check nor test to repair. It may cite its own run only if this run promises no criterion; 3. at the end of the objective, a demand answered by no criterion nor exclusion; in a run alone, at the end of the needs, by no requirement, check nor exclusion; 4. at the end of the roadmap, a criterion given to no run and not listed as missing (WV-61); 5. at the end of the needs, a criterion promised and served by no requirement nor check; 6. at the end of the needs, a requirement without a check; 7. at the end of the verification, a check without proof |
+| CG-C2 | S | A test or a command is a proof only if the script saw it pass on these files; a reading, only if it names the validator and the place (RN-53) |
+| CG-C3 | S | **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a fact used by nothing; what a run received and did not cite; a requirement or a check for a criterion that its run did not promise; a sentence of the need that no demand quotes. The reviewer judges whether the links are true, which the script cannot see |
+| CG-C4 | S | The first refusal under CG-C1 of a result is not a round: the author receives the list, and corrects the statements named. The same gap a second time is a round (CG-47) |
+| CG-C5 | S | Only the script writes an exception, from a closed list: `missing` (WV-61), `already-true` (RN-56), `left-on-list` (WV-37, RN-B0), `made-by-script` |
+| CG-C6 | S | The chain is made from the last accepted result of each step and phase, without the runs given up, nor the design and the planning of a run that was split |
+| CG-C7 | S | An accepted statement that is corrected takes a new number and names the one it `replaces`. What was accepted before follows it, and is not done again for the link alone. A finding may cite a statement replaced |
+| CG-C8 | S | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
+| CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
+| CG-CA | S | **For each criterion, one state, from what the script saw:** `not started`; `under way`; `waiting`; `seen true` or `seen false`, with the run where it was seen last; `checks passed`, when it is observed by reading and the closing has not done it yet; `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
+| CG-CB | S | A run alone shows its demands in the place of the criteria; so does the wave it becomes when it is split (RN-86) |
+| CG-CC | S | `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
 
 ## 5. Settings
 
@@ -187,7 +227,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |
 | CG-46 | S | An interruption, or a check that could not run, is not a round. The second one at the same place stops the loop. A pause is never counted, nor a launch refused or cut by the quota: it is undone and done again (CG-90, CG-92) |
-| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count |
+| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count, except the first refusal of CG-C4 |
 
 **When the loop stops: a diagnosis.** A fresh agent receives the work, the criteria and all the rounds, and returns **one** cause and its subject:
 
@@ -197,7 +237,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | `wrong-scope` | the scope is corrected and reviewed; goes on at the needs | not allowed |
 | `wrong-approach` | goes on at the design, with what was learnt | goes on at the step named, 1 to 5 |
 | `hard` | one profile up, for this run; goes on where it stopped. Not in HIGH | the same, for this document |
-| `wrong-check` | the check is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
+| `wrong-check` | the check, or the requirement it comes from, is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
 | `disagreement` | this agent settles each open finding against the criteria; goes on after the review, or with one rework | the same |
 | `missing-intention` | Runizer chooses and marks it "not confirmed", or escalates if a wrong guess is costly (S-32); goes on where it stopped | the same |
 | `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective, or a test the wave broke, depends on it; this run waits for it, then goes on where it stopped. Otherwise a need is filed, the failure joins the list of CG-A8 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
@@ -315,7 +355,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-92 | S | When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82); until the threshold is chosen, it waits for the refusal of the harness. It goes on by itself at the time given by the harness; without a time, it tries again every 30 minutes. The human is told, and nothing is asked |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
 | CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The options reserved by CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
-| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds and questions, from the journals and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
+| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, the accepted results and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
 | CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the wave or the run that agent works for, or a folder that wave uses (project, repositories declared, copies), except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
 | CG-97 | S | `pause --now` also stops every launch moving, agents and tests, in every lane, as in CG-16. They are undone and done again at the `resume` (CG-90), and do not count as an interruption (CG-46). A join under way is put back (WV-72). A commit, or an action that cannot be undone, finishes first (CG-65). It is accepted on a wave already paused. A plain `pause` names the launches still moving (S-100) |
 
@@ -331,6 +371,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | `give-up [run]` | RN-73. In a wave, the run is named; without its name it is refused, with the list |
 | `close [wave]` | WV-13. For a wave only: a run alone is given up |
 | `confirm`, `remove` | an item of knowledge (KN-54) |
+| `trace [name]` | CG-CC |
 | `measures` | CG-76 |
 | `mcp`, `dashboard` | CG-94, CG-95 |
 

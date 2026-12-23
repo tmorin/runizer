@@ -64,12 +64,12 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 
 ## 2. Needs
 
-**The result holds:** checks `K1`..`Kn`, each a question answered by yes or no, with a command and the result expected, or what must be read; the criteria of the wave each one serves; what is out of scope; the advice kept, and left out
-with its reason. For a run alone, also: the facts and the cause, briefly; the test command (CG-A0); the form, full or light.
+**The result holds:** the requirements `FR`, `NFR`, when they say more than the criteria (CG-C0); checks `K1`..`Kn`, each a question answered by yes or no, with a command and the result expected, or what must be read; what each one serves, a requirement or a criterion; what is out of scope; the advice kept, and left out
+with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); the form, full or light.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-10 | S | Every criterion declared by the run in the roadmap is served by at least one check |
+| RN-10 | S | Every criterion declared by the run in the roadmap is served by at least one requirement or check, and every requirement by a check (CG-C1) |
 | RN-11 | S | Each check that is a test named through the test command is run at once if the test command comes from the settings or is already accepted; any other command, once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
@@ -92,10 +92,10 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-30 | S | Every check is served by a task. Dependencies exist and form no cycle. Two tasks of a lane do not depend on each other and have no file in common. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
+| RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. Dependencies exist and form no cycle. Two tasks of a lane do not depend on each other and have no file in common. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
 | RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests. If the list is learnt only after the review (CG-1A), and a check needs a test on it, the planning is redone: one round |
-| RN-32 | V | Do the checks say what the roadmap expects? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Do the lanes share something outside the files? Are the partial tests right? Are there several subjects? |
-| RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
+| RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human accepted, on that target? Do the lanes share something outside the files? Are the partial tests right? Are there several subjects? |
+| RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
 | RN-35 | S | When the review passes, an action neither accepted nor allowed by the settings (CG-6G), or judged different from what was accepted, is asked about at once, with its exact command. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
@@ -120,10 +120,10 @@ command and target of what cannot be undone; the tests that must not be weakened
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-50 | S | Runs, without stopping at the first failure: every check that is a command, the criteria (CG-A2), the tests, partial or complete (CG-A3) |
-| RN-51 | S | Lists: files changed outside the plan; tests touched, removed, ignored or no longer run; protected tests changed; whether `.runizer/settings.yaml` or a set-up file of a harness was changed (CG-24) |
-| RN-52 | V | One fresh agent reads the change not read yet, answers the checks by reading, and judges the list. For a light run, or one that comes straight from its needs, also: do the checks say what the roadmap, or the human, asked for? For every run: does the change hold something that no check and no task asks for? Does it write again what the project already has? Pieces that look alike but follow different rules stay separate |
+| RN-51 | S | Lists: files changed outside the plan; tests touched, removed, ignored or no longer run; protected tests changed; whether `.runizer/settings.yaml` or a set-up file of a harness was changed (CG-24). A test that proved a check and no longer runs is on it |
+| RN-52 | V | One fresh agent reads the change not read yet, answers the checks by reading, and judges the list. For a light run, or one that comes straight from its needs, also: do the checks say what the roadmap, or the human, asked for? For every run: does the change hold something that no check and no task asks for? Does it write again what the project already has? Pieces that look alike but follow different rules stay separate. For a test renamed, gives its new name: the script checks that it exists and passes, and the proof follows it |
 | RN-53 | V | Answers `yes`, `no` or `cannot tell`, with the place that shows it. `cannot tell` counts as no |
-| RN-54 | S | Each check gets a verdict: "proven by a command" or "judged by an agent", with its evidence. The verdict is tied to the state of the files (CG-8B), knowledge left out (CG-A4) |
+| RN-54 | S | Each check gets a verdict: "proven by a command" or "judged by an agent", with its evidence: the names of the tests that the script saw pass, the command, or the reading and its place (CG-C2). The verdict is tied to the state of the files (CG-8B), knowledge left out (CG-A4) |
 | RN-55 | S | On a failure, each problem is given to the task that owns the file or the check. A problem without a task gives a new one, limited to the files the run planned or changed. Then the whole verification is done again |
 | RN-56 | S | A run with nothing to change is verified in the same way. If a check is no, it goes on at the design |
 
@@ -163,10 +163,10 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
+| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them, with their requirements. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
 | RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) or of an action (RN-36) needs only parts that each leave the project working |
-| RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
+| RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks with their requirements, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
 | RN-84 | S | The last part has all the checks of the run at its verification |
 | RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |
 | RN-86 | S | A run alone that is split becomes a wave, in state `supervising`, whose steps 1 to 4 are its needs, whose criteria are its checks and whose roadmap is its parts. The identifier is kept. With `commit: never`, it is not split: it is a block, and the human is asked to cut the need |
@@ -196,10 +196,10 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-B0 | S | **The repair of the tests** (WV-36) has one check per test, and one task per test or per group of tests with the same cause. A task that reaches its maximum is undone, and its tests stay on the list: no diagnosis, no block. The verification asks that no test be newly red; if one still is after the returns, the tasks are undone from the last one until none is |
+| RN-B0 | S | **The repair of the tests** (WV-36) has one check per test, and one task per test or per group of tests with the same cause. A task that reaches its maximum is undone, and its tests stay on the list: no diagnosis, no block. The verification asks that no test be newly red; if one still is after the returns, the tasks are undone from the last one until none is. Each check cites its test, not a statement; one that stays on the list ends `left-on-list` (CG-C5) |
 | RN-B1 | V | Is it the code or the test that was wrong? Was the intention of the test kept? |
 | RN-B3 | S | An unstable test is never "already true". Its check is ten passes in a row on the same files, or three if one pass lasts more than ten minutes |
-| RN-B2 | S | **The repair run** (WV-66) is a full run. Its needs receive the failures, the run at fault and its page |
+| RN-B2 | S | **The repair run** (WV-66) is a full run. Its needs receive the failures, the run at fault and its page. Its requirements and checks may cite the checks they restore |
 
 ## 13. Stories to test
 

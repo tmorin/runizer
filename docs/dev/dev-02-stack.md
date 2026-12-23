@@ -55,7 +55,7 @@ During development nothing is built: Node reads TypeScript directly, if the code
 ## 4. The folders
 
 ```
-src/domain/<subject>/   wave, run, loop, question, tests, knowledge, profile, changes
+src/domain/<subject>/   wave, run, loop, question, tests, statement, knowledge, profile, changes
 src/<piece>/        one folder per piece of the C4 model, one file `index.ts` for what others may use
 src/adapter/<harness>/  the names of a harness are nowhere else
 test/<piece>/       tests of a piece

@@ -104,7 +104,7 @@ flowchart TB
   end
   subgraph pure["Pure: touch nothing"]
     report["<b>report</b><br/>state to page, status, measures"]
-    domain["<b>domain</b><br/>accept, evolve, decide<br/>wave, run, loop, question, tests,<br/>knowledge, profile, changes"]
+    domain["<b>domain</b><br/>accept, evolve, decide<br/>wave, run, loop, question, tests,<br/>statement, knowledge, profile, changes"]
   end
   journal["<b>journal</b><br/>lines, results, locks"]
   adapter["<b>adapter</b><br/>the only one that knows a harness"]
@@ -158,7 +158,7 @@ An arrow means "uses"; any other use is forbidden, and a test checks it (DR-04).
 | `evolve(state, line)` | What is the state after this line? | all who need the state |
 | `decide(state, time)` | What is to be done now? A list of actions; one of them is only "add this line" | `engine` |
 
-**Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that an impossible one does not compile.
+**Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `statement` (the chain, S-107), `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that an impossible one does not compile.
 
 **Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.1 s.
 

@@ -23,6 +23,8 @@ Then S-74 to S-93. S-92 and S-93 added CG-94 to CG-96.
 
 **Global review (2026-12-23):** three fresh agents compared everything, from the top, from the development documents, and by walking five stories. Errors were corrected, and S-95 to S-98 carried (CG-B0 to CG-B3, the commands); these corrections were not read again. The operator then decided the points left: S-99 to S-105 (CG-97, CG-B4, CG-B5; CG-AA removed), read by a fresh agent, then corrected. CG-B1 and CG-B2 were corrected again after the trial of the whole chain.
 
+**Statements and traceability (2026-12-23):** S-106 to S-111 added CG-C0 to CG-CC and changed some twenty-five requirements. The reasons are in `../ana/ana-20261223-traceability.md`.
+
 **Known points to settle:**
 
 - The threshold of the pause before the limit of the quota (CG-92, S-82).
