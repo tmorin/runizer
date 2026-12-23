@@ -29,7 +29,7 @@ Fields: answers, a list of {"check", "answer": "yes", "no" or "cannot tell", "pl
 Told: write the tests of your change, and no more; choose the smallest set of files. Hand back if the work cannot be done.
 Fields: design (two sentences), subject (of the commit), did, files_changed (list), tests_written (list).`,
 	T1: `Question: what do the facts and the measures say on this one question? The human who designs will choose; you do not choose. You work in a copy that is thrown away: you may write and install in it.
-Told: the criteria are written first; what exists is a candidate.
+Told: the criteria are written first; what exists is a candidate. You have ten minutes in all, then you are stopped and nothing is kept. The whole suite of tests takes several minutes: do not run it, choose the files that serve.
 Statements: E, the facts and measures, with \`sources\`. Fields: question, criteria, measured_by (the command and the conditions), table (each candidate, its answer to each criterion), says, limits.`,
 };
 const GUIDES = { B: ["02"], V1: ["01", "02", "03", "05"], V2: ["06"], V3: ["07", "08", "09"], V4: ["10", "11"], A1: ["10"], T1: ["04"] };
