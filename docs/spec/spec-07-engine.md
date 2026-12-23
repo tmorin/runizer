@@ -64,6 +64,7 @@ A **stop** is a kill, a crash or a machine switched off. Before anything new:
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
 | EN-38 | S | **An agent never writes the state.** The journal and the results are in the folder of the project, so an agent could write there: they are compared around each launch and each pass of tests. If they differ, what Runizer wrote is put back first, then the wave is paused, reason `defect`, with what changed: otherwise the next `start` would believe the wrong lines |
+| EN-39 | S | **Nothing is left behind.** When a launch or a pass of tests ends, even well, what still bears its mark is killed, then the files are compared. A file that git follows and that the tests changed is put back, saved first (CG-8A) and named on the page: it is neither work nor a foreign change |
 
 ## 5. Times
 
@@ -124,6 +125,7 @@ Three rules proved their use. The verification caught a check held as proved bef
 | Two runs of a lane ready to join | one after the other; the second on the state left by the first |
 | The run that joins asks a question | its work is set aside, the next one joins |
 | The repair run is split, then its last part is given up | the runs that waited go on |
+| The tests rewrite a file of the project, and leave a server running | the file put back and named; the server killed; no pause |
 | The machine sleeps two hours during a launch | the launch is not stopped for this reason |
 | `close` is asked while three launches move | nothing new starts; they are stopped, their work set aside; then the closing |
 
