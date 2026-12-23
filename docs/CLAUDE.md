@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `vision.html` | the vision, in English. The artifact "Runizer en bref" is the same page in French: when one changes, the other is updated | — |
 | `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
-| `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats, `EN-nn` engine, `HA-nn` link with the harness |
+| `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `WV-nn` wave, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats, `EN-nn` engine, `HA-nn` link with the harness, `SC-nn` scenarios |
 | `dev/` | how the product is made: C4 model, tech stack, principles and requirements of development, words of the code, interfaces. **Drafts** | `DP-nn` principle, `DR-nn` requirement |
 | `ana/` | the reasons, and what was compared | `ANA-<YYYYMMDD>-<SLUG>` |
 

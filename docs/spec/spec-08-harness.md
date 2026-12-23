@@ -1,7 +1,7 @@
 ---
 id: SPEC-08
 type: specification
-status: draft
+status: accepted
 concern: What Runizer asks of a harness, and what it gets back
 ---
 
