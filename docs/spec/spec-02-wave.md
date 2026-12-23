@@ -50,7 +50,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `closing` | page written, commit made | `closed` | |
 | any but `closed` | the human closes the wave | `closing` | WV-13 |
 | any but `closed` | answer to a question | the state named by the option | CG-64; for a question about a run, the state of the wave does not change |
-| any but `closed` | pause, resume | the same | CG-91 to CG-93 |
+| any but `closed` | pause, resume | the same | CG-91 to CG-93, CG-97 |
 | any but `closed` | result of a launch | the same, or the lines above | also accepted while paused; refused if the launch was stopped or its step redone |
 
 | Id | Who | Requirement |
@@ -196,7 +196,7 @@ In this order:
 
 1. **S** takes in the origin (WV-47), then runs the tests, partial or complete (CG-A3), in each repository declared, once the wave has changed one of them.
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
-3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. For a criterion that is false, the validator of point 2 names the finished run that declared it and is at fault, or says that none is. If the repair run applies (WV-66), the wave goes back to the supervision here.
+3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. For a criterion that is false, or a test newly red (CG-A9), the validator of point 2 names the finished run at fault, the one that declared the criterion or, for a test, from the commits, or says that none is. If the repair run applies (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).
 5. **S** makes the page, copies the measures, and the files of the wave if the settings say so, commits, then pushes if the settings say so. The commit is made in the project; a document corrected in another repository is committed there.
 

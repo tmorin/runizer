@@ -177,7 +177,7 @@ The same content in two forms: text for a human, JSON for a program (`--json`, a
 | questions | those open, with their options, the advice, and **who may give each one**: the human alone, or the assistant for them |
 | next | the commands that make sense now |
 
-`next` and "who may answer" let any assistant drive Runizer without having learnt it. The exit code says the same as the outcome.
+`next` and "who may give each one" let any assistant drive Runizer without having learnt it. The exit code says the same as the outcome.
 
 ## 5. How the assistant is told
 

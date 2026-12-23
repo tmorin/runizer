@@ -29,7 +29,7 @@ One file per run, and one for the steps of the wave, where lines are only added 
 | **Miss** | when a complete pass finds what the partial tests had missed | see below |
 | **Change of state** | when a wave, a run or a task changes state | from, to, time, cause. For a run also: kind of work, hard or sensitive, number of tasks, files changed |
 
-- **The miss** (CG-AB) has no launch of its own: the files changed, the test, the run at fault.
+- **The miss** (CG-AB) has no launch of its own: the files changed, the test, and the run at fault when the diagnosis named it.
 - **The verdict is apart from the launch:** a launch ends before anybody knows whether its work is good.
 - **Waiting is counted apart**, from the changes of state: quota pause, wait for the human. Otherwise a night of waiting looks like a slow run.
 - **With lanes, two durations:** the time elapsed, and the sum of the launches. The gap is what parallel work saves.
