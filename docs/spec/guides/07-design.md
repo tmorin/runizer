@@ -6,7 +6,7 @@
 
 > **Approach:** the page asks the service for the pages one by one, and writes the lines as they come. `src/export.js` (new) turns an invoice into a line; it uses `formatMoney` of `src/money.js`
 >
-> **How each check is answered:** K1 the titles come from `COLUMNS`, already used by the page. K2 the titles are written before the first page is asked. K3 never more than one page in memory. K4 `audit.log()`, as `src/api/delete.js` does
+> **How each check is answered:** K1 the titles come from `COLUMNS`, already used by the page. K2 the titles are written before the first page is asked. K3 never more than one page in memory. K4 `audit.log()`, as `src/api/delete.js` does. K5 a real `<button>`. K6 the button is freed in all cases
 >
 > When a page does not come, the file stops, and the user sees the message of `showError`
 > **Set aside:** a library for CSV: seven columns, one rule for the quotes

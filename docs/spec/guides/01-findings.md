@@ -7,11 +7,13 @@
 > **Demands**
 > - N1 The invoices can be taken out of the application. *"let users export their invoices"*
 > - N2 It stays quick when there are many. *"it must stay quick with many invoices"*
+> - N3 A PDF would be welcome. *"we would also like PDF"*
 >
 > **Facts**
-> - E1 No page exports anything today. *`grep -ri export src` finds nothing*
+> - E1 No page exports anything today. *`grep -riE "export|download|csv" src` finds nothing, and no page of the menu offers it*
 > - E2 The service returns all the invoices at once. *`src/api/list.js`: "return db.all(...)"*
 > - E3 The customer with the most invoices has 12 000. *`make stats`: "max per customer: 12000"*
+> - E4 The list is sorted by date. *test `list › stays sorted`*
 >
 > **Test command:** all `npm test`; one `npm test -- -t "{test}"`, as the automatic build does. *Or: none found, tried `make`, `npm test`*
 > **Not observed:** the time of the page in production, no access

@@ -5,7 +5,7 @@
 ## Template
 
 > - T1 Write `toLine` and its quotes, with the tests of K1 and K2. *from D1, K1, K2. Files: `src/export.js`, `test/export.test.js`. Kind: other*
-> - T2 Write the file page by page, from the button; log it. *after T1. K3, K4. Files: `src/pages/invoices.js`, `test/export.test.js`. Item `operational/audit`. Kind: other*
+> - T2 Write the file page by page, from the button; log it. *after T1. K3 to K6. Files: `src/pages/invoices.js`, `src/pages/invoices.html`, `bench/export.js` (new), `test/export.test.js`. Item `operational/audit`. Kind: other*
 > - T3 Say in `README.md` how to export. *after T2. Files: `README.md`. Seen by: reading. Kind: mechanical*
 >
 > **Actions that cannot be undone:** none

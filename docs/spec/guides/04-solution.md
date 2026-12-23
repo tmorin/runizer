@@ -9,7 +9,7 @@
 > - O2 Read by pages in the service, and write the file as it comes. *from U1. Cost: 2 runs, `src/api`, `src/pages`. Risk: the order of the pages. Can be undone*
 > - O3 Prepare the files at night. *Cost: 3 runs and a scheduled job. Risk: a file one day old. Can be undone*
 >
-> **Choice:** D2 O2. *from O2, C1, C2. Principle 2, what the project does: `src/api/customers.js` already reads by pages. Set aside: O3, a job to watch for no gain*
+> **Choice:** D3 O2. *from O2, C1, C2. Principle 2, what the project does: `src/api/customers.js` already reads by pages. Set aside: O3, a job to watch for no gain*
 
 Usual size: 2 to 4 options, 5 lines each.
 

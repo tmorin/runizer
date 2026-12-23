@@ -7,7 +7,7 @@ The script has already observed the criteria that have a command. This is for th
 ## Template
 
 > - C3 yes. *`src/pages/invoices.html:41`: a real button, reached by the tab key, with its name*
-> - C5 cannot tell. *It would need the page on a small screen, which cannot be opened here*
+> - *Or:* C3 cannot tell. *It would need the page open and a keyboard, and neither is here*
 >
 > **To try by hand**
 > 1. Open the invoices of a customer who has some, choose "Export": the file opens in a spreadsheet, one line for each invoice

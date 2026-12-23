@@ -5,8 +5,8 @@
 ## Template
 
 > **Cause:** `wrong-approach`. **Subject:** K3
-> **Shown by:** the two attempts stay above 20 s, for the same reason: the lines are read one request at a time. No correction of the code of T2 can change it, as the service gives nothing else
-> **What was learnt:** the service must give the lines with the page. The writing of the file is right, and may be kept
+> **Shown by:** the two attempts stay above 20 s, for the same reason: the lines are read one request at a time. The design asks for them so: no correction of the code of T2 can change it
+> **What was learnt:** the page must ask for a whole page of lines at once, which the service allows. The writing of the file is right, and may be kept
 > **Goes on at:** design
 
 Usual size: 10 lines. Each cause also returns what is in the last column below.

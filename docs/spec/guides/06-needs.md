@@ -7,6 +7,7 @@
 > **Requirements,** only what says more than the criteria
 > - FR1 The file has the seven columns shown on the page, in the same order. *from C1*
 > - FR2 When the user has no invoice, the file holds the titles only. *from C1*
+> - FR3 When a page does not come, the user is told, and can export again. *from C1*
 > - NFR1 Each export is written in the audit log. *from item `operational/audit`*
 >
 > **Checks**
@@ -15,8 +16,9 @@
 > - K3 Are 10 000 lines ready in less than 5 s? *from C2. `node bench/export.js 10000`, exit 0*
 > - K4 Is there a line in the log after an export? *from NFR1. Test `export › is logged`*
 > - K5 Can the button be reached with the keyboard? *from C3. Reading `src/pages/invoices.html`, no test here opens a page*
+> - K6 After a failure, can the user export again? *from FR3. Reading `src/pages/invoices.js`*
 >
-> **Changes on purpose:** the list of invoices is read by pages, no longer at once
+> **Changes on purpose:** none
 >
 > **Left out:** X1 choosing the columns: nobody asked
 > **Advice kept:** from r01, sort by date before cutting into pages. **Left:** none

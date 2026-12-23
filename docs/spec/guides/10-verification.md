@@ -11,7 +11,7 @@ The script has already run the tests and the commands. You read what it cannot j
 > - K6 no. *`src/pages/invoices.js:58`: the message is shown, but the button stays blocked*
 >
 > **Findings**
-> - F1 serious. The name of the customer goes into the file as it is. *`src/export.js:12`, on K1.* A comma in a name shifts the columns. Right when: a name with a comma comes out in one column
+> - F1 serious. A quote inside a name is not doubled. *`src/export.js:12`, on K1.* A customer named `Bo "Bob" Lee` shifts the columns. Right when: this name comes out whole, in one column
 > - F2 noted. `formatDate` exists already in `src/dates.js`. *`src/export.js:20`*
 >
 > **List of the script:** `src/columns.js`, outside the plan: justified, used twice. **Tests renamed:** none

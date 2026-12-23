@@ -6,7 +6,7 @@
 
 > | Run | Expected result | Criteria | After | Form | Touches |
 > | --- | --- | --- | --- | --- | --- |
-> | r01 | the service gives the invoices by pages | C2 | — | full | `src/api/list.js` |
+> | r01 | the service gives the invoices by pages | C4 | — | full | `src/api/list.js` |
 > | r02 | a user gets the file from the page | C1, C2, C3 | r01: it reads the pages | full | `src/pages/invoices.*`, `src/export.js` |
 >
 > **Lanes:** none, r02 needs r01
@@ -24,7 +24,7 @@ Usual size: 1 to 6 runs. One is often right.
 4. A dependency has a reason in words: "it reads the pages". Without a reason, there is none.
 5. With several repositories: a run changes one, and leaves the others working. A shared contract changes in three times: accept both, move, remove the old.
 6. What cannot be undone ends its run: what follows is another run. First look for a way that can, and say why there is none.
-7. Light only if: no contract, no format, nothing sensitive, five files at most, one obvious way.
+7. Light only if: no contract, no format, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
 8. When in doubt between one run and two, one.
 
 ## Verify

@@ -6,11 +6,11 @@
 
 > **Criteria**
 > - C1 A user gets a file with their invoices, one line each. *from N1. Seen by: test `export › one line per invoice`. Today: no such test*
-> - C2 The file of 10 000 invoices is ready in less than 5 s. *from N2, E3. Seen by: `node bench/export.js 10000`, exit 0. Today: 9 s*
+> - C2 The file of 10 000 invoices is ready in less than 5 s. *from N2, E3, D2. Seen by: `node bench/export.js 10000`, exit 0. Today: no such command*
 > - C3 The button can be reached with the keyboard. *from D1. Seen by: reading `src/pages/invoices.html`, as no test here opens a page. Today: no button*
-> - C4 The list stays sorted by date. *from N2. Seen by: test `list › stays sorted`. Today: true, to be kept*
+> - C4 The list stays sorted by date. *from N1, E4. Seen by: test `list › stays sorted`. Today: true, to be kept*
 >
-> **Choices:** D1 the button follows the rules of access for all. *Principle 2, as the other pages do; not confirmed*
+> **Choices:** D1 the button follows the rules of access for all. *Principle 2, as the other pages do; not confirmed.* D2 5 s for 10 000. *Principle 4: 0.6 s was measured without the lines; not confirmed*
 >
 > **Left out:** X1 The PDF: another need, in the needs put aside. *from N3*
 > **Six subjects:** speed: C2. Security: covered, item `domain/invoice-access`. Reliability: not concerned, the export can be done again. Access for all: C3. Maintenance: not concerned, no new dependency. Compatibility: not concerned, nothing reads this file today
