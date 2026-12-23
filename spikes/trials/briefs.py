@@ -3,6 +3,7 @@
 
 Uses the login of Claude Code; 16 launches together, of a middle model or of the one named (`haiku`). Prints figures only.
     review: a change with six planted defects, read with a general question or with precise ones (RN-52)
+    Limits: the review is too easy (all found, both ways) and scored by words; `left_out` is not a fair question, as the db test needs nothing.
     tests:  a project whose obvious test command is a trap, with or without the know-how
 """
 import json, os, re, shlex, subprocess, sys, tempfile

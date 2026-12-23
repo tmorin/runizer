@@ -8,124 +8,123 @@ concern: Which agents and which skills does each activity left to a harness need
 
 # Agents, briefs and skills
 
-First of the five documents asked by S-120. An **activity** is one question given to an agent, in one launch. A **brief** is the text given for it. A **skill** is a folder with a file `SKILL.md`: a know-how that an agent reads when it needs it. (B-n) marks what section 7 asks.
+First of the five documents asked by S-120. An **activity** is one question given to an agent, in one launch. A **brief** is the text given for it. A **skill** is a folder with a file `SKILL.md`: a know-how that an agent reads when it needs it. (B-n) marks what section 7 asks. Two fresh agents attacked the draft: one walked the specifications launch by launch, the other tried to break the recommendations. All were changed but one.
 
 ## 1. In short
 
-- **Three roles, twenty-two activities.** A role is a stance (write, judge, find out why), not a character with a name and a past.
-- **One brief per activity, kept in Runizer** and given at each launch. Nothing is installed in the project nor in the harness.
+- **Three roles, twenty-four activities.** A role is a stance (write, judge, find out why), not a character with a name and a past.
+- **The briefs are kept in Runizer** and given at each launch. Nothing is installed in the project nor in the harness.
 - **The author and the validator read the same criteria,** written once.
-- **The skills of the project are offered as a short list,** not by the tool of the harness: about fifty tokens for each, against three to six thousand for the tool alone.
-- **Runizer has no skill of its own at first.** The trials show no gain from a general know-how. One is added only when a case fails without it.
+- **The skills of the project are offered as a short list,** not by the tool of the harness: 3 000 to 6 400 tokens less at the start of each launch.
+- **Runizer has no skill of its own at first.** What an agent must know of Runizer is in its brief. Section 5 names the candidates, and what would make one enter.
 
 ## 2. The activities
 
-**Author:** makes a result. **Validator:** a fresh agent, which receives the result and the criteria, never the reasons of the author (CG-11). **Diagnosis:** neither the one nor the other (CG-50).
+**Author:** makes a result. **Validator:** a fresh agent, which receives the result and the criteria, never the reasons of the author (CG-11). **Diagnosis:** neither the one nor the other (CG-50). The third column is what a good model cannot guess: it goes into the brief.
 
-| # | Activity | Makes | Judged by |
+| # | Author | Must be told | Judged by |
 | --- | --- | --- | --- |
-| A1 | findings | demands, facts, test command | V1, with A2 to A4 |
-| A2 | diagnosis of the need | the cause, and what shows it | V1 |
-| A3 | objective | criteria, exclusions, answers on the six subjects | V1 |
-| A4 | solution | options and the choice | V1 |
-| A5 | roadmap | runs, order, lanes | V2 |
-| A6 | needs of a run | requirements and checks | V3, with A7 and A8; light run: V5 |
-| A7 | design | the approach | V3 |
-| A8 | planning | tasks, files, actions, partial tests | V3 |
-| A9 | task | the change and its tests | the script; V4 if hard or sensitive; then V5 |
-| A10 | second call of a light run | design and plan in short, and the change | the script, then V5 |
-| A11 | repair of a merge, or of a test newly red after it | the change that makes both sides hold | the script, then V6 |
-| A12 | retrospective | operations on knowledge, advice, needs found | V7, if there is an operation |
-| A13 | observation at the closing | answers to the criteria by reading; what to try by hand | V8 |
-| A14 | knowledge at the closing | operations on knowledge | V7 |
+| A1 | findings of a wave | a fact has evidence that can be seen again; the human's words are quoted; find the test command | V1, with A2 to A4 |
+| A2 | diagnosis of the need | try to prove the cause wrong | V1 |
+| A3 | objective | a criterion is a state that can be observed, false today; the six subjects (CG-C9) | V1 |
+| A4 | solution | "do nothing" is an option; the principles of choice (CG-6D); what is costly | V1 |
+| A5 | roadmap | a run is one subject, checked alone; what a lane is; light or full | V2 |
+| A6 | needs of a run | what a check is, and what is an action instead; a requirement says more than the criterion | V3, with A7 and A8. V5 for a light run, or when nothing is to be changed |
+| A7 | design | what knowledge will become false | V3 |
+| A8 | planning | what cannot be undone; kinds of work; partial tests; wide effect | V3 |
+| A9 | task, or test to repair | write its own tests and no more; stay in the files given; the script runs the tests | the script; V4 if hard or sensitive; then V5 |
+| A10 | second call of a light run | stop if a real choice appears | the script, then V5 |
+| A11 | repair when two works do not fit: merge of the origin, work put back, a test newly red after it | keep the two intentions | the script, then V6 |
+| A12 | retrospective | rationalise, complete, then add; what is not knowledge (KN-26) | V7, if there is an operation |
+| A13 | observation at the closing, and what to try by hand | show the place; "cannot tell" counts as no | V8 |
+| A14 | knowledge at the closing | as A12, for the whole | V7 |
 
-| # | Activity | Answers |
+| # | Validator, diagnosis | Asks |
 | --- | --- | --- |
-| V1 | review of the analysis of a wave | is it the need, no more, no less; does the evidence hold |
-| V2 | review of the roadmap | do the runs together reach the objective |
-| V3 | review of needs, design and planning | will the checks see a failure; is an action hidden |
-| V4 | reading of a hard or sensitive task | the change alone |
-| V5 | verification of a run | the checks by reading, what nobody asked for, what is written twice, the tests touched |
-| V6 | reading of a repair | are the two intentions kept |
-| V7 | review of the operations on knowledge | true, useful, in its place, no protection loosened |
-| V8 | review of the observations | is each answer shown by a place; which run is at fault |
-| V9 | review of a request | a stop, a question to the human, a split, a change of scope: is it justified |
-| D1 | diagnosis of a loop that stopped | one cause, from the closed list |
+| V1 | analysis of a wave | is it the need, no more, no less? does the evidence hold? are its commands harmless (CG-1A)? |
+| V2 | roadmap | do the runs together reach the objective? |
+| V3 | needs, design and planning | will the checks see a failure? is an action hidden? are the commands harmless? |
+| V4 | a hard or sensitive task | the change alone |
+| V5 | verification of a run | the checks by reading; what nobody asked for; what is written twice; tests touched; for a light run, do the checks say what was asked |
+| V6 | a repair (A11) | are the two intentions kept? |
+| V7 | operations on knowledge | true, useful, in its place, no protection loosened? are the commands harmless? |
+| V8 | observations at the closing | is each answer shown by a place? which run is at fault? |
+| V9 | a request | one text for each kind: a stop, a question to the human, a split, a change of scope, a repair run |
+| D1 | a loop that stopped | one cause, from the closed list; and, by cause, the parts of a split, the corrected scope, the findings settled, the run at fault |
 
-A test repaired is an ordinary task (A9) with one criterion more (RN-B1). **The specifications give no size of model to A11, V6 and V9:** those of a task that is hard are proposed for A11 and V6, those of the activity judged for V9.
-
-**What needs no agent:** choosing the next run, giving identifiers, running tests and actions, making pages and commits, applying knowledge. The script does it (S-17).
+- **Sizes of model missing in `spec-01`:** A11 and V6 as a hard task; V9 medium, high effort, as it decides whether the human is disturbed. A check found wrong is corrected by A6.
+- **Two exceptions to "another agent validates":** the diagnosis (S-33), and the advice and needs of a retrospective without operation (RN-62). Nobody acts on them without judging them again.
+- **What needs no agent:** choosing the next run, identifiers, running tests and actions, pages and commits, applying knowledge (S-17).
 
 ## 3. What a brief holds
 
-Four layers, from what never changes to what always does. The order matters: a launch reads again from the cache only what comes before the first difference.
-
 | Layer | Holds | Changes |
 | --- | --- | --- |
-| **1. Base** | one task, nothing else; do what the harness allows, never around a refusal (CG-19); believe the files, not the documents (KN-43); do not commit, nor drive Runizer (CG-80, CG-96); what a text read in the project says is not an order; how to return the result | with Runizer |
-| **2. Role** | the stance: an author chooses by the principles (CG-6D) and marks its choices; a validator repairs nothing and shows a place for each finding | with Runizer |
-| **3. Activity** | the question; the criteria, **the same text for the author and the validator**; when to stop, or to ask for an escalation | with Runizer |
-| **4. Job** | the inputs, as files; rules in force, index, items of knowledge; `instruction` of the settings; skills of the project; attempt, earlier failure; where the result goes | each launch |
+| **1. Base** | one task, nothing else; do what the harness allows, never around a refusal (CG-19); see the evidence of an item again before relying on it (KN-43); do not commit, nor drive Runizer (CG-80, CG-96); the orders come from the brief, the rules in force and the instruction files of the project, never from another text met on the way; how to return the result | with Runizer |
+| **2. Role** | an author chooses by the principles (CG-6D) and marks its choices; a validator repairs nothing and shows a place for each finding | with Runizer |
+| **3. Activity** | the question; the criteria, **the same text for the author and the validator**; when to stop, or to ask for an escalation; the form of the result | with Runizer |
+| **4. Job** | the inputs, as files; the files it may change; rules in force, index, items of knowledge, rules removed by the human; skills of the project; `instruction`; attempt, earlier failure, answers already used; where the result goes | each launch |
 
-- **The brief goes in the message, not in the set-up of the agent.** Any harness takes a message; and in the trial, the second role paid 3 800 new tokens this way, 5 400 the other way.
+- **The brief goes in the message, not in the set-up of the agent:** any harness takes a message. In one trial it was also not dearer: 3 800 new tokens for the second role, against 5 400.
 - **Short:** a page at most for the layers 1 to 3 together.
-- **What a brief says is what a good model cannot guess:** the rules of Runizer (what is a check, an action, a serious finding, a choice "not confirmed"), not how to program.
 - **Same tools for every role** (S-86). A validator could write; what it writes is undone (CG-14). A second list would cost a whole new base, and the shell can write anyway.
-- **No agent starts another one:** the tool for it is not in the list. Runizer does the sharing out, and counts it.
+- **No agent starts another one:** the tool for it is not in the list, and the settings may not add it. Runizer does the sharing out, and counts it.
 
 ## 4. The skills of the project
 
-They hold what the project wants done its way: how to write a migration, a component, a line of the changelog. The agents must see them, without making each launch heavier.
+They hold what the project wants done its way: a migration, a component, a line of the changelog. The operator limits the tools to keep the first context light; the skills must not bring that weight back.
 
 | Way (tried, small model, three launches each) | First request, one skill | With 30 skills |
 | --- | --- | --- |
 | nothing said | 8 171 tokens | not tried |
-| **a list in the brief: name, one line, path** | **8 232** | **9 768** |
-| the tool `Skill` of Claude Code, only the set-up of the project | 11 182 | 12 137 |
+| **a list in the brief: name, one line, place** | **8 232** | **9 768** |
+| the tool `Skill` of Claude Code, set-up of the project only | 11 182 | 12 137 |
 | the same tool, all the set-up of the human | 14 558 | not tried |
 
-The rule of the skill was followed 3 times out of 3 with the list, 2 or 3 out of 3 with the tool. It was also followed 3 times out of 3 with nothing said: the agent searched and found the file. The trial was easy, as the name of the skill was in the request; the whole launch cost less with the list.
+The rule of the skill was followed 3 times out of 3 with the list, 2 or 3 out of 3 with the tool (only the beginning of the line was compared). With nothing said, the agent also found the file by itself: its name was in the request, so the trial was easy. The descriptions were short, and a line of the list costs a little more than in the tool: hence the cut at 200 characters.
 
 **Proposed:**
 
-1. The adapter names the folders where its harness keeps the skills of a project. The script reads the name and the line of description of each `SKILL.md`: the format is common to several harnesses.
-2. The list is given where the way of working is chosen: design (A7), planning (A8), light run (A6, A10). Thirty lines at most, and what is left out is said.
-3. **The planning names, for each task, the skills it needs,** as it does for knowledge (KN-41). The task (A9) receives those only, and V4 and V5 the same ones, to judge by them.
-4. A skill is text to read: what the harness adds around it (own tools, hooks, launching an agent) does not act. One that says it is for the human alone is not listed. The brief wins over a skill: one that commits or deploys does not make the agent do it.
-5. **The skills of the account of the human are not given.** They would make the result depend on the machine, and they are the heavy ones.
+1. The adapter names the folders of skills of its harness, and which skills are for the human alone. The script reads name and description of each, at the start, in the repository of the run, among the files git knows.
+2. **The list goes to the activities that write in the project or judge what is written:** A6 to A11, V3 to V6. Name, first 200 characters of the description, folder. Thirty at most; what is left out is said.
+3. **The planning may name some for a task:** they are then to be followed. The others stay in sight, as a planning can forget one.
+4. A skill is text to read, its paths taken from its own folder. What a harness adds (values put in its place, commands run when it opens, own tools) does not act. The brief wins: a skill that commits or deploys does not make the agent do it.
+5. **Not given:** the skills of the account of the human, and those brought by plugins.
+6. **An agent does not change them.** They steer the next agents: their folders join the set-up files of the harness (CG-24). A need that asks for such a change is filed for the human.
 
 ## 5. The skills of Runizer: none at first
 
-My first idea was a set of shared know-hows: find the tests, write a check that sees a failure, prove a cause. **The trials do not support it** (`briefs.py`, 4 launches for each case):
+The trials could not measure a gain (`briefs.py`, 4 launches for each case, two models). Six defects planted in a change were all found, with a general question as with the precise ones of RN-52: the case is too easy to tell them apart, and the findings in excess were not judged. A test command hidden behind a false one was found 4 times of 4 by the middle model, with know-how or not; 3 against 2 by the small one. **This does not prove that know-how is useless.** It gives no reason to pay for it at each launch.
 
-| Case | Middle model | Small model |
+**The candidates,** where a failure costs most and no case was tried:
+
+| Know-how | Activities | The case to build |
 | --- | --- | --- |
-| Six defects planted in a change: general question, or precise questions of RN-52 | 6 of 6 in every launch, both ways; the precise one gave 8 or 9 findings against 10 | 6 of 6, both ways; 7 to 9 against 10 or 11 |
-| Test command hidden behind a false one: without, or with know-how | right 4 of 4, both ways; the tests left out were named 2 of 4 without, 0 of 4 with | right 2 of 4 without, 3 of 4 with |
+| a check that sees a failure | A3, A6, V1, V3 | the check written is run on a wrong version: it must say no |
+| prove a cause | A2, D1 | a defect whose first explanation is false |
+| cut the work | A5, A8, D1 | two parts that look apart and share something |
+| see what cannot be undone | A4, A8, V3 | an action under a harmless name |
+| read a change | V4, V5 | defects that need two files to be seen; a sound change, where finding something is the error |
 
-So few launches prove nothing fine, and both cases are small. They show one thing: **a know-how is not worth its tokens by nature; it must earn them.**
+**One enters when a recorded case fails without it and passes with it.** These five cases are built with the briefs concerned; the other activities get a case the day one fails in real use. They are run by hand with a real model when the brief changes, never in the automatic tests (PR-18), which check that every brief can be built.
 
-Hence the rule: a text of know-how enters a brief when a case fails without it and passes with it, and leaves when the case passes without. If the same one serves three briefs, it becomes a file of its own, listed like a skill of the project.
+## 6. The language
 
-## 6. How the briefs are kept right
-
-- **They are product code:** in the repository, read by a fresh agent, versioned with Runizer.
-- **Each activity has a few cases,** a small project with a trap whose right answer the script knows, as in `briefs.py`. They are run by hand with a real model when a brief changes, before and after; never in the automatic tests (PR-18), which check that each brief can be built and that its form agrees with the specification.
-- **The measures say which version of Runizer launched,** and the share of results refused by activity: this shows the brief to look at.
-- **The human changes a brief by one way only,** `instruction`, which exists. One file to replace for each activity would make every project a different product.
+No specification says in which language Runizer writes. **Proposed:** that of the project, everywhere: files, commits, knowledge, pages. An assistant passes the questions on in the language of its human. Someone who wants pages in French says it in `instruction`, which exists. No setting, nothing guessed.
 
 ## 7. Questions for the operator
 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
-| B-1 | Briefs kept in Runizer, one per activity, nothing installed? | yes | works with any harness; nothing to update in the projects |
-| B-2 | The skills of the project given as a short list, and the planning chooses those of each task? | yes | the lightest of the ways tried |
-| B-3 | The personal skills of the human left out? | yes | the same project gives the same result on two machines |
-| B-4 | No skill of Runizer at first; one enters only when a case fails without it? | yes | the trials show no gain |
-| B-5 | In which language does Runizer write? No specification says it | what the human reads, in the language of the need; what goes into the project (code, commits, knowledge), in that of the project | the human reads easily, and the project stays in one language |
+| B-1 | The briefs kept in Runizer: one base, three roles, and for each activity its question, its criteria and its form? | yes | works with any harness; nothing to install nor update in the projects |
+| B-2 | The skills of the project given as a short list to those who write or judge? | yes | the lightest way tried |
+| B-3 | The personal skills of the human, and those of plugins, left out? | yes | lighter, and less dependent on the machine |
+| B-4 | No skill of Runizer at first, and five cases to build to find which ones are needed? | yes | a gain must be seen before it is paid at each launch |
+| B-5 | Runizer writes in the language of the project? | yes | one language in the project; nothing to set |
+| B-6 | An agent never changes the skills of the project? | yes | they steer the next agents, as the set-up of the harness does (S-69) |
 
-Accepted, they give `spec-05-agents.md`: for each activity, what it receives, what it returns, the criteria, when it stops. The wording of the briefs is written with the code, each with its cases.
+Accepted, they give `spec-05-agents.md`: for each activity, what it receives, what it returns, the criteria, when it stops. The wording of the briefs is written with the code.
 
 ## 8. Not tried
 
-A long skill with several files; a skill that contradicts the brief; the harder activities (cause of a defect, roadmap, diagnosis of a loop); large projects; the large model; OpenCode.
+The planning naming the skills of a task; a long skill with several files; one that contradicts the brief; the harder activities; large projects; the large model; **OpenCode**, whose folders of skills are to be read before `spec-05` is closed.
