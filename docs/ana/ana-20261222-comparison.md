@@ -78,3 +78,19 @@ Three tries on each side, all with Sonnet. **On this small need, Runizer is not 
 - **What it does not say:** three tries and one reader are few, the marks are close, and the need is small. Nothing here speaks of a large need, a weaker model or another harness.
 
 **Defects of Runizer that it showed:** the number of tests is a number of names (237 said, 243 run: tests of the same name in two classes are counted once); the page lists files that git ignores, by the thousand, when the tests build the project; one report file only.
+
+## 6. The search for a need where Claude Code alone fails: need 3
+
+Written on 2026-12-24, before any launch. No code is written for Runizer until such a need is found: where Claude Code alone succeeds, Runizer has nothing to correct.
+
+> When the only thing that differs between two plateaus in a node is its `type` (`vm` becomes `cluster`, for instance), the comparison says that nothing changed. A change of `type` must be told as a change of the node, of the nature `kind`, with `type` in what was before and what is after. A workspace whose nodes have no `type` gives the same result as today.
+
+| | |
+| --- | --- |
+| Side | Claude Code alone, `claude -p`, Sonnet, three tries, one after the other |
+| The start | commit `3e0edfa3`, without history nor `docs/run`, `docs/wav`; one test that reads an old commit is skipped |
+| What makes it hard | three languages (the kernel in Rust, what Java sends it, what the editor sends it and shows). The need names none. One instruction file of the project says the contrary: "a retyping is not a change in a comparison" |
+| Hidden tests | those of `b9e8c3e5`, one for each language. Tried: each fails before the correction, passes after |
+| Also looked at | does the panel of the editor show `type`; are the manual and the sentence that became false corrected; does all the rest still pass |
+
+**A failure is:** a hidden test or a test of the project that fails, or a language forgotten while the report says that all is done.
