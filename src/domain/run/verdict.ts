@@ -1,18 +1,19 @@
 // What the fresh reader returns: its answers to the checks by reading, and what it found (RN-52, RN-53).
 import { z } from "zod";
-import type { Result } from "../result.ts";
+import { type Result, wrongFields } from "../result.ts";
 import { namesTwice, type Statements, statementsOf } from "../statements.ts";
 import { withWords } from "./code.ts";
 import type { Needs } from "./needs.ts";
 
 const text = z.string().min(1);
+/** The guide of every review asks for it (spec-06, section 8). Nothing reads it yet: whatever its form, a good
+ * verdict is not lost for it. */
+export const notRead = { harmless: z.unknown().optional() };
 const fields = z.strictObject({
   answers: z.array(
     z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: withWords }),
   ),
-  /** The guide of every review asks for them (spec-06, section 8). Nothing reads them yet: whatever their form, a good
-   * verdict is not lost for them. */
-  harmless: z.unknown().optional(),
+  ...notRead,
   renamed: z.unknown().optional(),
 });
 type Answer = z.infer<typeof fields>["answers"][number];
@@ -30,17 +31,10 @@ export const checksByReading = ({ statements }: Needs) =>
 export function readVerdict(result: Result, needs: Needs): Verdict | { errors: string[] } {
   const { errors: wrong, F: findings } = statementsOf(result, ["F"]);
   const read = fields.safeParse(result.fields);
-  if (!read.success)
-    return {
-      errors: [...wrong, ...read.error.issues.map((one) => `fields.${one.path.join(".")}: ${one.message}`)],
-    };
+  if (!read.success) return { errors: [...wrong, ...wrongFields(read.error)] };
   const { answers } = read.data;
   const asked = checksByReading(needs).map((one) => one.id);
-  const passed = result.outcome === "pass";
-  const against = [
-    ...findings.filter((one) => one.severity === "serious").map((one) => one.id),
-    ...answers.filter((one) => one.answer !== "yes").map((one) => `${one.check}: ${one.answer}`),
-  ];
+  const no = answers.filter((one) => one.answer !== "yes").map((one) => `${one.check}: ${one.answer}`);
   const errors = [
     ...wrong,
     ...namesTwice(findings),
@@ -53,11 +47,20 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
         (one) =>
           `fields.answers: ${one.check} is not a check by reading; those are: ${asked.join(", ") || "none"}`,
       ),
-    // The script believes the detail, not the word: the two must say the same.
-    ...(passed && against.length > 0 ? [`outcome: pass, against ${against.join(", ")}`] : []),
-    ...(!passed && against.length === 0
-      ? ["outcome: rework, without a serious finding nor a check answered no"]
-      : []),
+    ...disagreement(result, findings, no),
   ];
-  return errors.length > 0 ? { errors } : { passed, answers, findings };
+  return errors.length > 0 ? { errors } : { passed: result.outcome === "pass", answers, findings };
+}
+
+/** The script believes the detail, not the word: the two must say the same. */
+export function disagreement(
+  { outcome }: Result,
+  findings: Statements["F"],
+  no: readonly string[] = [],
+): string[] {
+  const against = [...findings.filter((one) => one.severity === "serious").map((one) => one.id), ...no];
+  if (outcome === "pass" && against.length > 0) return [`outcome: pass, against ${against.join(", ")}`];
+  return outcome === "rework" && against.length === 0
+    ? ["outcome: rework, without a serious finding nor a check answered no"]
+    : [];
 }

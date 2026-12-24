@@ -301,7 +301,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `X` | `why`; `need`: its place in `other_needs`, if it is put aside |
 | `O` | `cost`, `risk`, `cannot_undo` |
 | `D` | `principle` (1 to 5, CG-6D), `set_aside`, `confirmed` (`false` from an agent), `against`: decisions of knowledge it goes against |
-| `r` | `after`, `lane`, `repository`, `run_form`, `profile`, `sensitive`, `files`; `shared`: what is shared outside the files, each with `kind` (`port`, `database`, `environment`, `other`) and `name`; `cost`. `from` holds the criteria promised |
+| `r` | `after`: a list of `run` and `why`; `lane`, `repository`, `run_form`, `not_light`: why it is full; `sensitive`, `files`; `shared`: what is shared outside the files, each with `kind` (`port`, `database`, `environment`, `other`) and `name`; `cost` (`small`, `medium`, `large`). `from` holds the criteria promised |
 | `FR`, `NFR` | — |
 | `K` | `see` |
 | `T` | `files`, `check`: the names of `K`, or a `see`; `after`, `work` (`mechanical`, `hard`, `sensitive`, `other`), `items`, `skills` |
@@ -328,7 +328,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
 | `design` | `approach`, one text; `architecture_document`, if one changes; `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
-| `objective` | `subjects`: for the six of CG-C9, `concerned`, `covered` or `not-concerned`, with a criterion, an item or a reason; `other_needs`: the needs put aside, each with a title and a text |
+| `objective` | `subjects`: for the six of CG-C9, `subject`, `answer` (`concerned`, `covered`, `not-concerned`) and `by`: a criterion, an item, a place or a reason; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |

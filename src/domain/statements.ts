@@ -17,10 +17,13 @@ const source = z.strictObject({
 });
 const sources = z.array(source).min(1);
 
+const byTest = z.strictObject({ test: text });
+const byReading = z.strictObject({ read: text, why: text });
+
 /** The way to observe: a test, a command, or a reading. */
 const see = z.union(
   [
-    z.strictObject({ test: text }),
+    byTest,
     z.strictObject({
       command: text,
       in: z.string().optional(),
@@ -28,7 +31,7 @@ const see = z.union(
       harmless: z.boolean().optional(),
       lasts: z.boolean().optional(),
     }),
-    z.strictObject({ read: text, why: text }),
+    byReading,
   ],
   { error: 'one of {"test"}, {"command", "in", "expects"}, {"read", "why"}' },
 );
@@ -50,6 +53,23 @@ const forms = {
   FR: z.strictObject(base("FR")),
   NFR: z.strictObject(base("NFR")),
   K: z.strictObject({ ...base("K"), see }),
+  C: z.strictObject({
+    ...base("C"),
+    // The script runs no command of an agent yet (S-162).
+    see: z.union([byTest, byReading], { error: 'one of {"test"}, {"read", "why"}; no command' }),
+    today: text,
+  }),
+  O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),
+  r: z.strictObject({
+    ...base("r"),
+    id: z.string().regex(/^r\d\d$/, "r and two figures"),
+    after: z.array(z.strictObject({ run: text, why: text })),
+    run_form: z.enum(["light", "full"]),
+    not_light: z.string().default(""),
+    sensitive: z.boolean(),
+    files: texts,
+    cost: z.enum(["small", "medium", "large"]),
+  }),
   F: z.strictObject({
     ...base("F"),
     place: text,
@@ -69,10 +89,7 @@ export function statementsOf(
   result: Result,
   allowed: readonly Kind[],
 ): Statements & { readonly errors: string[] } {
-  const found = { N: [], E: [], U: [], X: [], D: [], FR: [], NFR: [], K: [], F: [] } as Record<
-    Kind,
-    unknown[]
-  >;
+  const found = Object.fromEntries(KINDS.map((kind) => [kind, []])) as unknown as Record<Kind, unknown[]>;
   const errors: string[] = [];
   for (const one of result.statements) {
     const kind = allowed.find((name) => name === one.type);
@@ -84,7 +101,9 @@ export function statementsOf(
     if (read.success) found[kind].push(read.data);
     else
       errors.push(
-        ...read.error.issues.map((issue) => `${one.id}: ${issue.path.join(".")}: ${issue.message}`),
+        ...read.error.issues.map((issue) =>
+          [one.id, issue.path.join("."), issue.message].filter(Boolean).join(": "),
+        ),
       );
   }
   return { ...(found as unknown as Statements), errors };

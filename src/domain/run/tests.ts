@@ -1,4 +1,6 @@
 // What a pass of the tests says (CG-A0): a test is seen only if its name is among those that passed.
+import type { Named, See } from "../statements.ts";
+
 export interface TestsSeen {
   /** `null`: stopped, or never started. */
   readonly exit: number | null;
@@ -37,6 +39,15 @@ export function whyNotSeen({ exit, words }: TestsSeen): string | null {
  * what the shell starts, which may read it a second time; and a hyphen in front would make it an option.
  */
 export const SPEAKABLE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.,:/+=@%›-]*$/u;
+
+/** The tests named by a criterion or a check that no command may be given. */
+export const namesRefused = (all: readonly (Named & { readonly see: See })[]): string[] =>
+  all
+    .filter(({ see }) => "test" in see && !SPEAKABLE.test(nameOf(see.test)))
+    .map(
+      ({ id }) =>
+        `${id}: see.test: a name starts with a letter or a figure, and holds only letters, figures, spaces and _ . , : / + = @ % -`,
+    );
 
 /** One known test, by which the way to run one test is tried: a name of plain words, if there is one. */
 export const sampleOf = (passed: readonly string[]): string =>

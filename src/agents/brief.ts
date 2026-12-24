@@ -1,8 +1,11 @@
 // The text that a launch receives, in four layers: base, role, activity, job (AG-01).
-import type { Activity, SettingsRead } from "../domain/index.ts";
+import type { Activity as OfRun, SettingsRead, WaveActivity } from "../domain/index.ts";
 import { FORM_OF } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
 import { quoted } from "./quoted.ts";
+import { formOf } from "./wave-forms.ts";
+
+type Activity = OfRun | WaveActivity;
 
 /** What this launch receives, and no other (AG-04). */
 export interface Job {
@@ -21,41 +24,68 @@ export function briefOf(job: Job): string {
     `# Your work: ${ASKED[job.activity]}`,
     BASE,
     role === "author" ? AUTHOR : VALIDATOR,
-    `## Words and principles\n\n${COMMON.words}`,
+    `## Words and principles\n\n${ofRun(job.activity) ? "" : `${WAVE}\n\n`}${COMMON.words}`,
     role === "author" ? `## How to produce\n\n${COMMON.produce}` : `## How to verify\n\n${COMMON.verify}`,
     ...GUIDE[job.activity],
-    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${FORM_OF[job.activity]}`,
+    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${ofRun(job.activity) ? FORM_OF[job.activity] : formOf(job.activity)}`,
     jobText(job),
   ].join("\n\n");
 }
 
+const ofRun = (activity: Activity): activity is OfRun => activity in FORM_OF;
+
 const ROLE: Record<Activity, "author" | "validator"> = {
+  findings: "author",
+  cause: "author",
+  objective: "author",
+  solution: "author",
+  roadmap: "author",
+  "review-analysis": "validator",
+  "review-roadmap": "validator",
   needs: "author",
   "light-work": "author",
   verification: "validator",
 };
 const ASKED: Record<Activity, string> = {
+  findings: "say what is asked, and what the facts are",
+  cause: "show why it is so",
+  objective: "say what must be true at the end, and how it will be seen",
+  solution: "compare the ways, and choose one",
+  roadmap: "cut the work into runs, and put them in order",
+  "review-analysis": "read the findings, the cause, the objective and the solution with fresh eyes",
+  "review-roadmap": "read the roadmap with fresh eyes",
   needs: "say what one change must make true, and how it will be seen",
   "light-work": "make the change, and write its tests",
   verification: "read the change with fresh eyes, and say if it is what was asked",
 };
 /** A run alone starts from the need itself: its first call also finds the facts and the cause (GD-01). */
 const GUIDE: Record<Activity, readonly string[]> = {
+  findings: [guide("findings")],
+  cause: [guide("cause")],
+  objective: [guide("objective")],
+  solution: [guide("solution")],
+  roadmap: [guide("roadmap")],
+  "review-analysis": toVerify("findings", "cause", "objective", "solution"),
+  "review-roadmap": toVerify("roadmap"),
   needs: [guide("needs"), guide("findings"), guide("cause")],
   "light-work": [guide("task")],
-  verification: [
-    guide("verification"),
-    ...(["task", "needs", "findings", "cause"] as const).map((name) => under(GUIDES[name].verify)),
-  ],
+  verification: [guide("verification"), ...toVerify("task", "needs", "findings", "cause")],
 };
 
-function guide(name: keyof typeof GUIDES): string {
+type Guide = keyof typeof GUIDES;
+function guide(name: Guide): string {
   return under(GUIDES[name].whole);
+}
+function toVerify(...names: Guide[]): string[] {
+  return names.map((name) => under(GUIDES[name].verify));
 }
 /** The titles of a guide go one step down, under those of the brief. */
 function under(text: string): string {
   return text.replace(/^(#+ )/gm, "#$1");
 }
+
+const WAVE =
+  "A **wave** goes from a need to an objective, through several **runs**. A run is one change, verified, that ends with one commit.";
 
 const BASE = `## The rules of every launch
 
@@ -92,7 +122,7 @@ function jobText({ activity, need, settings, from, inputs }: Job): string {
     "## This launch",
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
     `**The project** is the current folder. The work starts from ${from}.`,
-    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\` and are known to work.`,
+    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\`${ofRun(activity) ? " and are known to work" : "; they were not tried yet"}.`,
     `**Files that you may change:** ${activity === "light-work" ? "those named by the needs, below; another one only if the work is impossible without it, and you say so" : "none"}.`,
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]

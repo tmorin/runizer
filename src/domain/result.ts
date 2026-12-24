@@ -60,5 +60,31 @@ export function readOuter(
   return read.data;
 }
 
+/** An answer, and not the one awaited: handed back, or a question to the human. */
+export interface Instead {
+  readonly result: Result;
+  readonly instead: string;
+}
+
+/** The outer form, whatever the activity (CG-13): what was awaited, something instead, or what is wrong. */
+export function readAnswer(
+  allowed: readonly Result["outcome"][],
+  value: unknown,
+): { readonly result: Result } | Instead | { errors: string[] } {
+  const result = readOuter(allowed, value);
+  if ("errors" in result) return result;
+  if (result.outcome === "handed-back") {
+    if (result.reason === "") return { errors: ["reason: empty; it says why the work is handed back"] };
+    return { result, instead: `handed back: ${result.reason}` };
+  }
+  if (result.question)
+    return { result, instead: `a question to the human: ${JSON.stringify(result.question)}` };
+  return { result };
+}
+
+/** What is wrong in `fields`, in the same words for every activity. */
+export const wrongFields = (error: z.ZodError | undefined): string[] =>
+  error?.issues.map((one) => `${["fields", ...one.path].join(".")}: ${one.message}`) ?? [];
+
 const wrong = (issue: z.core.$ZodIssue): string =>
   `${issue.path.join(".") || "the result"}: ${issue.message}`;

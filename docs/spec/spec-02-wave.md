@@ -83,7 +83,7 @@ One author writes the four, one step after another; one review reads them togeth
 
 ## 4. Step 5: roadmap
 
-**The result holds,** for each run: expected result, criteria it declares, runs it depends on and why, lane, repository (CG-8E), form (`full` or `light`), profile if different, sensitive or
+**The result holds,** for each run: expected result, criteria it declares, runs it depends on and why, lane, repository (CG-8E), form (`full` or `light`), sensitive or
 not and why, files or parts probably touched, what is shared outside the files (port, database, environment), what cannot be undone and its target. For the whole: estimated cost, with how it was
 estimated.
 

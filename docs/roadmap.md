@@ -66,6 +66,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Which run broke a test | 0.6 | all the tests pass at each verification, so the run under way is the one |
 | Skills of the project | 0.6 | not listed; agents may still read them as files |
 | Technical analysis | 0.6 | the solution or the design chooses by the principles, "not confirmed" (AG-29) |
+| Runs side by side | 0.7 | one after the other: neither lane nor what is shared outside the files is asked |
 | A second repository | 0.7 | a need that must change two is refused, with the reason |
 
 ## 4. The work packages

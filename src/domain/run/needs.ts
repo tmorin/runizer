@@ -1,6 +1,6 @@
 // What the first call of a run returns: what must be true at the end, and how it is seen (spec-03, section 2).
 import { z } from "zod";
-import type { Result } from "../result.ts";
+import { type Result, wrongFields } from "../result.ts";
 import {
   brokenLinks,
   everyOne,
@@ -9,7 +9,7 @@ import {
   type Statements,
   statementsOf,
 } from "../statements.ts";
-import { nameOf, SPEAKABLE } from "./tests.ts";
+import { nameOf, namesRefused } from "./tests.ts";
 
 const text = z.string().min(1);
 const texts = z.array(text);
@@ -44,10 +44,7 @@ export const MOST_FILES = 5;
 export function readNeeds(result: Result): Needs | { errors: string[] } {
   const { errors: wrong, ...statements } = statementsOf(result, KINDS);
   const read = fields.safeParse(result.fields);
-  const errors = [
-    ...wrong,
-    ...(read.success ? [] : read.error.issues.map((one) => `fields.${one.path.join(".")}: ${one.message}`)),
-  ];
+  const errors = [...wrong, ...wrongFields(read.error)];
   if (errors.length > 0 || !read.success) return { errors };
   const needs = { statements, fields: read.data };
   const broken = chain(needs);
@@ -67,12 +64,7 @@ function chain({ statements }: Needs): string[] {
       .filter((one) => !isAsked(one, statements))
       .map((one) => `${one.id}: nobody asked for it: from leads to no demand (N) nor choice (D)`),
     ...(N.length === 0 ? ["no demand (N): what is asked is not said"] : []),
-    ...checksByTest({ statements })
-      .filter(({ name }) => !SPEAKABLE.test(name))
-      .map(
-        ({ id }) =>
-          `${id}: see.test: a name starts with a letter or a figure, and holds only letters, figures, spaces and _ . , : / + = @ % -`,
-      ),
+    ...namesRefused(K),
     ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
     ...N.filter((one) => !cites([...required, ...K, ...X], one.id)).map(
       (one) => `${one.id}: no requirement, check nor exclusion answers this demand`,

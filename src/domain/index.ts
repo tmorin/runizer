@@ -31,3 +31,4 @@ export { evolve, isOver, type Run, stateAfter } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { VERSION } from "./version.ts";
+export { judgeStep, type Step, SUBJECTS, type WaveActivity } from "./wave/steps.ts";

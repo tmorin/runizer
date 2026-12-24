@@ -19,12 +19,12 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 - `docs/CLAUDE.md` says which document holds what, and which one wins.
 - `npm run check` (types, format, tests) needs Node 24 or 26.
 - `spikes/llm-sim/` is a simulated model, for tests without tokens. Nothing of `spikes/` enters the product.
-- The artifact "Runizer en bref" is `docs/vision.html` in French: when one changes, the other follows.
+- The artifact "Runizer in brief" is the file `docs/vision.html` itself: it is updated from it, never by hand.
 
 ## Rules
 
 - **Autonomous first: the human is in the loop on escalation only.** **A script does what a script can do; what an agent does, another agent validates.**
-- **Everything in the repository is in English**: code, documentation, commit messages.
+- **The language of the project is English**, for everything in it: code, comments, texts for agents, names of tests, documentation, commit messages, branches, pull requests. What is written in another language is translated before it is committed.
 - Commits follow **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, optional scope).
 - The code of a package starts only once its plan is accepted (S-145).
 - Each change of the code is read by a fresh subagent before it is committed (DR-21), each deliverable before the operator is asked to decide. The reader is also asked what can be removed (S-152). One round, then a second agent checks the findings against the files (S-156): readings without end cost more than they find.

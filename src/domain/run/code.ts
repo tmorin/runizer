@@ -1,6 +1,6 @@
 // What the second call of a light run returns: what it did, beside the files themselves (RN-90).
 import { z } from "zod";
-import type { Result } from "../result.ts";
+import { type Result, wrongFields } from "../result.ts";
 import { brokenLinks, everyOne, namesTwice, type Statements, statementsOf } from "../statements.ts";
 import { type Needs, otherNeeds } from "./needs.ts";
 
@@ -27,10 +27,10 @@ export interface Work {
 export function readWork(result: Result, needs: Needs): Work | { errors: string[] } {
   const { errors, ...statements } = statementsOf(result, ["E", "D"]);
   const read = fields.safeParse(result.fields);
-  const wrong = read.error?.issues.map((one) => `fields.${one.path.join(".")}: ${one.message}`) ?? [];
   const mine = everyOne(statements);
   const all = [...everyOne(needs.statements), ...mine];
   const broken = [...namesTwice(all), ...brokenLinks(mine, new Set(all.map((one) => one.id)))];
-  if (!read.success || errors.length + broken.length > 0) return { errors: [...errors, ...wrong, ...broken] };
+  if (!read.success || errors.length + broken.length > 0)
+    return { errors: [...errors, ...wrongFields(read.error), ...broken] };
   return { statements, fields: read.data };
 }
