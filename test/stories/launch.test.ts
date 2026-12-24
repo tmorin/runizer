@@ -61,8 +61,12 @@ test("AG-21 RN-14 handed back, or not light: the run ends, and says why", (t) =>
 });
 
 const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
-  ["CG-13 a wrong form", { result: { ...NEEDS, outcome: "ok" } }, /needs gave a wrong result: outcome/],
-  ["HA-20 no result", { words: "All is done!" }, /needs gave no result: All is done!/],
+  [
+    "CG-13 a wrong form",
+    { result: { ...NEEDS, outcome: "ok" } },
+    /needs, asked twice, gave a wrong result: outcome/,
+  ],
+  ["HA-20 no result", { words: "All is done!" }, /needs, asked twice, gave no result: All is done!/],
   ["CG-92 a harness unavailable", { status: 429, words: "Limit reached" }, /unavailable: Limit reached/],
   [
     "CG-B9 a right missing",
@@ -91,7 +95,7 @@ test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words 
 for (const [what, answer, said] of ENDS)
   test(`${what} ends the run, which says why`, (t) => {
     const project = new Project(t);
-    project.agentsAnswer(answer);
+    project.agentsAnswer(answer, answer);
     const run = project.runizer("start", "--run", "x");
     assert.equal(run.status, 0);
     assert.match(run.stdout, said);

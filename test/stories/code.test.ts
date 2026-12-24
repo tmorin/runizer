@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { FILES, K, N, needs, work } from "../tools/results.ts";
+import { FILES, K, N, needs, verdict, work } from "../tools/results.ts";
 
 const checked = (project: Project) =>
   project.journal().flatMap((one) => (one.kind === "checked" ? [`${one["check"]} ${one["answer"]}`] : []));
@@ -13,7 +13,7 @@ test("CG-85 RN-90 FM-31 the change is on the branch of the run, its tests seen, 
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES });
   const main = project.git("rev-parse", "main");
   const run = project.runizer("start", "--run", "Two decimals");
-  assert.match(run.stdout, /verification gave no result/);
+  assert.match(run.stdout, /verification, asked twice, gave no result/);
   const [id = ""] = project.runs().map((folder) => folder.split("/").at(-1));
   assert.equal(project.git("branch", "--show-current"), `runizer/${id}`);
   assert.equal(project.git("rev-parse", "main"), main);
@@ -44,6 +44,52 @@ test("CG-14 CG-8A what the needs change is put back, with a copy", (t) => {
   assert.equal(project.read(`${project.runs()[0]}/saved/L1/src/total.js`), "broken");
 });
 
+test("CG-15 a wrong form is asked once more, with its errors, and the run goes to its commit", (t) => {
+  const project = new Project(t);
+  const badly = { ...work({ subject: "" }), statements: [] };
+  project.agentsAnswer(
+    ...[{ result: { ...needs(), outcome: "ok" } }, { result: needs() }],
+    ...[
+      { result: badly, files: { ...FILES, ".gitignore": "secret.txt\n", "secret.txt": "x" } },
+      { result: work() },
+      { words: "All is well" },
+    ],
+    { result: verdict() },
+  );
+  const run = project.runizer("start", "--run", "Two decimals");
+  const briefs = project.launches().map((one) => one.brief);
+  assert.equal(briefs.length, 6, run.stdout);
+  for (const [index, said] of [
+    [1, /first try was refused[\s\S]*outcome[\s\S]*What it returned:\n\n> \{/],
+    [3, /files are as it left them[\s\S]*fields\.subject[\s\S]*The total is rounded/],
+    [5, /no result was returned: All is well/],
+  ] as const) {
+    assert.match(briefs[index] ?? "", said);
+    assert.doesNotMatch(briefs[index - 1] ?? "", /first try was refused/);
+  }
+  // The files of the first try are those of the work, but what it hid from git (CG-85).
+  assert.match(
+    project.git("log", "-1", "--name-only", "--format="),
+    /^\.gitignore\n(?:\.runizer.*\n)*src\/total\.js\ntest\/total\.test\.js$/,
+  );
+  assert.equal(project.read(`${project.runs()[0]}/run.md`).match(/secret\.txt/g)?.length, 1);
+  const why = project.journal().filter((one) => one.kind === "launch-started");
+  assert.deepEqual(
+    why.map((one) => one["why"]),
+    ["first", "malformed", "first", "malformed", "first", "malformed"],
+  );
+});
+
+test("CG-15 CG-88 a file of the human changed by the first try is not forgotten by the second", (t) => {
+  const project = new Project(t);
+  project.write("notes.txt", "mine");
+  const first = { words: "cut short", files: { ...FILES, "notes.txt": "x" } };
+  project.agentsAnswer({ result: needs() }, first, { result: work() });
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /notes\.txt; as they were in/);
+  assert.equal(project.read(`${project.runs()[0]}/saved/L3/notes.txt`), "mine");
+});
+
 const wrong = { ...FILES, "src/total.js": "export const total = () => 0;\n" };
 const { "test/total.test.js": _tests, ...noTest } = FILES;
 const many = Object.fromEntries([1, 2, 3, 4, 5, 6].map((one) => [`f${one}.js`, ""]));
@@ -56,7 +102,7 @@ const ENDS: [string, Answer, RegExp][] = [
   ["RN-56 a check is no, and nothing changed", { result: work() }, /no test that passes.*K1/],
   [
     "S-69 the settings changed",
-    { result: work(), files: { ".runizer/settings.yaml": "x" } },
+    { result: work({ subject: "" }), files: { ".runizer/settings.yaml": "x" } },
     /no agent may change \.runizer/,
   ],
   ["CG-A0 tests red", { result: work(), files: wrong }, /after the change, tests are red: total/],
@@ -92,7 +138,7 @@ for (const [what, answer, said] of ENDS)
   test(`${what}: the run ends, says why, commits nothing, and keeps the folder`, (t) => {
     const project = new Project(t);
     project.write("notes.txt", "mine");
-    project.agentsAnswer({ result: needs() }, answer);
+    project.agentsAnswer({ result: needs() }, answer, answer);
     const run = project.runizer("start", "--run", "x");
     assert.match(run.stdout, said);
     if (what.startsWith("CG-88"))

@@ -13,7 +13,12 @@ export type Action =
   | { readonly do: "test"; readonly tests: string; readonly scope: Scope; readonly names: readonly string[] }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
-  | { readonly do: "launch"; readonly launch: string; readonly activity: Activity }
+  | {
+      readonly do: "launch";
+      readonly launch: string;
+      readonly activity: Activity;
+      readonly why: LineOf<"launch-started">["why"];
+    }
   /** Writes the measures, commits what was verified, then writes the line. */
   | { readonly do: "commit" }
   /** Finds the files that a launch changed. */
@@ -31,7 +36,7 @@ export type Action =
 export function decide(run: Run, { needs, work, verdict }: Returned): Action | null {
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
-  if (run.launch) return afterLaunch(run.launch);
+  if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase === "needs")
     return beforeWork(run) ?? (needs ? beforeCode(run, needs) : launch(run, "needs"));
   if (!work) return launch(run, "light-work");
@@ -86,8 +91,6 @@ function afterCode({ changed }: Run, work: Work): Action {
   if (changed.files.length < changed.count)
     return givenUp("not-light", "the names of the files changed are too long to be listed");
   const { yours } = changed;
-  const ours = changed.files.map((one) => one.path).filter((path) => path.startsWith(".runizer/"));
-  if (ours.length > 0) return givenUp("settings-changed", `no agent may change ${ours.join(", ")}`);
   if (yours.length > 0) {
     const kept = `as they were in ${changed.saved}`;
     return givenUp(
@@ -144,25 +147,37 @@ function afterReading({ checks }: Run, needs: Needs, { passed, answers, findings
   return givenUp("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
 }
 
-/** Without a second try nor a diagnosis: a failure ends the run, and says why. */
-function afterLaunch({ started, ended, changed, judged }: Launch): Action {
+/** A wrong form is asked once more (CG-15). No diagnosis: another failure ends the run, and says why. */
+function afterLaunch(run: Run, { started, ended, changed, judged }: Launch): Action {
   const { launch, activity, restore } = started;
   if (!ended) throw cut(launch);
   // Whatever the launch says of itself, the files are looked at first.
-  if (!changed) return { do: "compare", launch, since: started.at, restore, undo: activity !== "light-work" };
+  if (!changed) {
+    const since = (run.refused ?? { started }).started.at;
+    return { do: "compare", launch, since, restore, undo: activity !== "light-work" };
+  }
   if (changed.moved) return givenUp("git-moved", `${activity}: ${changed.moved}`);
+  // Before any other launch, where they would take effect (CG-14).
+  const ours = changed.files.map((one) => one.path).filter((path) => path.startsWith(".runizer/"));
+  if (ours.length > 0 && !changed.undone)
+    return givenUp("settings-changed", `no agent may change ${ours.join(", ")}`);
   if (ended.ended === "unavailable")
     return givenUp("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
   if (ended.ended === "no-result")
-    return rightMissing(ended) ?? givenUp("no-result", `${activity} gave no result: ${ended.words ?? ""}`);
+    return rightMissing(ended) ?? onceMore(run, activity, "no-result", `no result: ${ended.words ?? ""}`);
   if (!judged) return { do: "judge", launch, activity };
   if (judged.passed)
     return (
       rightMissing(ended, `; ${activity}: ${judged.instead ?? ""}`) ??
       givenUp("handed-back", `${activity}: ${judged.instead ?? ""}`)
     );
-  return givenUp("malformed", `${activity} gave a wrong result: ${judged.errors.join("; ")}`);
+  return onceMore(run, activity, "malformed", `a wrong result: ${judged.errors.join("; ")}`);
 }
+
+const onceMore = (run: Run, activity: Activity, why: string, gave: string): Action =>
+  run.refused
+    ? givenUp(why, `${activity}, asked twice, gave ${gave}`)
+    : { ...launch(run, activity), why: "malformed" };
 
 /** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
 function rightMissing({ tools_refused, words }: LineOf<"launch-ended">, more = ""): Action | null {
@@ -181,10 +196,11 @@ const tests = (passes: number, scope: Scope, names: readonly string[]): Action =
   names,
 });
 
-const launch = (run: Run, activity: Activity): Action => ({
+const launch = (run: Run, activity: Activity): Extract<Action, { do: "launch" }> => ({
   do: "launch",
   launch: `L${run.launches + 1}`,
   activity,
+  why: "first",
 });
 
 const checked = (check: string, answer: LineOf<"checked">["answer"], test: string): LineContent => ({

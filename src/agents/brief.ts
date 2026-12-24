@@ -16,6 +16,8 @@ export interface Job {
   readonly from: string;
   /** Accepted results given as inputs, each under its title. */
   readonly inputs: readonly { readonly title: string; readonly text: string }[];
+  /** What the same launch gave the first time, if its form was wrong (CG-15). */
+  readonly refused?: { readonly errors: readonly string[]; readonly result: unknown } | null;
 }
 
 export function briefOf(job: Job): string {
@@ -117,7 +119,7 @@ const OUTER = `One JSON object, with these five keys and no other:
 - \`fields\`: the rest, as below.
 - \`question\`: always \`null\` here.`;
 
-function jobText({ activity, need, settings, from, inputs }: Job): string {
+function jobText({ activity, need, settings, from, inputs, refused }: Job): string {
   return [
     "## This launch",
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
@@ -128,5 +130,20 @@ function jobText({ activity, need, settings, from, inputs }: Job): string {
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]
       : []),
     ...inputs.map(({ title, text }) => `### ${title}\n\n${text}`),
+    ...(refused ? [`### A first try was refused\n\n${refusedText(activity, refused)}`] : []),
+  ].join("\n\n");
+}
+
+/** Several times a usual result. */
+const LONGEST_REFUSED = 100_000;
+function refusedText(activity: Activity, { errors, result }: NonNullable<Job["refused"]>): string {
+  const files =
+    activity === "light-work" ? " The files are as it left them: go on from there, do not start again." : "";
+  return [
+    `Only the form of its result was judged.${files} Correct what is said here, and return the whole result. It is not asked a third time.`,
+    errors.map((one) => `- ${JSON.stringify(one)}`).join("\n"),
+    ...(result
+      ? [`What it returned:\n\n${quoted(JSON.stringify(result, null, 1).slice(0, LONGEST_REFUSED))}`]
+      : []),
   ].join("\n\n");
 }

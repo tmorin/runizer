@@ -49,6 +49,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     kind: "launch-started",
     launch: "L1",
     activity: "needs",
+    why: "first",
     attempt: 1,
     model_asked: null,
     inputs_bytes: 2100,
@@ -96,3 +97,4 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
 };
 export const ONE_OF_EACH: readonly LineContent[] = Object.values(examples);
+export const exampleOf = <K extends LineContent["kind"]>(kind: K): LineOf<K> => examples[kind];

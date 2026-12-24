@@ -26,7 +26,7 @@ test("CG-B7 a start says at once what will be done, then how it ends", (t) => {
     /notes\.txt/,
   ])
     assert.match(run.stdout, said);
-  assert.match(run.stdout, /\nGiven up: verification gave no result/);
+  assert.match(run.stdout, /\nGiven up: verification, asked twice, gave no result/);
   assert.equal(kinds(project)[0], "created");
   assert.deepEqual(kinds(project).slice(-2), ["worker-ended", "announced"]);
 });

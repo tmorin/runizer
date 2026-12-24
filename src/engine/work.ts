@@ -260,21 +260,30 @@ async function doLaunch(
   { top, journal }: Begun,
   run: Run,
   before: Returned,
-  { launch: name, activity }: Of<"launch">,
+  { launch: name, activity, why }: Of<"launch">,
 ) {
   const { id, harness, need, settings, repositories } = run.created;
   const { origin, commit, branch } = repositories.main;
-  const restore = await takePoint(top);
-  if (activity === "light-work") journal.keepRaw(name, await uncommitted(top), YOURS);
+  // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
+  const again = run.launch;
+  const restore = again?.started.restore ?? (await takePoint(top));
+  if (activity === "light-work") {
+    const yours = again ? journal.raw(again.started.launch, YOURS) : await uncommitted(top);
+    journal.keepRaw(name, yours, YOURS);
+  }
   const brief = briefOf({
     activity,
     need,
     settings,
     from: `\`${origin}\`, at the commit ${commit}${run.phase === "needs" ? "" : `, on the branch \`${branch}\``}`,
     inputs: inputsOf(run, before),
+    refused: again && {
+      errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
+      result: journal.raw(again.started.launch),
+    },
   });
   journal.add({
-    ...{ kind: "launch-started", launch: name, activity, attempt: 1, model_asked: null },
+    ...{ kind: "launch-started", launch: name, activity, why, attempt: 1, model_asked: null },
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: activity === "light-work", restore },
   });
   const elapsed = stopwatch();
@@ -299,7 +308,7 @@ function inputsOf({ checks, changed, created }: Run, { needs, work }: Returned) 
 
 function doJudge({ journal }: Begun, before: Returned, { launch: name, activity }: Of<"judge">): void {
   const judged = judge(activity, journal.raw(name), before);
-  const errors = "errors" in judged ? judged.errors.slice(0, 20) : [];
+  const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
   journal.add({
     kind: "judged",

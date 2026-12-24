@@ -25,6 +25,8 @@ export interface Run {
   /** How many launches there were: it gives the name of the next one. */
   readonly launches: number;
   readonly launch: Launch | null;
+  /** The launch that this one does once more: it gave no result, or a wrong form (CG-15). */
+  readonly refused: Launch | null;
   /** How many passes of tests there were. */
   readonly passes: number;
   readonly tests: { readonly started: TestsStarted; readonly ended: TestsEnded | null } | null;
@@ -50,7 +52,7 @@ export function evolve(run: Run | null, line: Line): Run {
     if (run) throw impossible(run, line);
     return {
       ...{ created: line, state: "not-started", phase: null, reason: null, worker: null },
-      ...{ launches: 0, launch: null, changed: null, committed: null, accepted: {} },
+      ...{ launches: 0, launch: null, refused: null, changed: null, committed: null, accepted: {} },
       ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
     };
   }
@@ -67,11 +69,12 @@ export function evolve(run: Run | null, line: Line): Run {
     case "noted":
       return run;
     case "launch-started":
-      if (run.launch || run.state !== "running" || line.launch !== `L${run.launches + 1}`)
+      if (run.state !== "running" || line.launch !== `L${run.launches + 1}` || !mayStart(run, line))
         throw impossible(run, line);
       return {
         ...run,
         launches: run.launches + 1,
+        refused: run.launch,
         launch: { started: line, ended: null, changed: null, judged: null },
       };
     case "launch-ended":
@@ -106,9 +109,15 @@ export function evolve(run: Run | null, line: Line): Run {
   }
 }
 
+/** A launch follows another only to do it once more, and once only. */
+function mayStart({ launch, refused }: Run, { why, activity }: LineOf<"launch-started">): boolean {
+  if (!launch) return why === "first";
+  return why === "malformed" && !refused && activity === launch.started.activity;
+}
+
 /** Once the code is written, what the tests said before says nothing any more. */
 function accepted(run: Run, line: LineOf<"accepted">): Run {
-  const now = { ...run, launch: null, accepted: { ...run.accepted, [line.activity]: line } };
+  const now = { ...run, launch: null, refused: null, accepted: { ...run.accepted, [line.activity]: line } };
   if (line.activity !== "light-work") return now;
   return { ...now, complete: null, checks: {}, before: run.checks };
 }

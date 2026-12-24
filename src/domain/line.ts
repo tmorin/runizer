@@ -89,12 +89,14 @@ const contents = [
     kind: z.literal("launch-started"),
     launch: launchName,
     activity,
+    /** `malformed`: once more, after no result or a wrong form (CG-15). */
+    why: z.enum(["first", "malformed"]),
     attempt: z.int().positive(),
     /** `null`: the model that the human chose in the harness. */
     model_asked: z.string().nullable(),
     inputs_bytes: count,
     may_change: z.boolean(),
-    /** The state of all the files before it (CG-85). */
+    /** The state of all the files before it, or before the one that it does once more (CG-85). */
     restore: z.string(),
   }),
   z.strictObject({

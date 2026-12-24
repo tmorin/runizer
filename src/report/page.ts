@@ -17,6 +17,12 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
   const files =
     changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
   const choices = [...(needs?.statements.D ?? []), ...(work?.statements.D ?? [])];
+  // What was looked at after the second try holds what the first one left (CG-15).
+  const redone = lines.flatMap((one, index) =>
+    one.kind === "launch-started" && one.why === "malformed"
+      ? [lines.slice(0, index).findLast((before) => before.kind === "changed")]
+      : [],
+  );
   const noted = lines.flatMap((one) => {
     if (one.kind === "foreign-change" && one.put_back)
       return [
@@ -26,7 +32,7 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
-    if (one.kind === "changed" && one.ignored_count > 0)
+    if (one.kind === "changed" && one.ignored_count > 0 && !redone.includes(one))
       return [
         `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
       ];
@@ -77,7 +83,7 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective, no knowledge, no second try after a failure. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "No retrospective, no knowledge, no second try after a failure, but one for a result in a wrong form. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
