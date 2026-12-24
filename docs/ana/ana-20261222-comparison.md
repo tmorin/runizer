@@ -59,3 +59,22 @@ Written on 2026-12-24, before any launch (S-155).
 **What it can say:** whether Runizer costs too much, or does worse, on a small need. Not whether it is better on a big one: Claude Code alone may well succeed each time here.
 
 **Seen while preparing it:** Runizer takes one report file; Maven writes one for each class of tests. A real Java project needs a script of its own today.
+
+## 5. The result, 2026-12-24
+
+Three tries on each side, all with Sonnet. **On this small need, Runizer is not worth its price: Claude Code alone does as well or better, four times quicker.**
+
+| Mean of three tries | Runizer | Claude Code alone |
+| --- | --- | --- |
+| Hidden test and all the others | 3 of 3 | 3 of 3 |
+| Marks of a blind reader: code, tests, "merge as it is" | 7.7, 7.0, 6.7 | 8.3, 8.0, 8.0 |
+| Time | 5 min 35 s | 1 min 24 s |
+| Tokens written; read | 18 700; 733 000 | 5 200; 437 000 |
+| Words that the human reads | 850 | 210 |
+| Left at the end | a commit on a branch | files changed, no commit |
+
+- **The one real gap of the code:** in two tries of Runizer, a cleanup that fails hides the first error; in none of the others. In one of the two, the author wrote it in its report, and the validator let it pass.
+- **Tests that prove nothing about the change:** in two tries of Runizer. One test for each check, asked by name before the code, brings several tests of the same failure.
+- **What it does not say:** three tries and one reader are few, the marks are close, and the need is small. Nothing here speaks of a large need, a weaker model or another harness.
+
+**Defects of Runizer that it showed:** the number of tests is a number of names (237 said, 243 run: tests of the same name in two classes are counted once); the page lists files that git ignores, by the thousand, when the tests build the project; one report file only.

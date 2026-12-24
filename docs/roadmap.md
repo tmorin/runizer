@@ -21,7 +21,7 @@ It covers version 0.1, a run alone. What comes after waits for a real need, in `
 
 Decided on 2026-12-24 (S-149 to S-156): try first, cut after. This order goes before the one of section 4. Done: one small real need, on Runizer itself (commit c5b566b, one try, 8 min 48 s).
 
-1. **The comparison, on one need:** Runizer and Claude Code alone, both with Sonnet (`ana/ana-20261222-comparison.md`).
+1. **The comparison, on one need:** Runizer and Claude Code alone, both with Sonnet (`ana/ana-20261222-comparison.md`). Done on 2026-12-24: on a small need, Runizer costs four times the time and does no better (section 5 there).
 2. **The operator decides:** go on, or change what Runizer is.
 3. Make the code and the documents lighter: only what is lost without harm, one removal by commit.
 4. WP-02, its plan written again from what was seen. The former one, with what was tried on locks and on git: `git show d17b141:docs/dev/wp-02.md`.
