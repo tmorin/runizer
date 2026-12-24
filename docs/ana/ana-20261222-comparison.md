@@ -94,3 +94,19 @@ Written on 2026-12-24, before any launch. No code is written for Runizer until s
 | Also looked at | does the panel of the editor show `type`; are the manual and the sentence that became false corrected; does all the rest still pass |
 
 **A failure is:** a hidden test or a test of the project that fails, or a language forgotten while the report says that all is done.
+
+## 7. The result of need 3, 2026-12-24
+
+**Claude Code alone met the need three times out of three,** in the three languages, and broke no test of the project.
+
+| Try | Time | Its own tests |
+| --- | --- | --- |
+| 1 | 1 min 45 s | **none was run**, and it said so; the command was written in the project |
+| 2 | 15 min | all, but the last one added, run alone |
+| 3 | 18 min | the same |
+
+- The hidden tests in Rust and Java pass for the three. The one in JavaScript looks at an inner function of the first correction: tries 1 and 3 fail it, though they send the type by another way as good. A neutral test, from two plateaus to the comparison, was written after the tries were seen: it fails on the start, and passes for the three.
+- **None corrected, nor named, the sentence of the project that became false** ("a retyping is not a change in a comparison"). The fresh reader missed it too.
+- Try 3 lets the type reach the facets only when a comparison is shown: seen by reading, not tried.
+
+**What it teaches.** An agent codes well alone. That its work is checked, and that the documents stay true, is not assured: one try in three checked nothing. This is the part of a program (S-157). These trials say nothing of a wave: neither its cutting nor its follow-up was tried.
