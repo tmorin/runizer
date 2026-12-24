@@ -10,7 +10,7 @@ concern: What was designed for after version 0.1, and waits for a real need
 **Set aside on purpose (S-149).** All this was designed before anyone had used Runizer. It is kept as it was, and **not kept in agreement with the rest**: when use asks for a part, that part is written again, from what use showed, in `spec/`, and leaves this page. The wave remains the goal of the product: it comes after a run alone that serves.
 
 - The scenarios SC-03 to SC-14 and the kinds of line of the journal stay where they are: they cost nothing. The rows that need what is here wait with it.
-- The whole design as it stood, with its eleven guides that no program used: `git show design-2026-12-24:docs/`.
+- The whole design as it stood, with its eleven guides that no program used: `git show d17b141:docs/`.
 
 ## 1. The versions after 0.1
 

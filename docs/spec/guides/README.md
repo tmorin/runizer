@@ -25,7 +25,7 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 ## 1. The guides
 
-Only those that the program uses (S-151). The others, 03 to 06, 08, 09 and 12 to 16, come back when their activity is built, written from what was seen: `git show design-2026-12-24:docs/spec/guides/`.
+Only those that the program uses (S-151). The others, 03 to 06, 08, 09 and 12 to 16, come back when their activity is built, written from what was seen: `git show d17b141:docs/spec/guides/`.
 
 **From the need**
 

@@ -24,7 +24,7 @@ Decided on 2026-12-24 (S-149 to S-152): try first, cut after. This order goes be
 1. **One small real need, on Runizer itself,** with the code as it is, in a copy made by hand with `git worktree`. Noted: what stops it, the time of the human, the tokens, the tries that failed.
 2. **The operator decides:** does a run work in a copy, or in the folder of the human?
 3. Make the code and the documents lighter: only what is lost without harm, one removal by commit.
-4. WP-02, its plan written again from what was seen. The former one, with what was tried on locks and on git: `git show design-2026-12-24:docs/dev/wp-02.md`.
+4. WP-02, its plan written again from what was seen. The former one, with what was tried on locks and on git: `git show d17b141:docs/dev/wp-02.md`.
 5. What makes a run go on after a failure (first part of WP-04), then five real needs.
 6. **The operator decides:** what is Runizer worth beside Claude Code alone? Same need, same model on both sides (`ana/ana-20261222-comparison.md`). Then the wave, or a better run.
 
