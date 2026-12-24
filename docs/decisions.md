@@ -169,11 +169,13 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-163 | The full run is in the first version: no run of the three roadmaps tried was light (`ana/ana-20261224-cut-try.md`). In order: from the need to the roadmap (WP-26), the full run (WP-06), from the roadmap to the closing (WP-27). The guides are corrected from the try; the wave is played again by the product at the end of WP-26. Changes S-161 |
 | S-164 | Two profiles, LOW (default) and HIGH: in HIGH, the large model where the work needs one, and one more round. The effort follows the model: high for the medium one, medium for the large one. No agent asks for a profile any more: work launched again by a `retry` of the diagnosis receives the large model, once per run, and once for the steps of a wave. Changes S-23 and S-27 |
 | S-165 | One real use goes with the work on Runizer, from now to 0.5: the bridge between ArchiCode and CALM, a true need of the operator, in one or two waves. It is a test ground: the aim is a Runizer good at carrying a change, not to change ArchiCode. Each version proves itself on it (`roadmap.md`, section 7) |
+| S-166 | The steps of a wave are read three times at most in both profiles. Seen: in LOW, a wave that progressed was dropped at its second reading for one true defect, that one more round would have settled for a fifth of what was lost. Changes S-164 |
 
 **How they replace one another**
 
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
+- S-166 takes the steps of a wave out of "one more round" of S-164.
 - S-164 replaces the three profiles of S-23 and, in S-27, "a ceiling" and "one profile up".
 - S-142 adds to S-27 an author for a technical analysis, and to S-30 a copy made for it even without parallel runs.
 - S-30 and S-58 replace S-9, and "runs follow one another" in S-2: this is now the default only.

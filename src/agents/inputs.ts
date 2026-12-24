@@ -38,7 +38,7 @@ export const reworkText = (
 /** What a reader receives the second time (CG-42). */
 export const readAgainText = (findings: Statements["F"], changed: readonly string[]): string =>
   [
-    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`. Then read what changed. New findings are numbered after the last one.",
+    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step. Then read what changed. New findings are numbered after the last one.",
     `**Found before:**\n\n${lines(findings)}`,
     `**Statements changed since, added or taken out:** ${changed.join(", ") || "none"}`,
   ].join("\n\n");

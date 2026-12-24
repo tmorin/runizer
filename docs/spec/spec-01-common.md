@@ -196,7 +196,8 @@ A profile answers one question: is this work worth the large model and one more 
 
 | | LOW (default) | HIGH |
 | --- | --- | --- |
-| Reviews of a document | 2 | 3 |
+| Reviews of the steps of a wave (S-166) | 3 | 3 |
+| Reviews of any other document | 2 | 3 |
 | Checks of a task | 2 | 3 |
 | Returns from the verification to the code | 1 | 2 |
 | Where a large model is needed | medium | large |
@@ -232,7 +233,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-40 | S | The loop counts the checks. It stops when one passes, when the maximum of the profile is reached, or when it no longer progresses |
+| CG-40 | S | The loop counts the checks. It stops when one passes, when the maximum (section 6) is reached, or when it no longer progresses |
 | CG-41 | S | It no longer progresses when a failure is still there after its rework, or when something that had passed fails again. For a command, what is followed is each check, or each failing test when the command names them; for a review, each serious finding |
 | CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, then looks at what changed first. A serious defect missed before may still be raised |
 | CG-43 | S | Only a serious finding causes a rework. The others are kept in the file; those that an accepted analysis leaves open are given to the author of the roadmap and to its reader |

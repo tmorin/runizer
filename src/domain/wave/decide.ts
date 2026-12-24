@@ -31,8 +31,8 @@ function decideWave(wave: Wave, results: Results): LoopAction | null {
 const NOT_DELIVERED =
   "None of its runs is done: this version of Runizer stops here. To change something, say it in the need and start again.";
 
-/** How many times a document is read, by profile (spec-01, section 6). */
-const READINGS = { LOW: 2, HIGH: 3 };
+/** How many times the steps of a wave are read, whatever the profile (spec-01, section 6). */
+const READINGS = 3;
 
 /** Only a serious finding still open causes a rework (CG-43), up to the maximum (CG-40). */
 function afterReading(wave: Wave, results: Results): LoopAction | null {
@@ -40,7 +40,7 @@ function afterReading(wave: Wave, results: Results): LoopAction | null {
   const findings = review && results[review]?.statements.F;
   const against = findings?.filter(isAgainst) ?? [];
   if (against.length === 0) return null;
-  if (wave.readings >= READINGS[wave.created.settings.profile]) {
+  if (wave.readings >= READINGS) {
     const said = against.map((one) => `${one.id}: ${one.text} (${one.place})`).join("; ");
     return write(stopped(wave, "not-verified", `read ${wave.readings} times, and still refused: ${said}`));
   }

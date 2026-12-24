@@ -198,20 +198,22 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   assert.match(verdicts?.[1] ?? "", /"launches":\["L1","L2","L6","L7"\],"by":"L8","passed":true/);
 });
 
-test("CG-40 the maximum of the profile: read twice and still refused, the wave closes and says why", (t) => {
+test("CG-40 S-166 the maximum: read three times and still refused, the wave closes and says why", (t) => {
   const project = new Project(t);
   project.agentsAnswer(
     ...all.slice(0, 6),
     rework({}, { id: "F2" }),
-    { result: roadmap },
-    rework({}, { id: "F2", status: "closed" }),
+    ...[{ result: roadmap }, rework({}, { id: "F2" })],
+    ...[{ result: roadmap }, rework({}, { id: "F2", status: "closed" })],
   );
-  assert.match(project.wave().stdout, /not reached: read 2 times, and still refused: F1: Nothing says/);
+  assert.match(project.wave().stdout, /not reached: read 3 times, and still refused: F1: Nothing says/);
   assert.deepEqual(activities(project).slice(5), [
     "roadmap 1",
     "review-roadmap 1",
     "roadmap 2",
     "review-roadmap 2",
+    "roadmap 3",
+    "review-roadmap 3",
   ]);
   assert.match(project.read(`${project.runs()[0]}/wave.md`), /- r03\. .*[\s\S]*- serious: Nothing says/);
   const [author = "", reader = ""] = project
@@ -248,8 +250,16 @@ test("CG-40 CG-42 still refused on a statement that the rework took out: the wav
   const project = new Project(t);
   const refused = rework({ on: "C9" });
   const first = [...all.slice(0, 2), { result: larger }, { result: solution }];
-  project.agentsAnswer(...first, refused, ...all.slice(2, 4), refused);
-  assert.match(project.wave().stdout, /not reached: read 2 times, and still refused: F1/);
+  // Two rounds later, nobody holds C9 any more: the reader names the step, as it is told to.
+  const last = [refused, rework({ on: "objective" })];
+  project.agentsAnswer(...first, refused, ...all.slice(2, 4), refused, ...all.slice(2, 4), ...last);
+  assert.match(project.wave().stdout, /not reached: read 3 times, and still refused: F1/);
+  const [told = "", again = ""] = project
+    .launches()
+    .slice(-2)
+    .map((one) => one.brief);
+  assert.match(told, /if the statement it is on was taken out, `on` names its step/);
+  assert.match(again, /F1: on: C9; the name of a statement read, or of its step/);
 });
 
 test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid, and shows the rest to the reader", (t) => {
@@ -271,7 +281,7 @@ test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid,
   assert.match(briefs[5] ?? "", /for you to judge\n\n- E1 is used by nothing/);
 });
 
-test("CG-08 CG-30 CG-40 in HIGH: the larger model, three readings, and a name taken out is never given again", (t) => {
+test("CG-08 CG-30 CG-40 in HIGH: the larger model; three rounds, and a name taken out is never given again", (t) => {
   const project = new Project(t);
   const settings = project.read(".runizer/settings.yaml");
   project.write(".runizer/settings.yaml", `profile: HIGH\n${settings}`);
