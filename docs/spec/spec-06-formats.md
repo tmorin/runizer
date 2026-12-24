@@ -306,7 +306,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `K` | `see` |
 | `T` | `files`, `check`: the names of `K`, or a `see`; `after`, `work` (`mechanical`, `hard`, `sensitive`, `other`), `items`, `skills` |
 | `I` | `command`, `target`, `in`, `other_way`: why none can be undone |
-| `F` | `criterion`, `place`, `severity` (`serious`, `noted`), `status` (`open`, `closed`); `on`: the statement concerned |
+| `F` | `criterion`, `place`, `severity` (`serious`, `noted`), `status` (`open`, `closed`); `on`: the statement concerned; for a serious finding of `review-analysis` it is compulsory, and may be the step where something is missing: the script finds there what to do again |
 
 **`see`,** the way to observe a criterion or a check, is one object, of one of these three forms. `repository` is added if it is not that of the run, and `lasts: true` if it is too long to be tried now (RN-12):
 

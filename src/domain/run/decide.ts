@@ -5,7 +5,7 @@ import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
-import { checksByReading, type Verdict } from "./verdict.ts";
+import { checksByReading, isAgainst, type Verdict } from "./verdict.ts";
 
 type Scope = LineOf<"tests-started">["scope"];
 
@@ -125,9 +125,7 @@ function afterReading({ checks }: Run, needs: Needs, { passed, answers, findings
     ...answers
       .filter((one) => one.answer !== "yes")
       .map((one) => `${one.check}: ${one.answer}, ${one.place}`),
-    ...findings
-      .filter((one) => one.severity === "serious")
-      .map((one) => `${one.id}: ${one.text} (${one.place})`),
+    ...findings.filter(isAgainst).map((one) => `${one.id}: ${one.text} (${one.place})`),
   ];
   return givenUp("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
 }

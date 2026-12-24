@@ -78,7 +78,7 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
 
 /** A launch follows another only to do it once more, and once only. */
 function mayStart({ launch, refused }: Common, { why, activity }: LineOf<"launch-started">): boolean {
-  if (!launch) return why === "first";
+  if (!launch) return why !== "malformed";
   return why === "malformed" && !refused && activity === launch.started.activity;
 }
 
@@ -92,6 +92,7 @@ export type LoopAction =
       readonly launch: string;
       readonly activity: Activity;
       readonly why: LineOf<"launch-started">["why"];
+      readonly attempt: number;
     }
   /** Finds the files that a launch changed. */
   | {
@@ -106,11 +107,13 @@ export type LoopAction =
 
 export const write = (line: LineContent): LoopAction => ({ do: "write", line });
 
+/** `attempt`: one more than the readings that refused it (CG-10). */
 export const launch = (
   { launches }: Common,
   activity: Activity,
-  why: LineOf<"launch-started">["why"] = "first",
-): LoopAction => ({ do: "launch", launch: `L${launches + 1}`, activity, why });
+  attempt = 1,
+  why: LineOf<"launch-started">["why"] = attempt > 1 ? "rework" : "first",
+): LoopAction => ({ do: "launch", launch: `L${launches + 1}`, activity, attempt, why });
 
 /** The line that ends the work there: `why` in one word, then what the human reads (roadmap, section 3). */
 export const stopped = ({ created, state }: Common, why: string, subject: string): LineContent => ({
@@ -134,7 +137,7 @@ export function afterLaunch(state: Common, { started, ended, changed, judged }: 
   const onceMore = (why: string, gave: string) =>
     state.refused
       ? stop(why, `${activity}, asked twice, gave ${gave}`)
-      : launch(state, activity, "malformed");
+      : launch(state, activity, started.attempt, "malformed");
   const missing = rightMissing(ended);
   if (ended.ended === "no-result")
     return missing

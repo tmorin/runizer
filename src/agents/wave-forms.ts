@@ -147,10 +147,14 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
 const NEW_FACTS = "A new fact is an `E`, with its `sources`, numbered after the last one";
 const OTHER =
   "`other_needs`, what you met on the way and that is not this need: a list of `title` and `text`; it may be left out";
-const REVIEW_RULES = `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned. The text says when it would be right.
+const reviewRules = (
+  on: string,
+) => `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. The text says when it would be right.
+- **\`on\`** names the statement concerned${on}.
+- **\`status\`:** \`open\` for a finding that stands, \`closed\` for one of the reading before that is corrected.
 - **\`links_false\`:** the links between statements (\`from\`) that you judge false; an empty list if none. One that changes the result is also a finding.
 - **\`harmless\`:** the commands of the work that you judged so; it may be left out.
-- **\`pass\`** allows no serious finding, and \`rework\` needs one.`;
+- **\`pass\`** allows no serious finding open, and \`rework\` needs one.`;
 
 const RULES: Record<WaveActivity, string> = {
   findings: `- **Statements allowed:** \`N\` and \`E\`.
@@ -179,8 +183,10 @@ const RULES: Record<WaveActivity, string> = {
 - **\`files\`:** the files or parts probably touched.
 - **\`fields\`:** \`estimated_from\`, how the costs were estimated; ${OTHER}.
 - **Hand back** only if the objective cannot be reached by runs, or needs an action that cannot be undone. Never leave such an action out: say which one, on what, and why there is no other way.`,
-  "review-analysis": REVIEW_RULES,
-  "review-roadmap": REVIEW_RULES,
+  "review-analysis": reviewRules(
+    ", or its step (`findings`, `cause`, `objective`, `solution`) when something is missing there: that step is done again, and those after it. A serious finding always has it",
+  ),
+  "review-roadmap": reviewRules(""),
 };
 
 export const formOf = (activity: WaveActivity): string => {

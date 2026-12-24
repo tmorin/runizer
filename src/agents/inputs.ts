@@ -1,16 +1,34 @@
 // Accepted results, put in words for the next launch.
 
-import type { LineOf, Needs, Run, Step, WaveActivity, Work } from "../domain/index.ts";
+import type { LineOf, Needs, Run, Statements, Step, WaveActivity, Work } from "../domain/index.ts";
 import { quoted } from "./quoted.ts";
 
 /** What a step of a wave returned: the next ones cite its statements by their names (WV-20). */
 export function stepText({ statements, fields }: Step<WaveActivity>): string {
-  const all = Object.values(statements).flat();
   return [
-    ...all.map((one) => `- ${JSON.stringify(one)}`),
+    lines(Object.values(statements).flat()),
     ...Object.entries(fields).map(([name, value]) => `- \`${name}\`: ${JSON.stringify(value)}`),
   ].join("\n");
 }
+
+/** What an author receives to do its work again: it repairs what exists (CG-32). */
+export const reworkText = (mine: Step<WaveActivity>, findings: Statements["F"]): string =>
+  [
+    "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is. What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
+    `**What was found:**\n\n${lines(findings)}`,
+    `**Your result:**\n\n${stepText(mine)}`,
+  ].join("\n\n");
+
+/** What a reader receives the second time (CG-42). */
+export const readAgainText = (findings: Statements["F"], changed: readonly string[]): string =>
+  [
+    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`. Then read what changed. New findings are numbered after the last one.",
+    `**Found before:**\n\n${lines(findings)}`,
+    `**Statements changed since, added or taken out:** ${changed.join(", ") || "none"}`,
+  ].join("\n\n");
+
+const lines = (all: readonly object[]): string =>
+  all.map((one) => `- ${JSON.stringify(one)}`).join("\n") || "none";
 
 /** The needs, and what each check answers today: frozen, the code is made for them (RN-91). */
 export function needsText({ statements, fields }: Needs, checks: Run["checks"]): string {

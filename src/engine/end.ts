@@ -1,15 +1,18 @@
 // The end of a run: the commit of what was verified, and the page for the human.
 import { join } from "node:path";
 import {
+  type Line,
   type LineContent,
   type LineOf,
   type Results,
   type Returned,
   type Run,
+  readingOf,
   type State,
   stateAfter,
 } from "../domain/index.ts";
 import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
+import type { Journal } from "../journal/index.ts";
 import { commitMessage, measuresOf, pageOf, pageOfWave, runMark } from "../report/index.ts";
 import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
 import type { Begun } from "./work.ts";
@@ -34,7 +37,7 @@ function waitingIn(top: string): string[] {
 export async function doCommit(
   { top, journal, harness_version }: Begun,
   run: Run,
-  { needs, work, verdict }: Returned,
+  { needs, work }: Returned,
 ): Promise<void> {
   const { changed, created } = run;
   if (!changed || !needs || !work) throw new Error("a commit without a change that was read");
@@ -51,7 +54,10 @@ export async function doCommit(
   // Those of the runs that made no commit go with this one (CG-07).
   const waiting = waitingIn(top);
   for (const name of waiting) write(join(top, METRICS, name), read(join(top, WAITING, name)) ?? "");
-  write(join(top, METRICS, `${created.id}.jsonl`), measuresOf(lines, run, verdict, harness_version));
+  write(
+    join(top, METRICS, `${created.id}.jsonl`),
+    measuresOf(lines, run, readings(journal, lines), harness_version),
+  );
   const measures = [...waiting, `${created.id}.jsonl`].map((name) => `${METRICS}/${name}`);
   const message = join(journal.folder, "commit.txt");
   write(message, commitMessage(created, needs, work));
@@ -104,6 +110,16 @@ export const givenUp = (why: string, subject: string): LineContent => ({
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
 
+/** What each reader said, those of the rounds before included. */
+const readings = (journal: Journal, lines: readonly Line[]) =>
+  new Map(
+    lines.flatMap((one) =>
+      one.kind === "accepted" && /^(review-|verification)/.test(one.activity)
+        ? [[one.launch, readingOf(journal.result(one.launch, one.sha256))]]
+        : [],
+    ),
+  );
+
 /** The page; then nothing is left to go back to (CG-85). */
 export function finish({ top, journal, harness_version }: Begun, resultsOf: (state: State) => Results): void {
   const { lines } = journal.read();
@@ -115,7 +131,7 @@ export function finish({ top, journal, harness_version }: Begun, resultsOf: (sta
   if (state.what === "wave" || !state.committed)
     write(
       join(top, WAITING, `${state.created.id}.jsonl`),
-      measuresOf(lines, state, all.verdict, harness_version),
+      measuresOf(lines, state, readings(journal, lines), harness_version),
     );
   removeFolder(join(top, LOCAL, "restore"));
 }

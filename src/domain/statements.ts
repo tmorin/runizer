@@ -110,8 +110,8 @@ export function statementsOf(
 }
 
 /** All of them, in one list. */
-export const everyOne = (statements: Statements): Named[] =>
-  KINDS.flatMap((kind): readonly Named[] => statements[kind]);
+export const everyOne = (statements: Statements | undefined): Named[] =>
+  KINDS.flatMap((kind): readonly Named[] => statements?.[kind] ?? []);
 const KINDS = Object.keys(forms) as Kind[];
 
 /** Links to a statement that does not exist (CG-C1). Knowledge and tests to repair are not given yet. */

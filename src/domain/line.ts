@@ -29,6 +29,8 @@ const anyState = z.enum(["not-started", "running", "given-up", "done", "analysin
 
 /** The steps of a wave that an agent makes, in order. */
 export const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
+/** The steps that one reader reads together: `review-analysis`. */
+export const ANALYSIS = STEPS.slice(0, 4);
 const OF_WAVE = [...STEPS, "review-analysis", "review-roadmap"] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
 const OF_RUN = ["needs", "light-work", "verification"] as const;
@@ -100,8 +102,8 @@ const contents = [
     kind: z.literal("launch-started"),
     launch: launchName,
     activity,
-    /** `malformed`: once more, after no result or a wrong form (CG-15). */
-    why: z.enum(["first", "malformed"]),
+    /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader. */
+    why: z.enum(["first", "malformed", "rework"]),
     attempt: z.int().positive(),
     /** `null`: the model that the human chose in the harness. */
     model_asked: z.string().nullable(),

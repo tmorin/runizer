@@ -1,11 +1,27 @@
 // The measures of a run alone or of a wave (spec-06, section 4): figures, and no word of anybody (CG-73).
-import type { Line, LineOf, State, Verdict } from "../domain/index.ts";
+import {
+  type Activity,
+  ANALYSIS,
+  type Line,
+  type LineOf,
+  type readingOf,
+  type State,
+} from "../domain/index.ts";
+
+/** What each reader said, by its launch. */
+export type Readings = ReadonlyMap<string, ReturnType<typeof readingOf>>;
+/** What each reader judges. */
+const JUDGED: Partial<Record<Activity, readonly Activity[]>> = {
+  verification: ["light-work"],
+  "review-analysis": ANALYSIS,
+  "review-roadmap": ["roadmap"],
+};
 
 /** Committed with the work, they cannot say how the run ends, which comes after. */
 export function measuresOf(
   lines: readonly Line[],
   state: State,
-  verdict: Verdict | undefined,
+  readings: Readings,
   harness_version: string | null,
 ): string {
   const { created } = state;
@@ -21,6 +37,7 @@ export function measuresOf(
     ...{ profile: created.settings.profile, ...(run ? { run_form: "light" } : {}) },
   };
   const started = new Map<string, Line & (LineOf<"launch-started"> | LineOf<"tests-started">)>();
+  const accepted = new Map<Activity, string>();
   const rows: object[] = [{ kind: "file", form: 1, of: created.id }];
   for (const line of lines) {
     if (line.kind === "launch-started") started.set(line.launch, line);
@@ -46,20 +63,19 @@ export function measuresOf(
       });
     } else if (line.kind === "judged")
       rows.push({ kind: "verdict", at: line.at, launches: line.launches, by: line.by, passed: line.passed });
-    else if (line.kind === "accepted" && line.activity === "verification" && verdict)
+    else if (line.kind === "accepted") {
+      accepted.set(line.activity, line.launch);
+      const read = readings.get(line.launch);
+      if (!read) continue;
+      const of = (severity: string) => read.statements.filter((one) => one.severity === severity).length;
       rows.push({
-        ...{
-          kind: "verdict",
-          at: line.at,
-          launches: [state.accepted["light-work"]?.launch],
-          by: line.launch,
-        },
-        passed: verdict.passed,
-        serious: verdict.findings.filter((one) => one.severity === "serious").length,
-        noted: verdict.findings.filter((one) => one.severity === "noted").length,
-        open: verdict.findings.filter((one) => one.status === "open").length,
+        ...{ kind: "verdict", at: line.at },
+        launches: JUDGED[line.activity]?.map((one) => accepted.get(one)),
+        by: line.launch,
+        ...{ passed: read.outcome === "pass", serious: of("serious"), noted: of("noted") },
+        open: read.statements.filter((one) => one.status === "open").length,
       });
-    else if (line.kind === "state")
+    } else if (line.kind === "state")
       rows.push({
         ...{ kind: "state", at: line.at, of: line.of, name: created.id, from: line.from, to: line.to },
         ...{ phase: line.phase, step: line.step, why: line.why },

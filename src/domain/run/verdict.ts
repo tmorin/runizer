@@ -52,15 +52,19 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
   return errors.length > 0 ? { errors } : { passed: result.outcome === "pass", answers, findings };
 }
 
+/** Serious, and not closed since (CG-29). */
+export const isAgainst = ({ severity, status }: Statements["F"][number]): boolean =>
+  severity === "serious" && status === "open";
+
 /** The script believes the detail, not the word: the two must say the same. */
 export function disagreement(
   { outcome }: Result,
   findings: Statements["F"],
   no: readonly string[] = [],
 ): string[] {
-  const against = [...findings.filter((one) => one.severity === "serious").map((one) => one.id), ...no];
+  const against = [...findings.filter(isAgainst).map((one) => one.id), ...no];
   if (outcome === "pass" && against.length > 0) return [`outcome: pass, against ${against.join(", ")}`];
   return outcome === "rework" && against.length === 0
-    ? ["outcome: rework, without a serious finding nor a check answered no"]
+    ? ["outcome: rework, without a serious finding open, nor a check answered no"]
     : [];
 }

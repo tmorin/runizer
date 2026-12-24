@@ -74,7 +74,9 @@ export class Project {
   launches(): { args: string[]; brief: string; mark?: string; inside?: string }[] {
     const folder = this.env["FALSE_CLAUDE"] ?? "";
     const files = readdirSync(folder).filter((name) => /^\d+\.json$/.test(name));
-    return files.sort().map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")));
+    return files
+      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10))
+      .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")));
   }
 
   git(...args: string[]): string {

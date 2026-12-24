@@ -1,6 +1,7 @@
 export { fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
+  ANALYSIS,
   byCommand,
   type CommandLine,
   JOURNAL_FORM,
@@ -35,8 +36,9 @@ export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts
 export type { Run } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
+export type { Statements } from "./statements.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
-export { type Judged, judge, type Results } from "./wave/judge.ts";
-export { type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
+export { changedSinceRound, type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
+export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
 export { judgeStep, type Step, SUBJECTS } from "./wave/steps.ts";

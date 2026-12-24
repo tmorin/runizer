@@ -1,14 +1,27 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { join, relative } from "node:path";
-import { briefOf, changeText, launch, needsText, SET_UP, stepText } from "../agents/index.ts";
+import {
+  briefOf,
+  changeText,
+  launch,
+  needsText,
+  readAgainText,
+  reworkText,
+  SET_UP,
+  stepText,
+} from "../agents/index.ts";
 import {
   type Action,
+  type Activity,
+  changedSinceRound,
   decide,
   judge,
   listOfTexts,
+  ofWave,
   passedIn,
   type Results,
   type Run,
+  readAgain,
   STEPS,
   type State,
   sampleOf,
@@ -303,7 +316,7 @@ async function doLaunch(
   { top, journal }: Begun,
   state: State,
   results: Results,
-  { launch: name, activity, why }: Of<"launch">,
+  { launch: name, activity, why, attempt }: Of<"launch">,
 ) {
   const { id, harness, need, settings, repositories } = state.created;
   const { origin, commit } = repositories.main;
@@ -319,14 +332,14 @@ async function doLaunch(
     need,
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
-    inputs: state.what === "wave" ? stepsOf(results) : inputsOf(state, results),
+    inputs: state.what === "wave" ? stepsOf(activity, results) : inputsOf(state, results),
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
     },
   });
   journal.add({
-    ...{ kind: "launch-started", launch: name, activity, why, attempt: 1, model_asked: null },
+    ...{ kind: "launch-started", launch: name, activity, why, attempt, model_asked: null },
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: activity === "light-work", restore },
   });
   const elapsed = stopwatch();
@@ -341,12 +354,25 @@ async function doLaunch(
   });
 }
 
-/** All the steps made before this one (WV-20). */
-const stepsOf = (results: Results) =>
-  STEPS.flatMap((step) => {
+/** All the steps made before this one (WV-20), then what the round before left. */
+function stepsOf(activity: Activity, results: Results) {
+  if (!ofWave(activity)) throw new Error(`${activity} is not of a wave`);
+  const steps = STEPS.flatMap((step) => {
     const found = results[step];
     return found ? [{ title: `Accepted: ${step}`, text: stepText(found) }] : [];
   });
+  const { earlier } = results;
+  const mine = earlier?.[activity];
+  if (!earlier || !mine) return steps;
+  const found = (earlier["review-analysis"] ?? earlier["review-roadmap"])?.statements.F ?? [];
+  const text = activity.startsWith("review-")
+    ? readAgainText(found, changedSinceRound(results))
+    : reworkText(
+        mine,
+        found.filter((one) => one.status === "open"),
+      );
+  return [...steps, { title: "The round before", text }];
+}
 
 function inputsOf({ checks, changed, created }: Run, { needs, work }: Results) {
   if (!needs) return [];
@@ -375,11 +401,15 @@ function doJudge({ journal }: Begun, before: Results, { launch: name, activity }
 
 /** The results accepted so far, read again from their files: the state is nowhere else (CG-01). */
 function resultsOf(journal: Journal, state: State): Results {
+  const now = readAll(journal, state.accepted);
+  return state.what === "run" ? now : { ...now, earlier: readAll(journal, state.earlier) };
+}
+function readAll(journal: Journal, accepted: State["accepted"]): Results {
   let all: Results = {};
-  for (const { launch: name, activity, sha256 } of Object.values(state.accepted)) {
-    const judged = judge(activity, journal.result(name, sha256), all);
-    if (!("returned" in judged)) throw new Error(`the result of ${name} was accepted, and is not any more`);
-    all = { ...all, ...judged.returned };
+  for (const { launch: name, activity, sha256 } of Object.values(accepted)) {
+    const read = readAgain(activity, journal.result(name, sha256), all);
+    if (!("returned" in read)) throw new Error(`the result of ${name} was accepted, and is not any more`);
+    all = { ...all, ...read.returned };
   }
   return all;
 }

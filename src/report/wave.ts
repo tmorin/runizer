@@ -7,16 +7,22 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
   const { created, reason } = wave;
   const { main } = created.repositories;
   const { noted, undone } = meanwhile(lines);
-  const { findings, cause, objective, solution, roadmap } = results;
+  // What a rework had not done again yet is shown as it was.
+  const all: Results = { ...results.earlier, ...results };
+  const { findings, cause, objective, solution, roadmap } = all;
   // Once the project went elsewhere, nothing is put back (CG-14).
   const left = lines.flatMap((one) =>
     one.kind === "changed" && one.count > 0 && !one.undone
       ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
       : [],
   );
+  const found = (["review-analysis", "review-roadmap"] as const)
+    .flatMap((name) => all[name]?.statements.F ?? [])
+    .filter((one) => one.status === "open")
+    .map((one) => `- ${one.severity}: ${told(one.text)} (${code(one.place)})`);
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
-  const others = STEPS.flatMap((step) => results[step]?.fields.other_needs ?? []);
+  const others = STEPS.flatMap((step) => all[step]?.fields.other_needs ?? []);
   return [
     `# ${told(created.title)}`,
     `**${NOT_REACHED}** ${told(reason ?? "")}`.trim(),
@@ -34,6 +40,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ...section("What is left out", (objective?.statements.X ?? []).map(row)),
     ...section("Why it is so today", (cause?.statements.U ?? []).map(row)),
     ...section("What was understood of the need", (findings?.statements.N ?? []).map(row)),
+    ...section("Found by the readers, and left", found),
     ...section("Chosen without you, not confirmed", choices.map(row)),
     ...section(
       "Met on the way, not done",
@@ -43,9 +50,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),
     ...section("Time and tokens", figures(lines)),
-    ...section("What this version does not do", [
-      "No other agent has read these steps. The runs are not done.",
-    ]),
+    ...section("What this version does not do", ["The runs are not done."]),
   ].join("\n");
 }
 
