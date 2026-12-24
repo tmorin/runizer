@@ -197,7 +197,7 @@ By the script alone, in this order:
 | Everything passes at the first try | seven phases, one commit |
 | A check already true, another not yet | the first must not break; the run goes on |
 | Everything already true | verification, no commit, `done` |
-| A task fails, then passes | two rounds; a launch one step up |
+| A task fails, then passes | two rounds |
 | The verification finds a problem in a file no task owns | a new task, then the whole verification again |
 | Split during the code, some tasks passed | the work is set aside; the first part starts at the design |
 | An action without a yes | everything else verified, `waiting`; after the yes: tests complete, action once, its checks |

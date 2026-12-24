@@ -78,7 +78,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 | 3 | Solution: three options, "do nothing" included. One review of the four steps, then the commands are tried on today's project: "not yet" | spec-02 §3, CG-1A |
 | 4 | Roadmap: r01 a list by pages in the service, r02 the export, r03 the button; each after the one before. Read by another agent | WV-30 to WV-33 |
 | 5 | Each run: needs, design, planning, one review, its tasks, verification, retrospective, one commit. r02 has two tasks, the others one. No knowledge to write | RN-01 to RN-73 |
-| 6 | In r02 the first check of a task fails; the second try, with the failure and more effort, passes. This task is `hard`: another agent reads it at once | RN-42, CG-32, RN-43 |
+| 6 | In r02 the first check of a task fails; the second try, with the failure, passes. This task is `hard`: another agent reads it at once | RN-42, CG-32, RN-43 |
 | 7 | r03 receives the advice of r01 and r02 | WV-42 |
 | 8 | Closing: origin, tests, observation of each criterion again, knowledge as a whole, page, one commit | WV-90 to WV-97 |
 
@@ -118,7 +118,7 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 | --- | --- | --- |
 | 1 | The task T2 fails twice, the maximum in LOW. A diagnosis, by an agent that did neither the work nor its review: `replan`, the run is split | CG-40, CG-50 |
 | 2 | Two parts, r02a and r02b, read by one more agent. The work done is given to them as advice | RN-80 to RN-85, CG-52, WV-65 |
-| 3 | r02a is done. The check K3 of r02b fails: diagnosis `retry`, at its design, with what was learnt | CG-54, RN-34 |
+| 3 | r02a is done. The check K3 of r02b fails: diagnosis `retry`, at its design, with what was learnt, and the large model until the design has passed | CG-32, CG-54, RN-34 |
 | 4 | K3 fails again: `retry` is used up for it, a part is not split, and nothing in the plan is wrong. Diagnosis `ask`: the human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
 | 6 | The human answers "go on", with an advice. The attempts start from zero | CG-64, spec-02 §5 |

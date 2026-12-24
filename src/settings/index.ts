@@ -43,7 +43,7 @@ const model = z.string().regex(/^[A-Za-z0-9][\w.:/@[\]-]*$/, "the name of a mode
 const file = z.strictObject({
   form: z.literal(1).optional(),
   harness: text.optional(),
-  profile: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  profile: z.enum(["LOW", "HIGH"]).optional(),
   /** It goes in every brief. */
   instruction: text.max(5000).optional(),
   models: z.record(z.string(), z.partialRecord(z.enum(SIZES), model)).optional(),

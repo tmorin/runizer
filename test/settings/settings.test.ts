@@ -98,7 +98,7 @@ test("spec-06 each key that is used is read", () => {
   const top = [
     "form: 1",
     "harness: claude-code",
-    "profile: MEDIUM",
+    "profile: HIGH",
     "models: {claude-code: {medium: sonnet}}",
     "instruction: be brief",
     'commit_trailer: "Run: x"',
@@ -107,7 +107,7 @@ test("spec-06 each key that is used is read", () => {
   assert.deepEqual(settle(top + project().replace("{run:", "{in: sub, run:")), {
     settings: {
       harness: "claude-code",
-      profile: "MEDIUM",
+      profile: "HIGH",
       instruction: "be brief",
       test: { run: "npm test", in: "sub", one: "npm test -- {test}", report: "j.xml" },
       commit_trailer: "Run: x",

@@ -165,7 +165,7 @@ Not settled before, open to correction:
 
 - The names of the activities, and `cause` for step 2 of the wave, so that `diagnosis` means one thing only.
 - The figures: 200 characters, thirty skills.
-- `review-request` in medium size and high effort, even for a small task: it decides whether the human is disturbed.
+- `review-request` in medium size, even for a small task: it decides whether the human is disturbed.
 - The list of skills is made for each run and not for the wave, as the origin may bring some.
 - A brief is kept in `local/` (AG-06).
 - Step 2 of the wave keeps its name, "Diagnosis", in `spec-02-wave.md`: `cause` is its author.

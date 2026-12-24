@@ -15,13 +15,13 @@ The word of the specifications is the name in the code, and has one sense there 
 | **run** | one change, verified. A noun only | the verb: code says *execute* (a shell command) or *launch* (an agent); never a function `run…` | spec-01 §1, S-2 |
 | **run alone** | a run started without a wave; same journal, same folder as a wave | a small wave; a light run (that is a *form*) | S-10, CG-06, RN-86 |
 | **need** | what the human asks for, in their words; or one filed for later (`needs/`) | the phase *Needs* of a run; the size an activity needs (CG-30): code says *size wanted* | WV-01 |
-| **step** | one of the seven parts of a wave | a phase; "no step for 30 minutes" (CG-16) is *progress*; "one step up" (CG-32) is a *level* | S-1 |
+| **step** | one of the seven parts of a wave | a phase; "no step for 30 minutes" (CG-16) is *progress* | S-1 |
 | **diagnosis** | the activity after a loop stopped, which gives one *direction* (guide 14) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
 | **phase** | one of the seven parts of a run | a step | S-2 |
 | **part** | a piece of a split run (`r02a`) | a task; a part of a delivery | CG-08, RN-80 |
 | **task** | a part of the code of a run, with its own check (`T1`) | a tool of a harness with the same name (stays in `adapter`) | spec-01 §1 |
 | **launch** | one execution of an agent, or of the tests (`L17`) | the start of a wave (WV-01, CG-22 say "launch") or of the working process: code says *start* | spec-01 §1 |
-| **attempt** | the number of the work inside a loop; it chooses the model | a round; a launch done once more without counting (*relaunch*, CG-15) | CG-10, CG-32 |
+| **attempt** | the number of the work inside a loop | a round; a launch done once more without counting (*relaunch*, CG-15) | CG-10 |
 | **round** | one check or one review inside a loop; what the loop counts | an attempt; a return (which is a round of the loop verification to code) | spec-01 §1, CG-40 |
 | **check** | a yes-or-no question of a run (`K1`) | what the script verifies on a result (a *control*); what is verified before a start (a *condition to start*); the automatic checks of the repository (CI) | spec-01 §1, RN-10 |
 | **criterion** | a state wanted at the end of a wave, with how it is observed (`C1`) | what a validator is given to judge by (CG-10: "the criteria" of a launch, qualified *criteria of the review*) | spec-02 |

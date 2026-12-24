@@ -36,8 +36,8 @@ At each one the operator says "go on", or we stop and think.
 
 | When | The question | With what |
 | --- | --- | --- |
-| **After 0.1** | Is a need well cut into runs, and followed to its end? | one real need, on a real project, with Sonnet |
-| **After 0.5** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | need 8 of the comparison (`ana/ana-20261222-comparison.md`), and one real need of the operator |
+| **After 0.1** | Is a need well cut into runs, and followed to its end? | wave 1 of the real use (section 7) |
+| **After 0.5** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | need 8 of the comparison (`ana/ana-20261222-comparison.md`), and wave 2 of the real use |
 | **After 0.6** | Does it serve on real, old projects, before it grows (0.7, 0.8) and is opened to others? | the projects of the operator |
 
 **What "better" means** (time of the human, hidden tests passed, defects found later, tokens) is written by the operator before the first trial.
@@ -78,13 +78,13 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.1 A wave that goes to its end** | | |
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
 | WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made (`dev/wp-26.md`); a broken link is refused |
-| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal, one step up in effort or in size (CG-32) | `start --run` with a need that is not light, with the false harness, then with the real one |
+| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
 | WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
 | | **0.2 The first use** | | |
 | WP-28 | **The first use** | the test command found and tried; a command written by an agent, judged harmless, then run by the script; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
-| WP-04 | **The three directions** | diagnosis, its limits, split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7) | SC-05 |
+| WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
 | | **0.4 Stop and wait** | | |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
@@ -136,3 +136,22 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
 | 0.8 | HA-21 |
 | 1.1 | WV-54, WV-82, WV-83, WV-96 |
+
+## 7. The real use that goes with the work (S-165)
+
+**The aim is a Runizer that is good at carrying a change, not a change of ArchiCode.** A true need is its test ground, so that it is made for what is met and not for what is supposed: a bridge between ArchiCode and CALM. The need, what is accepted and what fails are in `spikes/trials/calm/README.md`, written before the first launch. It suits: the official tool of CALM says yes or no, no agent has to; and the guides were not corrected on it.
+
+| When | What is played on it | What it says of Runizer |
+| --- | --- | --- |
+| End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? |
+| WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? |
+| WP-27, end of 0.1 | wave 1, to its closing | does each demand lead to its proof, with no hand of ours? |
+| 0.2 | `archicode validate`, a run alone, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |
+| 0.3 | what failed before, played again | does it find another way by itself? |
+| 0.5 | wave 2: links to decisions and rules, points of access | does what wave 1 learnt serve? |
+
+**Played again as Runizer grows:** always the same need, from the same commit of ArchiCode, in a new copy. Each trial keeps the version of Runizer, the model, the roadmap or the change obtained, the time, the tokens, and what failed. Two trials of the same version differ too: one better result proves nothing, a defect that comes back does. The guides end up fitting a need played too often: before 1.0, another need, never seen, says whether they hold elsewhere.
+
+**The least tokens for the most learnt.** Before each trial, one line says which question it answers and what each answer would change; without it, no trial. Then the cheapest that can answer: the false harness (no token); one step alone, on the accepted results kept from a trial before (one launch); a small need; the whole wave, at the end of a package only.
+
+**Always in a copy; the result is not meant to enter ArchiCode.** What a trial shows is corrected in Runizer, never by hand in the result: a good bridge obtained with our help is a failure of the trial.

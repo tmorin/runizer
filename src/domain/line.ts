@@ -17,7 +17,7 @@ const size = z.enum(SIZES);
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
 export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
-  profile: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  profile: z.enum(["LOW", "HIGH"]),
   instruction: z.string().nullable(),
   test: z.strictObject({ run: command, in: z.string(), one: command, report: z.string() }),
   commit_trailer: z.string().nullable(),

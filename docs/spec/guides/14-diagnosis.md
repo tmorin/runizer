@@ -24,11 +24,11 @@ Usual size: 10 lines.
 | Are there several subjects, each of which would pass alone? Must a second repository change, or work come after an action? | `replan`, `split`: two or three parts in order, and the checks of each |
 | Otherwise | `retry`: from which step or phase, and what will be **different** this time |
 
-3. **A `retry` that changes nothing fails again.** It names another approach, back to the design; or upholds or closes each finding on which the author and the validator disagree; or makes a choice that was missing, by the principles, "not confirmed"; or, when only the difficulty is left, asks for one profile up.
+3. **A `retry` that changes nothing fails again.** It names another approach, back to the design; or upholds or closes each finding on which the author and the validator disagree; or makes a choice that was missing, by the principles, "not confirmed"; or, when only the difficulty is left, says so: the first `retry` of a run, or of the steps of a wave, brings the large model where the work goes on.
 4. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
 
 ## Verify
 
 The script checks the form, and that the direction is allowed here. Another agent judges a `replan` (CG-52), with [request](15-request.md); a check corrected goes back to the review of the needs.
 
-**Usual defects:** `retry` with the same advice in other words; one profile up by default: it only pays for the same thing dearer; a check called wrong because it disturbs; a split because the work is long; `ask` to be reassured.
+**Usual defects:** `retry` with the same advice in other words; a check called wrong because it disturbs; a split because the work is long; `ask` to be reassured.

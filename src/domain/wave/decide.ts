@@ -32,7 +32,7 @@ const NOT_DELIVERED =
   "None of its runs is done: this version of Runizer stops here. To change something, say it in the need and start again.";
 
 /** How many times a document is read, by profile (spec-01, section 6). */
-const READINGS = { LOW: 2, MEDIUM: 3, HIGH: 3 };
+const READINGS = { LOW: 2, HIGH: 3 };
 
 /** Only a serious finding still open causes a rework (CG-43), up to the maximum (CG-40). */
 function afterReading(wave: Wave, results: Results): LoopAction | null {

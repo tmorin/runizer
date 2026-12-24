@@ -192,42 +192,39 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 
 ## 6. Profile and needs
 
-A profile sets the loops and the ceiling of the models (S-23, S-27). The values:
+A profile answers one question: is this work worth the large model and one more round? (S-23, S-164)
 
-| | LOW (default) | MEDIUM | HIGH |
-| --- | --- | --- | --- |
-| Reviews of a document | 2 | 3 | 3 |
-| Checks of a task | 2 | 3 | 3 |
-| Returns from the verification to the code | 1 | 2 | 2 |
-| Small / medium / large need | small / medium / medium | small / medium / large | small / large / large |
-| Hard or sensitive work | medium, high effort | large, high effort | large, high effort |
+| | LOW (default) | HIGH |
+| --- | --- | --- |
+| Reviews of a document | 2 | 3 |
+| Checks of a task | 2 | 3 |
+| Returns from the verification to the code | 1 | 2 |
+| Where a large model is needed | medium | large |
 
-**What each activity needs,** the same in every profile. These are starting values, to be corrected from the measures:
+**What each activity needs,** the same in both profiles. These are starting values, to be corrected from the measures:
 
-| Activity | Size | Effort | Raised when hard or sensitive |
-| --- | --- | --- | --- |
-| Steps 1 to 4 of the wave, author | large | high | no |
-| Steps 1 to 4, review | large | high | no |
-| Roadmap, author and review | large | high | no |
-| Technical analysis, author and review | as the one that asked | high | no |
-| Needs, design, planning, author | medium | high | yes |
-| Needs, design, planning, review | medium | high | yes |
-| Task, mechanical | small | high | does not apply |
-| Task, other | medium | medium | yes |
-| Reading of a hard or sensitive task | medium | high | yes |
-| Verification of a run, reading | medium | high | yes |
-| Repair of works that do not fit, author and review | medium | high | yes |
-| Review of a request (`spec-05-agents.md`, section 3) | medium | high | no |
-| Light run, each call | medium | medium | does not apply |
-| Diagnosis | large | high | no |
-| Retrospective and closing, author and validator | medium | medium | no |
+| Activity | Size | Large when hard or sensitive |
+| --- | --- | --- |
+| Steps 1 to 4 of the wave and roadmap, author and review; diagnosis | large | is already |
+| Technical analysis, author and review | as the one that asked | no |
+| Needs, design, planning, author and review | medium | yes |
+| Task, mechanical | small | does not apply |
+| Task, other | medium | yes |
+| Reading of a hard or sensitive task | medium | yes |
+| Verification of a run, reading | medium | yes |
+| Repair of works that do not fit, author and review | medium | yes |
+| Review of a request (`spec-05-agents.md`, section 3) | medium | no |
+| Light run, each call | medium | does not apply |
+| Retrospective and closing, author and validator | medium | no |
+
+**The effort follows the size given:** medium for the large one, high for the others. In a launch, most of the cost is what is read: a high effort makes a smaller model better for little, and a large one hardly better.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-30 | S | The model and the effort of a launch come from the need, the profile and the attempt, never from an agent. Agents only name the kind of work: mechanical, hard, sensitive |
-| CG-31 | S | A need above the ceiling is brought down to it, and noted in the measures |
-| CG-32 | S | A new attempt goes one step up in effort, then in size, within the ceiling. It receives the failure, and repairs what exists |
-| CG-33 | S | `models` of the settings replaces the model behind a size, after the ceiling. It never raises the size |
+| CG-30 | S | The model and the effort of a launch come from the need and the profile, and from CG-32 after a `retry`, never from an agent. Agents only name the kind of work: mechanical, hard, sensitive |
+| CG-31 | S | The measures hold the size needed and the size given |
+| CG-32 | S | A new attempt keeps its model. It receives the failure, and repairs what exists. After the first `retry` of a run, its parts included, or of the steps of a wave, the authors launched in the loop where the work goes on receive the large model until that loop ends; their readers keep theirs. It is used up whatever their model was, and an answer of the human does not give it back |
+| CG-33 | S | `models` of the settings replaces the model behind a size, once the profile has given it. It never changes the size nor the effort |
 
 ## 7. The loop
 
@@ -248,7 +245,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 
 | Direction | What it holds | For the steps of the wave |
 | --- | --- | --- |
-| `retry` | the step or the phase where the work goes on, at the latest where it stopped, and the advice: what was learnt, another approach, each open finding upheld or closed, a choice made by the principles and marked "not confirmed" (CG-66). It may ask for one profile up, once per run, not in HIGH | the same, at a step from 1 to 5 |
+| `retry` | the step or the phase where the work goes on, at the latest where it stopped, and the advice: what was learnt, another approach, each open finding upheld or closed, a choice made by the principles and marked "not confirmed" (CG-66). | the same, at a step from 1 to 5 |
 | `replan` | one change of the plan: `split` (section 9 of the run); `scope`, corrected; `check`, or its requirement, corrected and never made weaker; `repair`, a run added because a finished run is at fault (WV-66) | not allowed |
 | `ask` | a question to the human (section 8) | the same |
 

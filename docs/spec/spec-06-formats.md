@@ -67,7 +67,7 @@ models:
 | --- | --- | --- |
 | `form` | a number | 1 |
 | `harness` | a known harness | CG-26 |
-| `profile` | `LOW`, `MEDIUM`, `HIGH` | `LOW` |
+| `profile` | `LOW`, `HIGH` | `LOW` |
 | `instruction` | a text | none |
 | `parallel.runs` | `false`, `true` (3), a number from 2 | `false` |
 | `repos.<name>` | the name: letters, figures, hyphens | the project alone, with the values below |
@@ -140,7 +140,7 @@ Seen in `src/export.js`, function `toCsv`.
 
 | Key | Values |
 | --- | --- |
-| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `profile-raised`, `split`, `goes-on` (after a launch cut), `malformed`, `with-analysis` (AG-27) |
+| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `split`, `goes-on` (after a launch cut), `malformed`, `with-analysis` (AG-27) |
 | `activity` | an activity of `spec-05-agents.md`, or `tests`, `check`, `prepare`, `action` for the script |
 | `at` of a launch | its start |
 | `knowledge` | the identifiers of the items given (KN-30, KN-44) |
@@ -343,7 +343,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault` |
 | `review-request` | also `runs_to_correct` |
-| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `profile_up`, `settled`, `choice`; `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
+| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `settled`, `choice`; `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 

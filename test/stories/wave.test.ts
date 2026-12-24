@@ -259,10 +259,10 @@ test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid,
   assert.match(briefs[5] ?? "", /for you to judge\n\n- E1 is used by nothing/);
 });
 
-test("CG-08 CG-30 CG-40 in MEDIUM: the larger model, three readings, and a name taken out is never given again", (t) => {
+test("CG-08 CG-30 CG-40 in HIGH: the larger model, three readings, and a name taken out is never given again", (t) => {
   const project = new Project(t);
   const settings = project.read(".runizer/settings.yaml");
-  project.write(".runizer/settings.yaml", `profile: MEDIUM\n${settings}`);
+  project.write(".runizer/settings.yaml", `profile: HIGH\n${settings}`);
   project.commit();
   const refused = rework({ on: "C9" });
   const last = { result: { ...PASS, statements: [{ ...F1, status: "closed" }] } };
@@ -274,7 +274,7 @@ test("CG-08 CG-30 CG-40 in MEDIUM: the larger model, three readings, and a name 
     ...all.slice(5),
   );
   const { stdout } = project.wave();
-  assert.match(stdout, /profile MEDIUM: the model opus, with a high effort/);
+  assert.match(stdout, /profile HIGH: the model opus, with a medium effort/);
   assert.match(stdout, /The roadmap is ready/);
   assert.deepEqual(activities(project).slice(8, 12), [
     ...["objective 3", "objective 3", "solution 3", "review-analysis 3"],
@@ -282,7 +282,7 @@ test("CG-08 CG-30 CG-40 in MEDIUM: the larger model, three readings, and a name 
   const launches = project.launches();
   assert.match(launches[8]?.brief ?? "", /given in the rounds before[^\n]*\bC9\b/);
   assert.match(launches[9]?.brief ?? "", /C9: this name was given to something else in a round before/);
-  assert.deepEqual(launches[0]?.args.slice(-4), ["--model", "opus", "--effort", "high"]);
+  assert.deepEqual(launches[0]?.args.slice(-4), ["--model", "opus", "--effort", "medium"]);
   const measures = project.read(`.runizer/local/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`);
-  assert.match(measures, /"size_wanted":"large","size":"large","effort":"high","model_asked":"opus"/);
+  assert.match(measures, /"size_wanted":"large","size":"large","effort":"medium","model_asked":"opus"/);
 });
