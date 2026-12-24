@@ -151,6 +151,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-145 | The roadmap (`roadmap.md`) is accepted: seven versions, twenty-five packages in order, four moments to decide. A package is planned, and the plan accepted, before its code |
 | S-146 | The plan of WP-01 (`dev/wp-01.md`, removed since: finished on 2026-12-24) is accepted, and its code may be written. Accepted with it: TypeScript, Biome, `@types/node`, `commander`, `yaml`, `zod` (DR-23), and one real run at its last change, in the working session, as S-80 |
 | S-147 | The file of the review, `review.md`, is removed, with the check that asked for it (DR-21). Each change of the code is still read by a fresh agent |
+| S-148 | Runizer uses the version of git that is there: none is required. The risk that remains is accepted: with a git older than 2.36, a power cut can lose a commit already said to be made |
 
 **How they replace one another**
 
