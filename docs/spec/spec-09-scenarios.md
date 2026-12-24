@@ -73,9 +73,9 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 
 | # | What happens | Rules |
 | --- | --- | --- |
-| 1 | Findings: three demands, each with the words quoted; facts with their evidence | spec-02 §3 |
+| 1 | Findings: three demands, each with the words quoted; facts with their evidence | wave §3 |
 | 2 | Cause, objective: C1 a CSV file, C2 10 000 invoices in less than 5 s; X1 PDF is another need, filed. The six subjects are answered; access for all gives C3, "not confirmed" | WV-24, CG-C9 |
-| 3 | Solution: three options, "do nothing" included. One review of the four steps, then the commands are tried on today's project: "not yet" | spec-02 §3, CG-1A |
+| 3 | Solution: three options, "do nothing" included. One review of the four steps, then the commands are tried on today's project: "not yet" | wave §3, CG-1A |
 | 4 | Roadmap: r01 a list by pages in the service, r02 the export, r03 the button; each after the one before. Read by another agent | WV-30 to WV-33 |
 | 5 | Each run: needs, design, planning, one review, its tasks, verification, retrospective, one commit. r02 has two tasks, the others one. No knowledge to write | RN-01 to RN-73 |
 | 6 | In r02 the first check of a task fails; the second try, with the failure and more effort, passes. This task is `hard`: another agent reads it at once | RN-42, CG-32, RN-43 |
@@ -121,7 +121,7 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 | 3 | r02a is done. r02b fails: diagnosis `wrong-approach`, back to its design with what was learnt | CG-54, RN-34 |
 | 4 | It fails again: `wrong-approach` for the second time. Block `same-cause-twice`, subject K3. The human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
-| 6 | The human answers "unblock". The attempts start from zero | CG-64, spec-02 §5 |
+| 6 | The human answers "unblock". The attempts start from zero | CG-64, wave §5 |
 | 7 | The same block comes back, same cause, same subject: "unblock" is not offered any more | EN-51 |
 | 8 | They give up r02b: r03 goes with it. Closing: every criterion is observed again; those of r02b and r03 are `false`. `partly`, a need is filed | WV-61, WV-92, CG-CA |
 

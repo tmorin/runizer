@@ -24,7 +24,6 @@ docs/knowledge/
 | KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens; `index` and `log` are not allowed. A folder is created with its first item. A project starts with none |
 | KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict |
 | KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are |
-| KN-04 | S | Every link leads somewhere. When an item is renamed or merged, the script corrects the links to it |
 
 ## 2. An item
 
@@ -68,7 +67,6 @@ The text is short. A decision has three parts: context, decision, rejected. A `R
 | KN-22 | V | Does the code serve as evidence of an intention? Then the item says what the code does, and that the intention is unknown |
 | KN-23 | V | Does an operation, on a rule, a decision or a document, loosen a protection: a test, a right, a limit, an escalation? Then it is not applied (WV-94) |
 | KN-24 | S | A rule added or corrected is in force from the next wave, or the next run alone. In a wave, a run only proposes it, new or corrected. A doubtful rule stays in force |
-| KN-25 | S | The rules and items removed by a human, found in the history of git, are given to the author and the validator. Such a rule is not proposed again without a new fact |
 | KN-27 | S | The commands found under CG-A0 (tests, `prepare`) are written by the script as operational facts at the first retrospective or closing. Until then the journal holds them |
 | KN-26 | A | Does not write: hypotheses, advice, history, results of tests, things to do, what the code shows at a glance, what a tool can check, tastes, settings of Runizer, lessons true for any project |
 
@@ -89,14 +87,10 @@ An agent returns a list of operations; it does not edit the files. The script ap
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
 | KN-31 | S | A run may only touch items it was given, those its design named, the doubtful ones among them, those of KN-53, whose text it receives, and add. The closing of a wave may touch everything |
-| KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
-| KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
 | KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
-| KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
 
 ## 5. Reading
 
@@ -126,7 +120,6 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-52 | H | May edit, add or remove anything at any time |
 | KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
-| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project |
 
 ## 7. Stories to test
 

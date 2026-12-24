@@ -152,6 +152,10 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-146 | The plan of WP-01 (`dev/wp-01.md`, removed since: finished on 2026-12-24) is accepted, and its code may be written. Accepted with it: TypeScript, Biome, `@types/node`, `commander`, `yaml`, `zod` (DR-23), and one real run at its last change, in the working session, as S-80 |
 | S-147 | The file of the review, `review.md`, is removed, with the check that asked for it (DR-21). Each change of the code is still read by a fresh agent |
 | S-148 | Runizer uses the version of git that is there: none is required. The risk that remains is accepted: with a git older than 2.36, a power cut can lose a commit already said to be made |
+| S-149 | What comes after version 0.1 is set aside in `later.md`: the wave, runs side by side, several repositories, the dashboard, MCP, OpenCode, pull requests. It is not kept in agreement with the rest, and is written again when use asks for it. The wave remains the goal; it comes after a run alone that serves. Changes S-46, S-58, S-121 and S-145 |
+| S-150 | The plan of WP-02 is suspended. First, one small real need is done on Runizer itself, with the code as it is, in a copy made by `git worktree`. Then the operator decides if a run works in a copy or in the folder of the human |
+| S-151 | The eleven guides that the program does not use are removed; git keeps them. Changes S-139 and S-143 |
+| S-152 | Three rules take the place of others: nothing is added without a real case (DR-17); a reader also says what can be removed (DR-21); a package begins with a real try (`roadmap.md`, section 5). No tests at night (DR-12). Changes S-126 and S-143 |
 
 **How they replace one another**
 
