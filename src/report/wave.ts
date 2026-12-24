@@ -67,6 +67,10 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ),
     // Before the objective, nothing else says what was understood; after it, each criterion gives the words asked.
     ...section("What was understood of the need", objective ? [] : (findings?.statements.N ?? []).map(row)),
+    ...section(
+      "Not seen, and why",
+      (findings?.fields.not_observed ?? []).map((one) => `- ${told(one)}`),
+    ),
     ...section("Left by an agent", left),
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),

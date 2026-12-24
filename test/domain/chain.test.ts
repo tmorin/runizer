@@ -30,6 +30,12 @@ const quoted = (resource: string, quote?: string) => ({ sources: [{ resource, qu
 const REFUSED: [string, Name, object[], RegExp][] = [
   ["no demand", "findings", without("findings", "N"), /no demand/],
   [
+    "a demand that only a command makes",
+    "findings",
+    changed("findings", "N1", quoted("command:true")),
+    /N1: sources: a demand comes from human/,
+  ],
+  [
     "words that the need does not hold",
     "findings",
     changed("findings", "N1", quoted("human", "import")),
@@ -94,19 +100,37 @@ const REFUSED: [string, Name, object[], RegExp][] = [
     "a run after nothing",
     "roadmap",
     changed("roadmap", "r02", { after: [{ run: "r09", why: "x" }] }),
-    /r02: after: r09 does not exist/,
+    /r02: after: r09 is not a run listed before it/,
   ],
   [
-    "a run that waits for itself, through another",
+    "a run that waits for a later one, so perhaps for itself,",
     "roadmap",
     changed("roadmap", "r01", { after: [{ run: "r03", why: "x" }] }),
-    /r01: after: it waits.*r02: after: it waits/,
+    /r01: after: r03 is not a run listed before it/,
   ],
   [
     "a full run without its reason",
     "roadmap",
     changed("roadmap", "r02", { not_light: "" }),
     /r02: not_light/,
+  ],
+  [
+    "a light run with a reason not to be",
+    "roadmap",
+    changed("roadmap", "r01", { not_light: "it changes a format" }),
+    /r01: not_light/,
+  ],
+  [
+    "a run made for something else than a criterion",
+    "roadmap",
+    changed("roadmap", "r01", { from: ["C4", "X1"] }),
+    /r01: from: X1; a run names the criteria/,
+  ],
+  [
+    "a text that shows nothing",
+    "roadmap",
+    changed("roadmap", "r01", { text: " \u200b" }),
+    /r01: text: it says nothing/,
   ],
   [
     "a sensitive run that is light",

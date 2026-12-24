@@ -1,17 +1,14 @@
 // What the second call of a light run returns: what it did, beside the files themselves (RN-90).
 import { z } from "zod";
 import { type Result, wrongFields } from "../result.ts";
-import { brokenLinks, everyOne, namesTwice, type Statements, statementsOf } from "../statements.ts";
+import { brokenLinks, everyOne, namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import { type Needs, otherNeeds } from "./needs.ts";
 
-const text = z.string().min(1);
-/** A text of blanks says nothing, and git would take the next line for the subject. */
-export const withWords = z.string().regex(/[\p{L}\p{N}]/u, "it says nothing");
 const fields = z.strictObject({
   did: text,
   design: text,
   /** One line, in the form of the commits of the project. */
-  subject: withWords.max(200).refine((one) => !/[\r\n]/.test(one), "one line"),
+  subject: text.max(200).refine((one) => !/[\r\n]/.test(one), "one line"),
   tests_written: z.array(text),
   files_added: z.array(z.strictObject({ file: text, reason: text })),
   /** Why this work is not light after all (RN-94). */

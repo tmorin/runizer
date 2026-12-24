@@ -24,7 +24,7 @@ const REVIEW = result(
       on: "C1",
     },
   ],
-  { links_false: ["C2 from N1: the demand says nothing of the keyboard"] },
+  {},
   "rework",
 );
 
@@ -151,14 +151,13 @@ const reviewRules = (
   on: string,
 ) => `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. The text says when it would be right.
 - **\`on\`** names the statement concerned${on}.
-- **\`status\`:** \`open\` for a finding that stands, \`closed\` for one of the reading before that is corrected.
-- **\`links_false\`:** the links between statements (\`from\`) that you judge false; an empty list if none. One that changes the result is also a finding.
+- **\`status\`:** \`open\` for a finding that stands, \`closed\` for one of the reading before that is corrected. A serious one is closed, or stays serious: what is left of it and is minor is a new finding.
 - **\`harmless\`:** the commands of the work that you judged so; it may be left out.
 - **\`pass\`** allows no serious finding open, and \`rework\` needs one.`;
 
 const RULES: Record<WaveActivity, string> = {
   findings: `- **Statements allowed:** \`N\` and \`E\`.
-- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find.
+- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find. An \`N\` has one source at least that is \`human\` or a file.
 - **\`for_whom\`, \`what_for\`:** \`null\` when neither the need nor the project says it.
 - **\`fields\`:** \`not_observed\`, a list of texts, empty if there is none; ${OTHER}. The test command is known: do not return it.
 - **Hand back** only if the need is already met, contradicts the facts, or asks only for what no agent may change.`,
@@ -178,8 +177,8 @@ const RULES: Record<WaveActivity, string> = {
 - **A technical analysis** cannot be asked yet: choose by the principles, and say in the \`D\` what was not measured.
 - **Hand back** only if the choice belongs to the human, and a wrong guess would be costly.`,
   roadmap: `- **Statements allowed:** \`r\`.
-- **One \`r\` for each run,** \`r01\`, \`r02\`…, in the order of the work: they are done one after the other. \`text\` is the result expected, seen from outside: with its criteria and the choices, it is all that the run will know of this roadmap. \`from\` holds the criteria that it makes true. Every criterion is in one run at least. A run without a criterion says in \`text\` what it is for.
-- **\`run_form\`:** \`light\` only if every condition said above holds; otherwise \`full\`, and \`not_light\` says which one fails. \`cost\`: \`small\`, \`medium\` or \`large\`.
+- **One \`r\` for each run,** \`r01\`, \`r02\`…, in the order of the work: they are done one after the other. \`text\` is the result expected, seen from outside: with its criteria and the choices, it is all that the run will know of this roadmap. \`from\` holds the criteria that it makes true, and nothing else; \`after\` names only runs listed before. Every criterion is in one run at least. A run without a criterion says in \`text\` what it is for.
+- **\`run_form\`:** \`light\` only if every condition said above holds; otherwise \`full\`, and \`not_light\` says which one fails; it is empty for a light run. \`cost\`: \`small\`, \`medium\` or \`large\`.
 - **\`files\`:** the files or parts probably touched.
 - **\`fields\`:** \`estimated_from\`, how the costs were estimated; ${OTHER}.
 - **Hand back** only if the objective cannot be reached by runs, or needs an action that cannot be undone. Never leave such an action out: say which one, on what, and why there is no other way.`,

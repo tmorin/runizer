@@ -91,9 +91,9 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-30 | S | Dependencies exist and form no cycle. Two runs of a lane do not depend on each other, even through others, and name nothing in common, files or not |
-| WV-31 | S | Every criterion is declared by at least one run. A run that declares none says what it is for. A roadmap may hold a single run |
-| WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light`. A full run says why |
+| WV-30 | S | Dependencies exist and form no cycle: at the roadmap, a run waits only for runs listed before it. Two runs of a lane do not depend on each other, even through others, and name nothing in common, files or not |
+| WV-31 | S | Every criterion is declared by at least one run, which cites nothing else. A run that declares none says what it is for. A roadmap may hold a single run |
+| WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light`. A full run says why, a light one has no reason not to be |
 | WV-33 | V | Do the runs together lead to the objective? With several repositories, does each run leave the others working, in the order planned? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? Do two runs deliver the same thing? |
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |

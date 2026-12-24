@@ -60,6 +60,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Actions that cannot be undone | 0.4 | refused at the roadmap and at the needs |
 | Going on after a stop | 0.4 | nothing is lost: the commits made stay, the work cut stays in the folder, and the next `start` says so |
 | Knowledge | 0.5 | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |
+| All the tests at the start of a wave (CG-A3), and whether each criterion is "not yet" or "already true" (`spec/spec-02-wave.md`, step 3); a loop that no longer progresses (CG-41); return to the code (CG-44) | WP-06, WP-27 | a need to a roadmap changes nothing, so nothing is compared; the maximum of readings stops the loop |
 | Limits of cost or duration | 0.5 | refused in the settings |
 | Origin taken in | 0.6 | not taken in; the page says so |
 | Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |
@@ -77,7 +78,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | --- | --- | --- | --- |
 | | **0.1 A wave that goes to its end** | | |
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
-| WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made (`dev/wp-26.md`); a broken link is refused |
+| WP-26 | **From the need to the roadmap** (finished, `ana/ana-20261224-wp-26.md`) | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made; a broken link is refused |
 | WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
 | WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
@@ -143,7 +144,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 | When | What is played on it | What it says of Runizer |
 | --- | --- | --- |
-| End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? |
+| End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? **Yes, once** (`ana/ana-20261224-wp-26.md`) |
 | WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? |
 | WP-27, end of 0.1 | wave 1, to its closing | does each demand lead to its proof, with no hand of ours? |
 | 0.2 | `archicode validate`, a run alone, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |

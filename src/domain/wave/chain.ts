@@ -9,7 +9,6 @@ import {
   NO_DEMAND,
   namesTwice,
   nobodyAsked,
-  reached,
   type Statement,
 } from "../statements.ts";
 import type { Results } from "./judge.ts";
@@ -27,6 +26,9 @@ const REFUSED: {
 } = {
   findings: ({ statements: { N, E } }, _, seen) => [
     ...none(N, NO_DEMAND),
+    ...N.filter(({ sources }) => sources.every(({ resource }) => resource.startsWith("command:"))).map(
+      ({ id }) => `${id}: sources: a demand comes from human, or from a file: no command asks for anything`,
+    ),
     ...[...N, ...E].flatMap((one) => unseen(one, seen)),
   ],
   cause: ({ statements: { U, E } }, _, seen) => [
@@ -55,12 +57,18 @@ const REFUSED: {
     ...(objective?.statements.C ?? [])
       .filter(({ id }) => !r.some((one) => one.from.includes(id)))
       .map(({ id }) => `${id}: no run makes this criterion true`),
-    ...r.flatMap((one) => [
+    ...r.flatMap((one, place) => [
       ...one.after
-        .filter(({ run }) => !r.some(({ id }) => id === run))
-        .map(({ run }) => `${one.id}: after: ${run} does not exist`),
-      ...(waitsForItself(one, r) ? [`${one.id}: after: it waits for itself`] : []),
-      ...(one.run_form === "full" && !one.not_light ? [`${one.id}: not_light: say why it is full`] : []),
+        .filter(({ run }) => !r.slice(0, place).some(({ id }) => id === run))
+        .map(({ run }) => `${one.id}: after: ${run} is not a run listed before it`),
+      ...one.from
+        .filter((name) => !name.startsWith("C"))
+        .map(
+          (name) => `${one.id}: from: ${name}; a run names the criteria that it makes true, and nothing else`,
+        ),
+      ...((one.run_form === "full") === (one.not_light.trim() === "")
+        ? [`${one.id}: not_light: why it is full, or an empty text if it is light`]
+        : []),
       ...(one.run_form === "light" && one.sensitive ? [`${one.id}: run_form: a sensitive run is full`] : []),
     ]),
   ],
@@ -115,12 +123,6 @@ function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf }: Quoted)
   });
 }
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
-
-/** Whether a run comes back to itself by what it waits for (WV-30). */
-function waitsForItself({ id }: Statement<"r">, all: readonly Statement<"r">[]): boolean {
-  const next = (name: string) => all.find((other) => other.id === name)?.after.map(({ run }) => run) ?? [];
-  return reached(next(id), next).has(id);
-}
 
 /** Not refused: the reader judges it (CG-C3). */
 export function doubts(results: Results, need: string): string[] {

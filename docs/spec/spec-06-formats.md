@@ -288,6 +288,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `reason` | why it is handed back; empty otherwise |
 | `statements` | the statements written, findings included |
 | `fields` | what the activity returns beside them, below |
+| every text asked for | holds a letter or a figure at least |
 | `question` | an escalation, in the form of section 7 without what only the script knows (`id`, `run`, `who`, `goes_on`, `waits`, `goes_on_meanwhile`); `null` otherwise. From a validator, it is the escalation missed |
 
 **Statements.** All have `type`, `id`, `text` and `from`, a list of names, items (`item:<identifier>`) or tests (`test:<name>`). Beside this:
@@ -338,7 +339,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
 | `retrospective`, `knowledge` | `operations`, below; `reported`: what is false and may not be changed, or disagrees (KN-33, KN-37), with its sources; `still_true`: items named by the design and seen again (RN-60); `advice`, `other_needs`; `rules` and `decisions` proposed |
 | `observation` | `answers`: for each `C`, `yes`, `no`, `cannot-tell`, with `place`; `to_try` |
-| every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`), `test_command`, `prepare_command`; `links_false`: links between statements judged false |
+| every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`), `test_command`, `prepare_command` |
 | `verification` | also `answers`, for each check by reading: `check`, `answer` (`yes`, `no`, `cannot-tell`), `place`. `pass` against a serious finding or an answer that is not `yes` is refused as a wrong form, and so is `rework` without either; `renamed`: the tests, before and after |
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault` |

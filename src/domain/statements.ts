@@ -2,7 +2,8 @@
 import { z } from "zod";
 import type { Result } from "./result.ts";
 
-const text = z.string().min(1);
+/** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
+export const text = z.string().regex(/[\p{L}\p{N}]/u, "it says nothing: a letter or a figure at least");
 const texts = z.array(text);
 const all = { text, from: texts.default([]) };
 const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);

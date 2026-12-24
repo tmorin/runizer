@@ -72,6 +72,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
       ...["What was asked", "Why it is so today", "The way chosen", "The runs, in order"],
       "What must be true at the end",
       ...["Chosen without you, not confirmed", "Left out", "Met on the way, not done"],
+      "Not seen, and why",
       "Time and tokens",
     ],
   );
@@ -224,7 +225,7 @@ test("CG-40 S-166 the maximum: read three times and still refused, the wave clos
   assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"/);
 });
 
-test("CG-13 CG-42 a reader that does not say what to do again, or forgets a finding, is asked once more", (t) => {
+test("CG-13 CG-42 a reader that does not say what to do again, or makes light of a finding, is asked once more", (t) => {
   const project = new Project(t);
   const closed = ["F1", "F2"].map((id) => ({ ...F1, id, status: "closed" }));
   project.agentsAnswer(
@@ -234,13 +235,16 @@ test("CG-13 CG-42 a reader that does not say what to do again, or forgets a find
       rework({ on: "solution" }, { id: "F2", severity: "noted" }),
       { result: solution },
     ],
-    ...[{ result: PASS }, { result: { ...PASS, statements: closed } }],
+    ...[
+      { result: { ...PASS, statements: [{ ...F1, severity: "noted" }] } },
+      { result: { ...PASS, statements: closed } },
+    ],
     ...all.slice(5),
   );
   assert.match(project.wave().stdout, /The roadmap is ready/);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or of its step/);
-  assert.match(briefs[8] ?? "", /F2: a finding of the reading before/);
+  assert.match(briefs[8] ?? "", /F1: severity: it was serious[\s\S]*F2: a finding of the reading before/);
   assert.deepEqual(activities(project).slice(4, 9), [
     ...["review-analysis 1", "review-analysis 1", "solution 2", "review-analysis 2", "review-analysis 2"],
   ]);

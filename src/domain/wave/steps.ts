@@ -6,7 +6,7 @@ import { type Instead, type Result, readAnswer, wrongFields } from "../result.ts
 import { otherNeeds } from "../run/needs.ts";
 import { namesRefused } from "../run/tests.ts";
 import { disagreement, notRead } from "../run/verdict.ts";
-import { everyOne, type Kind, namesTwice, type Statements, statementsOf } from "../statements.ts";
+import { everyOne, type Kind, namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 
 /** Each must be answered at the objective (CG-C9). */
 export const SUBJECTS = [
@@ -18,11 +18,10 @@ export const SUBJECTS = [
   "compatibility",
 ] as const;
 
-const text = z.string().min(1);
 const review = {
   outcomes: ["pass", "rework"],
   kinds: ["F"],
-  fields: z.strictObject({ links_false: z.array(text).default([]), ...notRead }),
+  fields: z.strictObject(notRead),
 } as const;
 const author = ["done", "handed-back"] as const;
 const FORMS = {

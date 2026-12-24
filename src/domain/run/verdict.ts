@@ -1,17 +1,15 @@
 // What the fresh reader returns: its answers to the checks by reading, and what it found (RN-52, RN-53).
 import { z } from "zod";
 import { type Result, wrongFields } from "../result.ts";
-import { namesTwice, type Statements, statementsOf } from "../statements.ts";
-import { withWords } from "./code.ts";
+import { namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import type { Needs } from "./needs.ts";
 
-const text = z.string().min(1);
 /** The guide of every review asks for it (spec-06, section 8). Nothing reads it yet: whatever its form, a good
  * verdict is not lost for it. */
 export const notRead = { harmless: z.unknown().optional() };
 const fields = z.strictObject({
   answers: z.array(
-    z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: withWords }),
+    z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: text }),
   ),
   ...notRead,
   renamed: z.unknown().optional(),

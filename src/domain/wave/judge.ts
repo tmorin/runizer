@@ -60,11 +60,19 @@ const notPlaced = (findings: Statements["F"], before: Results): string[] =>
     .filter((one) => isAgainst(one) && !stepHolding(one.on, before))
     .map((one) => `${one.id}: on: ${one.on ?? "missing"}; the name of a statement read, or of its step`);
 
-/** From the second reading, each finding still open is answered (CG-42). */
+/** From the second reading, each finding still open is answered, and a serious one stays so until it is closed (CG-42). */
 const forgotten = (findings: Statements["F"], earlier: Statements["F"]): string[] =>
   earlier
-    .filter((old) => old.status === "open" && !findings.some((one) => one.id === old.id))
-    .map((old) => `${old.id}: a finding of the reading before; say if it is open or closed`);
+    .filter((old) => old.status === "open")
+    .flatMap((old) => {
+      const now = findings.find((one) => one.id === old.id);
+      if (!now) return [`${old.id}: a finding of the reading before; say if it is open or closed`];
+      return isAgainst(old) && now.status === "open" && now.severity !== "serious"
+        ? [
+            `${old.id}: severity: it was serious, and is open; leave it serious, or close it and say what is left in a new finding`,
+          ]
+        : [];
+    });
 
 /** The names of the statements that a rework changed, added or took out: what a reader looks at first (CG-42). */
 export function changedSinceRound(now: Results): string[] {

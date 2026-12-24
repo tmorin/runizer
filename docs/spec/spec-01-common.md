@@ -235,7 +235,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | --- | --- | --- |
 | CG-40 | S | The loop counts the checks. It stops when one passes, when the maximum (section 6) is reached, or when it no longer progresses |
 | CG-41 | S | It no longer progresses when a failure is still there after its rework, or when something that had passed fails again. For a command, what is followed is each check, or each failing test when the command names them; for a review, each serious finding |
-| CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, then looks at what changed first. A serious defect missed before may still be raised |
+| CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, a serious one being closed or still serious, then looks at what changed first. A serious defect missed before may still be raised |
 | CG-43 | S | Only a serious finding causes a rework. The others are kept in the file; those that an accepted analysis leaves open are given to the author of the roadmap and to its reader |
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |

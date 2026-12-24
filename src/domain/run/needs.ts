@@ -11,10 +11,10 @@ import {
   nobodyAsked,
   type Statements,
   statementsOf,
+  text,
 } from "../statements.ts";
 import { nameOf, namesRefused } from "./tests.ts";
 
-const text = z.string().min(1);
 const texts = z.array(text);
 /** In the project, and nowhere else. */
 const path = text.refine(

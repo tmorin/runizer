@@ -8,7 +8,7 @@ concern: Does Sonnet cut a need well into runs, and what does the answer change?
 
 # The try of the cut
 
-Asked by `../dev/wp-26.md`, section 1. The needs, the script and what fails were committed before the first launch (`spikes/trials/cut/`). Claude Code 2.1.358, Sonnet, high effort, 20 launches; the steps of a try follow one another, without rounds.
+Asked by the plan of WP-26. The needs, the script and what fails were committed before the first launch (`spikes/trials/cut/`). Claude Code 2.1.358, Sonnet, high effort, 20 launches; the steps of a try follow one another, without rounds.
 
 **In short.** By the rule written before, **both waves fail**, on precise points; the small need passes. By the ranking of a blind judge, both are **better than the cut really made**. And **every run is a full run,** the small need included: a version with light runs only would refuse all three.
 
