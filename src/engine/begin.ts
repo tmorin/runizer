@@ -17,7 +17,7 @@ import { Journal, journalsIn } from "../journal/index.ts";
 import { isAlive, now, random, system } from "../process/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import { branchTaken, follows, hideLocal, LOCAL, look } from "../workspace/index.ts";
-import type { Begun } from "./work.ts";
+import { type Begun, setUpOf } from "./work.ts";
 
 export async function begin(given: Given): Promise<Begun> {
   const [project, harnesses] = await Promise.all([look(given.place), harnessesInstalled(given.place)]);
@@ -50,7 +50,7 @@ export async function begin(given: Given): Promise<Begun> {
       text: "The inside of the submodules is not covered: what an agent changes there is not seen.",
     });
   const harness_version = harnesses.find((one) => one.name === created.harness)?.version ?? null;
-  return { top, journal, harness_version };
+  return { top, journal, harness_version, set_up: setUpOf(top) };
 }
 
 /** The report is removed around each pass, so that an old one never speaks: it cannot be a file of the project. */

@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { append, hashOf, names, read, write } from "../../src/files/index.ts";
+import { append, hashOf, imprint, names, read, write } from "../../src/files/index.ts";
 
 function folder(t: TestContext): string {
   const made = mkdtempSync(join(tmpdir(), "runizer-"));
@@ -44,3 +53,24 @@ test("what does not exist is nothing, not an error", (t) => {
 
 test("a hash is the one that `sha256sum` gives", () =>
   assert.equal(hashOf("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+
+test("CG-24 the imprint of files ends, whatever the links, and says what changed", (t) => {
+  const top = folder(t);
+  const link = (to: string, path: string) => symlinkSync(to, join(top, path));
+  execFileSync("mkfifo", [join(top, "pipe")]);
+  for (let level = 0; level < 25; level += 1) {
+    mkdirSync(join(top, `set/${level}`), { recursive: true });
+    for (const name of ["a", "b"]) link(`../${level + 1}`, `set/${level}/${name}`);
+  }
+  link("../pipe", "set/pipe");
+  link("..", "set/up");
+  link("/etc", "set/outside");
+  writeFileSync(join(top, "set/0/file"), "one");
+  const seen = () => imprint(top, ["set", "nothing"], ["set/3"]);
+  const before = seen();
+  assert.equal(before.get("set/outside"), "link to /etc");
+  assert.ok(before.size < 200 && !before.has("set/3"));
+  assert.deepEqual(seen(), before);
+  writeFileSync(join(top, "set/0/file"), "two");
+  assert.notEqual(seen().get("set/0/file"), before.get("set/0/file"));
+});

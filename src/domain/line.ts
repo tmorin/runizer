@@ -131,8 +131,6 @@ const contents = [
     /** Files that git ignores, written meanwhile: no copy, not in the commit. The first ones, then how many. */
     ignored: z.array(z.string()),
     ignored_count: count,
-    /** Files left changed that steer Runizer or a harness, ignored by git or not: the first ones (CG-24). */
-    set_up: z.array(z.string()),
     /** The state of all the files after it: what is verified is tied to it (CG-8B). */
     after: z.string(),
     /** Put back as before (CG-14). */

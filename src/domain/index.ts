@@ -17,7 +17,7 @@ export {
   UnknownKind,
   type WaveActivity,
 } from "./line.ts";
-export { type Common, isOver } from "./loop.ts";
+export { type Common, isOver, stopped } from "./loop.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,

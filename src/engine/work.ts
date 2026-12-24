@@ -1,6 +1,6 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { join, relative } from "node:path";
-import { briefOf, changeText, launch, needsText, setsUp, stepText } from "../agents/index.ts";
+import { briefOf, changeText, launch, needsText, SET_UP, stepText } from "../agents/index.ts";
 import {
   type Action,
   decide,
@@ -13,12 +13,13 @@ import {
   type State,
   sampleOf,
   stateAfter,
+  stopped,
   type TestsSeen,
   VERSION,
   whyNotGreen,
   whyNotSeen,
 } from "../domain/index.ts";
-import { isFolder, remove } from "../files/index.ts";
+import { imprint, isFolder, remove } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { myself, stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
@@ -26,6 +27,7 @@ import {
   between,
   type Change,
   changedSince,
+  LOCAL,
   look,
   namesFollowed,
   onNewBranch,
@@ -45,6 +47,20 @@ export interface Begun {
   readonly top: string;
   readonly journal: Journal;
   readonly harness_version: string | null;
+  /** The files that set up Runizer and the harnesses, as they were at the start. */
+  readonly set_up: ReadonlyMap<string, string>;
+}
+
+export const setUpOf = (top: string): Begun["set_up"] =>
+  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, ...SET_UP.but]);
+
+/**
+ * They would take effect at the next launch: whoever changed them, an agent, the tests or somebody else, nothing goes
+ * on with them (CG-24). Looked at before what follows a launch or the tests.
+ */
+function setUpChanged({ top, set_up }: Begun): string[] {
+  const now = setUpOf(top);
+  return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
 }
 
 export async function work(begun: Begun): Promise<void> {
@@ -56,6 +72,18 @@ export async function work(begun: Begun): Promise<void> {
     const results = resultsOf(journal, state);
     const action = decide(state, results);
     if (!action) break;
+    const wrong = ["launch", "judge", "commit"].includes(action.do) ? setUpChanged(begun) : [];
+    if (wrong.length > 0) {
+      const names = firstOf(wrong, (path) => path).slice(0, 10);
+      journal.add(
+        stopped(
+          state,
+          "set-up-changed",
+          `set-up files changed since the start: ${names.join(", ")}. Put them back before another start`,
+        ),
+      );
+      continue;
+    }
     await act(begun, state, results, action);
   }
   finish(begun, (state) => resultsOf(journal, state));
@@ -237,9 +265,6 @@ async function doCompare(
   else await saveAsBefore(top, restore, yours, copies);
   const copied = undo ? changes.some((one) => one.how !== "removed") : yours.length > 0;
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
-  // What was put back steers nothing; what git ignores has no copy, and stays.
-  const left = [...(undo ? [] : changes.map((one) => one.path)), ...ignored];
-  const set_up = left.filter((path) => path.startsWith(".runizer/") || setsUp(path));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
   const shown = seen?.shown.slice(0, 20).join(", ");
   const now = await look(top);
@@ -253,7 +278,6 @@ async function doCompare(
       yours: firstOf(yours, (one) => one.path).map((one) => one.path),
       ignored: firstOf(ignored, (path) => path).slice(0, 20),
       ignored_count: ignored.length,
-      set_up: firstOf(set_up, (path) => path).slice(0, 20),
       after: undo ? restore : after,
       undone: undo && changes.length > 0,
     },

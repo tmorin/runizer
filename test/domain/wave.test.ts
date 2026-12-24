@@ -32,6 +32,7 @@ test("WV-10 a wave takes no move that its table does not hold", () => {
     ["closed without its result", [first, closing, moves("closing", "closed")]],
     ["an agent during the closing", [first, closing, launched]],
     ["anything after its end", [first, closing, closed, moves("closed", "closing")]],
+    ["a step after its end", [first, ...found, closing, closed, moves("closed", "analysing", { step: 2 })]],
     ["the state of a run", [{ ...first, of: "run" } as LineContent]],
     ["a step after its closing", [first, ...found, closing, moves("closing", "analysing", { step: 2 })]],
     ["created twice", [created]],

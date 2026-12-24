@@ -112,15 +112,15 @@ export const launch = (
   why: LineOf<"launch-started">["why"] = "first",
 ): LoopAction => ({ do: "launch", launch: `L${launches + 1}`, activity, why });
 
-/** Ends the run or the wave there: `why` in one word, then what the human reads. */
-export type Stop = (why: string, subject: string) => LoopAction;
+/** The line that ends the work there: `why` in one word, then what the human reads (roadmap, section 3). */
+export const stopped = ({ created, state }: Common, why: string, subject: string): LineContent => ({
+  ...{ kind: "state", of: created.what, from: state },
+  ...{ to: created.what === "run" ? "given-up" : "closing", why, subject },
+});
 
 /** A wrong form is asked once more (CG-15). No diagnosis: another failure stops all, and says why. */
-export function afterLaunch(
-  state: Common,
-  { started, ended, changed, judged }: Launch,
-  stop: Stop,
-): LoopAction {
+export function afterLaunch(state: Common, { started, ended, changed, judged }: Launch): LoopAction {
+  const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   const { launch: name, activity, restore, may_change } = started;
   if (!ended) throw cut(name);
   // Whatever the launch says of itself, the files are looked at first.
@@ -129,29 +129,28 @@ export function afterLaunch(
     return { do: "compare", launch: name, since, restore, undo: !may_change };
   }
   if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
-  // Before any other launch, where they would take effect (CG-14, CG-24).
-  if (changed.set_up.length > 0)
-    return stop("settings-changed", `no agent may change ${changed.set_up.join(", ")}`);
   if (ended.ended === "unavailable")
     return stop("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
   const onceMore = (why: string, gave: string) =>
     state.refused
       ? stop(why, `${activity}, asked twice, gave ${gave}`)
       : launch(state, activity, "malformed");
+  const missing = rightMissing(ended);
   if (ended.ended === "no-result")
-    return rightMissing(ended, stop) ?? onceMore("no-result", `no result: ${ended.words ?? ""}`);
+    return missing
+      ? stop("right-missing", missing)
+      : onceMore("no-result", `no result: ${ended.words ?? ""}`);
   if (!judged) return { do: "judge", launch: name, activity };
   if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
   const instead = `${activity}: ${judged.instead ?? ""}`;
-  return rightMissing(ended, stop, `; ${instead}`) ?? stop("handed-back", instead);
+  return missing ? stop("right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
 }
 
 /** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
-function rightMissing({ tools_refused, words }: LineOf<"launch-ended">, stop: Stop, more = "") {
+function rightMissing({ tools_refused, words }: LineOf<"launch-ended">): string | null {
   const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
   if (what.length === 0) return null;
-  const allow = words ?? "allow it in its settings";
-  return stop("right-missing", `the harness does not let an agent ${what.join(", ")}: ${allow}${more}`);
+  return `the harness does not let an agent ${what.join(", ")}: ${words ?? "allow it in its settings"}`;
 }
 
 export const cut = (name: string): Error =>

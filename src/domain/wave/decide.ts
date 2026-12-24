@@ -1,6 +1,6 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
 import { type LineContent, type LineOf, STEPS } from "../line.ts";
-import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
+import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import type { Results } from "./judge.ts";
 import { type State, stepOf, type Wave } from "./state.ts";
@@ -14,11 +14,11 @@ function decideWave(wave: Wave): LoopAction | null {
   if (isOver(wave)) return null;
   if (wave.state === "closing")
     return write(moves(wave, { to: "closed", why: "closed", result: "not-reached" }));
-  if (wave.launch) return afterLaunch(wave, wave.launch, closes(wave));
+  if (wave.launch) return afterLaunch(wave, wave.launch);
   const step = stepOf(wave);
   if (step && !wave.accepted[step]) return launch(wave, step);
   if (wave.step === STEPS.length)
-    return closes(wave)("not-delivered", "the roadmap is ready; to do its runs is not delivered yet");
+    return write(stopped(wave, "not-delivered", "the roadmap is ready; to do its runs is not delivered yet"));
   const why = step ? "result-accepted" : "launch-accepted";
   return write(moves(wave, { to: "analysing", step: wave.step + 1, why }));
 }
@@ -30,7 +30,3 @@ const moves = (wave: Wave, move: Move): LineContent => ({
   from: wave.state,
   ...move,
 });
-
-/** No question can be asked yet: the wave closes there, with the reason (roadmap, section 3). */
-const closes = (wave: Wave) => (why: string, subject: string) =>
-  write(moves(wave, { to: "closing", why, subject }));

@@ -46,7 +46,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | Quota, busy server | said | **nothing is said**: 30 minutes without a step while no tool moves is `unavailable` there, not an interruption (CG-16) |
 | Stop | TERM ends all | TERM leaves processes: the mark is needed |
 | Models by size | `haiku`, `sonnet`, `opus` | none |
-| Set-up files (CG-24) | `.claude/`, `.mcp.json` | `opencode.json`, `opencode.jsonc`, `.opencode/` |
+| Set-up files (CG-24), at the top of the project, where a launch is made | `.claude/` without `.claude/worktrees/`, `.mcp.json` | `opencode.json`, `opencode.jsonc`, `.opencode/` |
 | Skills of a project (AG-30) | `.claude/skills` | the same, `.opencode/skill`, `.opencode/skills`, `.agents/skills` |
 | Variable that says "inside me" (CG-26) | `CLAUDECODE` | `OPENCODE` |
 

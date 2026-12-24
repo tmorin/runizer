@@ -56,7 +56,7 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective, no knowledge, no second try after a failure, but one for a result in a wrong form. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "No retrospective, no knowledge, no second try after a failure, but one when an agent gives no result, or a wrong form. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",

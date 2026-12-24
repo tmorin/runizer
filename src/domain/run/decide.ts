@@ -21,7 +21,7 @@ export type Action =
 export function decide(run: Run, { needs, work, verdict }: Returned): Action | null {
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
-  if (run.launch) return afterLaunch(run, run.launch, givenUp);
+  if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase === "needs")
     return beforeWork(run) ?? (needs ? beforeCode(run, needs) : launch(run, "needs"));
   if (!work) return launch(run, "light-work");

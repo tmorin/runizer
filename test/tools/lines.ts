@@ -63,7 +63,6 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       yours: [],
       ignored: [],
       ignored_count: 0,
-      set_up: [],
       undone: true,
       saved: ".runizer/local/waves/x/saved/L1",
       moved: null,

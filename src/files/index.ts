@@ -15,6 +15,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -22,7 +23,7 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 
 /** The text of a file, or nothing if it does not exist. */
 export function read(path: string): string | undefined {
@@ -171,3 +172,39 @@ function keepFolder(folder: string): void {
 }
 
 export const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/**
+ * What these files and folders hold, by the path of each file; `but` is left out. A link says where it goes, and is
+ * followed inside `top` only: outside, others may write at any time. What cannot be read is said so.
+ */
+export function imprint(top: string, paths: readonly string[], but: readonly string[]): Map<string, string> {
+  const held = new Map<string, string>();
+  const inside = realpathSync(top) + sep;
+  /** Links can cross: each folder is walked once. */
+  const walked = new Set<string>();
+  const add = (path: string): void => {
+    const whole = join(top, path);
+    if (but.includes(path) || !lookAt(whole)) return;
+    const link = kindOf(whole) === "link" ? `link to ${readLink(whole)}` : "";
+    if (link) held.set(path, link);
+    if (link && !existsSync(whole)) return;
+    const real = realpathSync(whole);
+    if (!real.startsWith(inside) || walked.has(real)) return;
+    const seen = statSync(real);
+    try {
+      if (seen.isDirectory()) {
+        walked.add(real);
+        for (const name of names(real)) add(join(path, name));
+      } else if (seen.isFile())
+        held.set(
+          path,
+          `${link} ${kindOf(real)} ${createHash("sha256").update(readFileSync(real)).digest("hex")}`,
+        );
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "EACCES")) throw error;
+      held.set(path, `${link} unreadable`);
+    }
+  };
+  for (const path of paths) add(path);
+  return held;
+}

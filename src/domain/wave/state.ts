@@ -1,6 +1,6 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
 import { type Line, type LineOf, STEPS } from "../line.ts";
-import { type Common, evolveLoop, impossible, isOfLoop, newly } from "../loop.ts";
+import { type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 import { evolve as evolveRun, newRun, type Run } from "../run/state.ts";
 
 export interface Wave extends Common {
@@ -56,7 +56,12 @@ function mayMove(wave: Wave, { of, from, to, step, result }: LineOf<"state">): b
   if (of !== "wave" || from !== wave.state) return false;
   const now = stepOf(wave);
   if (to === "analysing")
-    return from !== "closing" && step === wave.step + 1 && (!now || wave.accepted[now] !== undefined);
+    return (
+      !isOver(wave) &&
+      from !== "closing" &&
+      step === wave.step + 1 &&
+      (!now || wave.accepted[now] !== undefined)
+    );
   if (to === "closing") return from === "analysing";
   return to === "closed" && from === "closing" && result !== undefined;
 }
