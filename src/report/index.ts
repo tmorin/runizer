@@ -39,7 +39,9 @@ function sayContent(line: LineContent): string | null {
     case "state":
       return sayState(line);
     case "foreign-change":
-      return `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
+      return line.put_back
+        ? `  changed by the tests, and put back: ${shown(line.files.join(", "))}`
+        : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
     case "noted":
       return shown(line.text);
     case "committed":
@@ -82,12 +84,15 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
 }
 
 /** How the run ended (CG-B1). */
-export function ending(run: Run): string {
+export function ending(run: Run, defect: string | null): string {
   const { id } = run.created;
   const said = run.committed ? `One commit: ${run.committed.commit.slice(0, 7)}.` : "Nothing is committed.";
   const lines = afterwards(run).filter((row) => row !== "");
   const page = `The page: .runizer/local/waves/${id}/run.md`;
-  return [`${stateOf(run)} ${shown(run.block?.subject ?? "")}`.trim(), said, page, ...lines].join("\n");
+  return (
+    [`${stateOf(run)} ${shown(run.block?.subject ?? "")}`.trim(), said, page, ...lines].join("\n") +
+    words(defect)
+  );
 }
 
 /** A refusal shows all that is wrong, each with what to type (CG-B6). */
@@ -103,5 +108,8 @@ export function stopped(run: Run | null, defect: string | null): string {
   const where = run
     ? `${run.created.id} stopped in ${run.phase ?? "its start"}`
     : "The work stopped before it began";
-  return `${where}. To go on after a stop is not delivered yet.${defect ? `\nA defect of Runizer:\n${defect.split("\n").map(shown).join("\n")}` : ""}`;
+  return `${where}. To go on after a stop is not delivered yet.${words(defect)}`;
 }
+
+const words = (defect: string | null): string =>
+  defect ? `\nA defect of Runizer:\n${defect.split("\n").map(shown).join("\n")}` : "";

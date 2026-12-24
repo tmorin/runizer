@@ -10,9 +10,10 @@ const fields = z.strictObject({
   answers: z.array(
     z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: withWords }),
   ),
-  /** What the guide of every review asks for (spec-06, section 8). It is kept with the result: this version runs no command of an agent. */
-  harmless: z.array(z.string()).optional(),
-  renamed: z.array(z.strictObject({ before: text, after: text })).optional(),
+  /** The guide of every review asks for them (spec-06, section 8). Nothing reads them yet: whatever their form, a good
+   * verdict is not lost for them. */
+  harmless: z.unknown().optional(),
+  renamed: z.unknown().optional(),
 });
 type Answer = z.infer<typeof fields>["answers"][number];
 

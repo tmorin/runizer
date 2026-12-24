@@ -51,7 +51,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. The first ones are those of the trials (`ana-20261222-language.md`, section 5) | T, R |
 | **Changes** | | |
 | DR-20 | One change does one thing, follows Conventional Commits, passes the checks | T, R |
-| DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. It breaks the code under one of the tests and sees it fail. **It leaves a file:** the state of the code it read, what it broke, its findings and how serious they are. Without a file for this state of the code, the checks fail. They prove that the file is there, not who wrote it | T, R |
+| DR-21 | Each change of the code is read by a fresh agent, which receives the requirement and the code, not the explanations. It breaks the code under one of the tests and sees it fail. It leaves no file in the repository (S-147): what it found and is not corrected is said in the commit or in the analysis of the package | R |
 | DR-22 | When code and specification differ, the specification is corrected first, or the code is wrong | R |
 | DR-23 | A new dependency is a decision of the operator, who is told how long it is maintained (DP-07). A version of Node is taken once it is LTS, and left when its maintenance ends. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
 

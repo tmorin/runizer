@@ -12,12 +12,20 @@ import {
   names,
   readLink,
   remove,
+  removeFolder,
+  rightsOf,
+  USUAL,
   writeAs,
 } from "../files/index.ts";
 import { git, said, words } from "./git.ts";
-import { LOCAL } from "./look.ts";
 
-/** The name of a restore point: a tree of git. */
+/** Where Runizer keeps what is never committed, from the top of the project. */
+export const LOCAL = ".runizer/local";
+
+/**
+ * The name of a restore point, a tree of git that holds: `files`; `ignores`, the files `.gitignore`; `rights`, those
+ * of the files that git would not keep.
+ */
 export type Point = string;
 
 export interface Change {
@@ -28,14 +36,99 @@ export interface Change {
 const KINDS = ["file", "program", "link"] as const;
 const MODE: Record<Kind, string> = { file: "100644", program: "100755", link: "120000" };
 
-/** Without the filters of git: byte for byte. Ignored files and the inside of submodules are not covered. */
-export async function takePoint(top: string): Promise<Point> {
-  const apart = await room(top);
-  const listed = await said(top, "ls-files", "-z", "-c", "-o", "--exclude-standard", "--deduplicate");
-  const files = listed.split("\0").flatMap((path) => {
-    const kind = path === "" || path.startsWith(`${LOCAL}/`) ? null : kindIn(top, path);
+/**
+ * Without the filters of git: byte for byte. Ignored files and the inside of submodules are not covered.
+ * `since`: files are ignored as they were at that point. Otherwise a change of `.gitignore` would make files come and go.
+ */
+export async function takePoint(top: string, since: Point | null = null): Promise<Point> {
+  const now = await ignoresNow(top);
+  const listed = since === null ? await visible(top) : await visibleAsIn(top, since, now);
+  const files = found(top, listed);
+  const rights = files.flatMap(({ path, kind }) => {
+    const mine = kind === "link" ? USUAL.link : rightsOf(join(top, path));
+    return mine === USUAL[kind] ? [] : [`${mine.toString(8)} ${path}\0`];
+  });
+  const kept = await inRoom(top, ["hash-object", "-w", "--stdin"], rights.join(""));
+  return tree(top, [
+    ["files", await treeOf(top, files)],
+    ["rights", kept.trim(), "100644 blob"],
+    ["ignores", since === null ? now : `${since}:ignores`],
+  ]);
+}
+
+async function tree(top: string, parts: readonly (readonly [string, string, string?])[]): Promise<string> {
+  const lines: string[] = [];
+  for (const [name, object, what = "040000 tree"] of parts)
+    lines.push(`${what} ${(await inRoom(top, ["rev-parse", object])).trim()}\t${name}\n`);
+  return (await inRoom(top, ["mktree"], lines.join(""))).trim();
+}
+
+const list = async (top: string, ...options: string[]): Promise<string[]> =>
+  (await said(top, "ls-files", "-z", ...options)).split("\0").filter((path) => path !== "");
+export const namesFollowed = (top: string) => list(top, "-c");
+/** Followed by git, or new and not ignored. */
+const visible = (top: string) => list(top, "-c", "-o", "--exclude-standard");
+
+/** The files `.gitignore`, those that git ignores too; not those of a folder where git does not go. */
+async function ignoresNow(top: string): Promise<string> {
+  const all = [
+    ...(await visible(top)),
+    ...(await list(top, "-o", "-i", "--exclude-standard", "--directory")),
+  ];
+  const ignores = found(
+    top,
+    all.filter((path) => /(^|\/)\.gitignore$/.test(path)),
+  );
+  return treeOf(
+    top,
+    ignores.filter((one) => one.kind !== "link"),
+  );
+}
+
+/** What was ignored at that point is, and nothing else; what it holds stays seen, whatever git now says of it. */
+async function visibleAsIn(top: string, since: Point, now: string): Promise<string[]> {
+  const before = await namesIn(top, since);
+  if ((await inRoom(top, ["rev-parse", `${since}:ignores`])).trim() === now)
+    return [...(await visible(top)), ...before];
+  const others = await list(top, "-o");
+  // The files `.gitignore` of then are written apart, in a folder that git takes for the project.
+  const folder = join(top, LOCAL, "restore", "ignores");
+  removeFolder(folder);
+  makeFolder(folder);
+  await bringOut(top, `${since}:ignores`, await namesIn(top, since, "ignores"), folder);
+  const plus = {
+    GIT_DIR: (await said(top, "rev-parse", "--absolute-git-dir")).replace(/\n$/, ""),
+    GIT_WORK_TREE: folder,
+    GIT_INDEX_FILE: join(top, LOCAL, "restore", "no-index"),
+  };
+  // `./`: a name that starts with `:` is a name.
+  const input = others.map((path) => `./${path}\0`).join("");
+  const args = ["check-ignore", "--no-index", "--stdin", "-z"];
+  const ended = await git(folder, args, { input, plus });
+  // 1: none is ignored.
+  const ignored = new Set((ended.exit === 1 ? "" : words(args, ended)).split("\0"));
+  return [...(await namesFollowed(top)), ...others.filter((path) => !ignored.has(`./${path}`)), ...before];
+}
+
+/** The names that a point holds. */
+export async function namesIn(top: string, point: Point, part = "files"): Promise<string[]> {
+  const args = ["ls-tree", "-r", "-z", "--name-only", `${point}:${part}`];
+  return (await inRoom(top, args)).split("\0").filter((path) => path !== "");
+}
+
+interface Found {
+  readonly path: string;
+  readonly kind: Kind;
+}
+const found = (top: string, listed: readonly string[]): Found[] =>
+  [...new Set(listed)].flatMap((path) => {
+    const kind = path.startsWith(`${LOCAL}/`) ? null : kindIn(top, path);
     return kind ? [{ path, kind }] : [];
   });
+
+/** Keeps these files, as they are on disk. */
+async function treeOf(top: string, files: readonly Found[]): Promise<string> {
+  const apart = await room(top);
   // One launch of git for all of them, but links, and names that it would not read as they are.
   const plain = files.filter(({ path, kind }) => kind !== "link" && !/^"|[\n\r]/.test(path));
   const args = ["hash-object", "-w", "--no-filters", "--stdin-paths"];
@@ -57,10 +150,10 @@ export async function takePoint(top: string): Promise<Point> {
 
 /** What changed on disk since then. */
 export const changedSince = async (top: string, point: Point): Promise<Change[]> =>
-  between(top, point, await takePoint(top));
+  between(top, point, await takePoint(top, point));
 
 export async function between(top: string, point: Point, now: Point): Promise<Change[]> {
-  const args = ["diff-tree", "-r", "-z", "--no-renames", "--name-status", point, now];
+  const args = ["diff-tree", "-r", "-z", "--no-renames", "--name-status", `${point}:files`, `${now}:files`];
   const parts = (await inRoom(top, args)).split("\0");
   const HOW: Record<string, Change["how"]> = { A: "added", D: "removed" };
   const changes: Change[] = [];
@@ -90,13 +183,28 @@ export async function putBack(
   for (const { path, how } of changes)
     if (how !== "added" && !behindLink(top, path) && isFolder(join(top, path)))
       moveAside(join(top, path), join(saved, path));
-  await bringOut(top, point, changes, top);
+  await bringOut(top, `${point}:files`, thoseBefore(changes), top, await rightsIn(top, point));
 }
 
 /** Copies in `saved` what these files held at that point; those that were not there are left out. */
-export function saveAsBefore(top: string, point: Point, changes: readonly Change[], saved: string) {
+export async function saveAsBefore(
+  top: string,
+  point: Point,
+  changes: readonly Change[],
+  saved: string,
+): Promise<void> {
   newFolder(top, saved);
-  return bringOut(top, point, changes, saved);
+  await bringOut(top, `${point}:files`, thoseBefore(changes), saved, await rightsIn(top, point));
+}
+
+const thoseBefore = (changes: readonly Change[]): string[] =>
+  changes.filter((one) => one.how !== "added").map((one) => one.path);
+
+async function rightsIn(top: string, point: Point): Promise<Map<string, number>> {
+  const kept = (await inRoom(top, ["cat-file", "blob", `${point}:rights`])).split("\0").filter(Boolean);
+  return new Map(
+    kept.map((one) => [one.slice(one.indexOf(" ") + 1), Number.parseInt(one.slice(0, one.indexOf(" ")), 8)]),
+  );
 }
 
 /** Copies go in a folder of their own: nobody has put anything there before, nor a link in its place. */
@@ -105,23 +213,28 @@ function newFolder(top: string, saved: string): void {
     throw new Error(`${saved} was there before the copies: none can be kept`);
 }
 
-async function bringOut(top: string, point: Point, changes: readonly Change[], to: string): Promise<void> {
-  const before = changes.filter((one) => one.how !== "added");
-  if (before.length === 0) return;
+async function bringOut(
+  top: string,
+  from: string,
+  paths: readonly string[],
+  to: string,
+  rights: ReadonlyMap<string, number> = new Map(),
+): Promise<void> {
+  if (paths.length === 0) return;
   const kept = new Map<string, { kind: Kind; hash: string }>();
-  for (const entry of (await inRoom(top, ["ls-tree", "-r", "-z", point])).split("\0")) {
+  for (const entry of (await inRoom(top, ["ls-tree", "-r", "-z", from])).split("\0")) {
     const [, mode = "", hash = "", path = ""] = entry.match(/^(\d+) blob ([0-9a-f]+)\t([\s\S]*)$/) ?? [];
     const kind = KINDS.find((one) => MODE[one] === mode);
     if (kind) kept.set(path, { kind, hash });
   }
-  for (const { path } of before) {
+  for (const path of paths) {
     const { kind, hash } = kept.get(path) ?? {};
-    if (!kind || !hash) throw new Error(`${path} is not in the restore point ${point}`);
+    if (!kind || !hash) throw new Error(`${path} is not in the restore point ${from}`);
     const args = ["cat-file", "blob", hash];
     const ended = await git(top, args, await room(top));
     words(args, ended);
     if (behindLink(to, path)) throw new Error(`${path} cannot be written: one of its folders is a link`);
-    writeAs(kind, join(to, path), ended.bytes);
+    writeAs(kind, join(to, path), ended.bytes, rights.get(path) ?? USUAL[kind]);
   }
 }
 

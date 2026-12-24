@@ -101,7 +101,7 @@ test("DR-08 a defect once the work has begun is shown too, and `start` does not 
   const project = new Project(t);
   // The tests of the project put a file in the place of the restore points: none can be taken.
   const settings = project.read(".runizer/settings.yaml");
-  const breaks = 'run: "echo x > .runizer/local/restore; ';
+  const breaks = 'run: "rm -r .runizer/local/restore; echo x > .runizer/local/restore; ';
   project.write(
     ".runizer/settings.yaml",
     settings.replace(/run: ([^,]*)/, (_, run) => `${breaks}${run}"`),

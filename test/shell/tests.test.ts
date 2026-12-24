@@ -41,10 +41,10 @@ test("CG-A0 a report left by another pass never speaks, and none is left", async
     one: "echo {test} > seen; cp given.xml j.xml",
     report: "j.xml",
   };
-  assert.deepEqual(await runTests(top, settings, null), {
+  assert.deepEqual(await runTests(top, settings, null, "x/T1"), {
     ...{ exit: 3, passed: [], failed: [], reported: false, words: "said" },
   });
   writeFileSync(join(top, "given.xml"), '<testcase name="new"/>');
-  assert.deepEqual((await runTests(top, settings, "x")).passed, ["new"]);
+  assert.deepEqual((await runTests(top, settings, "x", "x/T1")).passed, ["new"]);
   assert.deepEqual(readdirSync(top).sort(), ["given.xml", "seen"]);
 });

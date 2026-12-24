@@ -25,6 +25,11 @@ test("RN-53 a verdict answers each check by reading, once, and says the same as 
   );
 });
 
+test("what nothing reads yet never loses a good verdict, whatever its form", () => {
+  for (const other of ["none", ["none"], [{ before: "", after: null }], undefined])
+    assert.equal(wrong(verdict({ fields: { answers: [yes], renamed: other, harmless: other } })), "");
+});
+
 const REFUSED: [string, object, RegExp][] = [
   ["a check not answered", {}, /K2 must be answered, once/],
   ["answered twice", { fields: { answers: [yes, yes] } }, /K2 must be answered, once/],

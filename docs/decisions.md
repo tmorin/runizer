@@ -150,6 +150,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-144 | The scenarios (`spec/spec-09-scenarios.md`) are accepted: they say what each version can do, and are the acceptance tests of the product. The very first run of a project stays full (RN-14), unless the human wrote the test command in the settings |
 | S-145 | The roadmap (`roadmap.md`) is accepted: seven versions, twenty-five packages in order, four moments to decide. A package is planned, and the plan accepted, before its code |
 | S-146 | The plan of WP-01 (`dev/wp-01.md`, removed since: finished on 2026-12-24) is accepted, and its code may be written. Accepted with it: TypeScript, Biome, `@types/node`, `commander`, `yaml`, `zod` (DR-23), and one real run at its last change, in the working session, as S-80 |
+| S-147 | The file of the review, `review.md`, is removed, with the check that asked for it (DR-21). Each change of the code is still read by a fresh agent |
 
 **How they replace one another**
 

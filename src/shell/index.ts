@@ -7,14 +7,19 @@ import { readReport } from "./report.ts";
 
 type TestSettings = SettingsRead["test"];
 
-/** All the tests, or the one that has this name. */
-export async function runTests(top: string, test: TestSettings, name: string | null): Promise<TestsSeen> {
+/** All the tests, or the one that has this name. `mark`: on all that they start. */
+export async function runTests(
+  top: string,
+  test: TestSettings,
+  name: string | null,
+  mark: string,
+): Promise<TestsSeen> {
   const folder = join(top, test.in);
   const report = join(folder, test.report);
   const command = name === null ? test.run : withName(test.one, name);
   // A report left by another pass would speak for this one.
   remove(report);
-  const ended = await run("sh", ["-c", command], { folder });
+  const ended = await run("sh", ["-c", command], { folder, mark });
   const text = read(report);
   remove(report);
   const seen = text === undefined ? { passed: [], failed: [] } : readReport(text);

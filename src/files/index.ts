@@ -1,7 +1,10 @@
 // The only place that writes files (DR-07): beside, safe on disk, then renamed, folder included.
 import { createHash, randomBytes } from "node:crypto";
 import {
+  accessSync,
+  chmodSync,
   closeSync,
+  constants,
   copyFileSync,
   cpSync,
   existsSync,
@@ -119,12 +122,36 @@ export function moveAside(folder: string, to: string): void {
   removeFolder(folder);
 }
 
-/** Writes a file as it was: its bytes, and whether it is a program or a link. */
-export function writeAs(kind: Kind, path: string, bytes: Buffer): void {
+/** Who may read, write and run a file. */
+export const rightsOf = (path: string): number => (lookAt(path)?.mode ?? 0) & 0o7777;
+export const USUAL: Record<Kind, number> = { file: 0o644, program: 0o755, link: 0o777 };
+
+export function isReadable(path: string): boolean {
+  try {
+    accessSync(path, constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Nobody else on the machine may look in: it holds copies of private files. */
+export function makePrivate(folder: string): void {
+  makeFolder(folder);
+  chmodSync(folder, 0o700);
+}
+
+/** Writes a file as it was: its bytes, its rights, and whether it is a link. */
+export function writeAs(kind: Kind, path: string, bytes: Buffer, rights: number = USUAL[kind]): void {
   makeFolder(dirname(path));
   remove(path);
-  if (kind === "link") symlinkSync(bytes, path);
-  else writeFileSync(path, bytes, { mode: kind === "program" ? 0o755 : 0o644 });
+  if (kind === "link") {
+    symlinkSync(bytes, path);
+    return;
+  }
+  // Never open to others, even for a moment.
+  writeFileSync(path, bytes, { mode: 0o600 });
+  chmodSync(path, rights);
 }
 
 export function makeFolder(folder: string): void {

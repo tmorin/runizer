@@ -77,7 +77,7 @@ You did not make this work. Judge the result against what was asked, and nothing
 
 /** The guides serve every form of run: they may ask for more than this version can receive. */
 const FORM_WINS =
-  "**The form wins over the guide.** A part that the guide asks for and that has no key here is left out: one key more, or one missing, and the script refuses the whole result.";
+  "**The form wins over the guide.** A part that the guide asks for and that has no key here is left out: one key more, or one missing that may not be left out, and the script refuses the whole result.";
 
 const OUTER = `One JSON object, with these five keys and no other:
 

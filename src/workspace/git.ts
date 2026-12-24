@@ -1,26 +1,36 @@
 // How git is spoken to.
-import { type Ended, run } from "../process/index.ts";
+import { type Ended, run, sleep, stopwatch } from "../process/index.ts";
+
+/** How long somebody else may hold the index: an editor, or the human in a terminal. */
+const LOCKED_AT_MOST_MS = 10_000;
 
 /**
  * Git, told nothing by the variables of the one who launched us (a hook of git sets `GIT_DIR`, for instance),
- * and answering in English. No program that the project names runs by the way, but the hooks of a commit.
+ * and answering in English. No program that the project names runs by the way, but the hooks of a commit:
+ * they find the language of the human, and nothing of ours.
  */
-export function git(
+export async function git(
   folder: string,
   args: readonly string[],
   how: { input?: string; plus?: Record<string, string> } = {},
 ): Promise<Ended> {
-  const quiet = [
-    "-c",
-    "core.fsmonitor=false",
-    ...(args[0] === "commit" ? [] : ["-c", "core.hooksPath=/dev/null"]),
-  ];
-  return run("git", [...quiet, ...args], {
-    folder,
-    ...(how.input === undefined ? {} : { input: how.input }),
-    without: (name) => name.startsWith("GIT_") && !/^GIT_(AUTHOR|COMMITTER|CONFIG)_/.test(name),
-    plus: { LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", ...how.plus },
-  });
+  const isCommit = args[0] === "commit";
+  const quiet = ["-c", "core.fsmonitor=false", ...(isCommit ? [] : ["-c", "core.hooksPath=/dev/null"])];
+  const once = () =>
+    run("git", [...quiet, ...args], {
+      folder,
+      ...(how.input === undefined ? {} : { input: how.input }),
+      without: (name) => name.startsWith("GIT_") && !/^GIT_(AUTHOR|COMMITTER|CONFIG)_/.test(name),
+      plus: isCommit ? {} : { LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", ...how.plus },
+    });
+  const elapsed = stopwatch();
+  for (;;) {
+    const ended = await once();
+    // Before a commit, the index was just taken; and a hook that refuses is not asked again.
+    if (isCommit || ended.exit === 0 || !/index\.lock/.test(ended.err) || elapsed() > LOCKED_AT_MOST_MS)
+      return ended;
+    await sleep(100);
+  }
 }
 
 /** What git says, or an error with its words: a defect, or a project that git no longer reads. */

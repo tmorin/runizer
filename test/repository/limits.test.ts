@@ -334,8 +334,7 @@ test("DR-23 PR-18 the checks on GitHub run all, with no secret, no right to writ
   assert.match(flow, /^permissions:\n {2}contents: read\n\w/m);
   assert.doesNotMatch(flow, /secrets|: write/);
   for (const [, used = ""] of flow.matchAll(/uses: (\S+)/g)) assert.match(used, /@[0-9a-f]{40}$/);
-  for (const command of ["npm ci", "npm run check", "npm run review"])
-    assert.ok(flow.includes(`- run: ${command}\n`));
+  for (const command of ["npm ci", "npm run check"]) assert.ok(flow.includes(`- run: ${command}\n`));
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
   assert.equal(scripts.check, "npm run types && npm run lint && npm test");
 });

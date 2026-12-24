@@ -12,7 +12,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 4. `docs/dev/`: C4 model, tech stack, principles and requirements of development, words of the code, interfaces (drafts).
 5. `docs/ana/`: the reasons. `ana-20261222-trials.md` holds what was tried. `ana-20261222-cut.md` and `ana-20261222-part-1.md` are replaced (S-121), `ana-20261222-comparison.md` the needs of the comparison, `ana-20261222-language.md` the study of the language and of the workflow frameworks.
 
-**The code:** `src/`, one folder for each piece of `docs/dev/dev-01-c4.md`. `npm run check` (types, format, tests), with Node 24 or 26. `review.md` is the last review: no code without one for its state (DR-21).
+**The code:** `src/`, one folder for each piece of `docs/dev/dev-01-c4.md`. `npm run check` (types, format, tests), with Node 24 or 26. A fresh agent reads each change of the code before it is committed (DR-21).
 
 `docs/CLAUDE.md` says which document wins. `spikes/llm-sim/` is a simulated model, for tests without tokens (`python3 -m unittest discover -s spikes/llm-sim`). `spikes/trials/` holds the trials, never taken into the product.
 
@@ -22,6 +22,7 @@ Runizer (repository `tmorin/runnizer`) takes a software change from the need to 
 - **Everything in the repository is in English**: code, documentation, commit messages.
 - Commits follow **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `test:`, `refactor:`…, optional scope).
 - Each deliverable is read by a fresh subagent before the operator is asked to decide.
+- **A fix in the code is checked against the specifications and the architecture** (`docs/spec/`, `docs/dev/`) before it is committed: read the requirements concerned in full, not from memory. If they differ, the code is wrong or the specification is corrected first (DR-22); both go in the same commit.
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters.
 - Never reuse a user's subscription credentials in a third-party tool (PR-17): official harness only.
 - No tokens in CI (PR-18); tokens and keys are kept in `pass`, never in the repository.

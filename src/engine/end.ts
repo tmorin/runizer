@@ -62,15 +62,17 @@ export async function doCommit(
     );
     return;
   }
+  // Said at once: whatever happens next, the commit is there.
+  say({ kind: "committed", commit: made.commit, files: [...paths, ...measures] });
+  removeFolder(join(top, WAITING));
   // A hook that stages files leaves them so, whatever the commit holds.
   await unstage(top);
-  removeFolder(join(top, WAITING));
-  say({ kind: "committed", commit: made.commit, files: [...paths, ...measures] });
   // The tests have told theirs; what is left comes from a hook, or from somebody else meanwhile (CG-88).
   const said = lines.flatMap((one) => (one.kind === "foreign-change" ? one.files : []));
   const more = (await others(top, changed)).map((one) => one.path);
   const rest = more.filter((path) => !said.includes(path) && !measures.includes(path));
-  if (rest.length > 0) say({ kind: "foreign-change", files: rest.slice(0, 10), saved: null });
+  if (rest.length > 0)
+    say({ kind: "foreign-change", files: rest.slice(0, 10), put_back: false, saved: null });
   if ("other" in made)
     say(
       blocked(

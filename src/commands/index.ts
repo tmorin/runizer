@@ -13,7 +13,8 @@ const ENGINE = new URL(
 /** How a `start` ends (CG-B1). */
 export type Outcome =
   | { readonly outcome: "refused"; readonly id: string; readonly problems: readonly Problem[] }
-  | { readonly outcome: "ended"; readonly run: Run }
+  /** `defect`: the run is over, but its page or its measures could not be written (DR-08). */
+  | { readonly outcome: "ended"; readonly run: Run; readonly defect: string | null }
   /** The work stopped before its end: `defect`, if it could say why. */
   | { readonly outcome: "stopped"; readonly run: Run | null; readonly defect: string | null };
 
@@ -28,5 +29,5 @@ export async function startRun(given: Given, show: (line: Line) => void): Promis
   const { run, up_to, stopped } = await follow(journal, show);
   if (stopped) return { outcome: "stopped", run, defect: journal.defect ?? null };
   journal.addByCommand({ kind: "announced", token: random(4), up_to });
-  return { outcome: "ended", run };
+  return { outcome: "ended", run, defect: journal.defect ?? null };
 }

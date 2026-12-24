@@ -22,17 +22,21 @@ import { myself, stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
 import {
   between,
-  ignoredSince,
+  type Change,
+  changedSince,
   look,
+  namesFollowed,
   onNewBranch,
+  type Point,
   position,
   putBack,
   saveAsBefore,
   takePoint,
   uncommitted,
+  unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { blocked, doCommit, finish, LONGEST_WORDS, others } from "./end.ts";
+import { blocked, doCommit, finish, LONGEST_WORDS } from "./end.ts";
 
 export interface Begun {
   /** The top of the project. */
@@ -89,11 +93,18 @@ type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
 async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test">) {
   const { top, journal } = begun;
+  // Compared with what the code left, or before the code with what is there now.
+  const before = run.changed?.after ?? (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
-  const seen = await runTests(top, run.created.settings.test, scope === "complete" ? null : (names[0] ?? ""));
+  const seen = await runTests(
+    top,
+    run.created.settings.test,
+    scope === "complete" ? null : (names[0] ?? ""),
+    `${run.created.id}/${tests}`,
+  );
   const duration_ms = elapsed();
-  await doOthers(begun, run, tests);
+  await doOthers(begun, run, { tests, before });
   journal.keepRaw(tests, seen);
   journal.add({
     ...{ kind: "tests-ended", tests, duration_ms, exit: seen.exit },
@@ -108,17 +119,49 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
   });
 }
 
-/** The code of the tests runs with our rights, and may write anywhere: what it changes is copied, and said. */
-async function doOthers({ top, journal }: Begun, { changed }: Run, tests: string): Promise<void> {
-  if (!changed) return;
-  const since = await others(top, changed);
-  if (since.length === 0) return;
-  const copies = join(journal.folder, "saved", tests);
-  await saveAsBefore(top, changed.after, since, copies);
-  journal.add({
-    ...{ kind: "foreign-change", files: firstOf(since, (one) => one.path).map((one) => one.path) },
-    saved: since.some((one) => one.how !== "added") ? relative(top, copies) : null,
-  });
+/**
+ * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows
+ * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left.
+ */
+async function doOthers(
+  { top, journal }: Begun,
+  run: Run,
+  { tests, before }: { tests: string; before: Point },
+): Promise<void> {
+  const { test } = run.created.settings;
+  const ours = [join(test.in, test.report), ...(run.changed?.files.map((one) => one.path) ?? [])];
+  const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
+  // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
+  if (since.length === 0 || (await movedTo(top, run))) return;
+  const followed = new Set(await namesFollowed(top));
+  const say = async (changes: Change[], put_back: boolean) => {
+    if (changes.length === 0) return;
+    const copies = join(journal.folder, "saved", put_back ? `${tests}-written` : tests);
+    if (put_back) await putBack(top, before, changes, copies);
+    else await saveAsBefore(top, before, changes, copies);
+    const nothing = put_back ? "removed" : "added";
+    journal.add({
+      ...{ kind: "foreign-change", files: firstOf(changes, (one) => one.path).map((one) => one.path) },
+      ...{ put_back, saved: changes.some((one) => one.how !== nothing) ? relative(top, copies) : null },
+    });
+  };
+  await say(
+    since.filter((one) => followed.has(one.path)),
+    true,
+  );
+  await say(
+    since.filter((one) => !followed.has(one.path)),
+    false,
+  );
+}
+
+/** Where the project went, if it is not any more where this run works. */
+async function movedTo(top: string, { created, phase }: Run): Promise<string | null> {
+  const { origin, branch, commit } = created.repositories.main;
+  const now = await position(top);
+  return now.branch === (phase === "needs" ? origin : branch) && now.commit === commit
+    ? null
+    : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
 }
 
 /** A test that passes among all the others, and that the command for one test does not show, is not "not yet". */
@@ -153,31 +196,33 @@ async function doBranch({ top, journal }: Begun, { created }: Run, { line }: Of<
 async function doCompare(
   { top, journal }: Begun,
   run: Run,
-  { launch: name, since, restore, undo }: Of<"compare">,
+  { launch: name, since, restore, undo: mayUndo }: Of<"compare">,
 ) {
   const { test } = run.created.settings;
   const report = join(top, test.in, test.report);
   // An agent that runs the tests leaves it: it is no part of the change.
   if (!isFolder(report)) remove(report);
-  const after = await takePoint(top);
-  const changes = await between(top, restore, after);
-  const start = run.created.repositories.main;
+  const after = await takePoint(top, restore);
+  const all = await between(top, restore, after);
+  // On another branch, these files are not those of before: writing the old ones there would spoil it.
+  const moved = await movedTo(top, run);
+  const undo = mayUndo && !moved;
+  // Hidden by a rule that this launch has written: it goes in no commit.
+  const seen = mayUndo ? null : await unseenSince(top, since, after);
+  const changes = all.filter((one) => one.how !== "added" || !seen?.ignored.includes(one.path));
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
-  const mine = undo ? [] : listOfTexts(journal.raw(name, YOURS));
+  const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
   const yours = changes.filter((one) => one.how !== "added" && mine.includes(one.path));
   const copies = join(journal.folder, "saved", name);
   if (undo) await putBack(top, restore, changes, copies);
   else await saveAsBefore(top, restore, yours, copies);
-  await unstage(top);
+  if (!moved) await unstage(top);
   const copied = undo ? changes.some((one) => one.how !== "removed") : yours.length > 0;
-  const ignored = await ignoredSince(top, since);
+  const { ignored } = seen ?? (await unseenSince(top, since, restore));
+  // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
+  const shown = seen?.shown.slice(0, 20).join(", ");
   const now = await look(top);
   const inside = now.out_of_reach.join(", ");
-  const branch = run.phase === "needs" ? start.origin : start.branch;
-  const moved =
-    now.branch !== branch || now.commit !== start.commit
-      ? `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`
-      : null;
   journal.add({
     ...{
       kind: "changed",
@@ -198,7 +243,9 @@ async function doCompare(
         ? ".runizer/local is not a folder of ours any more"
         : inside
           ? `nothing here can be seen nor put back: ${inside}`
-          : null),
+          : shown
+            ? `git ignored these files before, does not any more, and they were written: ${shown}. Whose they are cannot be told`
+            : null),
   });
 }
 

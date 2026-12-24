@@ -92,7 +92,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   },
   checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },
   committed: { kind: "committed", commit: "3f2a9c1", files: ["src/total.js"] },
-  "foreign-change": { kind: "foreign-change", files: ["a.txt"], saved: null },
+  "foreign-change": { kind: "foreign-change", put_back: false, files: ["a.txt"], saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
 };
 export const ONE_OF_EACH: readonly LineContent[] = Object.values(examples);

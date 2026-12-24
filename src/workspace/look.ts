@@ -1,11 +1,9 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
-import { append, changedAfter, isNoFolder, read } from "../files/index.ts";
+import { append, changedAfter, isNoFolder, isReadable, kindOf, makePrivate, read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, said } from "./git.ts";
-
-/** Where Runizer keeps what is never committed, from the top of the project. */
-export const LOCAL = ".runizer/local";
+import { LOCAL, namesIn, type Point } from "./point.ts";
 
 /** What a project is before a start. Nothing is changed by looking. */
 export interface Project {
@@ -21,7 +19,7 @@ export interface Project {
   /** Our folder came with the project, or leads elsewhere: what it holds is not from us. */
   readonly local_not_ours: boolean;
   readonly submodules: boolean;
-  /** Other repositories inside, not followed, and names that are not UTF-8: no restore point holds them (CG-87). */
+  /** Other repositories inside, not followed, names that are not UTF-8, files that we may not read: no restore point holds them (CG-87). */
   readonly out_of_reach: readonly string[];
 }
 
@@ -49,7 +47,7 @@ export async function look(place: string): Promise<Project> {
     ...seen,
     submodules: followed.some((one) => one.startsWith("160000 ")),
     out_of_reach: [...followed.map((one) => one.slice(one.indexOf("\t") + 1)), ...seen.unknown].filter(
-      (path) => path.endsWith("/") || path.includes("\ufffd"),
+      (path) => path.endsWith("/") || path.includes("\ufffd") || closed(join(top, path)),
     ),
     author: author.exit === 0,
     local_not_ours:
@@ -62,12 +60,34 @@ export async function look(place: string): Promise<Project> {
   };
 }
 
-/** The files that git ignores and that changed after this time: no restore point holds them (CG-85). */
-export async function ignoredSince(top: string, time: string): Promise<string[]> {
-  const listed = await said(top, "ls-files", "-z", "--others", "--ignored", "--exclude-standard");
-  return listed
-    .split("\0")
-    .filter((path) => path !== "" && !path.startsWith(`${LOCAL}/`) && changedAfter(join(top, path), time));
+/** A link is kept as a link: what it leads to is not read. */
+const closed = (path: string): boolean => {
+  const kind = kindOf(path);
+  return kind !== null && kind !== "link" && !isReadable(path);
+};
+
+/** The files written after this time that the restore point does not hold (CG-85). */
+export interface Unseen {
+  /** Git ignores them. */
+  readonly ignored: string[];
+  /** Git ignored them when the point was taken, and does not any more. */
+  readonly shown: string[];
+}
+export async function unseenSince(top: string, time: string, point: Point): Promise<Unseen> {
+  const list = async (...more: string[]) =>
+    (await said(top, "ls-files", "-z", "--others", ...more)).split("\0").filter((path) => path !== "");
+  const hidden = new Set(await list("--ignored", "--exclude-standard"));
+  const known = new Set(await namesIn(top, point));
+  const recent = (await list()).filter(
+    (path) =>
+      !path.startsWith(`${LOCAL}/`) &&
+      (hidden.has(path) || !known.has(path)) &&
+      changedAfter(join(top, path), time),
+  );
+  return {
+    ignored: recent.filter((path) => hidden.has(path)),
+    shown: recent.filter((path) => !hidden.has(path)),
+  };
 }
 
 /** What the human has not committed: files changed, and files unknown to git. */
@@ -101,8 +121,9 @@ export function files(status: string): Pick<Project, "changed" | "unknown"> {
   return { changed, unknown };
 }
 
-/** Hides our folder from git, once, without touching a file of the project (CG-05). */
+/** Our folder is closed to others, and hidden from git, once, without touching a file of the project (CG-05). */
 export async function hideLocal(top: string): Promise<void> {
+  makePrivate(join(top, LOCAL));
   const path = (await said(top, "rev-parse", "--git-path", "info/exclude")).replace(/\n$/, "");
   const file = path.startsWith("/") ? path : join(top, path);
   const line = `/${LOCAL}/`;

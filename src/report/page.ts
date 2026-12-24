@@ -18,6 +18,10 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
     changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
   const choices = [...(needs?.statements.D ?? []), ...(work?.statements.D ?? [])];
   const noted = lines.flatMap((one) => {
+    if (one.kind === "foreign-change" && one.put_back)
+      return [
+        `- Changed by the tests, and put back: ${one.files.map(code).join(", ")}${one.saved ? `. What the tests wrote: ${code(one.saved)}` : ""}`,
+      ];
     if (one.kind === "foreign-change")
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,

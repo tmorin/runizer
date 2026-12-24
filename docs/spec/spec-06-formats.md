@@ -396,7 +396,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `state` | wave, run or task: from, to, why; the step or the phase. For `blocked`: `cause` and `subject` | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, version of the harness, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
-| `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made. Written after each launch, before its result is read | the files; what the commit will hold |
+| `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, the hash of its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` | the chain, the tasks |
@@ -405,7 +405,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7; the answer, its date, how it came | what waits |
 | `paused`, `resumed` | the reason (CG-91), the token if it was asked; for the harness, its words and when it is tried again | the marks |
-| `foreign-change` | the files, what they touch; `saved`, where they are as they were: the tests run with the rights of Runizer, and may write over a file of the human | CG-88, CG-89 |
+| `foreign-change` | the files, what they touch; `put_back`, for files that git follows and that the tests changed (EN-39); `saved`, where the copies are: what the tests wrote if it was put back, what was there before otherwise: the tests run with the rights of Runizer, and may write over a file of the human | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |

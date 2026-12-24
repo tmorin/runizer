@@ -128,3 +128,54 @@ test("CG-8A what a file held before a launch is copied, the file left as it is n
   assert.equal(project.read(".runizer/local/kept/notes.txt"), "mine");
   assert.equal(project.read("notes.txt"), "of the agent");
 });
+
+test("CG-85 a change of `.gitignore` makes no file come nor go, from one point to the next", async (t) => {
+  const project = new Project(t);
+  project.write(".gitignore", "junit.xml\n.env\n/build/\n");
+  project.write("sub/.gitignore", "*\n");
+  project.commit();
+  project.write(".env", "secret");
+  project.write("build/x.js", "built");
+  project.write("sub/hidden.txt", "mine");
+  project.write("dist.js", "mine");
+  project.write(":(top)a.txt", "a strange name");
+  const point = await takePoint(project.top);
+
+  project.write(".gitignore", "junit.xml\n/dist.js\n/new/\n");
+  rmSync(join(project.top, "sub/.gitignore"));
+  project.write("new/hidden.txt", "of the agent");
+  const found = await changedSince(project.top, point);
+  const rules = { ".gitignore": "c", "new/hidden.txt": "a" } as const;
+  assert.deepEqual(found, changes(rules));
+  // And a point taken with those rules keeps them for the next one.
+  const next = await takePoint(project.top, point);
+  assert.deepEqual(await changedSince(project.top, next), []);
+  const later = await takePoint(project.top);
+  project.write("dist.js", "changed");
+  assert.deepEqual(await changedSince(project.top, later), []);
+
+  await putBack(project.top, point, found, join(project.top, ".runizer/local/saved"));
+  assert.equal(project.read(".env"), "secret");
+  assert.equal(existsSync(join(project.top, "new/hidden.txt")), false);
+});
+
+test("CG-85 a private file stays private, put back or copied", async (t) => {
+  const project = new Project(t);
+  const at = (path: string) => join(project.top, path);
+  const rights = (path: string) => (statSync(at(path)).mode & 0o777).toString(8);
+  project.write("secrets.env", "mine");
+  chmodSync(at("secrets.env"), 0o600);
+  project.write("tool", "#!/bin/sh\n");
+  chmodSync(at("tool"), 0o700);
+  const point = await takePoint(project.top);
+  for (const path of ["secrets.env", "tool"]) {
+    rmSync(at(path));
+    project.write(path, "of the agent");
+  }
+  const found = await changedSince(project.top, point);
+  await saveAsBefore(project.top, point, found, at(".runizer/local/saved"));
+  await putBack(project.top, point, found, at(".runizer/local/other"));
+  for (const path of ["secrets.env", ".runizer/local/saved/secrets.env"]) assert.equal(rights(path), "600");
+  assert.equal(rights("tool"), "700");
+  assert.equal(rights("src/total.js"), "644");
+});

@@ -26,6 +26,7 @@ export async function commit(
   }: { verified: Point; apart: readonly string[]; message: string; mark: string },
 ): Promise<Committed> {
   const input = paths.map((path) => `${path}\0`).join("");
+  const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
   // New files must be known to git before it can commit them alone.
   await done(top, ["update-index", "--add", "--remove", "--replace", "-z", "--stdin"], input);
   const wanted = entries(await done(top, ["ls-files", "-s", "-z"]), paths);
@@ -34,21 +35,18 @@ export async function commit(
     .map((one) => one.path)
     .filter((path) => paths.includes(path) && !apart.includes(path));
   if (moved.length > 0) {
-    await unstage(top, input);
+    await unstage(top, named);
     return { moved };
   }
   const { commit: before } = await position(top);
   const ended = await git(
     top,
     ["commit", "--quiet", "--cleanup=verbatim", "-F", message, "--only", ...FROM_INPUT],
-    {
-      input,
-      plus: LITERAL,
-    },
+    { input: named },
   );
   const { commit: now } = await position(top);
   if (ended.exit !== 0 || now === null || now === before) {
-    await unstage(top, input);
+    await unstage(top, named);
     return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
   }
   const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
@@ -66,11 +64,9 @@ export async function commit(
   return other.length > 0 ? { commit: now, other: [...new Set(other)] } : { commit: now };
 }
 
-const unstage = (top: string, input: string) =>
-  git(top, ["reset", "--quiet", ...FROM_INPUT], { input, plus: LITERAL });
+/** Each name is given as `literal`: a star in it is a star. A variable would say it too, but to the hooks as well. */
 const FROM_INPUT = ["--pathspec-from-file=-", "--pathspec-file-nul"];
-/** A name is a name, even with a star in it. */
-const LITERAL = { GIT_LITERAL_PATHSPECS: "1" };
+const unstage = (top: string, input: string) => git(top, ["reset", "--quiet", ...FROM_INPUT], { input });
 
 const done = async (top: string, args: readonly string[], input = ""): Promise<string> =>
   words(args, await git(top, args, { input }));

@@ -1,7 +1,7 @@
 // The only piece that knows Linux, the clock, chance and the timers (DR-06, DR-0C).
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 /** The time, in UTC (FM-02). */
 export const now = (): string => new Date().toISOString();
@@ -43,7 +43,12 @@ export interface How {
   /** Variables taken away, then variables added, for this program only. */
   readonly without?: (variable: string) => boolean;
   readonly plus?: Readonly<Record<string, string>>;
+  /** Given to all that it starts, in their environment: what still bears it when the program ends is killed (EN-39). */
+  readonly mark?: string;
 }
+
+/** What a program has written is read within this time once it has ended, even if a child of it keeps its output open. */
+const LAST_WORDS_MS = 1000;
 
 /** Runs a program to its end, with a list of arguments: nothing is read by a shell (DR-06). */
 export function run(program: string, args: readonly string[], how: How): Promise<Ended> {
@@ -68,16 +73,60 @@ export function run(program: string, args: readonly string[], how: How): Promise
       });
     };
     child.on("error", () => end(null, true));
-    child.on("close", (exit) => end(exit, false));
+    child.on("exit", (exit) => {
+      if (how.mark !== undefined) killMarked(how.mark);
+      const late = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        end(exit, false);
+      }, LAST_WORDS_MS);
+      child.on("close", () => {
+        clearTimeout(late);
+        end(exit, false);
+      });
+    });
     // A program may end without reading what it is given.
     child.stdin.on("error", () => undefined);
     child.stdin.end(how.input ?? "");
   });
 }
 
+const MARK = "RUNIZER_LAUNCH";
+
+/** By the mark, not by the group: a program may leave its group (CG-16). Again while some are born meanwhile; not for ever:
+ * the system may hold one that it does not let go. */
+function killMarked(mark: string): void {
+  const marked = `${MARK}=${mark}`;
+  for (let round = 0; round < 50; round += 1) {
+    const left = readdirSync("/proc").filter(
+      (pid) => /^\d+$/.test(pid) && environmentOf(pid).includes(marked),
+    );
+    if (left.length === 0) return;
+    for (const pid of left) orGone(() => process.kill(Number(pid), "SIGKILL"));
+  }
+}
+/** None for a process that has ended, or that is of another user. */
+const environmentOf = (pid: string): string[] =>
+  orGone(() => readFileSync(`/proc/${pid}/environ`, "utf8"))?.split("\0") ?? [];
+
+/** A process may go away at any moment, even while it is looked at. */
+function orGone<T>(look: () => T): T | null {
+  try {
+    return look();
+  } catch (error) {
+    if (["ENOENT", "ESRCH", "EACCES", "EPERM"].includes(String(codeOf(error)))) return null;
+    throw error;
+  }
+}
+const codeOf = (error: unknown): unknown => (error instanceof Error && "code" in error ? error.code : null);
+
 function environment(how: How): NodeJS.ProcessEnv {
   const kept = Object.entries(process.env).filter(([name]) => !how.without?.(name));
-  return { ...Object.fromEntries(kept), ...how.plus };
+  return {
+    ...Object.fromEntries(kept),
+    ...how.plus,
+    ...(how.mark === undefined ? {} : { [MARK]: how.mark }),
+  };
 }
 
 /**
@@ -129,7 +178,8 @@ const boot = (): string => readFileSync("/proc/sys/kernel/random/boot_id", "utf8
 export const myself = (): Living => ({ pid: process.pid, boot: boot() });
 
 export function isAlive({ pid, boot: when }: Living): boolean {
-  if (when !== boot() || !existsSync(`/proc/${pid}/stat`)) return false;
+  if (when !== boot()) return false;
+  const seen = orGone(() => readFileSync(`/proc/${pid}/stat`, "utf8"));
   // "Z": dead, but nobody has read its end yet.
-  return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
+  return seen !== null && !/\) Z /.test(seen);
 }

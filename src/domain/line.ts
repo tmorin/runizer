@@ -167,11 +167,14 @@ const contents = [
     proof: z.string(),
   }),
   z.strictObject({ kind: z.literal("committed"), commit: z.string(), files: z.array(z.string()) }),
-  /** Changed by others during the work, and left alone (CG-88). */
+  /** Changed by others during the work (CG-88), or by the tests (EN-39). */
   z.strictObject({
     kind: z.literal("foreign-change"),
     files: z.array(z.string()),
-    /** Where they are as they were. */ saved: z.string().nullable(),
+    /** By the tests, in files that git follows: they are as before again. Otherwise, all is left alone. */
+    put_back: z.boolean(),
+    /** Where the copies are: what the tests wrote if it was put back, what was there before otherwise. */
+    saved: z.string().nullable(),
   }),
   z.strictObject({
     kind: z.literal("noted"),

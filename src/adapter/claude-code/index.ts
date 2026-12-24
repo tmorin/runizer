@@ -37,7 +37,7 @@ export async function launch({ folder, brief, mark }: LaunchOrder): Promise<Laun
     folder,
     input: brief,
     without: (name) => INSIDE_ME.includes(name),
-    plus: { RUNIZER_LAUNCH: mark },
+    mark,
   });
   const read = readEvents(ended.out, ended.err.trim());
   if (ended.missing)

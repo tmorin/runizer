@@ -32,12 +32,10 @@ program
     }
     const outcome = await startRun({ need, title: options.title ?? null, place: process.cwd() }, show);
     if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
-    else if (outcome.outcome === "ended") say(ending(outcome.run));
+    else if (outcome.outcome === "ended") say(ending(outcome.run, outcome.defect));
     else say(stopped(outcome.run, outcome.defect));
-    if (outcome.outcome === "ended") process.exitCode = 0;
-    else
-      process.exitCode =
-        outcome.outcome === "stopped" && outcome.defect !== null ? EXIT.defect : EXIT[outcome.outcome];
+    if (outcome.outcome !== "refused" && outcome.defect !== null) process.exitCode = EXIT.defect;
+    else process.exitCode = outcome.outcome === "ended" ? 0 : EXIT[outcome.outcome];
   });
 
 function show(line: Line): void {

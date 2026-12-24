@@ -85,7 +85,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
   if (seen.out_of_reach.length > 0)
     problem(
       `Nothing here can be put back as it was: ${seen.out_of_reach.slice(0, 10).join(", ")}`,
-      "Another repository inside this one: add it to .gitignore. A name that is not UTF-8: rename it",
+      "Another repository inside this one: add it to .gitignore. A name that is not UTF-8: rename it. A file that you may not read: change its rights, or add it to .gitignore",
     );
   problems.push(...seen.settings_problems);
   const harness = seen.settings_problems.length > 0 ? undefined : chosen(seen, problem);
