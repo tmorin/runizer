@@ -37,3 +37,25 @@ Asked by S-79 and S-83. The operator proposed `tmorin/archicode` (public, MIT; J
 ## 3. What is noted
 
 Time of the human (asking, answering, reading the result), hidden tests passed, defects found by reading, tokens, time elapsed.
+
+## 4. The first comparison: need 1
+
+Written on 2026-12-24, before any launch (S-155).
+
+**The need, word for word, for both sides:**
+
+> When `plateau add` fails halfway through its copy, for instance because a file of the source plateau cannot be read, the next try of the same command is refused, because the folder of the new plateau exists already. After such a failure, the same command must work as soon as its cause is gone.
+
+| | |
+| --- | --- |
+| Sides | Runizer (light run), and Claude Code alone (`claude -p`, one launch) |
+| Same for both | Sonnet, the rights, the folder at the start, the script that runs the tests |
+| Tries | three on each side, each in a new folder: one alone would mostly show luck |
+| The start | commit `24b9b54c`, without history nor `docs/run`, `docs/wav`. Added: a script that gathers the reports of the tests, and one line of configuration, whose lack made a test fail |
+| The hidden test | the one of `fa1c8f84`. Tried: fails before the correction, passes after. Run without the right of `root` to read everything, or it is skipped |
+
+**What is looked at, in this order:** 1. the hidden test and all the others pass; 2. the defects found by a reader who does not know which side made the change, among them: does it remove a folder that it did not make?; 3. what the human must read and do; 4. time and tokens.
+
+**What it can say:** whether Runizer costs too much, or does worse, on a small need. Not whether it is better on a big one: Claude Code alone may well succeed each time here.
+
+**Seen while preparing it:** Runizer takes one report file; Maven writes one for each class of tests. A real Java project needs a script of its own today.
