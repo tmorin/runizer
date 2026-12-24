@@ -66,10 +66,8 @@ test("CG-06 a run that was cut keeps the folder: the next start says where it st
   assert.equal(project.runs().length, 1);
 });
 
-test("CG-27 a wave is refused, not delivered yet; CG-B0 an unknown option too", (t) => {
+test("CG-B0 an unknown option is refused", (t) => {
   const project = new Project(t);
-  assert.match(project.runizer("start", "a need").stdout, /not delivered yet/);
-  assert.equal(project.runizer("start", "a need").status, 2);
   assert.equal(project.runizer("start", "--run", "--fast", "a need").status, 2);
   assert.deepEqual(project.runs(), []);
 });

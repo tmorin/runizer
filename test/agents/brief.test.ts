@@ -6,6 +6,7 @@ import { briefOf, type Job, needsText } from "../../src/agents/index.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { judge, type Returned, SUBJECTS, type WaveActivity } from "../../src/domain/index.ts";
 import { part, plain } from "../tools/guides.ts";
+import { NOWHERE } from "../tools/results.ts";
 
 const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
 const REVIEWS = ["review-analysis", "review-roadmap"] as const;
@@ -104,7 +105,7 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
     ["verification", EXAMPLE_OF_VERIFICATION],
   ] as const) {
     assert.ok(briefOf(job(activity)).includes(JSON.stringify(example, null, 1)), activity);
-    const judged = judge(activity, example, before);
+    const judged = judge(activity, example, before, NOWHERE);
     assert.ok("returned" in judged, JSON.stringify(judged));
     before = { ...before, ...judged.returned };
   }

@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import {
   briefOf,
   changeText,
+  doubtsText,
   launch,
   needsText,
   readAgainText,
@@ -15,6 +16,8 @@ import {
   type Activity,
   changedSinceRound,
   decide,
+  doubts,
+  everyOne,
   judge,
   listOfTexts,
   ofWave,
@@ -32,7 +35,7 @@ import {
   whyNotGreen,
   whyNotSeen,
 } from "../domain/index.ts";
-import { imprint, isFolder, remove } from "../files/index.ts";
+import { imprint, isFolder, readInside, remove } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { myself, stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
@@ -115,7 +118,7 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
     case "launch":
       return doLaunch(begun, state, results, action);
     case "judge":
-      return doJudge(begun, results, action);
+      return doJudge(begun, state.created.need, results, action);
     case "test":
       return doTests(begun, asRun(state), action);
     case "branch":
@@ -332,7 +335,7 @@ async function doLaunch(
     need,
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
-    inputs: state.what === "wave" ? stepsOf(activity, results) : inputsOf(state, results),
+    inputs: state.what === "wave" ? stepsOf(activity, results, state.created.need) : inputsOf(state, results),
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
@@ -355,21 +358,25 @@ async function doLaunch(
 }
 
 /** All the steps made before this one (WV-20), then what the round before left. */
-function stepsOf(activity: Activity, results: Results) {
+function stepsOf(activity: Activity, results: Results, need: string) {
   if (!ofWave(activity)) throw new Error(`${activity} is not of a wave`);
+  const reads = activity.startsWith("review-");
   const steps = STEPS.flatMap((step) => {
     const found = results[step];
     return found ? [{ title: `Accepted: ${step}`, text: stepText(found) }] : [];
   });
+  if (activity === "review-analysis")
+    steps.push({ title: "Seen by the script, for you to judge", text: doubtsText(doubts(results, need)) });
   const { earlier } = results;
   const mine = earlier?.[activity];
   if (!earlier || !mine) return steps;
   const found = (earlier["review-analysis"] ?? earlier["review-roadmap"])?.statements.F ?? [];
-  const text = activity.startsWith("review-")
+  const text = reads
     ? readAgainText(found, changedSinceRound(results))
     : reworkText(
         mine,
         found.filter((one) => one.status === "open"),
+        STEPS.filter((step) => step !== activity).flatMap((step) => everyOne(earlier[step]?.statements)),
       );
   return [...steps, { title: "The round before", text }];
 }
@@ -382,8 +389,17 @@ function inputsOf({ checks, changed, created }: Run, { needs, work }: Results) {
   return [asked, { title: "The change", text: changeText(work, needs, changed, commit) }];
 }
 
-function doJudge({ journal }: Begun, before: Results, { launch: name, activity }: Of<"judge">): void {
-  const judged = judge(activity, journal.raw(name), before);
+function doJudge(
+  { top, journal }: Begun,
+  need: string,
+  before: Results,
+  { launch: name, activity }: Of<"judge">,
+): void {
+  const judged = judge(activity, journal.raw(name), before, {
+    need,
+    // What Runizer wrote there holds the need and every result: any words would be found.
+    textOf: (path) => readInside(top, path, LOCAL),
+  });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
   journal.add({

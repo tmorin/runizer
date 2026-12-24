@@ -6,8 +6,8 @@
 
 > | Run | Expected result | Criteria | After | Form | Touches |
 > | --- | --- | --- | --- | --- | --- |
-> | r01 | the page of invoices loads page by page, still sorted | C4 | — | full | `src/api/list.js`, `src/pages/invoices.js` |
-> | r02 | a user gets the file from the page | C1, C2, C3 | r01: it reads the pages | full | `src/pages/invoices.*`, `src/export.js` |
+> | r01 | the page of invoices loads page by page, still sorted | C4 | — | full: the answer of the service changes | `src/api/list.js`, `src/pages/invoices.js` |
+> | r02 | a user gets the file from the page | C1, C2, C3 | r01: it reads the pages | full: a format of data | `src/pages/invoices.*`, `src/export.js` |
 >
 > **Lanes:** none, r02 needs r01
 > **Shared outside the files:** none

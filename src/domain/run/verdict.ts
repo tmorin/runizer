@@ -38,6 +38,7 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
   const errors = [
     ...wrong,
     ...namesTwice(findings),
+    ...closedAtOnce(findings),
     ...asked
       .filter((id) => answers.filter((one) => one.check === id).length !== 1)
       .map((id) => `fields.answers: ${id} must be answered, once`),
@@ -55,6 +56,12 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
 /** Serious, and not closed since (CG-29). */
 export const isAgainst = ({ severity, status }: Statements["F"][number]): boolean =>
   severity === "serious" && status === "open";
+
+/** Only a finding of a reading before can be closed: otherwise a defect could pass by its status (CG-29, CG-42). */
+export const closedAtOnce = (findings: Statements["F"], earlier: Statements["F"] = []): string[] =>
+  findings
+    .filter((one) => one.status === "closed" && !earlier.some((old) => old.id === one.id))
+    .map((one) => `${one.id}: status: closed, though no reading before has found it`);
 
 /** The script believes the detail, not the word: the two must say the same. */
 export function disagreement(

@@ -3,8 +3,9 @@ import { z } from "zod";
 import { type Activity, ANALYSIS, ofWave, STEPS, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
-import { isAgainst } from "../run/verdict.ts";
+import { closedAtOnce, isAgainst } from "../run/verdict.ts";
 import { everyOne, type Statements } from "../statements.ts";
+import { type Quoted, refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";
 
 /** What each activity returned, once read: the three of a run, those of a wave. */
@@ -17,13 +18,17 @@ export type Judged =
   { readonly errors: string[] } | Instead | { readonly result: Result; readonly returned: Results };
 
 /** `before`: the results accepted before this one, which it must agree with. */
-export function judge(activity: Activity, value: unknown, before: Results): Judged {
+export function judge(activity: Activity, value: unknown, before: Results, seen: Quoted): Judged {
   const judged = readAgain(activity, value, before);
   if (!ofWave(activity) || !("returned" in judged)) return judged;
-  const F = judged.returned[activity]?.statements.F ?? [];
+  const step = judged.returned[activity];
+  const F = step?.statements.F ?? [];
+  const found = before.earlier?.[activity]?.statements.F ?? [];
   const errors = [
     ...(activity === "review-analysis" ? notPlaced(F, before) : []),
-    ...forgotten(F, before.earlier?.[activity]?.statements.F ?? []),
+    ...(step ? refusedBy(activity, step, before, seen) : []),
+    ...forgotten(F, found),
+    ...closedAtOnce(F, found),
   ];
   return errors.length > 0 ? { errors } : judged;
 }

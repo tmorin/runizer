@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge, whyNotLight } from "../../src/domain/index.ts";
-import { K, N, needs, work } from "../tools/results.ts";
+import { K, N, NOWHERE, needs, work } from "../tools/results.ts";
 
 function why(value: unknown): string | null {
-  const judged = judge("needs", value, {});
+  const judged = judge("needs", value, {}, NOWHERE);
   assert.ok("returned" in judged && judged.returned.needs, JSON.stringify(judged));
   return whyNotLight(judged.returned.needs);
 }
@@ -12,7 +12,12 @@ const fields = (more: object) => needs({ fields: { ...needs().fields, ...more } 
 
 test("CG-1A a name of test that a command could misread is refused", () => {
   const named = (name: string) => {
-    const judged = judge("needs", needs({ statements: [N, { ...K, see: { test: `a.js › ${name}` } }] }), {});
+    const judged = judge(
+      "needs",
+      needs({ statements: [N, { ...K, see: { test: `a.js › ${name}` } }] }),
+      {},
+      NOWHERE,
+    );
     return "errors" in judged ? judged.errors.join() : "";
   };
   assert.equal(named("l été: 1 › 2, a/b = 50%"), "");
@@ -36,7 +41,7 @@ test("CG-C1 a requirement or a check leads to a demand or a choice, by links tha
   const D = { type: "D", id: "D1", text: "so", from: ["E1"], principle: 5 };
   const FR = (from: string[]) => ({ type: "FR", id: "FR1", text: "must", from });
   const wrong = (...statements: object[]) => {
-    const judged = judge("needs", needs({ statements: [N, X, E, ...statements] }), {});
+    const judged = judge("needs", needs({ statements: [N, X, E, ...statements] }), {}, NOWHERE);
     return "errors" in judged ? judged.errors.join("; ") : "";
   };
   assert.equal(wrong(FR(["N1"]), { ...K, from: ["FR1"] }), "");
@@ -48,9 +53,14 @@ test("CG-C1 a requirement or a check leads to a demand or a choice, by links tha
 });
 
 test("CG-08 CG-C1 the choices of the code have their own names, and links that exist", () => {
-  const asked = judge("needs", needs(), {});
+  const asked = judge("needs", needs(), {}, NOWHERE);
   const wrong = (...statements: object[]) => {
-    const judged = judge("light-work", { ...work(), statements }, "returned" in asked ? asked.returned : {});
+    const judged = judge(
+      "light-work",
+      { ...work(), statements },
+      "returned" in asked ? asked.returned : {},
+      NOWHERE,
+    );
     return "errors" in judged ? judged.errors.join("; ") : "";
   };
   const D = { type: "D", id: "D1", text: "so", from: ["K1"], principle: 5 };
@@ -59,6 +69,7 @@ test("CG-08 CG-C1 the choices of the code have their own names, and links that e
     "light-work",
     work({ other_needs: [{ title: "t", text: "x" }] }),
     "returned" in asked ? asked.returned : {},
+    NOWHERE,
   );
   assert.ok("returned" in met);
   assert.match(wrong(D, D), /D1: this name is given twice/);

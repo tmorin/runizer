@@ -11,11 +11,20 @@ export function stepText({ statements, fields }: Step<WaveActivity>): string {
   ].join("\n");
 }
 
+/** Not refused: only a reader can say if it is wrong (CG-C3). */
+export const doubtsText = (doubts: readonly string[]): string =>
+  doubts.map((one) => `- ${one}`).join("\n") || "Nothing.";
+
 /** What an author receives to do its work again: it repairs what exists (CG-32). */
-export const reworkText = (mine: Step<WaveActivity>, findings: Statements["F"]): string =>
+export const reworkText = (
+  mine: Step<WaveActivity>,
+  findings: Statements["F"],
+  taken: readonly { readonly id: string }[],
+): string =>
   [
     "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is. What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
     `**What was found:**\n\n${lines(findings)}`,
+    `**Names already taken by other steps in the round before, never to be given to something new:** ${taken.map((one) => one.id).join(", ") || "none"}`,
     `**Your result:**\n\n${stepText(mine)}`,
   ].join("\n\n");
 

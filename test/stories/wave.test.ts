@@ -2,16 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { Project } from "../tools/project.ts";
+import { STEPS_OF_WAVE } from "../tools/results.ts";
 
-const [r01, r02] = EXAMPLES.roadmap.statements;
-const r03 = {
-  ...r02,
-  id: "r03",
-  text: "The file opens in a table",
-  after: [{ run: "r02", why: "its file" }],
-};
-const roadmap = { ...EXAMPLES.roadmap, statements: [r01, r02, r03] };
-const { findings, cause, objective, solution } = EXAMPLES;
+const { findings, cause, objective, solution, roadmap } = STEPS_OF_WAVE;
+/** A criterion that a rework will take out: nothing else cites it. */
+const C9 = { ...objective.statements[0], id: "C9" };
+const larger = { ...objective, statements: [C9, ...objective.statements] };
 const PASS = { ...EXAMPLES["review-analysis"], outcome: "pass", statements: [] };
 const all = [findings, cause, objective, solution, PASS, roadmap, PASS].map((result) => ({ result }));
 const [F1] = EXAMPLES["review-analysis"].statements;
@@ -38,7 +34,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
     project.git("status", "--porcelain"),
     project.git("branch"),
   ];
-  const wave = project.wave("let users export their invoices");
+  const wave = project.wave();
   assert.match(wave.stdout, /^Wave \d{8}-let-users-export/);
   assert.match(wave.stdout, /commits +none, and no branch/);
   assert.match(wave.stdout, /step 5, roadmap/);
@@ -85,7 +81,7 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   );
   project.write(".gitignore", "junit.xml\njunit.xml.d\n");
   project.commit();
-  const { stdout } = project.wave("x");
+  const { stdout } = project.wave();
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /L1: 1 files that git ignores were written.*junit\.xml\.d\/a/);
   assert.match(page, /L1: `src\/total\.js`; a copy is in/);
@@ -101,7 +97,7 @@ test("CG-06 a wave that closed leaves the folder free", (t) => {
   project.agentsAnswer({
     result: { ...findings, outcome: "handed-back", reason: "already met", statements: [] },
   });
-  assert.match(project.wave("x").stdout, /objective not reached: findings: handed back: already met/);
+  assert.match(project.wave().stdout, /objective not reached: findings: handed back: already met/);
   assert.equal(project.launches().length, 1);
   assert.match(project.runizer("start", "--run", "x").stdout, /^Run /);
 });
@@ -110,26 +106,18 @@ test("CG-14 CG-15 a step asked twice closes the wave, and what it wrote is put b
   const project = new Project(t);
   const badly = { result: { ...cause, statements: [], outcome: "ok" }, files: { "src/total.js": "broken" } };
   project.agentsAnswer({ result: findings }, badly, badly);
-  assert.match(project.wave("x").stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
+  assert.match(project.wave().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
   assert.equal(project.git("status", "--porcelain"), "");
   assert.deepEqual(moves(project).slice(-2), ["closing malformed", "closed closed"]);
-});
-
-test("CG-27 a human gets no roadmap that nobody read: a wave is not delivered yet", (t) => {
-  const project = new Project(t);
-  const refused = project.runizer("start", "x");
-  assert.equal(refused.status, 2);
-  assert.deepEqual(project.runs(), []);
 });
 
 test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done again with what follows, and read again", (t) => {
   const project = new Project(t);
   const noted = { id: "F2", severity: "noted", text: "A word is missing", on: "N1" };
-  const again = { ...objective, statements: objective.statements.slice(1) };
   project.agentsAnswer(
-    ...all.slice(0, 4),
-    rework({ id: "F3", on: "O1" }, { on: "C1" }, noted),
-    ...[{ result: again }, { result: solution }],
+    ...all.slice(0, 2),
+    ...[{ result: larger }, { result: solution }, rework({ id: "F3", on: "O1" }, { on: "C9" }, noted)],
+    ...all.slice(2, 4),
     {
       result: {
         ...PASS,
@@ -142,7 +130,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     },
     ...all.slice(5),
   );
-  const { stdout } = project.wave("x");
+  const { stdout } = project.wave();
   assert.match(stdout, /the roadmap is ready/);
   assert.deepEqual(activities(project), [
     ...["findings 1", "cause 1", "objective 1", "solution 1", "review-analysis 1"],
@@ -158,9 +146,10 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   assert.doesNotMatch(author, /### Accepted: (objective|solution)/);
   assert.match(
     author,
-    /What was found:\*\*\n\n- [^\n]*"id":"F3"[^\n]*\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"[\s\S]*Your result:[\s\S]*"id":"C1"/,
+    /What was found:\*\*\n\n- [^\n]*"id":"F3"[^\n]*\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"[\s\S]*Your result:[\s\S]*"id":"C9"/,
   );
-  assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C1$/m);
+  assert.match(author, /taken by other steps[^\n]*:\*\* D2, O1, O2/);
+  assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C9$/m);
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /Found by the readers, and left\n\n- noted: A word is missing/);
   const verdicts = project
@@ -177,11 +166,11 @@ test("CG-40 the maximum of the profile: read twice and still refused, the wave c
   const project = new Project(t);
   project.agentsAnswer(
     ...all.slice(0, 6),
-    rework({}, { id: "F2", status: "closed" }),
+    rework({}, { id: "F2" }),
     { result: roadmap },
-    rework({}),
+    rework({}, { id: "F2", status: "closed" }),
   );
-  assert.match(project.wave("x").stdout, /not reached: read 2 times, and still refused: F1: Nothing says/);
+  assert.match(project.wave().stdout, /not reached: read 2 times, and still refused: F1: Nothing says/);
   assert.deepEqual(activities(project).slice(5), [
     "roadmap 1",
     "review-roadmap 1",
@@ -193,11 +182,8 @@ test("CG-40 the maximum of the profile: read twice and still refused, the wave c
     .launches()
     .map((one) => one.brief)
     .slice(7);
-  assert.match(author, /What was found:\*\*\n\n- [^\n]*"id":"F1"[^\n]*\n\n/);
-  assert.match(
-    reader,
-    /Found before:\*\*\n\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"[^\n]*"status":"closed"/,
-  );
+  assert.match(author, /What was found:\*\*\n\n- [^\n]*"id":"F1"/);
+  assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"/);
 });
 
 test("CG-13 CG-42 a reader that does not say what to do again, or forgets a finding, is asked once more", (t) => {
@@ -213,7 +199,7 @@ test("CG-13 CG-42 a reader that does not say what to do again, or forgets a find
     ...[{ result: PASS }, { result: { ...PASS, statements: closed } }],
     ...all.slice(5),
   );
-  assert.match(project.wave("x").stdout, /the roadmap is ready/);
+  assert.match(project.wave().stdout, /the roadmap is ready/);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or of its step/);
   assert.match(briefs[8] ?? "", /F2: a finding of the reading before/);
@@ -224,8 +210,27 @@ test("CG-13 CG-42 a reader that does not say what to do again, or forgets a find
 
 test("CG-40 CG-42 still refused on a statement that the rework took out: the wave closes and says why", (t) => {
   const project = new Project(t);
-  const without = { ...objective, statements: objective.statements.slice(1) };
-  const refused = rework({ on: "C1" });
-  project.agentsAnswer(...all.slice(0, 4), refused, { result: without }, { result: solution }, refused);
-  assert.match(project.wave("x").stdout, /not reached: read 2 times, and still refused: F1/);
+  const refused = rework({ on: "C9" });
+  const first = [...all.slice(0, 2), { result: larger }, { result: solution }];
+  project.agentsAnswer(...first, refused, ...all.slice(2, 4), refused);
+  assert.match(project.wave().stdout, /not reached: read 2 times, and still refused: F1/);
+});
+
+test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid, and shows the rest to the reader", (t) => {
+  const project = new Project(t);
+  const [asked, ...others] = findings.statements;
+  project.write(".runizer/local/notes.txt", "mine");
+  const itself = { ...others[1], sources: [{ resource: "repo:./.runizer/local/notes.txt", quote: "mine" }] };
+  const invented = { ...asked, sources: [{ resource: "human", quote: "let users import" }] };
+  project.agentsAnswer(
+    { result: { ...findings, statements: [invented, others[0], itself, others[2]] } },
+    ...all,
+  );
+  assert.match(project.wave().stdout, /the roadmap is ready/);
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(briefs[1] ?? "", /N1: sources: these words are not in the need: let users import/);
+  assert.match(briefs[1] ?? "", /E1: sources: \.\/\.runizer\/local\/notes\.txt is not a text of the project/);
+  assert.deepEqual(activities(project).slice(0, 3), ["findings 1", "findings 1", "cause 1"]);
+  assert.doesNotMatch(briefs[7] ?? "for you to judge", /for you to judge/);
+  assert.match(briefs[5] ?? "", /for you to judge\n\n- E1 is used by nothing/);
 });

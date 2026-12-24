@@ -158,7 +158,7 @@ const reviewRules = (
 
 const RULES: Record<WaveActivity, string> = {
   findings: `- **Statements allowed:** \`N\` and \`E\`.
-- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words.
+- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find.
 - **\`for_whom\`, \`what_for\`:** \`null\` when neither the need nor the project says it.
 - **\`fields\`:** \`not_observed\`, a list of texts, empty if there is none; ${OTHER}. The test command is known: do not return it.
 - **Hand back** only if the need is already met, contradicts the facts, or asks only for what no agent may change.`,

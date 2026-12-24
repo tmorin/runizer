@@ -30,6 +30,21 @@ export function read(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
+/** Larger, a file is not a text that somebody quotes. */
+const LONGEST_TEXT = 2_000_000;
+/** The text of a file of this folder, links included, or nothing: never what is outside, nor in the folder `but`. */
+export function readInside(top: string, path: string, but: string): string | undefined {
+  const whole = join(top, path);
+  if (!existsSync(whole)) return undefined;
+  const real = realpathSync(whole);
+  const inside = realpathSync(top) + sep;
+  if (!real.startsWith(inside) || real.startsWith(join(inside, but) + sep)) return undefined;
+  const { size } = statSync(real);
+  return statSync(real).isFile() && size <= LONGEST_TEXT && isReadable(real)
+    ? readFileSync(real, "utf8")
+    : undefined;
+}
+
 /** Nothing if it does not exist, or if one of its parents is a file. */
 function lookAt(path: string) {
   if (!existsSync(dirname(path)) || !statSync(dirname(path)).isDirectory()) return undefined;

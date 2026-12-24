@@ -4,8 +4,11 @@ import { type Result, wrongFields } from "../result.ts";
 import {
   brokenLinks,
   everyOne,
+  leadsTo,
   type Named,
+  NO_DEMAND,
   namesTwice,
+  nobodyAsked,
   type Statements,
   statementsOf,
 } from "../statements.ts";
@@ -53,7 +56,7 @@ export function readNeeds(result: Result): Needs | { errors: string[] } {
 
 /** The chain from the need to the proof, for a run alone (CG-C1). */
 function chain({ statements }: Needs): string[] {
-  const { N, FR, NFR, K, X } = statements;
+  const { N, FR, NFR, K, X, D } = statements;
   const all = everyOne(statements);
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
@@ -61,9 +64,9 @@ function chain({ statements }: Needs): string[] {
     ...namesTwice(all),
     ...brokenLinks(all, new Set(all.map((one) => one.id))),
     ...[...required, ...K]
-      .filter((one) => !isAsked(one, statements))
-      .map((one) => `${one.id}: nobody asked for it: from leads to no demand (N) nor choice (D)`),
-    ...(N.length === 0 ? ["no demand (N): what is asked is not said"] : []),
+      .filter((one) => !leadsTo(one, [...N, ...D], [...required, ...K]))
+      .map((one) => nobodyAsked(one)),
+    ...(N.length === 0 ? [NO_DEMAND] : []),
     ...namesRefused(K),
     ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
     ...N.filter((one) => !cites([...required, ...K, ...X], one.id)).map(
@@ -73,17 +76,6 @@ function chain({ statements }: Needs): string[] {
       .filter((one) => !cites(K, one.id))
       .map((one) => `${one.id}: no check answers this requirement`),
   ];
-}
-
-/** From one requirement or check to another, it comes to a demand or a choice; a fact asks for nothing. */
-function isAsked(one: Named, statements: Statements, seen: readonly string[] = []): boolean {
-  const { N, FR, NFR, K, D } = statements;
-  if (seen.includes(one.id)) return false;
-  return one.from.some((name) => {
-    if ([...N, ...D].some((other) => other.id === name)) return true;
-    const through = [...FR, ...NFR, ...K].find((other) => other.id === name);
-    return through !== undefined && isAsked(through, statements, [...seen, one.id]);
-  });
 }
 
 /** A check that a test answers, with the name that the runner knows. */

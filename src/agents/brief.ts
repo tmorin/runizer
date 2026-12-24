@@ -136,7 +136,7 @@ function refusedText(activity: Activity, { errors, result }: NonNullable<Job["re
   const files =
     activity === "light-work" ? " The files are as it left them: go on from there, do not start again." : "";
   return [
-    `Only the form of its result was judged.${files} Correct what is said here, and return the whole result. It is not asked a third time.`,
+    `The script refused its result.${files} Correct what is said here, and return the whole result. It is not asked a third time.`,
     errors.map((one) => `- ${JSON.stringify(one)}`).join("\n"),
     ...(result
       ? [`What it returned:\n\n${quoted(JSON.stringify(result, null, 1).slice(0, LONGEST_REFUSED))}`]

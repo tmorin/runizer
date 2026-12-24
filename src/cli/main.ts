@@ -18,20 +18,11 @@ program
   .command("start")
   .description("Starts the work and follows it. It stays open: leave it in the background.")
   .argument("<need>", "what you need, in your own words")
-  .option("--run", "one change, in one run")
+  .option("--run", "one change, in one run, without a roadmap")
   .option("--title <title>", "a short name for this work")
   .action(async (need: string, options: { run?: true; title?: string }) => {
-    if (!options.run) {
-      say(
-        refused("CG-27", [
-          { found: "A wave is not delivered yet", type_this: 'runizer start --run "<one change>"' },
-        ]),
-      );
-      process.exitCode = EXIT.refused;
-      return;
-    }
     const outcome = await start(
-      { what: "run", need, title: options.title ?? null, place: process.cwd() },
+      { what: options.run ? "run" : "wave", need, title: options.title ?? null, place: process.cwd() },
       show,
     );
     if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));

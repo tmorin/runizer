@@ -106,7 +106,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-12 | A, V | It returns one result, in JSON, in the form given. Text meant for a human is Markdown inside it |
 | CG-13 | S | The script checks: the form, the identifiers, the links between statements (CG-C1), the allowed values, and the files really changed. It believes nothing else that the agent says |
 | CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits` is always undone, and the work counts as failed. The set-up files follow CG-24. If the project went to another branch or commit meanwhile, nothing is put back, as these files are not those of before, and the human is asked (CG-89) |
-| CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors; the files that it wrote for the code stay, and what is seen afterwards is the work of both. The second time at the same place, the loop stops |
+| CG-15 | S | No result, or one that the script refuses, for its form or for what the script sees of its content (CG-C1, quotes not found), is not a round: no validator was called. The launch is done once more with the list of errors; the files that it wrote for the code stay, and what is seen afterwards is the work of both. The second time at the same place, the loop stops |
 | CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started. This is an interruption (CG-46): another launch goes on with its work, as in CG-90. The stop is asked of the harness first, then every process bearing the mark of the launch is killed: killing the group alone is not enough |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, except the tools: a short list, the same for every launch, to which the settings (`tools`) may add (S-86), except the tool that launches other agents (AG-07). They have the rights that the harness already has in this folder: Runizer adds none at the launch (S-112), but the reading of a few folders (HA-13). Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
@@ -116,7 +116,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-29 | S | A verdict `pass` with a serious finding still open, or `rework` without one, is malformed |
+| CG-29 | S | A verdict `pass` with a serious finding still open, or `rework` without one, is malformed. So is a finding given as closed that no earlier reading had found |
 
 **Statements (S-106 to S-111)**
 
@@ -242,7 +242,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |
 | CG-46 | S | An interruption, or a check that could not run, is not a round. The second one at the same place stops the loop. A pause is never counted, nor a launch cut or refused because the harness is unavailable: another one goes on with its work (CG-90, CG-92) |
-| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count |
+| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result that the script refuses for its form, its links or its quotes is not one (CG-15) |
 
 **When it does not pass: one way for all (S-158).** It serves in four cases: a loop stops; an author hands back (AG-21); work put back no longer fits (WV-53); a finished run is seen false (WV-66). The script writes what happened, with its evidence, and launches the diagnosis: a fresh agent, which returns **one direction**.
 
@@ -449,7 +449,7 @@ Not settled before, open to correction:
 - The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
 - Tests: stopped at three times the expected duration.
 - The figures of CG-53: one `retry` for a subject, three directions without progress. To be corrected from the measures.
-- The first refusal of a broken chain is a round like any other (it was not, CG-C4).
+- A broken chain is refused as a wrong form is: once more, then the loop stops (CG-15). One rule in place of two: on the 15 results of the try, the script refused none.
 - When only an exit code is known, the suite counts as one test (CG-AE).
 - A need found on the way is a small committed file (CG-09).
 - The journal stays on the machine: a wave cannot be resumed on another one.

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../../src/domain/index.ts";
-import { K, N, needs, READ, verdict } from "../tools/results.ts";
+import { K, N, NOWHERE, needs, READ, verdict } from "../tools/results.ts";
 
-const asked = judge("needs", needs({ statements: [N, K, READ] }), {});
+const asked = judge("needs", needs({ statements: [N, K, READ] }), {}, NOWHERE);
 const before = "returned" in asked ? asked.returned : {};
 const wrong = (value: object): string => {
-  const judged = judge("verification", value, before);
+  const judged = judge("verification", value, before, NOWHERE);
   return "errors" in judged ? judged.errors.join("; ") : "";
 };
 const yes = { check: "K2", answer: "yes", place: "src/total.js:1" };
@@ -40,6 +40,11 @@ const REFUSED: [string, object, RegExp][] = [
   ],
   ["a yes without a place", { fields: { answers: [{ ...yes, place: "" }] } }, /place/],
   ["pass against a serious finding", { fields: { answers: [yes] }, statements: [F] }, /pass, against F1/],
+  [
+    "a finding closed at once",
+    { fields: { answers: [yes] }, statements: [{ ...F, status: "closed" }] },
+    /F1: status: closed, though/,
+  ],
   ["pass against a no", { fields: { answers: [{ ...yes, answer: "no" }] } }, /pass, against K2: no/],
   ["rework without a reason", { outcome: "rework", fields: { answers: [yes] } }, /rework, without/],
   [

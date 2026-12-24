@@ -36,8 +36,9 @@ export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts
 export type { Run } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
-export type { Statements } from "./statements.ts";
+export { everyOne, type Statements } from "./statements.ts";
 export { VERSION } from "./version.ts";
+export { doubts } from "./wave/chain.ts";
 export { decide } from "./wave/decide.ts";
 export { changedSinceRound, type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";

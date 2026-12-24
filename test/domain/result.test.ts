@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge, OUTER_FORM } from "../../src/domain/index.ts";
-import { K, N, needs } from "../tools/results.ts";
+import { K, N, NOWHERE, needs } from "../tools/results.ts";
 
 const errors = (value: unknown) => {
-  const judged = judge("needs", value, {});
+  const judged = judge("needs", value, {}, NOWHERE);
   return "errors" in judged ? judged.errors.join("\n") : "";
 };
 const instead = (value: unknown) => {
-  const judged = judge("needs", value, {});
+  const judged = judge("needs", value, {}, NOWHERE);
   return "instead" in judged ? judged.instead : "";
 };
 

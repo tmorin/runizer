@@ -35,7 +35,8 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | none | a run alone is split (RN-86) | `supervising` | its parts for the roadmap |
 | `analysing` 1 to 3 | result accepted | next step | |
 | `analysing` 1 to 4 | the step asks to stop | the same | CG-61 |
-| `analysing` n | result refused by the script, or rework asked at step 5 | the same | one round (CG-47) |
+| `analysing` n | result refused by the script for its form, its links or its quotes | the same | once more (CG-15) |
+| `analysing` 5 | rework asked | the same | one round (CG-47) |
 | `analysing` 4 | a technical analysis is asked | the same | it is made and reviewed, then the step is taken up again with it (AG-27) |
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes, and the commands that waited give what was announced | `analysing` 5 | CG-1A |
@@ -74,7 +75,7 @@ One author writes the four, one step after another; one review reads them togeth
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-20 | S | Each step receives the accepted results of the earlier ones, and cites their statements, not the conversation that produced them |
-| WV-21 | S | A result whose checks fail goes back to the author without calling a validator. It counts as a round (CG-47) |
+| WV-21 | S | A result whose checks fail goes back to the author without calling a validator, once (CG-15) |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
@@ -92,7 +93,7 @@ estimated.
 | --- | --- | --- |
 | WV-30 | S | Dependencies exist and form no cycle. Two runs of a lane do not depend on each other, even through others, and name nothing in common, files or not |
 | WV-31 | S | Every criterion is declared by at least one run. A run that declares none says what it is for. A roadmap may hold a single run |
-| WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light` |
+| WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light`. A full run says why |
 | WV-33 | V | Do the runs together lead to the objective? With several repositories, does each run leave the others working, in the order planned? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? Do two runs deliver the same thing? |
 | WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
@@ -242,7 +243,7 @@ Identifiers no longer used: WV-11, WV-35; since S-158 to S-160, WV-22 (in CG-61)
 Not settled before, open to correction:
 
 - "Skipped" is no longer a state; "waiting" and "paused" are marks.
-- A script check that fails in steps 1 to 5 counts as a round.
+- In steps 1 to 5, a form, a link or a quote that the script refuses is not a round (CG-15).
 - A choice against a decision confirmed by the human is escalated (WV-26).
 - A run added takes all the failures known, and goes before every run not finished (WV-66).
 - A failed merge of the origin calls no diagnosis (WV-49).

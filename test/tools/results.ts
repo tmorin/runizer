@@ -1,4 +1,8 @@
 // Results of agents, right by default.
+import { EXAMPLES } from "../../src/agents/wave-forms.ts";
+
+/** For what looks for no quote. */
+export const NOWHERE = { need: "", textOf: () => undefined };
 export const N = {
   ...{ type: "N", id: "N1", text: "The total has two decimals", from: [] },
   ...{
@@ -54,3 +58,35 @@ export const verdict = (other: object = {}) => ({
 });
 /** The three answers of a run that goes well. */
 export const ALL_WELL = [{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }];
+
+export const NEED = "let users export their invoices";
+const { findings, cause, objective, solution, roadmap } = EXAMPLES;
+const [asked, fact] = findings.statements as object[];
+const [r01, r02] = roadmap.statements as object[];
+const place = { sources: [{ resource: "repo:src/total.js", quote: "export const total" }] };
+/** A wave whose steps agree, made from the examples: each of them is for another need. */
+export const STEPS_OF_WAVE = {
+  findings: {
+    ...findings,
+    statements: [
+      { ...asked },
+      { ...asked, id: "N3" },
+      { ...fact, ...place },
+      { ...fact, ...place, id: "E2" },
+    ],
+  },
+  cause,
+  objective: {
+    ...objective,
+    statements: [...objective.statements, { ...objective.statements[0], id: "C4" }],
+  },
+  solution,
+  roadmap: {
+    ...roadmap,
+    statements: [
+      { ...r01 },
+      { ...r02 },
+      { ...r02, id: "r03", text: "The file opens in a table", after: [{ run: "r02", why: "its file" }] },
+    ],
+  },
+};

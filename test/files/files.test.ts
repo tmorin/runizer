@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { append, hashOf, imprint, names, read, write } from "../../src/files/index.ts";
+import { append, hashOf, imprint, names, read, readInside, write } from "../../src/files/index.ts";
 
 function folder(t: TestContext): string {
   const made = mkdtempSync(join(tmpdir(), "runizer-"));
@@ -73,4 +73,36 @@ test("CG-24 the imprint of files ends, whatever the links, and says what changed
   assert.deepEqual(seen(), before);
   writeFileSync(join(top, "set/0/file"), "two");
   assert.notEqual(seen().get("set/0/file"), before.get("set/0/file"));
+});
+
+test("CG-13 only a text of the folder is read inside it: nothing outside, no folder, no pipe, nothing huge", (t) => {
+  const top = folder(t);
+  const outside = join(folder(t), "secret.txt");
+  writeFileSync(outside, "secret");
+  write(join(top, "a/b.txt"), "b");
+  writeFileSync(join(top, "huge"), "x".repeat(2_000_001));
+  execFileSync("mkfifo", [join(top, "pipe")]);
+  symlinkSync(outside, join(top, "out"));
+  symlinkSync("a/b.txt", join(top, "in"));
+  write(join(top, "own/x"), "x");
+  symlinkSync("own", join(top, "way"));
+  assert.equal(readInside(top, "a/b.txt", "own"), "b");
+  assert.equal(readInside(top, "in", "own"), "b");
+  const nothing = [
+    "out",
+    `../${outside.split("/").slice(-2).join("/")}`,
+    "a",
+    ".",
+    "",
+    "pipe",
+    "huge",
+    "no",
+    "a/b.txt/c",
+    "own/x",
+    "/own/x",
+    "./a/../own/x",
+    `../${top.split("/").at(-1)}/own/x`,
+    "way/x",
+  ];
+  for (const path of nothing) assert.equal(readInside(top, path, "own"), undefined, path);
 });

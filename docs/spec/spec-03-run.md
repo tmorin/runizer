@@ -21,7 +21,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | needs | result accepted, checks tried | design | RN-10 to RN-14 |
 | needs | light run: result accepted, checks tried | code | no design phase of its own (RN-90, RN-91) |
 | needs | every check is already true | verification | nothing to do is a valid result |
-| needs, design, planning | result refused by the script | the same | one round (CG-47) |
+| needs, design, planning | result refused by the script for its form, its links or its quotes | the same | once more (CG-15) |
 | needs, design, planning, code | loop stopped, or handed back (AG-21) | diagnosis | |
 | design | a technical analysis is asked | the same | it is made and reviewed, then the design is taken up again with it (AG-27) |
 | design | result accepted | planning | |

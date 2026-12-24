@@ -120,6 +120,23 @@ export const brokenLinks = (all: readonly Named[], known: ReadonlySet<string>): 
     one.from.filter((name) => !known.has(name)).map((name) => `${one.id}: from: ${name} does not exist`),
   );
 
+/** All the names met from these ones, by what each leads to. */
+export function reached(from: readonly string[], next: (name: string) => readonly string[]): Set<string> {
+  const met = new Set(from);
+  for (const name of met) for (const other of next(name)) met.add(other);
+  return met;
+}
+
+/** Whether its links come to one of `ends`, straight or through others: a fact asks for nothing (CG-C1). */
+export function leadsTo(one: Named, ends: readonly Named[], through: readonly Named[]): boolean {
+  const met = reached(one.from, (name) => through.find((other) => other.id === name)?.from ?? []);
+  return ends.some((end) => met.has(end.id));
+}
+
+export const NO_DEMAND = "no demand (N): what is asked is not said";
+export const nobodyAsked = ({ id }: Named) =>
+  `${id}: nobody asked for it: from leads to no demand (N) nor choice (D)`;
+
 /** Numbers come from the agent: the script checks that each is given once (CG-08). */
 export function namesTwice(all: readonly Named[]): string[] {
   const names = all.map((one) => one.id);

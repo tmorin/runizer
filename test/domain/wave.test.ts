@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { type Activity, judge, type LineContent, type LineOf } from "../../src/domain/index.ts";
+import { type Activity, judge, judgeStep, type LineContent, type LineOf } from "../../src/domain/index.ts";
 import { exampleOf, ONE_OF_EACH } from "../tools/lines.ts";
+import { NOWHERE } from "../tools/results.ts";
 import { after } from "../tools/state.ts";
 
 const created: LineContent = { ...exampleOf("created"), what: "wave" };
@@ -58,12 +59,29 @@ test("WV-10 no test, no check, no commit in a wave yet", () => {
     assert.throws(() => after(created, first, line), /is impossible while the wave is analysing/);
 });
 
+test("CG-29 a reader of a wave closes only what was found before", () => {
+  const { statements, ...review } = EXAMPLES["review-roadmap"];
+  const closed = {
+    ...review,
+    outcome: "pass",
+    statements: statements.map((one) => ({ ...one, status: "closed" })),
+  };
+  const first = judge("review-roadmap", closed, {}, NOWHERE);
+  assert.match("errors" in first ? first.errors.join() : "", /F1: status: closed, though/);
+  const read = judgeStep("review-roadmap", EXAMPLES["review-roadmap"]);
+  assert.ok("returned" in read);
+  const earlier = { "review-roadmap": read.returned };
+  assert.ok("returned" in judge("review-roadmap", closed, { earlier }, NOWHERE));
+});
+
 test("CG-42 a finding still open keeps the statement that it was on, even taken out since", () => {
   const review = EXAMPLES["review-analysis"];
   const [asked] = review.statements;
   const on = (name: string) => ({ ...review, statements: [{ ...asked, on: name }] });
-  const read = judge("objective", EXAMPLES.objective, {});
+  const read = judgeStep("objective", EXAMPLES.objective);
   assert.ok("returned" in read);
-  assert.ok("returned" in judge("review-analysis", on("C1"), { earlier: read.returned }));
-  assert.ok("errors" in judge("review-analysis", on("C1"), {}));
+  assert.ok(
+    "returned" in judge("review-analysis", on("C1"), { earlier: { objective: read.returned } }, NOWHERE),
+  );
+  assert.ok("errors" in judge("review-analysis", on("C1"), {}, NOWHERE));
 });

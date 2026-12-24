@@ -180,7 +180,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 | a file | `repo:<path>`, `repo:<repository>:<path>` | `quote`: the passage; or `hash`, written by the script when nothing can be quoted |
 | a document | `document:<path>` | the same |
 | a command | `command:<command>` | `exit`; `output`: the words that matter; `in`: the folder; `harmless`: to repeat |
-| the human | `human:<wave>` for the need, `human:<wave>/<question>` for an answer | `quote` |
+| the human | `human` for the need, from an agent; the script gives the whole name, `human:<wave>`; `human:<wave>/<question>` for an answer | `quote` |
 | an item | `item:<identifier>` | — |
 | a choice | `choice:<whole name of the statement>` | — |
 
@@ -274,7 +274,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
   "outcome": "done",
   "reason": "",
   "statements": [
-    {"type": "N", "id": "N1", "text": "The invoices can be taken out as CSV", "for_whom": "the users", "what_for": null, "sources": [{"resource": "human:20261222-export-csv-91bd", "quote": "let users export their invoices"}]},
+    {"type": "N", "id": "N1", "text": "The invoices can be taken out as CSV", "for_whom": "the users", "what_for": null, "sources": [{"resource": "human", "quote": "let users export their invoices"}]},
     {"type": "E", "id": "E1", "text": "No page exports anything today", "sources": [{"resource": "command:grep -ri export src", "in": ".", "exit": 1, "harmless": true}]}
   ],
   "fields": {"not_observed": [], "other_needs": []},

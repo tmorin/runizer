@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import type { TestContext } from "node:test";
 import type { Answer } from "./false-claude.ts";
+import { NEED } from "./results.ts";
 
 const PROGRAM = resolve("src/cli/main.ts");
 const RUN = "node --test --test-reporter=junit --test-reporter-destination=junit.xml";
@@ -106,10 +107,8 @@ export class Project {
       encoding: "utf8",
     });
   }
-  /** Until change 5 of WP-26, a wave is reached by the tests only. */
-  wave(need: string): SpawnSyncReturns<string> {
-    const program = resolve("test/tools/start-wave.ts");
-    return spawnSync(process.execPath, [program, need], { cwd: this.top, env: this.env, encoding: "utf8" });
+  wave(): SpawnSyncReturns<string> {
+    return this.runizer("start", NEED);
   }
   runizerLeft(...args: string[]) {
     return spawn(process.execPath, [PROGRAM, ...args], {
