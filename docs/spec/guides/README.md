@@ -71,7 +71,7 @@ Then the knowledge of the whole, with guide 12.
 
 **Statements** have a letter and a number, and say in `from` where they come from: **N** demand, **E** fact, **U** cause, **C** criterion, **X** exclusion, **O** option, **D** choice, **r** run, **FR** and **NFR** requirements, **K** check, **T** task, **I** action (what cannot be undone), **F** finding. Numbers start again in each run. An *item* is a piece of the knowledge of the project; a *round*, one more try after a refusal.
 
-**A choice** follows five principles, in this order; the first that one option passes and the other fails decides: 1. what the human said; 2. what the project already does, unless this habit causes a defect; 3. what can be undone; 4. what a test can prove; 5. the simplest. A choice that the human did not make is "not confirmed".
+**A choice** follows five principles, in this order; the first that one option passes and the other fails decides: 1. what the human said: no choice goes against a sentence of the need, and one that does is always a serious defect; 2. what the project already does, unless this habit causes a defect; 3. what can be undone; 4. what a test can prove; 5. the simplest. A choice that the human did not make is "not confirmed". When two sentences of the need seem to disagree, keep the reading that makes both true; if there is none, hand back.
 
 **A run is light** only if: no contract, no format of data, nothing sensitive, nothing that cannot be undone, only checks that are tests or readings, five files at most, one obvious way.
 

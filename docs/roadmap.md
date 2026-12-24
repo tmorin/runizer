@@ -7,7 +7,7 @@ concern: In which order is the whole product made, and what can each version do?
 
 # Roadmap
 
-It covers the whole product (S-121), **the wave first** (S-157, S-161). The specifications say what; `spec/spec-09-scenarios.md` shows what a version can do: **a version is finished when its stories are played to their end** and `dev/dev-03-rules.md`, section 3, is held to. No date is given.
+It covers the whole product (S-121), **the wave first** (S-157, S-161, S-163). The specifications say what; `spec/spec-09-scenarios.md` shows what a version can do: **a version is finished when its stories are played to their end** and `dev/dev-03-rules.md`, section 3, is held to. No date is given.
 
 **How it is cut.** By slices that a human can use, never by piece of the program. The first version already goes from the need to the closing of a wave; each one after makes it stronger. A version that does not do something yet says so, and does something simpler and safe: it never pretends.
 
@@ -17,8 +17,8 @@ It covers the whole product (S-121), **the wave first** (S-157, S-161). The spec
 
 | Version | What the human can do with it | Stories |
 | --- | --- | --- |
-| **0.1 A wave that goes to its end** | give a need, get it cut in small runs, done one after the other, and closed, with the link from each demand to its proof | SC-03, its runs in the light form |
-| **0.2 The full run** | the same with bigger runs: needs, design, planning, then tasks, each with its check. A run alone too | SC-01 and SC-02 but what is learnt, SC-03 |
+| **0.1 A wave that goes to its end** | give a need, get it cut in runs, done one after the other, and closed, with the link from each demand to its proof. A run is light, or full: needs, design, planning, then tasks, each with its check. A run alone too | SC-03 but what is learnt |
+| **0.2 The first use** | use it on a project without telling it how the tests are run; an assistant drives it from `--help` alone | SC-01 and SC-02 but what is learnt |
 | **0.3 When it does not pass** | let it find another way by itself: try again, or change the plan | SC-05, and the last variant of SC-02 |
 | **0.4 Stop and wait** | leave it alone for a night: it goes on after a stop, asks, waits, and does what cannot be undone only with a yes | SC-04, SC-06, SC-07, SC-10, SC-11 |
 | **0.5 Learn and last** | let the project get richer from one wave to the next; a real wave of several hours, with limits | SC-12, the end of SC-01 |
@@ -48,7 +48,6 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| Full run | 0.2 | the roadmap may hold light runs only: a run that cannot be light is refused, one round; seen on the way, it is given up, with the reason |
 | Test command found | 0.2 | it is written in the settings, or the start is refused |
 | Diagnosis, change of the plan | 0.3 | a loop that stops, or an author that hands back: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
@@ -78,10 +77,11 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.1 A wave that goes to its end** | | |
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
 | WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made (`dev/wp-26.md`); a broken link is refused |
-| WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 in the light form, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
+| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
+| WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
-| | **0.2 The full run** | | |
-| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the test command found and tried; `--help` | SC-03 whole; SC-01 but what is learnt, driven by an assistant from `--help` alone |
+| | **0.2 The first use** | | |
+| WP-28 | **The first use** | the test command found and tried; a command written by an agent, judged harmless, then run by the script; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
 | WP-04 | **The three directions** | diagnosis, its limits, split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
@@ -127,7 +127,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 | Version | Requirements |
 | --- | --- |
-| 0.2 | CG-1A, CG-A0, WV-28, WV-38, RN-20 to RN-25, RN-30 to RN-34, RN-40, RN-43, RN-91, RN-93, RN-A2 |
+| 0.2 | CG-1A, CG-A0 |
 | 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-80 to RN-86, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |

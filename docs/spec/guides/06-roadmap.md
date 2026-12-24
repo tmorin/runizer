@@ -24,7 +24,8 @@ Usual size: 1 to 6 runs. One is often right.
 4. A dependency has a reason in words. Two runs at once share no file, nor anything outside the files.
 5. One repository per run. A shared contract changes by **expand and contract:** accept both, move, remove the old.
 6. What cannot be undone ends its run; first look for a way that can.
-7. In doubt between one run and two, one.
+7. When a change must alter nothing that is seen, and no test says so yet, what records today's behaviour is a **run of its own, before it:** it also shows that it fails when an output moves.
+8. In doubt between one run and two, one.
 
 ## Verify
 
@@ -34,7 +35,7 @@ Usual size: 1 to 6 runs. One is often right.
 | Is each one seen true alone, and does the project work after it, in each repository? | no |
 | Does a run hold two subjects, or do two hold one? | the check of one depends on the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
-| Is a light run light? | a condition fails |
+| Is a light run light? | a condition fails. The files named are an estimate: one missing is noted |
 | Does something that cannot be undone, or that the project forbids, hide under an ordinary name, or have work after it? | always |
 
 **Usual defects:** a run that prepares "for the next ones"; a last run that "finishes", without a result of its own.

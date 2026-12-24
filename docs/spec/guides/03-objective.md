@@ -20,7 +20,7 @@ Usual size: 2 to 6 criteria.
 ## Produce
 
 1. A **state** seen from outside, not a work nor a way: if the code can be rewritten without changing what is seen, the criterion stays true.
-2. For each, the observation: would it be **false today**, and still false if the work were badly done? A wish to keep something gives a criterion true today: say "to be kept".
+2. For each, the observation: would it be **false today**, and still false if the work were badly done? A wish to keep something gives a criterion true today: say "to be kept". True of two programs, it is seen in each.
 3. A figure comes from the need, a fact or a choice "not confirmed", with its conditions. A gain needs a measure showing that it can be reached; without one, ask for the figures before and after, without a threshold.
 4. Nothing that only the human or a later step makes true: a commit, an approval, a deployment.
 5. What a demand asked and is not here is an exclusion, with its reason.
