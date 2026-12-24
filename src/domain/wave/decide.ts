@@ -23,10 +23,13 @@ function decideWave(wave: Wave, results: Results): LoopAction | null {
   return (
     afterReading(wave, results) ??
     (wave.step === STEPS.length
-      ? write(stopped(wave, "not-delivered", "the roadmap is ready; to do its runs is not delivered yet"))
+      ? write(stopped(wave, "not-delivered", NOT_DELIVERED))
       : write(moves(wave, { to: "analysing", step: wave.step + 1, why: "result-accepted" })))
   );
 }
+
+const NOT_DELIVERED =
+  "None of its runs is done: this version of Runizer stops here. To change something, say it in the need and start again.";
 
 /** How many times a document is read, by profile (spec-01, section 6). */
 const READINGS = { LOW: 2, MEDIUM: 3, HIGH: 3 };

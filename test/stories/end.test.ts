@@ -101,7 +101,7 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
     /K2\. .*\n {2}\*\*yes\*\*, judged by an agent \(L3\), who read `src\/total\.js:1`/,
     /not confirmed\n\n- Rounded at the end only/,
     /- Taxes: They are not counted/,
-    /\| L1 \| needs \| 0\.\d s \| 1010 \| 340 \|/,
+    /\| L1 \| needs \| 0\.\d s \| 1,010 \| 340 \|/,
     /No retrospective/,
     /Your files unknown to git were there at the start.*\(1\): `notes\.txt`/,
   ])
@@ -311,7 +311,7 @@ test("RN-70 the words of an agent stay words on the page, and are said to be its
     { result: verdict() },
   );
   project.runizer("start", "--run", "x");
-  assert.match(page(project), /^The author says: \\<!-- \\`x\\` \\# Title$/m);
+  assert.match(page(project), /^The author says: \\<!-- `x` \\# Title$/m);
   assert.match(page(project), /^- K1\. Is it so\? \\\*\\\*yes/m);
 });
 

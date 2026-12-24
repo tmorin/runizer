@@ -9,8 +9,8 @@ import {
   STEPS,
   type State,
 } from "../domain/index.ts";
-import { afterwards, stateOf } from "./page.ts";
-import { NOT_REACHED } from "./wave.ts";
+import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
+import { endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
 export { measuresOf } from "./measures.ts";
@@ -111,16 +111,15 @@ function sayState({ to, phase, step, why }: LineOf<"state">): string {
 
 /** Unknown is never zero (CG-72). */
 function tokensOut({ figures }: LineOf<"launch-ended">): string {
-  const each = Object.values(figures.tokens).map((one) => one.output);
-  const all = each.reduce((sum, one) => (sum === null || one === null ? null : sum + one), 0);
-  return each.length === 0 || all === null ? "tokens unknown" : `${all} tokens written`;
+  const all = total(Object.values(figures.tokens).map((one) => one.output));
+  return all === null ? "tokens unknown" : `${tokensSaid(all)} tokens written`;
 }
 
 /** How the work ended (CG-B1). */
 export function ending(run: State, defect: string | null): string {
   const { id } = run.created;
   if (run.what === "wave")
-    return `${NOT_REACHED} ${shown(run.reason ?? "")}\nRunizer committed nothing.\nThe page: .runizer/local/waves/${id}/wave.md${words(defect)}`;
+    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: .runizer/local/waves/${id}/wave.md${words(defect)}`;
   const said = run.committed ? `One commit: ${run.committed.commit.slice(0, 7)}.` : "Nothing is committed.";
   const lines = afterwards(run).filter((row) => row !== "");
   const page = `The page: .runizer/local/waves/${id}/run.md`;

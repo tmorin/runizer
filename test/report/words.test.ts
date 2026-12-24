@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { seconds, told } from "../../src/report/words.ts";
+
+test("CG-70 a time is read at a glance", () => {
+  assert.deepEqual([0, 9_940, 10_400, 119_400, 119_600, 1_687_000].map(seconds), [
+    "0.0 s",
+    "9.9 s",
+    "10 s",
+    "119 s",
+    "2 min 0 s",
+    "28 min 7 s",
+  ]);
+});
+
+test("a text from elsewhere stays a text on a page, and what it marks as code stays code", () => {
+  const each: [string, string][] = [
+    ["in `a_b.yaml` and c_d", "in `a_b.yaml` and c\\_d"],
+    ["`<img>` <img>", "`<img>` \\<img\\>"],
+    ["one ` alone [x](y)", "one \\` alone \\[x\\](y)"],
+    ["``a`` *b*", "\\`\\`a\\`\\` \\*b\\*"],
+    ["`a\n# b`", "`a # b`"],
+  ];
+  for (const [text, expected] of each) assert.equal(told(text), expected);
+});

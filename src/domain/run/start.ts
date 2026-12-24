@@ -105,7 +105,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
 
   if (problems.length > 0 || !seen.settings || !harness || seen.branch === null || seen.commit === null)
     throw new Refusal("CG-B6", problems);
-  const title = asked.title ?? asked.need.trim().split("\n")[0]?.slice(0, 80) ?? "";
+  const title = asked.title ?? firstWords(asked.need);
   const id = `${today.slice(0, 10).replaceAll("-", "")}-${shortName(title)}-${chance}`;
   return {
     kind: "created",
@@ -165,6 +165,12 @@ function chosen(seen: Seen, problem: (found: string, type_this?: string) => void
       "Name one in .runizer/settings.yaml: harness: <name>",
     );
   return undefined;
+}
+
+/** The first line of the need, cut between two words. */
+function firstWords(need: string): string {
+  const [line = ""] = need.trim().split("\n");
+  return line.length <= 80 ? line : `${line.slice(0, 80).replace(/\s+\S{0,40}$/, "")}…`;
 }
 
 /** The short name of an identifier: it is also the name of a branch and of a folder (CG-08). */

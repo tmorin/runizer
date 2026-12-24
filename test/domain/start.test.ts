@@ -110,3 +110,12 @@ test("CG-08 the short name is safe for a branch and a folder", () => {
   assert.equal(id("x".repeat(90)), "x".repeat(30));
   assert.equal(id("a long need", "Total"), "total");
 });
+
+test("CG-08 the title is the first line of the need, cut between two words", () => {
+  const title = (need: string) => start({}, need).title;
+  assert.equal(title("Fix the total\nand the rest"), "Fix the total");
+  const cut = title(`${"word ".repeat(15)}another.long.word and more`);
+  assert.equal(cut, `${"word ".repeat(15).trim()}…`);
+  const long = "x".repeat(200);
+  assert.equal(title(`Fix ${long}`), `Fix ${long.slice(0, 76)}…`);
+});

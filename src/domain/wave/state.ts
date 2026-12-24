@@ -13,6 +13,8 @@ export interface Wave extends Common {
   readonly earlier: Common["accepted"];
   /** All that the reworks have put aside since the start. */
   readonly replaced: readonly LineOf<"accepted">[];
+  /** The roadmap was accepted: what follows is not delivered yet. */
+  readonly ready: boolean;
 }
 /** What one journal holds: a run alone, or a wave. */
 export type State = Run | Wave;
@@ -26,7 +28,7 @@ function evolve(state: State | null, line: Line): State {
   if (line.kind !== "created") throw new Error(`line ${line.n}: ${line.kind} before the journal is created`);
   return line.what === "run"
     ? newRun(line)
-    : { ...newly(line), what: "wave", step: 0, readings: 0, earlier: {}, replaced: [] };
+    : { ...newly(line), what: "wave", step: 0, readings: 0, earlier: {}, replaced: [], ready: false };
 }
 
 export const stepOf = ({ step }: Wave) => STEPS[step - 1];
@@ -68,8 +70,8 @@ function evolveWave(wave: Wave, line: Line): Wave {
   }
 }
 
-const ended = (wave: Wave, { to, subject }: LineOf<"state">): Wave =>
-  to === "closing" ? { ...wave, reason: subject ?? "" } : wave;
+const ended = (wave: Wave, { to, subject, why }: LineOf<"state">): Wave =>
+  to === "closing" ? { ...wave, reason: subject ?? "", ready: why === "not-delivered" } : wave;
 
 /** Forward, or back for a rework: what follows is done again, and what it was is kept beside. */
 function toStep(wave: Wave, step: number): Wave {

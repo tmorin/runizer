@@ -40,7 +40,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(wave.stdout, /profile LOW: the model sonnet, with a high effort/);
   assert.deepEqual(project.launches()[0]?.args.slice(-4), ["--model", "sonnet", "--effort", "high"]);
   assert.match(wave.stdout, /step 5, roadmap/);
-  assert.match(wave.stdout, /Closed, objective not reached: the roadmap is ready/);
+  assert.match(wave.stdout, /The roadmap is ready\. None of its runs is done/);
   assert.deepEqual(moves(project), [
     ...["analysing 1 launch-accepted", "analysing 2 result-accepted", "analysing 3 result-accepted"],
     ...[
@@ -64,8 +64,26 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   const page = project.read(`${folder}/wave.md`);
   assert.match(
     page,
-    /- r01\. .*\n.*\n- r02\. .*\n.*\n- r03\. The file opens in a table\n.*after r02, its file/,
+    /- r01\. .*\n {2}- for C4\n {2}- light\n(.*\n)*- r02\. (.*\n)*- r03\. The file opens in a table\n(.*\n)* {2}- after r02: its file\n/,
   );
+  assert.deepEqual(
+    [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]),
+    [
+      ...["What was asked", "Why it is so today", "The way chosen", "The runs, in order"],
+      "What must be true at the end",
+      ...["Chosen without you, not confirmed", "Left out", "Met on the way, not done"],
+      "Time and tokens",
+    ],
+  );
+  assert.match(
+    page,
+    /^- C1\. .*\n {2}- asked by: N1 “let users export their invoices”\n {2}- seen by: .*\n {2}- today: ./m,
+  );
+  assert.match(page, /^- C2\. .*\n {2}- not asked straight, but through D1: N1 “let users export/m);
+  assert.match(page, /^- O1, set aside\. .*\n(.*\n)*- O2, \*\*chosen\*\*\. ./m);
+  assert.match(page, /^- X1\. The PDF: another need, put aside$/m);
+  assert.match(page, /^\*\*The roadmap is ready\.\*\* None of its runs is done/m);
+  assert.match(page, /tokens read, [\d,]+ written\.$/m);
   assert.deepEqual(
     [project.git("rev-parse", "HEAD"), project.git("status", "--porcelain"), project.git("branch")],
     before,
@@ -111,6 +129,10 @@ test("CG-14 CG-15 a step asked twice closes the wave, and what it wrote is put b
   assert.match(project.wave().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
   assert.equal(project.git("status", "--porcelain"), "");
   assert.deepEqual(moves(project).slice(-2), ["closing malformed", "closed closed"]);
+  assert.match(
+    project.read(`${project.runs()[0]}/wave.md`),
+    /^## What was understood of the need\n\n- N1\. /m,
+  );
 });
 
 test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done again with what follows, and read again", (t) => {
@@ -133,7 +155,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     ...all.slice(5),
   );
   const { stdout } = project.wave();
-  assert.match(stdout, /the roadmap is ready/);
+  assert.match(stdout, /The roadmap is ready/);
   assert.deepEqual(activities(project), [
     ...["findings 1", "cause 1", "objective 1", "solution 1", "review-analysis 1"],
     ...["objective 2", "solution 2", "review-analysis 2", "roadmap 1", "review-roadmap 1"],
@@ -153,7 +175,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   assert.match(author, /given in the rounds before[^\n]*:\*\* D2, O1, O2/);
   assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C9$/m);
   const page = project.read(`${project.runs()[0]}/wave.md`);
-  assert.match(page, /Found by the readers, and left\n\n- noted: A word is missing/);
+  assert.match(page, /Found by another agent who read all this, and left\n\n- noted: A word is missing/);
   const verdicts = project
     .read(`.runizer/local/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`)
     .match(/.*"by":"L\d+","passed".*/g);
@@ -201,7 +223,7 @@ test("CG-13 CG-42 a reader that does not say what to do again, or forgets a find
     ...[{ result: PASS }, { result: { ...PASS, statements: closed } }],
     ...all.slice(5),
   );
-  assert.match(project.wave().stdout, /the roadmap is ready/);
+  assert.match(project.wave().stdout, /The roadmap is ready/);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or of its step/);
   assert.match(briefs[8] ?? "", /F2: a finding of the reading before/);
@@ -228,7 +250,7 @@ test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid,
     { result: { ...findings, statements: [invented, others[0], itself, others[2]] } },
     ...all,
   );
-  assert.match(project.wave().stdout, /the roadmap is ready/);
+  assert.match(project.wave().stdout, /The roadmap is ready/);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(briefs[1] ?? "", /N1: sources: these words are not in the need: let users import/);
   assert.match(briefs[1] ?? "", /E1: sources: \.\/\.runizer\/local\/notes\.txt is not a text of the project/);
@@ -253,7 +275,7 @@ test("CG-08 CG-30 CG-40 in MEDIUM: the larger model, three readings, and a name 
   );
   const { stdout } = project.wave();
   assert.match(stdout, /profile MEDIUM: the model opus, with a high effort/);
-  assert.match(stdout, /the roadmap is ready/);
+  assert.match(stdout, /The roadmap is ready/);
   assert.deepEqual(activities(project).slice(8, 12), [
     ...["objective 3", "objective 3", "solution 3", "review-analysis 3"],
   ]);

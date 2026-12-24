@@ -131,6 +131,8 @@ export function figures(lines: readonly Line[]): string[] {
   const activity = new Map(
     lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
   );
+  const read: (number | null)[] = [];
+  const written: (number | null)[] = [];
   const rows = lines.flatMap((line) => {
     if (line.kind === "tests-ended")
       return [
@@ -138,10 +140,13 @@ export function figures(lines: readonly Line[]): string[] {
       ];
     if (line.kind !== "launch-ended") return [];
     const { duration_ms, tokens } = line.figures;
-    const read = total(Object.values(tokens).flatMap((one) => [one.input, one.cache_read, one.cache_write]));
-    const written = total(Object.values(tokens).map((one) => one.output));
+    const each = Object.values(tokens);
+    const got = total(each.flatMap((one) => [one.input, one.cache_read, one.cache_write]));
+    const given = total(each.map((one) => one.output));
+    read.push(got);
+    written.push(given);
     return [
-      `| ${line.launch} | ${activity.get(line.launch)} | ${seconds(duration_ms)} | ${read} | ${written} |`,
+      `| ${line.launch} | ${activity.get(line.launch)} | ${seconds(duration_ms)} | ${tokensSaid(got)} | ${tokensSaid(given)} |`,
     ];
   });
   if (rows.length === 0) return ["No agent, no test."];
@@ -150,19 +155,23 @@ export function figures(lines: readonly Line[]): string[] {
     return one.kind === "launch-ended" ? one.figures.duration_ms : 0;
   });
   const all = each.reduce((sum, one) => sum + one, 0);
+  const spent =
+    read.length > 0 ? `; ${tokensSaid(total(read))} tokens read, ${tokensSaid(total(written))} written` : "";
   return [
     "| | What | Time | Tokens read | Tokens written |",
     "| --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    `In all: ${seconds(all)}.`,
+    `In all: ${seconds(all)}${spent}.`,
   ];
 }
 /** Unknown is never zero (CG-72). */
-function total(each: readonly (number | null)[]): string {
-  const all = each.reduce((sum, one) => (sum === null || one === null ? null : sum + one), 0);
-  return each.length === 0 || all === null ? "unknown" : String(all);
+export function total(each: readonly (number | null)[]): number | null {
+  if (each.length === 0) return null;
+  return each.reduce((sum, one) => (sum === null || one === null ? null : sum + one), 0);
 }
+export const tokensSaid = (count: number | null | undefined): string =>
+  count?.toString().replace(/\B(?=(\d{3})+$)/g, ",") ?? "unknown";
 
 /** The lines to type. Runizer types none of them. */
 export function afterwards(run: Run): string[] {
