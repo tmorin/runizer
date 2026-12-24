@@ -156,6 +156,10 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-150 | The plan of WP-02 is suspended. First, one small real need is done on Runizer itself, with the code as it is, in a copy made by `git worktree`. Then the operator decides if a run works in a copy or in the folder of the human |
 | S-151 | The eleven guides that the program does not use are removed; git keeps them. Changes S-139 and S-143 |
 | S-152 | Three rules take the place of others: nothing is added without a real case (DR-17); a reader also says what can be removed (DR-21); a package begins with a real try (`roadmap.md`, section 5). No tests at night (DR-12). Changes S-126 and S-143 |
+| S-153 | A run works in the folder where it is launched: no automatic copy. Who wants a copy makes it with `git worktree`. Seen at the first real need: the copy costs a preparation (dependencies, files made by a command, settings, trust) for a small gain |
+| S-154 | The target is Sonnet, then other models through other harnesses. So the checks stay in Runizer, and never rest on what one harness offers; a part of a guide is removed only when a trial with Sonnet shows that it is of no use |
+| S-155 | Runizer is compared with Claude Code alone at the next need, not at the end of the list: same need, same model (Sonnet) on both sides. Changes the order of the roadmap |
+| S-156 | One round of reading for each change or deliverable. A second agent checks the findings against the files; only those that hold are corrected, without a new round |
 
 **How they replace one another**
 

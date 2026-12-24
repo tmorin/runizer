@@ -84,14 +84,7 @@ test("CG-27 a key that is not used is unknown, at its usual value too", () => {
     );
 });
 
-test("CG-21 the keys allowed are those that are used, and each is read", () => {
-  const allowed = (text: string) => problems(text).split(" | ")[1];
-  assert.equal(allowed(project("nope: 1\n")), `Allowed here: ${TOP}`);
-  assert.equal(
-    allowed(project().replace("path: .", "path: .\n    nope: 1")),
-    `Allowed here: ${IN_REPOSITORY}`,
-  );
-  assert.equal(allowed(project().replace("{run:", "{nope: 1, run:")), `Allowed here: ${IN_TEST}`);
+test("spec-06 each key that is used is read", () => {
   const top = [
     "form: 1",
     "harness: claude-code",

@@ -19,16 +19,15 @@ It covers version 0.1, a run alone. What comes after waits for a real need, in `
 
 ## 2. What comes now
 
-Decided on 2026-12-24 (S-149 to S-152): try first, cut after. This order goes before the one of section 4.
+Decided on 2026-12-24 (S-149 to S-156): try first, cut after. This order goes before the one of section 4. Done: one small real need, on Runizer itself (commit c5b566b, one try, 8 min 48 s).
 
-1. **One small real need, on Runizer itself,** with the code as it is, in a copy made by hand with `git worktree`. Noted: what stops it, the time of the human, the tokens, the tries that failed.
-2. **The operator decides:** does a run work in a copy, or in the folder of the human?
+1. **The comparison, on one need:** Runizer and Claude Code alone, both with Sonnet (`ana/ana-20261222-comparison.md`).
+2. **The operator decides:** go on, or change what Runizer is.
 3. Make the code and the documents lighter: only what is lost without harm, one removal by commit.
 4. WP-02, its plan written again from what was seen. The former one, with what was tried on locks and on git: `git show d17b141:docs/dev/wp-02.md`.
-5. What makes a run go on after a failure (first part of WP-04), then five real needs.
-6. **The operator decides:** what is Runizer worth beside Claude Code alone? Same need, same model on both sides (`ana/ana-20261222-comparison.md`). Then the wave, or a better run.
+5. What makes a run go on after a failure (first part of WP-04), then the other needs of the comparison. Then the wave, or a better run.
 
-**What "better" means** (time of the human, hidden tests passed, defects found later, tokens) is written by the operator before step 6.
+**What "better" means** (time of the human, hidden tests passed, defects found later, tokens) is written by the operator before step 1.
 
 ## 3. What it does while the rest is missing
 

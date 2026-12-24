@@ -2,7 +2,7 @@
 
 | Place | Holds | Ids |
 | --- | --- | --- |
-| `vision.html` | the vision, in English. The artifact "Runizer en bref" is the same page in French: when one changes, the other is updated | — |
+| `vision.html` | the vision, in English | — |
 | `decisions.md` | the decisions of the operator, the only list | `S-nn`, `PR-nn` |
 | `spec/` | what the product must do; each requirement has one actor and can be tested | `CG-nn` common, `RN-nn` run, `KN-nn` knowledge, `AG-nn` agents, `FM-nn` formats, `EN-nn` engine, `HA-nn` link with the harness, `GD-nn` guides of the activities, `SC-nn` scenarios |
 | `roadmap.md` | what comes now, and the work packages of version 0.1 in order. Accepted (S-145) | `WP-nn` |
