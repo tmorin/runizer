@@ -6,7 +6,7 @@
 
 > **Criteria**
 > - C1 A user gets a file with their invoices, one line each. *from N1. Seen by: test `export › one line per invoice`. Today: no such test*
-> - C2 The file of 10 000 invoices is ready in less than 5 s. *from N2, E3, D2. Seen by: `node bench/export.js 10000`, exit 0. Today: no such command*
+> - C2 The file of 10 000 invoices is ready in less than 5 s. *from N2, E3, D2. Seen by: test `export › 10 000 invoices in 5 s`. Today: no such test*
 > - C3 The button can be reached with the keyboard. *from D1. Seen by: reading `src/pages/invoices.html`, as no test here opens a page. Today: no button*
 > - C4 The list stays sorted by date. *from N1, E4. Seen by: test `list › stays sorted`. Today: true, to be kept*
 >

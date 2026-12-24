@@ -52,6 +52,8 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Test command found | 0.2 | it is written in the settings, or the start is refused |
 | Diagnosis, change of the plan | 0.3 | a loop that stops, or an author that hands back: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
+| A command written by an agent (CG-1A) | 0.2 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command of the settings is run as before |
+| A silent agent (CG-16) | 0.4 | the human stops it by hand |
 | Tests that never end | 0.3 | the human stops them by hand; `start` shows how long they have lasted |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
 | Which tests a change concerns | 0.6 | a run repairs only the tests of the list that one of its checks needs, or that it wrote or changed (CG-A8) |
@@ -75,7 +77,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | --- | --- | --- | --- |
 | | **0.1 A wave that goes to its end** | | |
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
-| WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1); a launch that says nothing is stopped (CG-16) | a need gives a roadmap of three runs, with the false harness, then with the real one; a broken link is refused |
+| WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made (`dev/wp-26.md`); a broken link is refused |
 | WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 in the light form, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
 | | **0.2 The full run** | | |
@@ -85,7 +87,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
 | | **0.4 Stop and wait** | | |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
-| WP-03 | **The link with Claude Code** | rights, quota, login, protected files; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
+| WP-03 | **The link with Claude Code** | rights, quota, a silent agent (CG-16), login, protected files; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
 | WP-11 | **It waits** | questions while the rest goes on, message to the human, work set aside and taken again, `answer`, `pause`, `resume`, `give-up`, `close`, files changed by someone else | SC-07, SC-10, SC-11 |
 | WP-07 | **What cannot be undone** | the question, the yes typed, the action done once, what is allowed or forbidden in advance | SC-04 |
 | | **0.5 Learn and last** | | |
@@ -125,9 +127,9 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 | Version | Requirements |
 | --- | --- |
-| 0.2 | CG-A0, WV-28, WV-38, RN-20 to RN-25, RN-30 to RN-34, RN-40, RN-43, RN-91, RN-93, RN-A2 |
+| 0.2 | CG-1A, CG-A0, WV-28, WV-38, RN-20 to RN-25, RN-30 to RN-34, RN-40, RN-43, RN-91, RN-93, RN-A2 |
 | 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-80 to RN-86, AG-13, AG-21, FM-56 |
-| 0.4 | CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
+| 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
 | 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
 | 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |

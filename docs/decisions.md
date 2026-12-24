@@ -165,6 +165,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-159 | Runs are added to a wave only to repair a finished run, three per wave at most; the parts of a split are not counted. A run seen at fault at the closing can still be repaired. Changes S-42 |
 | S-160 | No special run repairs the tests. A test already red or unstable is repaired by the run whose change it concerns; the others are named on the final page. Changes S-41 |
 | S-161 | The product is built in five steps, the wave first: a wave of small runs from the need to its closing; the full run; when it does not pass; stop and wait; learn and last. Then the rest: tests chosen, origin, several repositories, runs side by side, dashboard, MCP, OpenCode. An action that cannot be undone is refused until the fourth step. Changes S-145 |
+| S-162 | The plan of WP-26 is accepted: the cut of a need into runs is tried with the real Claude Code before its code is written. The script runs no command written by an agent before 0.2 (S-68 holds from then on), and a silent agent is stopped by the script from 0.4 |
 
 **How they replace one another**
 
