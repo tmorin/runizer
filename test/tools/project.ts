@@ -72,7 +72,7 @@ export class Project {
     this.env["FALSE_CLAUDE"] = folder;
   }
   /** What each launch received. */
-  launches(): { args: string[]; brief: string; mark?: string; inside?: string }[] {
+  launches(): { args: string[]; brief: string; mark?: string; inside?: string; cache?: string }[] {
     const folder = this.env["FALSE_CLAUDE"] ?? "";
     const files = readdirSync(folder).filter((name) => /^\d+\.json$/.test(name));
     return files

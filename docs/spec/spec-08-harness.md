@@ -31,7 +31,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | HA-11 | S | **The list of tools is made by taking away, never by allowing.** With OpenCode, "allow" at the launch wins over a "deny" of the project (tried): it would bypass a guardrail (CG-18) |
 | HA-12 | S | At most six tools: read, edit, write, run a shell command, search by name, search in the text. The servers of tools (MCP) of the human are not loaded, unless `tools` names one |
 | HA-13 | S | **A launch may read** its own folder, the folder of its inputs, and the repositories declared (CG-8E, S-135). When the harness refuses to read elsewhere, the adapter gives these folders and no other. What a launch writes there is put back (CG-14, CG-8E) |
-| HA-14 | S | The environment is that of Runizer, plus the mark, without the variables by which a harness says "I am launched from inside myself". It is never written in a log (DR-09) |
+| HA-14 | S | The environment is that of Runizer, plus the mark and the life of the cache if this variable is not set (it wins over the setting `promptCacheTtl`), without the variables by which a harness says "I am launched from inside myself". It is never written in a log (DR-09) |
 | HA-30 | S | An adapter gives a model for `small`, `medium` and `large` only if its harness has names that last. Otherwise every size is the model that the human chose there, unless `models` says more; it is said at the start |
 
 ## 2. What each adapter knows
@@ -48,6 +48,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | Models by size | `haiku`, `sonnet`, `opus` | none |
 | Set-up files (CG-24), at the top of the project, where a launch is made | `.claude/` without `.claude/worktrees/`, `.mcp.json` | `opencode.json`, `opencode.jsonc`, `.opencode/` |
 | Skills of a project (AG-30) | `.claude/skills` | the same, `.opencode/skill`, `.opencode/skills`, `.agents/skills` |
+| Life of the cache | 5 minutes, by `CLAUDE_CODE_PROMPT_CACHE_TTL`: an hour, the default with a subscription, costs more to write. To measure again with runs, where a launch may wait for tests | not known |
 | Variable that says "inside me" (CG-26) | `CLAUDECODE` | `OPENCODE` |
 
 | Id | Who | Requirement |

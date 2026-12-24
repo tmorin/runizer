@@ -18,6 +18,8 @@ const MODELS = { small: "haiku", medium: "sonnet", large: "opus" };
 export const SET_UP = { files: [".claude", ".mcp.json"], but: [".claude/worktrees"] };
 /** The one that says "from inside me", and what goes with it (HA-14). No other is touched: the login may be there. */
 const INSIDE_ME = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID"];
+/** How long what was read stays cheap to read again. */
+const CACHE = "CLAUDE_CODE_PROMPT_CACHE_TTL";
 
 export async function find(folder: string): Promise<Harness | null> {
   const ended = await run(COMMAND, ["--version"], { folder });
@@ -46,6 +48,8 @@ export async function launch({ folder, brief, mark, model, effort }: LaunchOrder
     folder,
     input: brief,
     without: (name) => INSIDE_ME.includes(name),
+    // An hour of cache costs more to write, and the steps of a wave last a few minutes (HA-14).
+    plus: isSet(CACHE) ? {} : { [CACHE]: "5m" },
     mark,
   });
   const read = readEvents(ended.out, ended.err.trim());

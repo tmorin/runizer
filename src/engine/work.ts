@@ -5,6 +5,7 @@ import {
   changeText,
   doubtsText,
   launch,
+  leftText,
   needsText,
   readAgainText,
   reworkText,
@@ -371,6 +372,8 @@ function stepsOf(activity: Activity, results: Results, need: string) {
   });
   if (activity === "review-analysis")
     steps.push({ title: "Seen by the script, for you to judge", text: doubtsText(doubts(results, need)) });
+  const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
+  if (left.length > 0) steps.push({ title: "Left open by the reader of the analysis", text: leftText(left) });
   const { earlier } = results;
   const mine = earlier?.[activity];
   if (!earlier || !mine) return steps;

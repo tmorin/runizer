@@ -137,6 +137,7 @@ test("CG-14 CG-15 a step asked twice closes the wave, and what it wrote is put b
 
 test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done again with what follows, and read again", (t) => {
   const project = new Project(t);
+  const LEFT = '- {"severity":"noted","on":"N1","text":"A word is missing"}';
   const noted = { id: "F2", severity: "noted", text: "A word is missing", on: "N1" };
   project.agentsAnswer(
     ...all.slice(0, 2),
@@ -152,13 +153,15 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
         ],
       },
     },
-    ...all.slice(5),
+    ...[{ result: roadmap }, rework({ on: "r01" }), { result: roadmap }],
+    { result: { ...PASS, statements: [{ ...F1, on: "r01", status: "closed" }] } },
   );
   const { stdout } = project.wave();
   assert.match(stdout, /The roadmap is ready/);
   assert.deepEqual(activities(project), [
     ...["findings 1", "cause 1", "objective 1", "solution 1", "review-analysis 1"],
     ...["objective 2", "solution 2", "review-analysis 2", "roadmap 1", "review-roadmap 1"],
+    ...["roadmap 2", "review-roadmap 2"],
   ]);
   assert.ok(moves(project).includes("analysing 3 rework"));
   assert.match(stdout, /step 3, objective, again: refused by its reader/);
@@ -174,6 +177,15 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   );
   assert.match(author, /given in the rounds before[^\n]*:\*\* D2, O1, O2/);
   assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C9$/m);
+  // What the reader left open goes on, without its name, at each round of the roadmap; nothing that is closed.
+  const left = project
+    .launches()
+    .map((one) => one.brief.split("### Left open by the reader of the analysis")[1]);
+  assert.deepEqual(
+    left.map((one) => one?.match(/^- .*$/gm)?.[0]),
+    [...Array(8).fill(undefined), ...Array(4).fill(LEFT)],
+  );
+  assert.equal(left[8]?.match(/^- /gm)?.length, 1);
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /Found by another agent who read all this, and left\n\n- noted: A word is missing/);
   const verdicts = project

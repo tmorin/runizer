@@ -33,6 +33,7 @@ async function launch(folder: string): Promise<void> {
     brief,
     mark: env["RUNIZER_LAUNCH"],
     inside: env["CLAUDECODE"],
+    cache: env["CLAUDE_CODE_PROMPT_CACHE_TTL"],
   };
   writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
 

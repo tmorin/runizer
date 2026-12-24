@@ -15,6 +15,13 @@ export function stepText({ statements, fields }: Step<WaveActivity>): string {
 export const doubtsText = (doubts: readonly string[]): string =>
   doubts.map((one) => `- ${one}`).join("\n") || "Nothing.";
 
+/**
+ * What an accepted analysis leaves open goes to the roadmap and its reader (CG-43). Without names: nothing cites
+ * them, and the reader of the roadmap has an F1 of its own.
+ */
+export const leftText = (findings: Statements["F"]): string =>
+  `They refused nothing, and ask for no run of their own. The line of a run says what it does of each one that it meets.\n\n${lines(findings.map(({ severity, on, text }) => ({ severity, on, text })))}`;
+
 /** What an author receives to do its work again: it repairs what exists (CG-32). */
 export const reworkText = (
   mine: Step<WaveActivity>,

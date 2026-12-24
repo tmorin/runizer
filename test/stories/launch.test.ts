@@ -24,6 +24,15 @@ test("CG-10 HA-10 HA-12 HA-14 a launch receives its brief apart from the command
   assert.ok(!launch?.args.some((one) => /allow|permission|fallback|dangerously/i.test(one)));
   assert.match(launch?.mark ?? "", /^\d{8}-the-total-is-wrong-\w{4}\/L1$/);
   assert.equal(launch?.inside, undefined);
+  assert.equal(launch?.cache, "5m");
+});
+
+test("HA-14 how long the cache lives, once chosen by the human, stays", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer({ result: NEEDS });
+  project.env["CLAUDE_CODE_PROMPT_CACHE_TTL"] = "1h";
+  project.runizer("start", "--run", "The total is wrong");
+  assert.equal(project.launches()[0]?.cache, "1h");
 });
 
 test("CG-70 FM-42 a launch gives back its result, its time and its tokens, and all is kept", (t) => {
