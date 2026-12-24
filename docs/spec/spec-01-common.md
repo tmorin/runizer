@@ -184,7 +184,7 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 | CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, with the folders of skills (S-128), and without the instruction files for agents (S-57). The lists of all the known harnesses apply together. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | The harness is the one named, otherwise the one Runizer is launched from, otherwise the only known one installed, which is said (S-118). With several, or none, the start is refused, with their names |
-| CG-27 | S | A value or a command whose requirement is marked [later], or is not in the version delivered (`docs/later.md`), is refused as "not delivered yet": `branch: run`, `exit: pull-request`, and `commit: never` for the project in a wave. A run alone accepts `commit: never` |
+| CG-27 | S | A value of a setting that this version uses, or a command, whose requirement is marked [later], or is not in the version delivered (`docs/later.md`), is refused as "not delivered yet". A key of the settings that this version does not use is refused as any unknown key (CG-21), whatever its value |
 | CG-28 | S | `instruction` is given to every launch of an agent, `commit_trailer` ends every commit |
 | CG-34 | S | Runizer never changes the settings, nor behaves differently, because of the measures. It may write a proposal on the final page (S-35) |
 

@@ -34,7 +34,7 @@ Decided on 2026-12-24 (S-149 to S-152): try first, cut after. This order goes be
 
 "0.2" and after, and WP-10 and after, are in `later.md`.
 
-A setting or a command that asks for what is missing is refused, "not delivered yet" (CG-27).
+A key of the settings that is not used yet is refused as unknown. A value of a key that is used, or a command, that asks for what is missing is refused, "not delivered yet" (CG-27).
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |

@@ -6,7 +6,6 @@ import type { Problem, SettingsRead } from "../domain/index.ts";
 export const SETTINGS = ".runizer/settings.yaml";
 
 const text = z.string().min(1);
-const duration = z.string().regex(/^[1-9]\d*[mhd]$/, "a number and `m`, `h` or `d`");
 const inRepository = text.refine((path) => !path.startsWith("/") && !path.split("/").includes(".."), {
   message: "a folder of the repository",
 });
@@ -30,21 +29,14 @@ function outOfQuotes(command: string, mark: string): boolean {
 
 const repository = z.strictObject({
   path: text,
-  branch: z.enum(["wave", "current", "run"]).optional(),
-  commit: z.enum(["per-run", "never"]).optional(),
-  exit: z.enum(["none", "push", "pull-request"]).optional(),
   test: z
     .strictObject({
       run: text.optional(),
       in: inRepository.optional(),
       one: with_("{test}").optional(),
-      related: with_("{files}").optional(),
-      fast: text.optional(),
       report: inRepository.optional(),
-      share: z.int().min(1).max(100).optional(),
     })
     .optional(),
-  prepare: z.strictObject({ run: text, in: inRepository.optional() }).optional(),
 });
 const file = z.strictObject({
   form: z.literal(1).optional(),
@@ -52,30 +44,10 @@ const file = z.strictObject({
   profile: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
   /** It goes in every brief. */
   instruction: text.max(5000).optional(),
-  parallel: z.strictObject({ runs: z.union([z.boolean(), z.int().min(2)]) }).optional(),
   repos: z.record(z.string().regex(/^[A-Za-z0-9-]+$/), repository).optional(),
-  include_run_files: z.boolean().optional(),
   commit_trailer: z
     .string()
     .regex(/^[A-Za-z0-9-]+: \S.*$/, "one line, `Key: value`")
-    .optional(),
-  limits: z
-    .strictObject({
-      cost: z.number().positive().optional(),
-      duration: duration.optional(),
-      off_limits: z.array(text).optional(),
-    })
-    .optional(),
-  actions: z
-    .strictObject({
-      allow: z.array(z.strictObject({ run: text, target: text })).optional(),
-      never: z.array(z.union([z.strictObject({ run: text }), z.strictObject({ target: text })])).optional(),
-    })
-    .optional(),
-  tools: z.array(text).optional(),
-  index_line: z.boolean().optional(),
-  models: z
-    .record(text, z.strictObject({ small: text.optional(), medium: text.optional(), large: text.optional() }))
     .optional(),
 });
 type File = z.infer<typeof file>;
@@ -122,23 +94,9 @@ function delivered(read: File): { problems: Problem[]; project: z.infer<typeof r
     });
   const asked: [string, unknown, unknown][] = [
     ["profile", read.profile, "LOW"],
-    ["parallel.runs", read.parallel?.runs, false],
-    ["include_run_files", read.include_run_files, false],
-    ["limits", read.limits, undefined],
-    ["actions", read.actions, undefined],
-    ["tools", read.tools, undefined],
-    ["index_line", read.index_line, false],
-    ["models", read.models, undefined],
     ...repositories
       .filter(([other]) => other !== name)
       .map(([other]): [string, unknown, unknown] => [`repos.${other}`, "a second repository", undefined]),
-    [`repos.${name}.branch`, project?.branch, "wave"],
-    [`repos.${name}.commit`, project?.commit, "per-run"],
-    [`repos.${name}.exit`, project?.exit, "none"],
-    [`repos.${name}.prepare`, project?.prepare, undefined],
-    [`repos.${name}.test.related`, project?.test?.related, undefined],
-    [`repos.${name}.test.fast`, project?.test?.fast, undefined],
-    [`repos.${name}.test.share`, project?.test?.share, undefined],
   ];
   for (const [key, value, usual] of asked)
     if (value !== undefined && value !== usual)
@@ -170,7 +128,6 @@ function keysAt(path: readonly PropertyKey[]): string[] {
     at = inner(at);
     if (at instanceof z.ZodObject) at = at.shape[String(step)];
     else if (at instanceof z.ZodRecord) at = at.valueType;
-    else if (at instanceof z.ZodArray) at = at.element;
   }
   at = inner(at);
   return at instanceof z.ZodObject ? Object.keys(at.shape) : [];

@@ -3,6 +3,9 @@ import { test } from "node:test";
 import { settle } from "../../src/settings/index.ts";
 
 const TEST = 'test: {run: npm test, one: "npm test -- {test}", report: j.xml}';
+const TOP = "form, harness, profile, instruction, repos, commit_trailer";
+const IN_REPOSITORY = "path, test";
+const IN_TEST = "run, in, one, report";
 const project = (more = "") => `repos:\n  main:\n    path: .\n    ${TEST}\n${more}`;
 function problems(text: string | undefined): string {
   const settled = settle(text);
@@ -32,11 +35,10 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   [
     "CG-21 an unknown key further down",
     project().replace("path: .", "path: .\n    brunch: wave"),
-    /repos\.main\.brunch.*branch/,
+    /repos\.main\.brunch is unknown \| Allowed here: path, test/,
   ],
   ["CG-21 an unknown value", project("profile: low\n"), /profile: .*LOW/],
   ["FM-11 a number where a text is expected", project("instruction: 1.10\n"), /instruction/],
-  ["FM-11 `yes` is not true", project("index_line: yes\n"), /index_line/],
   ["FM-11 a key given twice", project("profile: LOW\nprofile: LOW\n"), /profile|unique/i],
   ["FM-12 a command without its mark", project().replace("{test}", ""), /\{test\}/],
   ["FM-12 a mark inside quotes", project().replace("-- {test}", "-- '-t {test}'"), /out of any quote/],
@@ -49,49 +51,71 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   ["a file that is not YAML", "repos: [", /settings\.yaml/],
   ["spec-06 no repository at `.`", project().replace("path: .", "path: ../api"), /has the path/],
   ["CG-27 no test command", undefined, /not delivered yet \| .*repos/],
-  ["CG-27 another profile", project("profile: HIGH\n"), /profile: "HIGH" is not delivered yet/],
-  ["CG-27 runs in parallel", project("parallel: {runs: 3}\n"), /parallel\.runs: 3/],
-  ["CG-27 a limit", project("limits: {cost: 20}\n"), /limits/],
-  [
-    "CG-27 pull requests",
-    project().replace("path: .", "path: .\n    exit: pull-request"),
-    /repos\.main\.exit/,
-  ],
-  ["CG-27 a second repository", `${project()}  api: {path: ../api}\n`, /repos\.api/],
 ];
 for (const [what, text, expected] of REFUSED)
   test(`${what} is refused`, () => assert.match(problems(text), expected));
 
-test("CG-27 a default written in full is not refused", () => {
-  const full = project("profile: LOW\nparallel: {runs: false}\nindex_line: false\n");
-  assert.equal(
-    problems(full.replace("path: .", "path: .\n    branch: wave\n    commit: per-run\n    exit: none")),
-    "",
-  );
-});
-
-test("CG-27 each key that this version does not follow is refused, never ignored", () => {
-  const more = {
-    include_run_files: "true",
+test("CG-27 a key that is not used is unknown, at its usual value too", () => {
+  const unknown = (text: string, key: string, allowed: string) =>
+    assert.equal(problems(text), `.runizer/settings.yaml: ${key} is unknown | Allowed here: ${allowed}`);
+  const top = {
+    parallel: "{runs: false}",
+    include_run_files: "false",
+    limits: "{cost: 20}",
     actions: "{never: [{target: x}]}",
     tools: "[a]",
-    index_line: "true",
+    index_line: "false",
     models: "{claude-code: {small: a}}",
   };
-  for (const [key, value] of Object.entries(more))
-    assert.match(problems(project(`${key}: ${value}\n`)), new RegExp(`${key}: .*not delivered yet`));
-  const inside = { branch: "current", commit: "never", exit: "push", prepare: "{run: x}" };
-  for (const [key, value] of Object.entries(inside))
-    assert.match(
-      problems(project().replace("path: .", `path: .\n    ${key}: ${value}`)),
-      new RegExp(`main\\.${key}`),
+  for (const [key, value] of Object.entries(top)) unknown(project(`${key}: ${value}\n`), key, TOP);
+  const inRepository = { branch: "wave", commit: "per-run", exit: "none", prepare: "{run: x}" };
+  for (const [key, value] of Object.entries(inRepository))
+    unknown(
+      project().replace("path: .", `path: .\n    ${key}: ${value}`),
+      `repos.main.${key}`,
+      IN_REPOSITORY,
     );
-  for (const one of ["related: 'x {files}'", "fast: x", "share: 5"])
-    assert.match(
-      problems(project().replace("{run: npm test", `{${one}, run: npm test`)),
-      /main\.test\./,
-      one,
+  const inTest = { related: "'x {files}'", fast: "x", share: "5" };
+  for (const [key, value] of Object.entries(inTest))
+    unknown(
+      project().replace("{run: npm test", `{${key}: ${value}, run: npm test`),
+      `repos.main.test.${key}`,
+      IN_TEST,
     );
+});
+
+test("CG-21 the keys allowed are those that are used, and each is read", () => {
+  const allowed = (text: string) => problems(text).split(" | ")[1];
+  assert.equal(allowed(project("nope: 1\n")), `Allowed here: ${TOP}`);
+  assert.equal(
+    allowed(project().replace("path: .", "path: .\n    nope: 1")),
+    `Allowed here: ${IN_REPOSITORY}`,
+  );
+  assert.equal(allowed(project().replace("{run:", "{nope: 1, run:")), `Allowed here: ${IN_TEST}`);
+  const top = [
+    "form: 1",
+    "harness: claude-code",
+    "profile: LOW",
+    "instruction: be brief",
+    'commit_trailer: "Run: x"',
+    "",
+  ].join("\n");
+  assert.deepEqual(settle(top + project().replace("{run:", "{in: sub, run:")), {
+    settings: {
+      harness: "claude-code",
+      profile: "LOW",
+      instruction: "be brief",
+      test: { run: "npm test", in: "sub", one: "npm test -- {test}", report: "j.xml" },
+      commit_trailer: "Run: x",
+    },
+  });
+});
+
+test("CG-27 another profile and a second repository are still not delivered", () => {
+  const found = problems(`profile: HIGH\n${project()}  api: {path: ../api}\n`);
+  assert.match(found, /profile: "HIGH" is not delivered yet/);
+  assert.match(found, /repos\.api: "a second repository" is not delivered yet/);
+  assert.doesNotMatch(found, /is unknown/);
 });
 
 test("FM-10 a refusal names the value; FM-12 each mark is looked at", () => {
