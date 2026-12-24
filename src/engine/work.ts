@@ -130,9 +130,12 @@ async function doOthers(
 ): Promise<void> {
   const { test } = run.created.settings;
   const ours = [join(test.in, test.report), ...(run.changed?.files.map((one) => one.path) ?? [])];
-  const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
-  if (since.length === 0 || (await movedTo(top, run))) return;
+  if (await movedTo(top, run)) return;
+  // First: an ignored file that was staged by force would pass for a file of the project.
+  await unstage(top);
+  const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
+  if (since.length === 0) return;
   const followed = new Set(await namesFollowed(top));
   const say = async (changes: Change[], put_back: boolean) => {
     if (changes.length === 0) return;
@@ -202,10 +205,12 @@ async function doCompare(
   const report = join(top, test.in, test.report);
   // An agent that runs the tests leaves it: it is no part of the change.
   if (!isFolder(report)) remove(report);
-  const after = await takePoint(top, restore);
-  const all = await between(top, restore, after);
   // On another branch, these files are not those of before: writing the old ones there would spoil it.
   const moved = await movedTo(top, run);
+  // First: an ignored file that was staged by force would pass for a file of the project.
+  if (!moved) await unstage(top);
+  const after = await takePoint(top, restore);
+  const all = await between(top, restore, after);
   const undo = mayUndo && !moved;
   // Hidden by a rule that this launch has written: it goes in no commit.
   const seen = mayUndo ? null : await unseenSince(top, since, after);
@@ -216,7 +221,6 @@ async function doCompare(
   const copies = join(journal.folder, "saved", name);
   if (undo) await putBack(top, restore, changes, copies);
   else await saveAsBefore(top, restore, yours, copies);
-  if (!moved) await unstage(top);
   const copied = undo ? changes.some((one) => one.how !== "removed") : yours.length > 0;
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.

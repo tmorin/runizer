@@ -73,6 +73,33 @@ test("EN-39 the human goes to another branch while the tests run: none of its fi
   assert.equal(project.read("snapshot.txt"), "of the feature");
 });
 
+const FORCED = ["git", "add", "-f", ".env"];
+const withSecret = (project: Project) => {
+  project.write(".gitignore", "junit.xml\n.env\n");
+  project.commit();
+  project.write(".env", "secret");
+};
+
+test("CG-85 an agent forces git to follow an ignored file: it stays where it is, and goes in no commit", (t) => {
+  const project = new Project(t);
+  withSecret(project);
+  const [first, second, third] = ALL_WELL;
+  project.agentsAnswer({ ...first, runs: FORCED }, { ...second, runs: FORCED }, { ...third, runs: FORCED });
+  assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
+  assert.equal(project.read(".env"), "secret");
+  assert.equal(project.git("log", "--all", "--format=%h", "--", ".env"), "");
+  assert.equal(project.git("status", "--porcelain"), "");
+});
+
+test("CG-85 the tests force git to follow an ignored file: it stays where it is, and goes in no commit", (t) => {
+  const project = withTests(t, FORCED.join(" "));
+  withSecret(project);
+  project.agentsAnswer(...ALL_WELL);
+  assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
+  assert.equal(project.read(".env"), "secret");
+  assert.equal(project.git("log", "--all", "--format=%h", "--", ".env"), "");
+});
+
 test("CG-85 the work stops ignoring a folder and writes there: the run stops, no commit goes without the file", (t) => {
   const project = new Project(t);
   project.write(".gitignore", "junit.xml\nlib/\n");
