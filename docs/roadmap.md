@@ -7,38 +7,38 @@ concern: In which order is the whole product made, and what can each version do?
 
 # Roadmap
 
-It covers the whole product (S-121). The specifications say what; `spec/spec-09-scenarios.md` shows what a version can do: **a version is finished when its stories are played to their end** and `dev/dev-03-rules.md`, section 3, is held to. No date is given.
+It covers the whole product (S-121), **the wave first** (S-157, S-161). The specifications say what; `spec/spec-09-scenarios.md` shows what a version can do: **a version is finished when its stories are played to their end** and `dev/dev-03-rules.md`, section 3, is held to. No date is given.
 
-**How it is cut.** By slices that a human can use, never by piece of the program. The most uncertain first. The first package is a skeleton that walks: thin, from the need to the commit, with the real harness. A version that does not do something yet says so, and does something simpler and safe: it never pretends.
+**How it is cut.** By slices that a human can use, never by piece of the program. The first version already goes from the need to the closing of a wave; each one after makes it stronger. A version that does not do something yet says so, and does something simpler and safe: it never pretends.
 
 **Words.** What the specifications call "the first version" is 1.0; what they mark **[later]** is 1.1. A step of a story that needs a later version is played as section 3 says.
-
-**What comes now (S-157):** the wave from the first version. The order below still puts a run alone first: it is written again once the exceptions are made simpler. No package starts before.
 
 ## 1. The versions
 
 | Version | What the human can do with it | Stories |
 | --- | --- | --- |
-| **0.1 A run alone** | give a small or a middle change, get one verified commit; stop, go on, answer | SC-01, SC-02 |
-| **0.2 A wave** | give a need, and get it done in several runs, for hours, alone | SC-03, SC-04, SC-05, SC-06, SC-10, SC-11 |
-| **0.3 A living project** | use it on an old project, that others change, whose tests are slow or red; it learns, measures before choosing, and is followed on a screen | SC-07, SC-08, SC-12, SC-14 |
-| **0.4 Several at once** | change several repositories; let runs go side by side | SC-09 |
-| **0.5 OpenCode** | the same with another harness | SC-13 |
+| **0.1 A wave that goes to its end** | give a need, get it cut in small runs, done one after the other, and closed, with the link from each demand to its proof | SC-03, its runs in the light form |
+| **0.2 The full run** | the same with bigger runs: needs, design, planning, then tasks, each with its check. A run alone too | SC-01 and SC-02 but what is learnt, SC-03 |
+| **0.3 When it does not pass** | let it find another way by itself: try again, or change the plan | SC-05, and the last variant of SC-02 |
+| **0.4 Stop and wait** | leave it alone for a night: it goes on after a stop, asks, waits, and does what cannot be undone only with a yes | SC-04, SC-06, SC-07, SC-10, SC-11 |
+| **0.5 Learn and last** | let the project get richer from one wave to the next; a real wave of several hours, with limits | SC-12, the end of SC-01 |
+| **0.6 A living project** | use it on an old project, that others change, whose tests are slow; measure before choosing; follow it on a screen | SC-08, SC-14 |
+| **0.7 Several at once** | change several repositories; let runs go side by side | SC-09 |
+| **0.8 OpenCode** | the same with another harness | SC-13 |
 | **1.0 For everybody** | install it without knowing its authors; files that later versions still read | all |
 | **1.1 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
 
 After, without a plan: other harnesses, other systems, by the community (S-90).
 
-## 2. Four moments to decide
+## 2. Three moments to decide
 
 At each one the operator says "go on", or we stop and think.
 
 | When | The question | With what |
 | --- | --- | --- |
-| **After WP-05** | Is a light run worth its price, beside Claude Code alone? | needs 1 to 4 of the comparison (`ana/ana-20261222-comparison.md`), test command written in the settings |
-| **After 0.1** | And a full run? | needs 5 to 7, 9 and 10 |
-| **After WP-13** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | need 8, and one real need of the operator |
-| **After 0.3** | Does it serve on real, old projects, before it grows (0.4, 0.5) and is opened to others? | the projects of the operator |
+| **After 0.1** | Is a need well cut into runs, and followed to its end? | one real need, on a real project, with Sonnet |
+| **After 0.5** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | need 8 of the comparison (`ana/ana-20261222-comparison.md`), and one real need of the operator |
+| **After 0.6** | Does it serve on real, old projects, before it grows (0.7, 0.8) and is opened to others? | the projects of the operator |
 
 **What "better" means** (time of the human, hidden tests passed, defects found later, tokens) is written by the operator before the first trial.
 
@@ -48,76 +48,88 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| Full run | WP-06 | a run that cannot be light is refused, with the reason; one that is seen to be bigger on the way (RN-91, RN-93, RN-94) is a block `no-answer-left`. Never in a finished version |
-| A run too big becomes a wave | 0.2 | a block `no-answer-left`: the human is asked to cut the need; the same if work must follow an action (RN-36) |
-| Knowledge written | WP-08 | read, not written, and no retrospective; the page says so |
-| Limits of cost or duration | WP-13 | refused in the settings |
-| Origin taken in | 0.3 | not taken in; the page says so |
-| Work put back that no longer fits | 0.3 | a block `conflict`, without repair |
-| Partial tests | 0.3 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |
-| Repair of red or unstable tests | 0.3 | red at the start, or unstable: named on the page, not counted against the run, except a test that one of its checks needs |
-| Repair run | 0.3 | a finished run that proves wrong is filed as a need (WV-68) |
-| Knowledge as a whole | 0.3 | a run adds and corrects; the closing of a wave writes the rules its runs proposed; nothing is merged; beyond the limits (KN-13), an addition is refused and noted |
-| Skills of the project | 0.3 | not listed; agents may still read them as files |
-| Technical analysis | 0.3 | the solution or the design chooses by the principles, "not confirmed", or asks the human if a wrong guess is costly (AG-29) |
-| A second repository | 0.4 | a need that must change two is a block: the human is asked to cut it |
+| Full run | 0.2 | the roadmap may hold light runs only: a run that cannot be light is refused, one round; seen on the way, it is given up, with the reason |
+| Test command found | 0.2 | it is written in the settings, or the start is refused |
+| Diagnosis, change of the plan | 0.3 | a loop that stops, or an author that hands back: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
+| Tests already red or unstable | 0.3 | the start is refused, with their names |
+| Tests that never end | 0.3 | the human stops them by hand; `start` shows how long they have lasted |
+| The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
+| Which tests a change concerns | 0.6 | a run repairs only the tests of the list that one of its checks needs, or that it wrote or changed (CG-A8) |
+| Questions to the human | 0.4 | what would be asked is shown with its reason: in the steps of a wave, the wave closes there; in a run, the run is `given-up` |
+| Actions that cannot be undone | 0.4 | refused at the roadmap and at the needs |
+| Going on after a stop | 0.4 | nothing is lost: the commits made stay, the work cut stays in the folder, and the next `start` says so |
+| Knowledge | 0.5 | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |
+| Limits of cost or duration | 0.5 | refused in the settings |
+| Origin taken in | 0.6 | not taken in; the page says so |
+| Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |
+| Which run broke a test | 0.6 | all the tests pass at each verification, so the run under way is the one |
+| Skills of the project | 0.6 | not listed; agents may still read them as files |
+| Technical analysis | 0.6 | the solution or the design chooses by the principles, "not confirmed" (AG-29) |
+| A second repository | 0.7 | a need that must change two is refused, with the reason |
 
 ## 4. The work packages
 
-One package is a set of small changes (DR-20), finished when its "Proof" is seen. They are made in this order.
+One package is a set of small changes (DR-20), finished when its "Proof" is seen. They are made in this order, whatever their number.
 
 | Id | Package | Holds | Proof |
 | --- | --- | --- | --- |
-| | **0.1 A run alone** | | |
-| WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | the folders, the checks and the limits between pieces (DR); installed from a file made on the machine; `start --run`, the working process apart, the journal, the light run when all goes well, named tests, its restore point, its commit; the page of the run, with time and tokens; the false harness | SC-02, `test` in the settings: with the false harness, then once with the real Claude Code, on a project thrown away |
-| WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies; `status` | killed before and after each line, it ends in the same way (DR-12) |
-| WP-03 | **The link with Claude Code** | rights, silence, quota, login, form of the results, protected files, models by size; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
-| WP-04 | **When it does not pass** | rounds, profile, diagnosis, block, questions and answers, message to the human | each cause that a light run can meet |
-| WP-05 | **Tests that prove** | what is weakened, removed or no longer run; tests red at the start or unstable; tests that never end | an agent that cheats is caught (SC-11); a red, an unstable and an endless test are each named (CG-A7, CG-AG) |
-| | **To decide: is a light run worth its price?** | | |
-| WP-06 | **The full run** | needs, design, planning, review, tasks, verification; test command found, tried and kept; what `start` says at the beginning and at the end; `--help` | SC-01 but its step 8, driven by an assistant from `--help` alone; the other causes of the diagnosis |
-| WP-07 | **What cannot be undone** | the question, the yes typed, the action done once, what is allowed or forbidden in advance | the rows of SC-04 that hold for a run alone |
-| WP-08 | **What is learnt, in short** | items read, added, corrected, confirmed, removed; retrospective | the next run receives what this one learnt; SC-01, step 8 |
-| WP-09 | **In the hands of a human** | `pause`, `resume`, `give-up`, files changed by someone else, all the refusals at the start | the rows of SC-07, SC-10 and SC-11 that hold for a run alone |
-| | **0.2 A wave** | | |
-| WP-10 | **All goes well** | the seven steps of a wave, runs one after the other, chain from the need to the proof and `trace`, page | SC-03; the rows of SC-11 about a wave |
-| WP-11 | **It waits** | questions while the rest goes on, actions asked at the roadmap, work set aside and taken again, `close` | SC-04, SC-10 |
-| WP-12 | **It does not advance** | split, change of the roadmap, partly reached; a run alone that becomes a wave | SC-05, last variant of SC-02 |
-| WP-13 | **It lasts for hours** | the bad night on a whole wave, limits given, pause before the end of the quota (S-82; its threshold is chosen here) | SC-06, then a real wave of several hours |
+| | **0.1 A wave that goes to its end** | | |
+| WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
+| WP-26 | **From the need to the roadmap** | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1); a launch that says nothing is stopped (CG-16) | a need gives a roadmap of three runs, with the false harness, then with the real one; a broken link is refused |
+| WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; the tests touched, removed or no longer run; observation of the criteria; the page and `trace` | SC-03 in the light form, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
+| | **To decide: is a need well cut and followed?** | | |
+| | **0.2 The full run** | | |
+| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the test command found and tried; `--help` | SC-03 whole; SC-01 but what is learnt, driven by an assistant from `--help` alone |
+| | **0.3 When it does not pass** | | |
+| WP-04 | **The three directions** | diagnosis, its limits, split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7) | SC-05 |
+| WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
+| | **0.4 Stop and wait** | | |
+| WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
+| WP-03 | **The link with Claude Code** | rights, quota, login, protected files; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
+| WP-11 | **It waits** | questions while the rest goes on, message to the human, work set aside and taken again, `answer`, `pause`, `resume`, `give-up`, `close`, files changed by someone else | SC-07, SC-10, SC-11 |
+| WP-07 | **What cannot be undone** | the question, the yes typed, the action done once, what is allowed or forbidden in advance | SC-04 |
+| | **0.5 Learn and last** | | |
+| WP-08 | **What is learnt** | items read, added, corrected, confirmed, removed; retrospective; the whole at the closing; documents become false | SC-12; the next run receives what this one learnt |
+| WP-13 | **It lasts for hours** | limits given, pause before the end of the quota (S-82; its threshold is chosen here) | a real wave of several hours |
 | | **To decide: does a wave hold?** | | |
-| WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
-| | **0.3 A living project** | | |
-| WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07 |
-| WP-16 | **Only the tests that serve** | durations, partial or complete, clock, debt, which run broke a test | SC-08, steps 1, 3 and 4 |
-| WP-17 | **Red and unstable tests** | list, repair of the tests, repair run | SC-08 |
-| WP-18 | **Knowledge as a whole, skills of the project** | rationalise, merge, correct a document, what the human removed; the skills of the project listed | SC-12; the stories of `spec-05`, section 8 |
+| | **0.6 A living project** | | |
+| WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07, its last rows |
+| WP-16 | **Only the tests that serve** | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
+| WP-18 | **Skills of the project** | listed, named by the planning; what the human removed from knowledge | the stories of `spec-05`, section 8 |
 | WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
-| WP-20 | **To see** | dashboard; the figures from one wave to the next | a wave followed on the screen; the figures of our own waves |
-| | **0.4 Several at once** | | |
+| WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
+| WP-20 | **To see** | dashboard; the figures from one wave to the next | a wave followed on the screen |
+| | **0.7 Several at once** | | |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins | SC-09 |
-| | **0.5 OpenCode** | | |
+| | **0.8 OpenCode** | | |
 | WP-23 | **OpenCode** | its adapter, and nothing else (PR-16) | SC-13, then SC-02 and SC-03 with the real OpenCode |
 | | **1.0 For everybody** | | |
 | WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, npm, one file for those without Node | someone who does not know Runizer does SC-01 alone |
 | | **1.1 Pull requests** | | |
 | WP-25 | **Pull requests and one branch by run** | what the specifications mark [later] | the variant of SC-03 |
 
+Numbers no longer used: WP-09 (in WP-11), WP-10 (in WP-26, WP-27), WP-12 (in WP-04), WP-17 (in WP-05).
+
 ## 5. Rules for all the packages
 
+- **A package begins with a real try** of what the one before delivered (S-152).
 - **An activity enters with its hard case,** if it is one of the five of DR-17.
-- **Every version finds the test command** when nobody gave it (S-122).
+- **From 0.2 on, every version finds the test command** when nobody gave it (S-122).
 - **Nothing is built for a later package,** except the forms of files: they are those of the specifications from the start, so that a journal or a measure stays readable.
 - What is learnt in a package corrects the specifications before the next one starts.
 
 ## 6. Which requirement, in which version
 
-Everything not named here is in 0.1. A requirement written here may be held to in part before: section 3 says how. Checked by `spikes/trials/roadmap.py`.
+Everything not named here is in 0.1. A requirement written here may be held to in part before, and one of 0.1 may name what comes later: section 3 says how. Checked by `spikes/trials/roadmap.py`.
 
 | Version | Requirements |
 | --- | --- |
-| 0.2 | CG-75, CG-94, CG-C5, CG-C9, CG-CA, CG-CC, WV-10, WV-12 to WV-14, WV-20 to WV-28, WV-30 to WV-34, WV-38, WV-40 to WV-46, WV-52, WV-60, WV-61, WV-63 to WV-65, WV-68, WV-69, WV-80, WV-90 to WV-93, WV-95, WV-97, RN-80 to RN-86, AG-23 |
-| 0.3 | CG-76, CG-95, CG-82, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AC, CG-AH, WV-36, WV-37, WV-47 to WV-49, WV-53, WV-66, WV-67, WV-81, RN-31, RN-44, RN-A3, RN-B0 to RN-B3, KN-04, KN-25, KN-30, KN-32, KN-34, KN-37, KN-55, AG-22, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38 |
-| 0.4 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
-| 0.5 | HA-21 |
+| 0.2 | CG-A0, WV-28, WV-38, RN-20 to RN-25, RN-30 to RN-34, RN-40, RN-43, RN-91, RN-93, RN-A2 |
+| 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-80 to RN-86, AG-13, AG-21, FM-56 |
+| 0.4 | CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
+| 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
+| 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
+| 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
+| 0.8 | HA-21 |
 | 1.1 | WV-54, WV-82, WV-83, WV-96 |

@@ -53,7 +53,7 @@ test("CG-14 the human goes to another branch during the needs: none of its files
     runs: ["sh", "-c", "git switch -q feature; echo > staged; git add staged"],
   });
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /Blocked: needs: the project is now on feature/);
+  assert.match(run.stdout, /Given up: needs: the project is now on feature/);
   assert.equal(project.git("status", "--porcelain"), "A  staged");
   assert.equal(project.read("only-there.txt"), "x");
 });
@@ -67,7 +67,7 @@ test("EN-39 the human goes to another branch while the tests run: none of its fi
   project.agentsAnswer({ result: needs() });
   assert.match(
     project.runizer("start", "--run", "x").stdout,
-    /Blocked: needs: the project is now on feature/,
+    /Given up: needs: the project is now on feature/,
   );
   assert.equal(project.git("status", "--porcelain"), "");
   assert.equal(project.read("snapshot.txt"), "of the feature");
@@ -107,7 +107,7 @@ test("CG-85 the work stops ignoring a folder and writes there: the run stops, no
   const files = { ...FILES, ".gitignore": "junit.xml\n", "lib/round.js": "// needed" };
   project.agentsAnswer({ result: needs() }, { result: work(), files }, ...ALL_WELL.slice(2));
   const { stdout } = project.runizer("start", "--run", "x");
-  assert.match(stdout, /Blocked: .*does not any more, and they were written: lib\/round\.js/);
+  assert.match(stdout, /Given up: .*does not any more, and they were written: lib\/round\.js/);
   assert.equal(project.git("rev-parse", "HEAD"), project.git("rev-parse", "main"));
 });
 
@@ -140,7 +140,7 @@ test("DR-08 a defect at the very end is shown too, though the run is over", (t) 
   const project = withTests(t, "mkdir -p .runizer/local; echo x > .runizer/local/metrics; exit 1");
   const run = project.runizer("start", "--run", "x");
   assert.equal(run.status, 1);
-  assert.match(run.stdout, /Blocked: [\s\S]*A defect of Runizer:/);
+  assert.match(run.stdout, /Given up: [\s\S]*A defect of Runizer:/);
 });
 
 test("nobody else on the machine looks in our folder", (t) => {

@@ -87,8 +87,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Wave, run alone | date, short name, four random characters | `20261222-faster-login-7f3a` |
 | Run of a wave | wave, then number | `20261222-faster-login-7f3a-r02` |
 | Part of a split run | run, then letter | `...-r02a` |
-| Repair run (S-42) | wave, then `fix`, then the repository if there are several | `...-fix`, `...-fix-api` |
-| Repair of the tests (S-41) | wave, then `tests`, the same | `...-tests` |
+| Run added (S-159) | wave, then `fix` and its number, then the repository if there are several | `...-fix1`, `...-fix1-api` |
 | Statement | its type and a number, inside its wave or run (section 4) | `C1`, `K3`, `NFR2` |
 | The same, seen from outside | the full name | `...-7f3a/C1`, `...-7f3a-r02/K3`; on a screen `r02/K3` |
 | Need | date, short name, four random characters: `needs/<need>.md` | `20261222-export-csv-91bd` |
@@ -106,12 +105,12 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | CG-11 | S | A validator receives the result and the criteria, never the explanations of the author |
 | CG-12 | A, V | It returns one result, in JSON, in the form given. Text meant for a human is Markdown inside it |
 | CG-13 | S | The script checks: the form, the identifiers, the links between statements (CG-C1), the allowed values, and the files really changed. It believes nothing else that the agent says |
-| CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits`, or a set-up file of a harness (CG-24), is always undone, and the work counts as failed: it would take effect at the next launch. If the project went to another branch or commit meanwhile, nothing is put back: these files are not those of before |
-| CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops, and the diagnosis is told so |
+| CG-14 | S | A file changed outside the allowed ones is undone if the launch was to write no code; in the code of a run it is listed for the verification. A file of `off_limits`, or a set-up file of a harness (CG-24), is always undone, and the work counts as failed: it would take effect at the next launch. If the project went to another branch or commit meanwhile, nothing is put back, as these files are not those of before, and the human is asked (CG-89) |
+| CG-15 | S | No result, or a malformed one, is not a round. The launch is done once more with the list of errors. The second time at the same place, the loop stops |
 | CG-16 | S | A launch of an agent that completes no step for 30 minutes (no answer and no tool finished; a sign of life is not a step) is stopped with every process it started. This is an interruption (CG-46): another launch goes on with its work, as in CG-90. The stop is asked of the harness first, then every process bearing the mark of the launch is killed: killing the group alone is not enough |
 | CG-17 | S | The adapter alone knows the command, the names of models and efforts, and the form of the events of its harness (PR-16) |
 | CG-18 | S | Agents are launched with the set-up of the operator, except the tools: a short list, the same for every launch, to which the settings (`tools`) may add (S-86), except the tool that launches other agents (AG-07). They have the rights that the harness already has in this folder: Runizer adds none at the launch (S-112), but the reading of a few folders (HA-13). Runizer neither copies nor bypasses the guardrails of the harness, and never reads, stores or writes in a log a credential (PR-17, S-20) |
-| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis. The script records the refusals that the harness reports; a tool taken away entirely is not reported |
+| CG-19 | A | When the harness refuses an action, may only use another way that the harness allows, never a way around the refusal. Reaching the effect refused by another tool, a script or a changed setting is a way around, and is forbidden (S-63). If there is none, the result says so, with the access missing: it goes to the diagnosis |
 
 **The form of a result** is in `spec-06-formats.md`, section 8. That of an author may hold an escalation, and marks "not confirmed" what it chose where an intention was missing (statements `D`). That of a validator holds a verdict, `pass` or `rework`, findings, and an escalation missed. A finding is `serious` or `noted`, `open` or `closed`.
 
@@ -130,7 +129,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | **X** exclusion | what will not be done, and why | Objective; needs |
 | **O** option | a way of doing it | Solution |
 | **D** choice | what was chosen, and why; a contract is one | Solution; design; any author, for an intention missing |
-| **r** run | a line of the roadmap, with the criteria it promises | Roadmap; the script (WV-36, WV-65, WV-66) |
+| **r** run | a line of the roadmap, with the criteria it promises | Roadmap; the script (WV-65, WV-66) |
 | **FR** functional requirement | what the software must do | Needs |
 | **NFR** non-functional requirement | how well, or the rule to respect; no figure is compulsory | Needs |
 | **K** check | how one sees it: a test, a command or a reading | Needs |
@@ -161,17 +160,16 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-C0 | A | A requirement is written only if it says more than the criterion; otherwise the check cites the criterion. Each statement says in `from` what it comes from |
-| CG-C1 | S | **Refused, as the chain from the need to the proof is broken:** 1. a link to a statement that does not exist, or that was already replaced when the link was written; 2. a criterion, a requirement or a check that nobody asked for: it cites no demand, criterion, requirement, choice, item of knowledge, earlier check nor test to repair. It may cite its own run only if this run promises no criterion; 3. at the end of the objective, a demand answered by no criterion nor exclusion; in a run alone at the end of the needs, or for a demand written after the objective (WV-25), by no requirement, check nor exclusion; 4. at the end of the roadmap, a criterion given to no run and not listed as missing (WV-61); 5. at the end of the needs, a criterion promised and served by no requirement nor check; 6. at the end of the needs, a requirement without a check; 7. at the end of the verification, a check without proof |
+| CG-C1 | S | **Refused, as the chain from the need to the proof is broken:** 1. a link to a statement that does not exist, or that was already replaced when the link was written; 2. a criterion, a requirement or a check that nobody asked for: it cites no demand, criterion, requirement, choice, item of knowledge, earlier check nor test of the list (CG-A8). It may cite its own run only if this run promises no criterion; 3. at the end of the objective, a demand answered by no criterion nor exclusion; in a run alone at the end of the needs, or for a demand written after the objective (WV-25), by no requirement, check nor exclusion; 4. at the end of the roadmap, a criterion given to no run and not listed as missing (WV-61); 5. at the end of the needs, a criterion promised and served by no requirement nor check; 6. at the end of the needs, a requirement without a check; 7. at the end of the verification, a check without proof |
 | CG-C2 | S | A test or a command is a proof only if the script saw it pass on these files; a reading, only if it names the validator and the place (RN-53). The script knows the name of a test, not its file nor what it is worth: the page says no more than that. A check that becomes true while no file that git keeps has changed is not proven |
 | CG-C3 | S | **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a check that no task serves (RN-30); a fact used by nothing; what a run received and did not cite; a requirement or a check for a criterion that its run did not promise; a sentence of the need that no demand quotes. The reviewer judges whether the links are true, which the script cannot see |
-| CG-C4 | S | The first refusal under CG-C1 of a result is not a round: the author receives the list, and corrects the statements named. Any later refusal of that result is a round (CG-47). This holds for gaps 1 to 6; gap 7 is a failure of the verification (RN-55) |
-| CG-C5 | S | Only the script writes an exception, from a closed list, each lifting one gap: `missing`, gap 4 (WV-61); `left-on-list`, gap 7 (WV-37, RN-B0) |
+| CG-C5 | S | Only the script writes an exception. There is one, `missing`: it lifts gap 4 (WV-61) |
 | CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up, nor the design and the planning of a run that was split |
 | CG-C7 | S | A statement whose review has passed, if it is corrected, takes a new number and names the one it `replaces`. What was accepted before follows it, and is not done again for the link alone. A finding may cite a statement replaced |
 | CG-C8 | S | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
 | CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
-| CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits or is blocked; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
-| CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks; so does the wave it becomes when it is split (RN-86). Its closing still observes the checks |
+| CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
+| CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks; so does the wave it becomes when it is split (RN-86) |
 | CG-CC | S | `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
 
 ## 5. Settings
@@ -244,39 +242,29 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-44 | S | A return from the verification reopens the tasks concerned, for one attempt each. No other loop starts inside a loop |
 | CG-45 | S | Nothing reworked goes on without being checked again |
 | CG-46 | S | An interruption, or a check that could not run, is not a round. The second one at the same place stops the loop. A pause is never counted, nor a launch cut or refused because the harness is unavailable: another one goes on with its work (CG-90, CG-92) |
-| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count, except the first refusal of CG-C4 |
+| CG-47 | S | One count per document under review, whatever the number of steps or phases it covers. A result refused by the script on its content (not its form, CG-15) is a round of that count |
 
-**When the loop stops: a diagnosis.** A fresh agent receives the work, the criteria and all the rounds, and returns **one** cause and its subject:
+**When it does not pass: one way for all (S-158).** It serves in four cases: a loop stops; an author hands back (AG-21); work put back no longer fits (WV-53); a finished run is seen false (WV-66). The script writes what happened, with its evidence, and launches the diagnosis: a fresh agent, which returns **one direction**.
 
-| Cause | For a run: answer, and where it goes on | For the steps of the wave |
+| Direction | What it holds | For the steps of the wave |
 | --- | --- | --- |
-| `too-big` | split; the first part starts (specification of the run). Not for a part, nor from the verification on | not allowed |
-| `wrong-scope` | the scope is corrected and reviewed; goes on at the needs | not allowed |
-| `wrong-approach` | goes on at the design, with what was learnt | goes on at the step named, 1 to 5 |
-| `hard` | one profile up, for this run; goes on where it stopped. Not in HIGH | the same, for this document |
-| `wrong-check` | the check, or the requirement it comes from, is corrected and reviewed, never made weaker; goes on where it stopped | not allowed |
-| `disagreement` | this agent settles each open finding against the criteria; goes on after the review, or with one rework | the same |
-| `missing-intention` | Runizer chooses and marks it "not confirmed", or escalates if a wrong guess is costly (S-32); goes on where it stopped | the same |
-| `earlier-run-wrong` | the repair run of the wave (S-42), if it is not used and the objective, or a test the wave broke, depends on it; this run waits for it, then goes on where it stopped. Otherwise a need is filed, the failure joins the list of CG-A8 and the run goes on; it is a block `no-answer-left` only if one of its own checks depends on it | not allowed |
-| `missing-access` | block | block |
-| `wrong-objective` | block | goes on at the objective, before the first run; block afterwards |
+| `retry` | the step or the phase where the work goes on, at the latest where it stopped, and the advice: what was learnt, another approach, each open finding upheld or closed, a choice made by the principles and marked "not confirmed" (CG-66). It may ask for one profile up, once per run, not in HIGH | the same, at a step from 1 to 5 |
+| `replan` | one change of the plan: `split` (section 9 of the run); `scope`, corrected; `check`, or its requirement, corrected and never made weaker; `repair`, a run added because a finished run is at fault (WV-66) | not allowed |
+| `ask` | a question to the human (section 8) | the same |
+
+**It does not serve** where nothing is to be judged. The script alone treats a stop (CG-90), a harness unavailable (CG-92), a limit (CG-75), a test that fails once (CG-A7). The human is asked at once for a right missing (CG-B9), a foreign change that touches the work (CG-89), what no agent may change (CG-24), an action that cannot be undone (CG-65).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-50 | S | The diagnosis is launched with an agent that is neither the author nor the validator |
-| CG-51 | S | A cause not allowed there is a malformed result |
-| CG-52 | S | A split, a change of scope or a repair run is validated by one more agent. The other answers are not (S-33); a check corrected or a document reworked after an answer goes through its ordinary review |
-| CG-53 | S | Each cause is answered once per run, and once per wave for the steps of the wave. The second time it is a block `same-cause-twice` |
-| CG-54 | S | After an answer, the count of the loop starts again |
-| CG-55 | S | An answer refused by its validator is used up: the diagnosis is launched once more with the refusal. Refused again, it is a block `no-answer-left` |
-| CG-56 | S | If the diagnosis itself cannot be obtained (CG-15, CG-46), it is a block `missing-access`, whose subject is the harness |
+| CG-51 | S | A direction, or a change of the plan, that is not allowed there is a malformed result |
+| CG-52 | S | A `replan` is judged by another agent before it is applied: `check` by `review-plan`, the others by a review of request. `retry` and `ask` are not (S-33): the work done again goes through its ordinary checks |
+| CG-53 | S | **It always ends.** Once for each subject: a `retry`, a `check` corrected. Once for a run: a `split` (a part never), a `scope`. Runs added: WV-66. And after three directions for a run without a task or a check that passes for the first time, the script asks the human. A direction already used up is malformed (CG-51). The **subject** is computed by the script, never named by an agent: the check `K` of the run that fails (for a task, the one it serves), "no test newly red", the document under review, or the work put back; for a question, also the right missing. A check corrected counts as the one it replaces (CG-C7) |
+| CG-54 | S | After a direction, the count of the loop starts again. After an answer of the human, so do the counts of CG-53 |
+| CG-55 | S | A `replan` refused by its validator is used up: the diagnosis is launched once more with the refusal. Refused again, only `retry` and `ask` are allowed there |
+| CG-56 | S | If the diagnosis itself cannot be obtained (CG-15, CG-46), the human is asked, by the script |
 
-## 8. Block and escalation
-
-**Causes of a block,** a closed list: `missing-access`, `wrong-objective`, `conflict` (work set aside no longer fits), `same-cause-twice`, `no-answer-left`.
-
-A block holds its cause and its **subject**: the identifier of a check, a task or a criterion, the path of a file, or the name of an access. The agent that names a
-subject receives those already used in the wave and takes the same one when it is the same thing. Two blocks are the same when cause and subject are equal.
+## 8. Escalation
 
 **A question** has a kind: `understand`, `undo`, `know`, `go-on`, `protection`, `limit` (the six cases of the vision, "When the human is called"). It holds: what is asked, in one
 sentence; why Runizer cannot decide; two to four options, each with what follows and **where the work goes on**; the recommendation; what waits for the answer;
@@ -285,7 +273,7 @@ what goes on meanwhile.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-60 | S | An escalation happens only in these six cases. No setting lifts one, except the actions named under `allow` (CG-6G) |
-| CG-61 | V | An escalation asked by an author is confirmed by a validator before it is sent. One that comes from a script or from the diagnosis is sent directly |
+| CG-61 | V | An escalation asked by an author, a stop in steps 1 to 4 included, is judged by a fresh agent before it is sent; refused, it is a round, back to the author. One that comes from a script or from the diagnosis is sent directly |
 | CG-62 | S | The question is sent at once; what does not depend on it goes on (S-12) |
 | CG-63 | S | Runizer never answers in the place of the human. Without an answer it waits, without a maximum |
 | CG-64 | S | An answer is accepted in every state but the ends, and recorded as given, with its date and how it came: typed, or passed on by an assistant. An answer to a question already closed is refused |
@@ -405,7 +393,7 @@ Every command accepts `--json`, which gives the same answer for a program.
 | CG-B6 | S | **Conditions to start** (S-113). Also checked: the version of Node; the project is on a branch, otherwise the refusal gives the line that creates one; git can name the author of a commit, unless the run commits nothing (`commit: never`). All the problems are shown at once, each with what was found and what to type, then "nothing written, no agent launched" |
 | CG-B7 | S | **Every `start` with a need says at once what will be done** (S-114), from the settings and the case: identifier, harness, profile; branch and where it comes from, commits, whether it pushes; what is written in the project; limit of cost, or "no limit"; what is known of the tests; the files not known to git. It asks nothing. It gives no forecast of the cost, but the range measured in this project, once there is one |
 | CG-B8 | S | **At the end, how to keep the work and how to drop it** (S-114): the lines to type, only when they work as they are. Otherwise the page says what to do. Runizer types neither |
-| CG-B9 | S | If the harness refuses to let an agent write, or run anything, when its work needs it, the work is a block `missing-access` at once: no second try, no diagnosis. Its subject is the right missing: to write, or to run. The message of the harness is repeated, with the line to record there. A folder that the harness does not trust gives the same refusal (HA-41). At a closing it is shown, and blocks nothing (WV-91). One action refused among others follows CG-19 |
+| CG-B9 | S | If the harness refuses to let an agent write, or run anything, when its work needs it, the human is asked at once: no second try, no diagnosis. The subject is the right missing: to write, or to run. The message of the harness is repeated, with the line to record there. A folder that the harness does not trust gives the same refusal (HA-41). At a closing it is shown, not asked (WV-91). One action refused among others follows CG-19 |
 | CG-BA | S | `--help` is written for an assistant as well as for a human (S-115): when to take `--run`, leave `start` in the background and not ask again and again, pass on at once what CG-B7 says, then the questions. It ends with a few lines that the human may paste in the instruction file of their harness. Runizer writes them nowhere |
 
 ## 12. Tests of the project (S-41, S-43, S-47 to S-51)
@@ -419,11 +407,10 @@ Every command accepts `--json`, which gives the same answer for a program.
 | CG-A4 | S | The result of a complete pass is kept with the state of the files, `.runizer/` and knowledge left out unless a test or a check reads them. The same state is never tested twice |
 | CG-A5 | S, V | Partial comes from the command `related`, which receives the files changed; otherwise from the planning, whose reviewer judges the list, plus the command `fast` if there is one. The same two say whether the effect of a change is wide or unknown. The script adds the tests written or changed, and those that failed since the last complete pass |
 | CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named (S-65). The tests named by the checks of the run are always run |
-| CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
-| CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
-| CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise it is run on the commit before the run under way: green there, the run under way is at fault, and repairs it; red there, it does not count against that run (CG-41), and the diagnosis names the run at fault by reading the commits made since the last complete pass. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. These runs are made in a separate copy, made ready (WV-76). If a test that passes in the folder, never on the list nor changed by the wave, fails there, the copy proves nothing: the newly red test counts as passing at that commit. So does a test absent from it. When no run is under way, at the closing, the second one is not made. With several repositories, a commit is here the set of their commits at that moment |
+| CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable**: it joins the list (CG-A8). An unstable test is never "already true", and one pass proves nothing: its repair is proven by ten passes in a row on the same files, three if one lasts more than ten minutes |
+| CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. A run repairs those that one of its checks needs, that its change concerns (the partial tests), or that it wrote or changed (S-160): one task for each, or for a group with the same cause, planned if the list is known then, added otherwise. If the repair fails, the test stays on the list and the run goes on, unless one of its checks needs this test. A test on the list does not count against the other runs, proves nothing, and is named on the final page |
+| CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise it is run on the commit before the run under way: green there, the run under way is at fault, and repairs it; red there, it does not count against that run (CG-41), and the diagnosis names the run at fault, by reading the commits made since the last complete pass. An earlier run leads to a run added (WV-66); a merge of the origin is repaired as in WV-48. These runs are made in a separate copy, made ready (WV-76). If a test that passes in the folder, never on the list nor changed by the wave, fails there, the copy proves nothing: the newly red test counts as passing at that commit. So does a test absent from it. When no run is under way, at the closing, the second one is not made. With several repositories, a commit is here the set of their commits at that moment |
 | CG-AB | S | When a complete pass finds an error that partial had missed, it is counted in the measures and on the final page. Nothing is deduced from it for the next runs (S-105) |
-| CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
 | CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
 | CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
 | CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
@@ -436,13 +423,13 @@ Every command accepts `--json`, which gives the same answer for a program.
 - A **false harness** returns prepared results: right, malformed, missing, late, with files changed outside the allowed ones. No token is spent (PR-18).
 - For each table of states: every pair of a state and an event is either described or refused.
 - A stop is made before and after each line of the journal; the end result must be the same.
-- One test per cause of the diagnosis, per cause of block and per kind of question.
+- One test per direction of the diagnosis, per change of the plan and per kind of question.
 - A foreign change is made between two launches, during one, and just before a commit.
 - With the real harnesses, on the machine of the operator only: one light run, one full run.
 
 ## 14. Identifiers no longer used
 
-CG-AA (S-105). CG-98 was only proposed, and is not used either. Before the acceptance (S-52), CG-07, CG-08, CG-19, CG-92 and CG-A0 to CG-AD changed meaning. Since then, CG-19, CG-A6 and CG-AH were made more precise by S-63, S-65 and S-66.
+CG-AA (S-105); CG-C4, CG-AC (S-158, S-160). CG-98 was only proposed, and is not used either. Before the acceptance (S-52), CG-07, CG-08, CG-19, CG-92 and CG-A0 to CG-AD changed meaning. Since then, CG-19, CG-A6 and CG-AH were made more precise by S-63, S-65 and S-66.
 
 ## 15. Chosen here
 
@@ -461,7 +448,8 @@ Not settled before, open to correction:
 - A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection. The same for the packages that a technical analysis tries: its copy is not a sandbox.
 - The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
 - Tests: stopped at three times the expected duration.
-- A repair run is validated by one more agent (CG-52).
+- The figures of CG-53: one `retry` for a subject, three directions without progress. To be corrected from the measures.
+- The first refusal of a broken chain is a round like any other (it was not, CG-C4).
 - When only an exit code is known, the suite counts as one test (CG-AE).
 - A need found on the way is a small committed file (CG-09).
 - The journal stays on the machine: a wave cannot be resumed on another one.

@@ -43,7 +43,7 @@ When several things are possible, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | EN-20 | S | In one folder, one thing at a time: a launch, tests, a join, an action, a commit |
-| EN-21 | S | A run that joins keeps the folder of the wave from its join to its commit, retrospective and closing included (WV-71). The others of its lane go on in their copies. If it becomes `waiting` or `blocked` in the meantime, or goes back to its code (WV-72), its work is set aside and the folder is given back |
+| EN-21 | S | A run that joins keeps the folder of the wave from its join to its commit, retrospective and closing included (WV-71). The others of its lane go on in their copies. If it becomes `waiting` in the meantime, or goes back to its code (WV-72), its work is set aside and the folder is given back |
 
 ## 4. After a stop
 
@@ -83,11 +83,11 @@ A **stop** is a kill, a crash or a machine switched off. Before anything new:
 
 ## 6. It always ends
 
-Without the human, the number of launches is bounded: each loop has its maximum (CG-40), and a new count comes only from an answer to a diagnosis, once per cause (CG-53), a split, a return or a full form, once each. A rule that adds another new count says why the work still ends.
+Without the human, the number of launches is bounded: each loop has its maximum (CG-40), and a new count comes only from a direction of the diagnosis, which CG-53 bounds, a run added (three, WV-66), a split, a return or a full form, once each. A rule that adds another new count says why the work still ends.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-51 | S | For a run, a block that comes back with the same cause and the same subject is not offered "unblock" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
+| EN-51 | S | For a run, a question `go-on` that comes back with the same subject (CG-53) is not offered "go on" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
 
 ## 7. What was tried
 
@@ -95,7 +95,8 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 
 - **10 000 waves, 435 987 launches, 131 427 stops** (`node play.mjs 5000 10001`, then `20001`): all closed. Never twice the same commit, nor two writers in a folder, nor an action done more often than it was allowed, nor a launch during a pause; the state read again from the lines is always the same. The longest wave without a limit of cost has 257 launches.
 - **Does the trial see a fault?** Thirteen were put in one by one, and each was seen, one of them by a crash of the trial. At first, five were not: the trial had to be made harder. A fresh reader then found one more in the model itself, which gave the folder back too early after a join (EN-21); it is corrected, and now looked for.
-- **What it taught:** EN-02 comes from it: the first model wrote a decision in several lines, and waves stayed stuck. The rule that a run waits for the repair run without *depending* on it (WV-66) was confirmed: a model where the runs *depended* on the repair run left three waves in ten thousand stuck. Without EN-51, or without CG-53, waves never end.
+- **Before S-158:** this model still holds the ten causes and the one repair run; it is played again on the new tables before the third step of the roadmap is coded.
+- **What it taught:** EN-02 comes from it: the first model wrote a decision in several lines, and waves stayed stuck. The rule that a run waits for a run added without *depending* on it (WV-66) was confirmed: a model where they *depended* on it left three waves in ten thousand stuck. Without EN-51, or without CG-53, waves never end.
 - **Runizer keeps its own engine** (S-89, to be looked at again with waves and parallel runs): on this model, some 170 lines hold the rules of the wave, of the run and of the lanes. The settling is beside them, much simpler than the real one.
 
 **Not in the model:** real files, git and processes (tried apart, for one run, in the other trials); foreign changes; the origin; `pause --now`; the limits; work set aside; several repositories; the repair of the tests; `close` and `give-up` given as commands; EN-33; a kill during the settling. Each has a row or a story here, not a proof.
@@ -124,7 +125,7 @@ Three rules proved their use. The verification caught a check held as proved bef
 | A launch that kills the program each time | paused after the third stop |
 | Two runs of a lane ready to join | one after the other; the second on the state left by the first |
 | The run that joins asks a question | its work is set aside, the next one joins |
-| The repair run is split, then its last part is given up | the runs that waited go on |
+| The run added is split, then its last part is given up | the runs that waited go on |
 | The tests rewrite a file of the project, and leave a server running | the file put back and named; the server killed; no pause |
 | The machine sleeps two hours during a launch | the launch is not stopped for this reason |
 | `close` is asked while three launches move | nothing new starts; they are stopped, their work set aside; then the closing |

@@ -16,7 +16,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **run alone** | a run started without a wave; same journal, same folder as a wave | a small wave; a light run (that is a *form*) | S-10, CG-06, RN-86 |
 | **need** | what the human asks for, in their words; or one filed for later (`needs/`) | the phase *Needs* of a run; the size an activity needs (CG-30): code says *size wanted* | WV-01 |
 | **step** | one of the seven parts of a wave | a phase; "no step for 30 minutes" (CG-16) is *progress*; "one step up" (CG-32) is a *level* | S-1 |
-| **diagnosis** | the activity after a failure, which finds the cause (guide 14) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
+| **diagnosis** | the activity after a loop stopped, which gives one *direction* (guide 14) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
 | **phase** | one of the seven parts of a run | a step | S-2 |
 | **part** | a piece of a split run (`r02a`) | a task; a part of a delivery | CG-08, RN-80 |
 | **task** | a part of the code of a run, with its own check (`T1`) | a tool of a harness with the same name (stays in `adapter`) | spec-01 §1 |
@@ -48,7 +48,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **CLI command** | what is typed after `runizer`, or called as a tool of MCP: a command or a query. `mcp` and `dashboard` only open a door | a *command*, which changes something. **The specifications say "command" for all that is typed** | S-85, CG-94 |
 | **line** | one fact in the journal, never changed; its `kind` names the fact | a line of measures (*measure*, CG-70); an event | CG-03 |
 | **event** | what a harness emits while an agent works | the column "event" of the state tables of the specs: in code, a kind of line or a command | CG-17 |
-| **question** / **answer** | what Runizer asks the human (`q-1`), and what the human says | what a launch is asked (*instructions*, CG-10); what a check asks and gets (*check*, *verdict*); the answer of a diagnosis (CG-53): code says *remedy* | CG-60, CG-64 |
+| **question** / **answer** | what Runizer asks the human (`q-1`), and what the human says | what a launch is asked (*instructions*, CG-10); what a check asks and gets (*check*, *verdict*); what a diagnosis gives: code says *direction* | CG-60, CG-64 |
 | **rule** | an item of knowledge that must be respected | what the domain applies: code cites the requirement; a *control* | KN |
 | **fact** | a statement `E`, with its evidence | an item of knowledge of type fact: *known fact*; what the journal says: *line* | CG-C1 |
 | **closing** | the last step of a wave | the last phase of a run: *run closing*; the last commit | S-1, S-2 |

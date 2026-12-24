@@ -13,12 +13,12 @@ Start from "no": the human is disturbed, and the plan changed, only when there i
 
 | Request | It is right when | Refused when |
 | --- | --- | --- |
-| **A question to the human** | it is one of the six kinds (CG-60): understand an intention, undo what cannot be, know what only the human knows, go on after a block, loosen a protection, pass a limit; no principle decides; and a wrong guess would be costly: undoing the commit would not be enough | the project, its rules or its knowledge already answer; the agent wants to be reassured |
+| **A question to the human** | it is one of the six kinds (CG-60): understand an intention, undo what cannot be, know what only the human knows, go on when a run cannot, loosen a protection, pass a limit; no principle decides; and a wrong guess would be costly: undoing the commit would not be enough | the project, its rules or its knowledge already answer; the agent wants to be reassured |
 | **A stop:** already done | the facts show it for **every** demand | one demand is still open; it was read in the code and not seen |
 | **A stop:** the facts say otherwise, no cause can be shown | another reading of the need was tried, and does not hold | another reading holds |
 | **A split** | each part has a result that is seen alone (vertical slices), in order, and the project works after each. For a second repository or an action, it is enough that the project works after each | parts by layer or by file; a part that proves nothing |
 | **A stop:** nothing can observe it, or only what no agent may change would do | building a way to see it was thought of; the path is one that agents may not change | a test or a reading would do |
 | **A change of scope** | the work needed it from the start, and the first scope was a mistake. Name the runs that depend on it and must be corrected | it makes the check easier; it takes in the work of another run. |
-| **A repair run** | the finished run is shown at fault, and a criterion, or a test that the wave broke, depends on it | the fault is in the run under way; the defect touches neither |
+| **A run added** | the finished run is shown at fault, and a criterion, or a test that the wave broke, depends on it | the fault is in the run under way; the defect touches neither |
 
 **Read a question as the human will:** one sentence that asks one thing; options that are really different, each with what follows; an advice, and its reason; no word of the inside of Runizer. A right question badly put is `serious`: the answer would be worth nothing.

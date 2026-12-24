@@ -27,7 +27,7 @@ For a light work, first the design in two sentences and the subject of the commi
 | --- | --- |
 | Does the code do what the check asks, in the edges too? | one input gives a wrong result: name it |
 | Does each test fail if the code is wrong? Was one made weaker, skipped, removed? | no; always |
-| For a test repaired: was it the code or the test that was wrong? | the test now accepts the defect |
+| For a test changed: was it the code or the test that was wrong? | the test now accepts the defect |
 | Does the change hold what nobody asked for, or what the project already has? | it changes a behaviour; the same rule is written twice |
 | Can a failure pass in silence, data be lost, a right be got round? | always |
 | Does a document of the project, outside the knowledge, now say something false, or lack the change? Search them for the names of the files changed | someone would be misled |

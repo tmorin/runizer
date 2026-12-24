@@ -49,18 +49,18 @@ export function decide(run: Run, { needs, work, verdict }: Returned): Action | n
 /** The tests are green, and one can be run alone: seen before any token is spent. */
 function beforeWork({ complete, sample, passes }: Run): Action | null {
   if (!complete) return tests(passes, "complete", []);
-  if (complete.problem) return blocked("tests-not-green", `before any change, ${complete.problem}`);
+  if (complete.problem) return givenUp("tests-not-green", `before any change, ${complete.problem}`);
   if (!sample) return tests(passes, "sample", [complete.sample ?? ""]);
-  if (sample.ended.problem) return blocked("one-test-not-run", sample.ended.problem);
+  if (sample.ended.problem) return givenUp("one-test-not-run", sample.ended.problem);
   if (sample.ended.seen.length > 0) return null;
   const tried = `test.one does not show the test it is asked for; tried with: ${sample.name}`;
-  return blocked("one-test-not-seen", tried);
+  return givenUp("one-test-not-seen", tried);
 }
 
 /** The checks tried on the project as it is (RN-90, RN-11), then the branch. */
 function beforeCode(run: Run, needs: Needs): Action {
   const notLight = whyNotLight(needs);
-  if (notLight) return blocked("not-light", `a run in the full form is not delivered yet: ${notLight}`);
+  if (notLight) return givenUp("not-light", `a run in the full form is not delivered yet: ${notLight}`);
   const next = checksByTest(needs).find((one) => !run.checks[one.id]);
   return next ? tried(run, next) : { do: "branch", line: begins("running", "code", "checks-tried") };
 }
@@ -68,7 +68,7 @@ function beforeCode(run: Run, needs: Needs): Action {
 function tried({ tests: pass, passes }: Run, { id, test, name }: Check): Action {
   if (!pass) return tests(passes, "check", [name]);
   if (!pass.ended) throw cut(pass.started.tests);
-  if (pass.ended.problem) return blocked("check-cannot-run", `${id}: ${pass.ended.problem}`);
+  if (pass.ended.problem) return givenUp("check-cannot-run", `${id}: ${pass.ended.problem}`);
   const already = pass.ended.exit === 0 && pass.ended.seen.includes(name);
   return write(checked(id, already ? "already-true" : "not-yet", test));
 }
@@ -76,21 +76,21 @@ function tried({ tests: pass, passes }: Run, { id, test, name }: Check): Action 
 /** What the script sees of the change, before anybody reads it (RN-94). */
 function afterCode({ changed }: Run, work: Work): Action {
   const notLight = work.fields.not_light;
-  if (notLight) return blocked("not-light", `the full form is not delivered yet: ${notLight}`);
+  if (notLight) return givenUp("not-light", `the full form is not delivered yet: ${notLight}`);
   if (!changed) throw new Error("nobody has looked at what the code changed");
   if (changed.count > MOST_FILES) {
     const most = `${changed.count} files are changed, ${MOST_FILES} at most in a light run`;
-    return blocked("not-light", `the full form is not delivered yet: ${most}`);
+    return givenUp("not-light", `the full form is not delivered yet: ${most}`);
   }
   // What follows reads the names: none may be missing.
   if (changed.files.length < changed.count)
-    return blocked("not-light", "the names of the files changed are too long to be listed");
+    return givenUp("not-light", "the names of the files changed are too long to be listed");
   const { yours } = changed;
   const ours = changed.files.map((one) => one.path).filter((path) => path.startsWith(".runizer/"));
-  if (ours.length > 0) return blocked("settings-changed", `no agent may change ${ours.join(", ")}`);
+  if (ours.length > 0) return givenUp("settings-changed", `no agent may change ${ours.join(", ")}`);
   if (yours.length > 0) {
     const kept = `as they were in ${changed.saved}`;
-    return blocked(
+    return givenUp(
       "foreign-changed",
       `files that held your work, not committed, changed: ${yours.join(", ")}; ${kept}`,
     );
@@ -107,7 +107,7 @@ function seenByTests({ complete, passes, checks, before, changed }: Run, needs: 
       "complete",
       asked.map((one) => one.name),
     );
-  if (complete.problem) return blocked("tests-not-green", `after the change, ${complete.problem}`);
+  if (complete.problem) return givenUp("tests-not-green", `after the change, ${complete.problem}`);
   const next = asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, complete.seen.includes(next.name) ? "yes" : "no", next.test));
   const missing = asked.filter((one) => checks[one.id] === "no");
@@ -115,13 +115,13 @@ function seenByTests({ complete, passes, checks, before, changed }: Run, needs: 
   if (missing.length === 0 && strange.length === 0) return null;
   if (missing.length === 0) {
     const ids = strange.map((one) => one.id).join(", ");
-    return blocked(
+    return givenUp(
       "change-not-seen",
       `${ids}: true now and not before, though no file that git would keep changed`,
     );
   }
   const names = missing.map((one) => `${one.id} (${one.test})`).join(", ");
-  return blocked("check-not-seen", `no test that passes has the name of these checks: ${names}`);
+  return givenUp("check-not-seen", `no test that passes has the name of these checks: ${names}`);
 }
 
 /** The answers of the reader, then its verdict: without a "yes" everywhere, no commit (RN-53, RN-54). */
@@ -141,7 +141,7 @@ function afterReading({ checks }: Run, needs: Needs, { passed, answers, findings
       .filter((one) => one.severity === "serious")
       .map((one) => `${one.id}: ${one.text} (${one.place})`),
   ];
-  return blocked("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
+  return givenUp("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
 }
 
 /** Without a second try nor a diagnosis: a failure ends the run, and says why. */
@@ -150,18 +150,18 @@ function afterLaunch({ started, ended, changed, judged }: Launch): Action {
   if (!ended) throw cut(launch);
   // Whatever the launch says of itself, the files are looked at first.
   if (!changed) return { do: "compare", launch, since: started.at, restore, undo: activity !== "light-work" };
-  if (changed.moved) return blocked("git-moved", `${activity}: ${changed.moved}`);
+  if (changed.moved) return givenUp("git-moved", `${activity}: ${changed.moved}`);
   if (ended.ended === "unavailable")
-    return blocked("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
+    return givenUp("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
   if (ended.ended === "no-result")
-    return rightMissing(ended) ?? blocked("no-result", `${activity} gave no result: ${ended.words ?? ""}`);
+    return rightMissing(ended) ?? givenUp("no-result", `${activity} gave no result: ${ended.words ?? ""}`);
   if (!judged) return { do: "judge", launch, activity };
   if (judged.passed)
     return (
       rightMissing(ended, `; ${activity}: ${judged.instead ?? ""}`) ??
-      blocked("handed-back", `${activity}: ${judged.instead ?? ""}`)
+      givenUp("handed-back", `${activity}: ${judged.instead ?? ""}`)
     );
-  return blocked("malformed", `${activity} gave a wrong result: ${judged.errors.join("; ")}`);
+  return givenUp("malformed", `${activity} gave a wrong result: ${judged.errors.join("; ")}`);
 }
 
 /** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
@@ -169,7 +169,7 @@ function rightMissing({ tools_refused, words }: LineOf<"launch-ended">, more = "
   const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
   if (what.length === 0) return null;
   const subject = `the harness does not let an agent ${what.join(", ")}: ${words ?? "allow it in its settings"}${more}`;
-  return blocked("right-missing", subject, "missing-access");
+  return givenUp("right-missing", subject);
 }
 
 const cut = (name: string): Error => new Error(`${name} was cut: to go on after a stop is not delivered yet`);
@@ -203,8 +203,8 @@ const begins = (from: "not-started" | "running", phase: Phase, why: string): Lin
   why,
 });
 
-type Cause = NonNullable<LineOf<"state">["cause"]>;
-const blocked = (why: string, subject: string, cause: Cause = "no-answer-left"): Action =>
-  write({ kind: "state", of: "run", from: "running", to: "blocked", why, cause, subject });
+/** No question can be asked yet: what would be asked is said on the page (roadmap, section 3). */
+const givenUp = (why: string, subject: string): Action =>
+  write({ kind: "state", of: "run", from: "running", to: "given-up", why, subject });
 
 const write = (line: LineContent): Action => ({ do: "write", line });

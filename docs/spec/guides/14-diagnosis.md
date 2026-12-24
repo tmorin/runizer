@@ -1,38 +1,34 @@
 # Diagnosis
 
-**Question:** why does this work not advance? **Used by:** the script, which goes on at the place that the cause gives. One cause, one subject.
+**Question:** this does not pass: where do we go now? **Used by:** the script, which applies the direction. One direction only.
 
 ## Template
 
-> **Cause:** `wrong-approach`. **Subject:** K3
-> **Shown by:** the two attempts stay above 20 s, for the same reason: the pages hold 50 lines, so 200 requests one after the other. The design asks for them so: no correction of the code of T2 can change it
+> **Direction:** `retry`, at the design
+> **Shown by:** the two attempts at K3 stay above 20 s, for the same reason: the pages hold 50 lines, so 200 requests one after the other. The design asks for them so: no correction of the code of T2 can change it
 > **What was learnt:** ask for pages of 1 000 lines, which the service allows. The writing of the file is right, and may be kept
-> **Goes on at:** design
 
-Usual size: 10 lines. Each cause also returns what is in the last column below.
+Usual size: 10 lines.
 
 ## Produce
 
-1. **What stayed the same from one round to the next?** There is the cause. See the failure yourself: is it the one reported?
+1. **What stayed the same from one round to the next?** See the failure yourself: is it the one reported? Say what shows it.
 2. Go down this list, and stop at the first that holds:
 
-| Ask | Then | It also returns |
-| --- | --- | --- |
-| Is a right or an access missing? | `missing-access` | the access |
-| Is a wish of the human missing? | `missing-intention` | the choice, by the principles, "not confirmed"; a question only if a wrong guess is costly |
-| Is the check itself false, or impossible, given what was asked? | `wrong-check` | what is wrong in the check |
-| Do the author and the validator disagree while the facts are the same? | `disagreement`: settle each point against the criteria | for each finding: upheld or closed |
-| Was it already broken before this run? | `earlier-run-wrong` | the run, and what shows it |
-| Does the work need what the run may not touch (another repository: see `too-big`)? | `wrong-scope` | the scope corrected |
-| Would the same way fail again, however well done? | `wrong-approach` | what was learnt; in a wave, the step where it goes on |
-| Are there several subjects, each of which would pass alone? Or must a second repository change, or work come after an action? | `too-big` | two or three parts in order, and the checks of each |
-| Is the aim itself against the facts? | `wrong-objective` | |
-| Otherwise | `hard` | |
+| Ask | Direction |
+| --- | --- |
+| Is a right or an access missing? Is the aim itself against the facts? Would a wrong guess on what the human wants be costly? | `ask`: one question, two to four options, your advice |
+| Is the check itself false, or impossible, given what was asked? | `replan`, `check`: what is wrong in it. Never made weaker |
+| Was it already broken by a finished run? | `replan`, `repair`: the run at fault, and what shows it |
+| Does the work need what the run may not touch? | `replan`, `scope`: the scope corrected |
+| Are there several subjects, each of which would pass alone? Must a second repository change, or work come after an action? | `replan`, `split`: two or three parts in order, and the checks of each |
+| Otherwise | `retry`: from which step or phase, and what will be **different** this time |
 
-3. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
+3. **A `retry` that changes nothing fails again.** It names another approach, back to the design; or upholds or closes each finding on which the author and the validator disagree; or makes a choice that was missing, by the principles, "not confirmed"; or, when only the difficulty is left, asks for one profile up.
+4. Say what was learnt, for someone who will not read the rounds: what must not be tried again, what can be kept.
 
 ## Verify
 
-The script checks the form, and that the cause is allowed here. Another agent judges only a split, a change of scope or a repair run (CG-52), with [request](15-request.md).
+The script checks the form, and that the direction is allowed here. Another agent judges a `replan` (CG-52), with [request](15-request.md); a check corrected goes back to the review of the needs.
 
-**Usual defects:** `hard` by default: it only pays for the same thing dearer; `wrong-check` because the check disturbs; `too-big` because the work is long; two causes.
+**Usual defects:** `retry` with the same advice in other words; one profile up by default: it only pays for the same thing dearer; a check called wrong because it disturbs; a split because the work is long; `ask` to be reassured.

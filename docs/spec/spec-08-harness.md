@@ -20,7 +20,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | End | When | What Runizer does |
 | --- | --- | --- |
 | `answered` | a result in the outer form | judges it (FM-40) |
-| `no-result` | anything else, whatever the harness says | once more, then the diagnosis (CG-15). If a tool to write or to run was refused, CG-B9 |
+| `no-result` | anything else, whatever the harness says | once more, then the loop stops (CG-15). If a tool to write or to run was refused, CG-B9 |
 | `unavailable` | quota, login, model unknown, server that refuses or is busy | pause, with the words of the harness, and another try (CG-92) |
 
 | Id | Who | Requirement |

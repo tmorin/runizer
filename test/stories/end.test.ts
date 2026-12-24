@@ -113,7 +113,7 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
   assert.equal(status(project), "?? notes.txt");
 });
 
-test("CG-B8 the lines of the page drop the work: done, or blocked with its files left", (t) => {
+test("CG-B8 the lines of the page drop the work: done, or given up with its files left", (t) => {
   const strange = { ...FILES, "it's *new*.txt": "x", "src/total.js": "export const total = () => 0;\n" };
   for (const [index, answers] of [
     ALL_WELL,
@@ -210,7 +210,7 @@ test("RN-72 a hook that changes the commit after the verification: it is said, a
   const run = project.runizer("start", "--run", "x");
   assert.match(
     run.stdout,
-    /Blocked: a hook changed the commit, or its files, after they were verified: src\/total\.js, beside\.txt\nOne commit/,
+    /Given up: a hook changed the commit, or its files, after they were verified: src\/total\.js, beside\.txt\nOne commit/,
   );
   type(project, toType(project).at(-1));
   assert.equal(project.git("branch", "--list", "runizer/*"), "");
@@ -321,7 +321,7 @@ test("CG-84 a hook that takes away the last line of the message is said", (t) =>
   project.agentsAnswer(...ALL_WELL);
   assert.match(
     project.runizer("start", "--run", "x").stdout,
-    /Blocked: a hook changed .*the last line of its message/,
+    /Given up: a hook changed .*the last line of its message/,
   );
 });
 
@@ -335,7 +335,7 @@ test("CG-07 CG-70 the measures of a run without a commit wait for the next one",
   const first = project.runs()[0]?.split("/").at(-1);
   assert.match(page(project), /\*\*no\*\*, judged by an agent \(L3\)/);
   const waiting = project.read(`.runizer/local/metrics/${first}.jsonl`);
-  assert.match(waiting, /"by":"L3","passed":false[\s\S]*"to":"blocked"/);
+  assert.match(waiting, /"by":"L3","passed":false[\s\S]*"to":"given-up"/);
   type(project, toType(project).at(-1));
   project.agentsAnswer(...ALL_WELL);
   project.runizer("start", "--run", "x");
@@ -385,7 +385,7 @@ test("RN-72 a hook that changes a file and leaves it so: it is said, and the lin
   project.agentsAnswer(...ALL_WELL);
   assert.match(
     project.runizer("start", "--run", "x").stdout,
-    /left alone: beside\.txt[\s\S]*Blocked: a hook changed .*: src\/total\.js, test\/total\.test\.js\n/,
+    /left alone: beside\.txt[\s\S]*Given up: a hook changed .*: src\/total\.js, test\/total\.test\.js\n/,
   );
   type(project, toType(project)[0]);
   assert.equal(project.git("branch", "--list", "runizer/*"), "");

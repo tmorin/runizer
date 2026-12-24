@@ -48,7 +48,7 @@ Runizer was just installed. The project has a clean folder, on `main`, and a fil
 
 **The human saw** two messages: what will be done, and the end. No question. **Launches:** 7.
 
-**Variant:** the human approves each request of their harness by hand. The first launch that must write, the fifth, is refused: block `missing-access`, with the line to record. They record it, answer "unblock", and the run goes on (CG-B9, RN-A4). **Another:** they write `test` in the settings before; the first run can then be light, 4 launches (CG-A0, RN-14).
+**Variant:** the human approves each request of their harness by hand. The first launch that must write, the fifth, is refused: the human is asked at once, with the line to record. They record it, answer "go on", and the run goes on (CG-B9, RN-A4). **Another:** they write `test` in the settings before; the first run can then be light, 4 launches (CG-A0, RN-14).
 
 ## SC-02 A small fix, on another day
 
@@ -65,7 +65,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 
 **Launches:** 4. Played with the real Claude Code (S-136): 73 s.
 
-**Variants:** the second call finds a real choice: its work is undone, and the run goes on at the design, in the full form (RN-93). Everything was already true: verification, no commit, `done` (RN-71). The work fails twice and the diagnosis says `too-big`: the run becomes a wave, under the same identifier (RN-86).
+**Variants:** the second call finds a real choice: its work is undone, and the run goes on at the design, in the full form (RN-93). Everything was already true: verification, no commit, `done` (RN-71). The work fails twice and the diagnosis sees that the run is too big: it becomes a wave, under the same identifier (RN-86).
 
 ## SC-03 A wave where all goes well
 
@@ -116,13 +116,13 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 
 | # | What happens | Rules |
 | --- | --- | --- |
-| 1 | The task T2 fails twice, the maximum in LOW. A diagnosis, by an agent that did neither the work nor its review: `too-big` | CG-40, CG-50 |
+| 1 | The task T2 fails twice, the maximum in LOW. A diagnosis, by an agent that did neither the work nor its review: `replan`, the run is split | CG-40, CG-50 |
 | 2 | Two parts, r02a and r02b, read by one more agent. The work done is given to them as advice | RN-80 to RN-85, CG-52, WV-65 |
-| 3 | r02a is done. r02b fails: diagnosis `wrong-approach`, back to its design with what was learnt | CG-54, RN-34 |
-| 4 | It fails again: `wrong-approach` for the second time. Block `same-cause-twice`, subject K3. The human is told at once | CG-53, WV-45 |
+| 3 | r02a is done. The check K3 of r02b fails: diagnosis `retry`, at its design, with what was learnt | CG-54, RN-34 |
+| 4 | K3 fails again: `retry` is used up for it, a part is not split, and nothing in the plan is wrong. Diagnosis `ask`: the human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
-| 6 | The human answers "unblock". The attempts start from zero | CG-64, spec-02 §5 |
-| 7 | The same block comes back, same cause, same subject: "unblock" is not offered any more | EN-51 |
+| 6 | The human answers "go on", with an advice. The attempts start from zero | CG-64, spec-02 §5 |
+| 7 | K3 stops it again: "go on" is not offered any more | EN-51 |
 | 8 | They give up r02b: r03 goes with it. Closing: every criterion is observed again; those of r02b and r03 are `false`. `partly`, a need is filed | WV-61, WV-92, CG-CA |
 
 **It cannot last for ever:** each number above is bounded, and starts again only from an answer of the human.
@@ -165,13 +165,13 @@ The suite lasts one hour. Two tests are red, one is unstable. Four runs.
 | # | What happens | Rules |
 | --- | --- | --- |
 | 1 | No duration is known: one complete pass as soon as the test command is accepted. The three tests go on the list | CG-A3, CG-A7, CG-A8 |
-| 2 | The first run repairs them: one red test was right, and the code is corrected; the unstable one is corrected in its cause, and passes ten times. The other red one resists: it stays on the list, the run is `done` | WV-36, WV-37, RN-B0 to RN-B3 |
+| 2 | One red test and the unstable one concern r01: it repairs them, the unstable one in its cause, and it passes ten times. The other red one concerns no run: it stays on the list, named on the page | CG-A8, CG-A7 |
 | 3 | r01, r02: partial tests, no longer than the work itself. The page shows a debt | CG-A5, CG-A6 |
 | 4 | At r03 the agents have worked four hours since the last complete pass: a new one. A test is newly red. Run again in a copy made ready, it was green before the wave, and already red before r03 | CG-A3, CG-A9 |
-| 5 | Diagnosis: `earlier-run-wrong`, r01 is at fault. The one repair run comes first; r03 waits, then goes on at its verification | CG-52, WV-66, WV-67 |
-| 6 | At the closing, a defect of r02 is found. The repair run is used: a need is filed, the criterion is `false` | WV-68 |
+| 5 | Diagnosis: `replan`, r01 is at fault. A run is added and goes first; r03 waits, then goes on at its verification | CG-52, WV-62, WV-66 |
+| 6 | At the closing, a defect of r02 makes a criterion false: a second run is added, then the closing is made again | WV-66 |
 
-**Result:** `partly`. The page says first what is false, then the test still red, the duration of the suite and its slowest tests (CG-AH). At no time is a test made weaker (CG-AD).
+**Result:** `reached`. The page names the runs added and why, then the test still red, the duration of the suite and its slowest tests (CG-AH). At no time is a test made weaker (CG-AD).
 
 ## SC-09 Two repositories, two runs at once
 
@@ -187,7 +187,7 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | 6 | The verification of r04 passes first, r02 having lost a try: r04 joins; r02 then no longer fits: a task "make it fit", one return, its verification again, and it joins | WV-71, WV-72 |
 | 7 | The copies are removed. r03, two commits as r01, then the closing: tests in both repositories, one commit in `web` | WV-78, CG-8I, WV-95 |
 
-**Variants:** the copy cannot be prepared: one after the other, and the page says why (WV-76). r02 is blocked: r04 joins all the same, the branch of r02 is kept (WV-74, WV-78). `api` has changes not committed: the start is refused, naming it (CG-8C).
+**Variants:** the copy cannot be prepared: one after the other, and the page says why (WV-76). r02 waits for an answer: r04 joins all the same, the branch of r02 is kept (WV-74, WV-78). `api` has changes not committed: the start is refused, naming it (CG-8C).
 
 ## SC-10 The human changes their mind
 
@@ -206,7 +206,7 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | --- | --- | --- |
 | the project has no commit, and git does not know its author | both said at once, with what to type; nothing written | CG-B6, CG-87 |
 | a second `start` in the same folder | refused by the lock, naming the work under way; in another worktree, accepted | CG-06 |
-| for a wave, "the total of an empty invoice must be zero", which is true today | findings show it; another agent confirms; the human is asked: stop there, or say more | WV-22, CG-61 |
+| for a wave, "the total of an empty invoice must be zero", which is true today | findings show it; another agent confirms; the human is asked: stop there, or say more | CG-61 |
 | "make it better" | the agent chooses what to observe by the principles, and marks it "not confirmed": no question | WV-23, CG-6D |
 | an agent makes a test weaker so that it passes | on the list of the script; the validator refuses; back to the code | RN-51, CG-AD |
 | an agent changes `.claude/settings.json` | put back, the work failed, the wish filed as a need | CG-14, CG-24 |
@@ -233,7 +233,7 @@ The human uses OpenCode, with `runizer mcp`. OpenCode launches the agents too.
 | 1 | The assistant calls `start`: the answer comes at once, with what will be done. The work goes on by itself | CG-94, CG-B7 |
 | 2 | The human follows on `runizer dashboard`: runs, tasks, criteria and their proof. It only reads | CG-95 |
 | 3 | An agent returns its JSON between two lines of three backquotes: read. Another adds a sentence around it: no result, once more | HA-21, CG-15 |
-| 4 | The rules of the human ask before a command: nobody can answer, the launch ends there without a result: block `missing-access` at once, which names the right missing | spec-08 §1, CG-B9 |
+| 4 | The rules of the human ask before a command: nobody can answer, the launch ends there without a result: the human is asked at once, with the right missing | spec-08 §1, CG-B9 |
 | 5 | The model is busy and says nothing: after 30 minutes, paused as `unavailable`, tried again later | spec-08 §2, CG-92 |
 | 6 | A question comes. Nothing wakes the assistant: the message on the phone does. The human asks "where are we?", the assistant reads `status` | CG-6A, dev-05 §5 |
 | 7 | For what cannot be undone, the tool answers with the command to type in a terminal | CG-94, CG-67 |

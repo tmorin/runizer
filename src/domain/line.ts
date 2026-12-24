@@ -25,7 +25,7 @@ export type SettingsRead = z.infer<typeof settingsRead>;
 export const PHASES = ["needs", "code", "verification", "closing"] as const;
 const phase = z.enum(PHASES);
 /** The states of a run that this version reaches. */
-const runState = z.enum(["not-started", "running", "blocked", "done"]);
+const runState = z.enum(["not-started", "running", "given-up", "done"]);
 
 const activity = z.enum(["needs", "light-work", "verification"]);
 export type Activity = z.infer<typeof activity>;
@@ -46,7 +46,6 @@ const state = z.strictObject({
   to: runState,
   phase: phase.optional(),
   why: z.string(),
-  cause: z.enum(["no-answer-left", "missing-access"]).optional(),
   subject: z.string().optional(),
 });
 

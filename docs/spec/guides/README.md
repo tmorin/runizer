@@ -61,7 +61,7 @@ Then the knowledge of the whole, with guide 12.
 
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
-| [14 diagnosis](14-diagnosis.md) | `diagnosis` | (CG-52) | why it does not advance |
+| [14 diagnosis](14-diagnosis.md) | `diagnosis` | (CG-52) | where the work goes now |
 | [15 request](15-request.md) | | `review-request` | is this request right? |
 | [16 repair](16-repair.md) | `repair` | `review-repair` | two works that fit again |
 

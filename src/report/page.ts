@@ -12,7 +12,7 @@ import {
 import { code, seconds, shown, told } from "./words.ts";
 
 export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict }: Returned): string {
-  const { created, changed, committed, block } = run;
+  const { created, changed, committed, reason } = run;
   const { main } = created.repositories;
   const files =
     changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
@@ -54,7 +54,7 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
     ) ?? [];
   return [
     `# ${told(created.title)}`,
-    `**${stateOf(run)}** ${block ? told(block.subject) : ""}`.trim(),
+    `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     `Run \`${created.id}\`, light form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...section("What was asked", [`> ${told(created.need)}`]),
     ...section("What changed", [
@@ -91,7 +91,7 @@ const section = (title: string, rows: readonly string[]): string[] =>
 
 export function stateOf({ state, committed }: Run): string {
   if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
-  return state === "blocked" ? "Blocked:" : `Stopped while it was ${state}.`;
+  return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
 
 const outside = (path: string, needs: Needs | undefined): string =>

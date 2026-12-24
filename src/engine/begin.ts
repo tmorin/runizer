@@ -68,7 +68,7 @@ function underWay(top: string): Seen["under_way"] {
   for (const journal of journalsIn(join(top, LOCAL, "waves"), now)) {
     const { lines, unreadable } = journal.read();
     const run = stateAfter(lines);
-    // Blocked before the code: nothing to go on with, nothing to lose.
+    // Given up before the code: nothing to go on with, nothing to lose.
     if (!run || run.state === "done" || (isOver(run) && run.phase === "needs")) continue;
     const cut = unreadable.length > 0 ? `, and ${unreadable.length} of its lines cannot be read` : "";
     return {
@@ -80,4 +80,4 @@ function underWay(top: string): Seen["under_way"] {
   return null;
 }
 const where = (run: Run): string =>
-  run.block ? `blocked: ${run.block.subject}` : `${run.state}, ${run.phase ?? "no phase"}`;
+  run.reason !== null ? `given up: ${run.reason}` : `${run.state}, ${run.phase ?? "no phase"}`;

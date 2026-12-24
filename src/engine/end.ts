@@ -36,7 +36,7 @@ export async function doCommit(
 
   const here = await position(top);
   if (here.branch !== main.branch || here.commit !== main.commit) {
-    say(blocked("project-moved", `the project is now on ${here.branch ?? "no branch"} at ${here.commit}`));
+    say(givenUp("project-moved", `the project is now on ${here.branch ?? "no branch"} at ${here.commit}`));
     return;
   }
   const { lines } = journal.read();
@@ -57,8 +57,8 @@ export async function doCommit(
     for (const path of measures) remove(join(top, path));
     say(
       "moved" in made
-        ? blocked("changed-since", `changed after they were verified: ${made.moved.join(", ")}`)
-        : blocked("commit-refused", `the project refuses the commit: ${made.refused}`),
+        ? givenUp("changed-since", `changed after they were verified: ${made.moved.join(", ")}`)
+        : givenUp("commit-refused", `the project refuses the commit: ${made.refused}`),
     );
     return;
   }
@@ -75,7 +75,7 @@ export async function doCommit(
     say({ kind: "foreign-change", files: rest.slice(0, 10), put_back: false, saved: null });
   if ("other" in made)
     say(
-      blocked(
+      givenUp(
         "commit-changed",
         `a hook changed the commit, or its files, after they were verified: ${made.other.join(", ")}`,
       ),
@@ -89,8 +89,8 @@ export async function others(top: string, { after, files }: LineOf<"changed">): 
 }
 
 /** An action that could not be done, for a reason that the human must know. */
-export const blocked = (why: string, subject: string): LineContent => ({
-  ...{ kind: "state", of: "run", from: "running", to: "blocked", why, cause: "no-answer-left" },
+export const givenUp = (why: string, subject: string): LineContent => ({
+  ...{ kind: "state", of: "run", from: "running", to: "given-up", why },
   subject: subject.slice(0, LONGEST_WORDS),
 });
 /** The rest is in the raw output. */

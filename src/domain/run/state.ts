@@ -18,8 +18,8 @@ export interface Run {
   readonly created: LineOf<"created">;
   readonly state: StateLine["to"];
   readonly phase: Phase | null;
-  /** Why it is `blocked`. */
-  readonly block: { readonly cause: string; readonly subject: string } | null;
+  /** Why it is `given-up`. */
+  readonly reason: string | null;
   /** The working process that writes, until it says that it ends. */
   readonly worker: LineOf<"worker-started"> | null;
   /** How many launches there were: it gives the name of the next one. */
@@ -42,14 +42,14 @@ export interface Run {
   readonly accepted: Readonly<Partial<Record<Activity, LineOf<"accepted">>>>;
 }
 
-export const isOver = (run: Run): boolean => run.state === "done" || run.state === "blocked";
+export const isOver = (run: Run): boolean => run.state === "done" || run.state === "given-up";
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
 export function evolve(run: Run | null, line: Line): Run {
   if (line.kind === "created") {
     if (run) throw impossible(run, line);
     return {
-      ...{ created: line, state: "not-started", phase: null, block: null, worker: null },
+      ...{ created: line, state: "not-started", phase: null, reason: null, worker: null },
       ...{ launches: 0, launch: null, changed: null, committed: null, accepted: {} },
       ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
     };
@@ -128,8 +128,8 @@ export function stateAfter(lines: readonly Line[]): Run | null {
 
 function moved(run: Run, change: StateLine, line: Line): Run {
   if (change.from !== run.state || isOver(run)) throw impossible(run, line);
-  const block = change.to === "blocked" ? { cause: change.cause ?? "", subject: change.subject ?? "" } : null;
-  return { ...run, state: change.to, phase: change.phase ?? run.phase, block };
+  const reason = change.to === "given-up" ? (change.subject ?? "") : null;
+  return { ...run, state: change.to, phase: change.phase ?? run.phase, reason };
 }
 
 const impossible = (run: Run, line: Line): Error =>

@@ -123,7 +123,7 @@ A customer whose name holds a comma shifts the columns of the export.
 Seen in `src/export.js`, function `toCsv`.
 ```
 
-`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `protected-file` (CG-24), `late-defect` (WV-68). `runizer start needs/<need>.md` takes its text as the need.
+`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `protected-file` (CG-24), `late-defect` (WV-66). `runizer start needs/<need>.md` takes its text as the need.
 
 ## 4. Measures
 
@@ -343,7 +343,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault` |
 | `review-request` | also `runs_to_correct` |
-| `diagnosis` | `cause`, `subject`, `shown_by`, `goes_on_at`; by cause (`spec-05-agents.md`, section 4): `parts`, `scope`, `check_wrong`, `learnt`, `settled`, `choice`, `run_at_fault`, `access` |
+| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `profile_up`, `settled`, `choice`; `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 
@@ -392,8 +392,8 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `worker-started`, `worker-ended` | process, start of the machine, versions of Runizer and of the harness, the token it was started for; why it ended | who may write |
 | `asked`, `announced` | a command and how it came; up to which line a `start` has said everything | written by commands |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |
-| `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
-| `state` | wave, run or task: from, to, why; the step or the phase. For `blocked`: `cause` and `subject` | the tables of states |
+| `decided` | for a direction, its `subject` (CG-53); `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
+| `state` | wave, run or task: from, to, why; the step or the phase. For a run that waits: the `subject` | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, version of the harness, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
@@ -424,7 +424,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | FM-51 | S | A line is at most 64 KB. What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
 | FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. What misses its line of end follows section 4 of `spec-07-engine.md`; the script first writes that line, `lost`, with the figures seen |
 | FM-53 | S | A result whose hash is not the one of its line `accepted` stops the work, with its name: nobody edits it (CG-02) |
-| FM-56 | S | The diagnosis has no line of its own: its cause and its subject are in its accepted result, and CG-53 counts these |
+| FM-56 | S | The diagnosis has no line of its own: its direction is in its accepted result, with the subject that the script computed in `decided`, and CG-53 counts these |
 | FM-54 | S | The lines of measures (section 4) are made from the journal, never kept apart |
 | FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each pass, and read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines). Lost, it is made again by a complete pass (CG-A3) |
 

@@ -90,8 +90,7 @@ export function ending(run: Run, defect: string | null): string {
   const lines = afterwards(run).filter((row) => row !== "");
   const page = `The page: .runizer/local/waves/${id}/run.md`;
   return (
-    [`${stateOf(run)} ${shown(run.block?.subject ?? "")}`.trim(), said, page, ...lines].join("\n") +
-    words(defect)
+    [`${stateOf(run)} ${shown(run.reason ?? "")}`.trim(), said, page, ...lines].join("\n") + words(defect)
   );
 }
 

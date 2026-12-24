@@ -36,7 +36,7 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { blocked, doCommit, finish, LONGEST_WORDS } from "./end.ts";
+import { doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
 
 export interface Begun {
   /** The top of the project. */
@@ -188,7 +188,7 @@ async function doBranch({ top, journal }: Begun, { created }: Run, { line }: Of<
   const now = await position(top);
   if (now.branch !== origin || now.commit !== commit) {
     const moved = `the project was on ${origin} at ${commit}, and is now on ${now.branch ?? "no branch"} at ${now.commit}`;
-    journal.add(blocked("project-moved", moved));
+    journal.add(givenUp("project-moved", moved));
     return;
   }
   await onNewBranch(top, branch);
