@@ -16,7 +16,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **run alone** | a run started without a wave; same journal, same folder as a wave | a small wave; a light run (that is a *form*) | S-10, CG-06, RN-86 |
 | **need** | what the human asks for, in their words; or one filed for later (`needs/`) | the phase *Needs* of a run; the size an activity needs (CG-30): code says *size wanted* | WV-01 |
 | **step** | one of the seven parts of a wave | a phase; "no step for 30 minutes" (CG-16) is *progress*; "one step up" (CG-32) is a *level* | S-1 |
-| **diagnosis** | the activity after a failure, which finds the cause (guide of the diagnosis) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
+| **diagnosis** | the activity after a failure, which finds the cause (guide 14) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
 | **phase** | one of the seven parts of a run | a step | S-2 |
 | **part** | a piece of a split run (`r02a`) | a task; a part of a delivery | CG-08, RN-80 |
 | **task** | a part of the code of a run, with its own check (`T1`) | a tool of a harness with the same name (stays in `adapter`) | spec-01 §1 |
@@ -24,7 +24,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **attempt** | the number of the work inside a loop; it chooses the model | a round; a launch done once more without counting (*relaunch*, CG-15) | CG-10, CG-32 |
 | **round** | one check or one review inside a loop; what the loop counts | an attempt; a return (which is a round of the loop verification to code) | spec-01 §1, CG-40 |
 | **check** | a yes-or-no question of a run (`K1`) | what the script verifies on a result (a *control*); what is verified before a start (a *condition to start*); the automatic checks of the repository (CI) | spec-01 §1, RN-10 |
-| **criterion** | a state wanted at the end of a wave, with how it is observed (`C1`) | what a validator is given to judge by (CG-10: "the criteria" of a launch, qualified *criteria of the review*) | later.md, wave |
+| **criterion** | a state wanted at the end of a wave, with how it is observed (`C1`) | what a validator is given to judge by (CG-10: "the criteria" of a launch, qualified *criteria of the review*) | spec-02 |
 | **statement** | one numbered item of an accepted result, with its type and its `from` (`C1`, `NFR2`) | a sentence of a page; an instruction of the language | spec-01 §4 |
 | **requirement** | a statement `FR` or `NFR` of a run | a line of the specifications (`CG-13`): code cites its number, never the word | CG-C0 |
 | **demand** | a statement `N`, a quoted piece of the need, for whom and what for | the need itself (the whole text); a command | S-108 |
@@ -34,7 +34,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **verdict** | `pass` or `rework`, given by a validator | the answer to a check (`yes`, `no`, `cannot tell`, RN-53); how a check was proven (RN-54: *proof*); a line of measures (CG-71) | CG-29 |
 | **result** | what a launch returns, in the form given | a test report; the end of a wave (`reached`, `partly`, `not-reached`) | CG-12 |
 | **state** | where a wave, a run or a task is, computed from the journal; in code, `State` is all that `evolve` computes from one journal | a mark; a file (`status.md` is a rendering) | CG-01 |
-| **mark** | added to a state, not a state: of a wave, **paused** (set and lifted, with reasons) and **waiting** (computed) | a state: `waiting` is also one for a run and for a criterion, always qualified; the *mark of the processes* of a launch (qualified: *process mark*) | CG-91, later.md, wave §2 |
+| **mark** | added to a state, not a state: of a wave, **paused** (set and lifted, with reasons) and **waiting** (computed) | a state: `waiting` is also one for a run and for a criterion, always qualified; the *mark of the processes* of a launch (qualified: *process mark*) | CG-91, spec-02 §2 |
 | **pause** | the mark *paused*: no new launch starts. Reasons: harness unavailable, foreign change, limit, defect, the human | a stop. `--now` adds a stop to it | CG-91 |
 | **stop** | Runizer ends a process (a launch, with all it started), or the working process is found dead | a pause; the end of a loop (*loop stopped*, always qualified); a step that "asks to stop" (a question) | CG-16, CG-90 |
 | **interruption** | a launch ended without a result, not by its own fault; the second at the same place stops the loop | a stop asked by the human, which is never counted | CG-46 |

@@ -26,6 +26,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | Id | Who | Requirement |
 | --- | --- | --- |
 | HA-20 | S | **The exit code and the word "success" prove nothing** (tried): Claude Code says `success` with an error, OpenCode ends with 0 and no result after a refusal. Only a result in the right form is an answer |
+| HA-21 | S | If the harness cannot impose a form, the result is the last text of the agent, which must be JSON alone; JSON between two lines of three backquotes is accepted. Nothing is looked for inside a sentence |
 | HA-10 | S | The brief goes by the standard input, never in the command line: there it is limited in size, and seen by the other users of the machine |
 | HA-11 | S | **The list of tools is made by taking away, never by allowing.** With OpenCode, "allow" at the launch wins over a "deny" of the project (tried): it would bypass a guardrail (CG-18) |
 | HA-12 | S | At most six tools: read, edit, write, run a shell command, search by name, search in the text. The servers of tools (MCP) of the human are not loaded, unless `tools` names one |

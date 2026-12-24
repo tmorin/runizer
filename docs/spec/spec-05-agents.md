@@ -50,12 +50,12 @@ A script does what it can; the rest is asked of an agent, one question at a time
 
 | Activity | Asked by | Receives | Returns | Told | Hands back when | Judged by |
 | --- | --- | --- | --- | --- | --- | --- |
-| `findings` | wave, step 1 | the need as given | wave §3 | evidence can be seen again; the words of the human are quoted; how a test command is recognised (CG-A0) | the need is already met, contradicts the facts, or asks only for what no agent may change (CG-24) | `review-analysis` |
-| `cause` | wave, step 2 | the findings | wave §3 | tries to prove the cause wrong | no cause can be shown | `review-analysis` |
-| `objective` | wave, step 3 | the steps before | wave §3 | a criterion is a state that can be observed, and would be seen false today; the six subjects (CG-C9) | nothing can observe it, or all is already true | `review-analysis` |
+| `findings` | wave, step 1 | the need as given | spec-02 §3 | evidence can be seen again; the words of the human are quoted; how a test command is recognised (CG-A0) | the need is already met, contradicts the facts, or asks only for what no agent may change (CG-24) | `review-analysis` |
+| `cause` | wave, step 2 | the findings | spec-02 §3 | tries to prove the cause wrong | no cause can be shown | `review-analysis` |
+| `objective` | wave, step 3 | the steps before | spec-02 §3 | a criterion is a state that can be observed, and would be seen false today; the six subjects (CG-C9) | nothing can observe it, or all is already true | `review-analysis` |
 | `tech-analysis` | `solution` or `design` (AG-27) | the question and why; the needs, or the objective; the project | the criteria, the facts and measures `E`, a table of the candidates, what the figures say, their limits | the criteria are written first; what exists is a candidate; it does not choose | the question cannot be answered, even in part | `review-tech-analysis` |
-| `solution` | wave, step 4 | the steps before; the decisions of knowledge | wave §3 | "do nothing" is an option; what is costly (S-32); a way that can be undone comes first (CG-6F) | the choice must be escalated | `review-analysis` |
-| `roadmap` | wave, step 5 | the steps before, the list of tests to repair | wave §4 | a run is one subject, checked alone, in one repository; lanes; light or full | the objective cannot be reached by runs | `review-roadmap` |
+| `solution` | wave, step 4 | the steps before; the decisions of knowledge | spec-02 §3 | "do nothing" is an option; what is costly (S-32); a way that can be undone comes first (CG-6F) | the choice must be escalated | `review-analysis` |
+| `roadmap` | wave, step 5 | the steps before, the list of tests to repair | spec-02 §4 | a run is one subject, checked alone, in one repository; lanes; light or full | the objective cannot be reached by runs | `review-roadmap` |
 | `needs` | run, full or light; correction of a check | its line of the roadmap and what comes with it (WV-42); alone: the need as given | spec-03 §2 | a check is a question answered by yes or no; what is an action instead (RN-12); a requirement says more than the criterion; "all the tests pass" is not a check (RN-14) | two repositories must change; the result expected contradicts the project; what no agent may change is needed (CG-24) | `review-plan`; `verification` for a light run, or when every check is already true |
 | `design` | run | the needs | spec-03 §3 | every check is answered; what knowledge will become false | no approach answers the checks (RN-22) | `review-plan` |
 | `planning` | run | needs and design | spec-03 §4 | what cannot be undone, even under a harmless name; the kinds of work; partial tests, wide or unknown effect; skills to follow (AG-33) | work can only go on after an action (RN-36) | `review-plan` |
@@ -70,6 +70,11 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | --- | --- | --- |
 | AG-20 | S | Only `task`, `light-work` and `repair` may change files, and `tech-analysis` in its copy (AG-28). What another activity changes is undone (CG-14) |
 | AG-21 | S | A result handed back goes, except with `analysis_asked` (AG-27): from steps 1 to 4, to `review-request` (WV-22); from `light-work`, to the design (RN-93); from `repair`, or a task of the repair of the tests, on as after its last attempt (WV-49, WV-53, RN-B0); from `needs`, when what no agent may change is needed, to a block `no-answer-left` whose subject is its path; from anything else, to the diagnosis |
+| AG-27 | S, A | **A technical analysis (S-142)** is asked by `solution` or `design` when it cannot choose without measuring, and the choice is hard to undo, binds several runs or commands the rest. It hands back with `analysis_asked`: one question, and why. The script launches `tech-analysis`, has it reviewed, then launches again the one that asked; no round is counted. Once accepted, the analysis is an input of every later `solution` or `design` of the wave or run, parts of a split included. Two for a wave, two for each run |
+| AG-28 | S | It works in a copy: the repository of the one that asked, at its commit, without a branch; `prepare` is run if known, otherwise the agent makes it ready; other repositories are read in place. In this copy nothing is watched nor put back, for the analysis and its review; outside, CG-14 applies. What it measured with, and the output, are kept in `raw/<launch>/`: its commands are never run again by the script. The copy is removed when the analysis is accepted or dropped, or at the next start if nobody waits for it |
+| AG-29 | S | **It never blocks:** no copy, no result, handed back, not accepted at the maximum of its reviews, or none left to ask: the one that asked is launched again with what exists, and chooses by the principles, or asks the human if a wrong guess is costly (RN-21) |
+| AG-22 | V | For a test repaired, RN-B1 is answered by `read-task` if the task is hard or sensitive, otherwise by `verification` |
+| AG-23 | S | If `review-observation` still asks for a rework at the maximum of the profile, the criterion is "not observed". There is no diagnosis (WV-91) |
 
 ## 3. The validators
 
@@ -77,7 +82,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 
 | Activity | Judges | By | Also returns |
 | --- | --- | --- | --- |
-| `review-analysis` | steps 1 to 4 | wave §3, WV-23 to WV-26, CG-C9, CG-6E | the commands judged harmless (CG-1A) |
+| `review-analysis` | steps 1 to 4 | spec-02 §3, WV-23 to WV-26, CG-C9, CG-6E | the commands judged harmless (CG-1A) |
 | `review-tech-analysis` | a technical analysis | are the criteria those of the need? are the conditions the same for all? it launches again the measure that decides | |
 | `review-roadmap` | the roadmap | WV-33, RN-36, CG-6E, CG-6H | |
 | `review-plan` | needs, design and planning; alone: facts and cause too | RN-32, RN-36, RN-A2, CG-6E, CG-6H, CG-A5 | the commands judged harmless |
@@ -85,7 +90,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | `verification` | the change not read yet, the checks by reading, the list of the script | RN-52, RN-53; RN-B1 for the tests repaired | an answer for each statement `K`, by its id, and not for the questions of the brief; the new name of a test |
 | `review-repair` | the change of a `repair` | are the two intentions kept? was a test made weaker? | |
 | `review-knowledge` | the operations | KN-21 to KN-23, KN-25, KN-32, KN-34, RN-62 | the commands judged harmless (KN-12) |
-| `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | the run at fault (wave §6) |
+| `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | the run at fault (spec-02 §6) |
 | `review-request` | one request | the question of its kind, below | for a change of scope, the runs to correct (WV-61) |
 
 **The kinds of request,** each with its own criteria:
@@ -123,7 +128,15 @@ One activity, `diagnosis`: a loop stopped, or a result handed back. It receives 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
+| AG-30 | S | The adapter names the folders where its harness keeps the skills of a project, at the root and in the folders below. In the repository of the launch, the script reads the name and the description of each `SKILL.md` that git knows. Without a name, that of the folder; without a description, the first line of the text |
+| AG-31 | S | The list is made at the start of each run, from its commit of departure, and does not change during the run. For a `repair` outside a run, it is made from the commit it works on |
+| AG-32 | S | It is given to `needs`, `design`, `planning`, `task`, `light-work`, `repair`, `review-plan`, `read-task`, `verification` and `review-repair`: for each skill, its name, the first 200 characters of its description, its folder. Thirty at most, those nearest to the root first, then by name; the number left out is said, with where they are |
+| AG-33 | A | The planning may name the skills that a task has to follow |
+| AG-38 | S | A skill named there that is not in the list is refused: a round. Those named are given first, as such, to the task and to those who judge it |
+| AG-34 | A, V | Reads a skill before a work it covers. Its paths are taken from its own folder. The brief wins over a skill: one that commits, deploys or launches agents does not make the agent do it. A validator holds against a change only the skills it had to follow, or a rule of the project |
+| AG-35 | S | A skill that its harness reserves to the human is not listed; the adapter recognises it. Nor are the skills of the account of the human, and those brought by plugins (S-125) |
 | AG-36 | S | The folders of skills, of every harness known, are on the list of set-up files (CG-24): no agent changes them (S-128). A need that asks for it stops at the findings, or blocks the run at its needs (AG-21) |
+| AG-37 | S | A skill is a text to read. The list and the text are given as they are: what a harness adds when it opens a skill itself (values put in place, commands run, tools of its own) does not act. The tool that opens them is not in the short list of CG-18 (S-124); a project that adds it by `tools` takes its weight |
 
 ## 6. Know-how of Runizer
 
@@ -170,7 +183,7 @@ Not settled before, open to correction:
 - `review-request` in medium size and high effort, even for a small task: it decides whether the human is disturbed.
 - The list of skills is made for each run and not for the wave, as the origin may bring some.
 - A brief is kept in `local/` (AG-06).
-- Step 2 of the wave keeps its name, "Diagnosis", in `../later.md`: `cause` is its author.
+- Step 2 of the wave keeps its name, "Diagnosis", in `spec-02-wave.md`: `cause` is its author.
 - What a validator may hold against a change because of a skill (AG-34).
 
 **Read on 2026-12-23** in the program of OpenCode 1.19.6, not tried: it finds `SKILL.md` in `.opencode/skill` and `.opencode/skills`, `.claude/skills` and `.agents/skills`.

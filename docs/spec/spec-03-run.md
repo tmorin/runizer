@@ -8,7 +8,7 @@ concern: How a run goes from an expected result to a verified change
 # The run
 
 One change, verified. The reasons are in `docs/ana/ana-20261222-run-in-detail.md`. The words, files, exchange with agents, loop, diagnosis, escalation, git and tests are in
-`spec-01-common.md` (CG-nn); the states of a run seen by the wave, setting aside, the origin and the changes of the roadmap are in `../later.md` (WV-nn), but for section 15. They are not repeated. **[later]** marks what the first
+`spec-01-common.md` (CG-nn); the states of a run seen by the wave, setting aside, the origin and the changes of the roadmap are in `spec-02-wave.md` (WV-nn). They are not repeated. **[later]** marks what the first
 version leaves out.
 
 ## 1. States
@@ -98,6 +98,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. Dependencies exist and form no cycle. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
+| RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests. If the list is learnt only after the review (CG-1A), and a check needs a test on it, the planning is redone: one round |
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human was asked or accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a diagnosis (`wrong-check`, `wrong-scope`) or an answer of the human changes them, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. The numbers of tasks go on |
@@ -114,6 +115,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-41 | A | Writes the change and the tests it needs. Does not run all the tests: the script does, when needed |
 | RN-42 | S | Runs the check of the task and the tests it wrote or changed. Failure: a round |
 | RN-43 | V | Reads at once the result of a task named hard or sensitive. Its serious findings are a round. The other tasks are read at the verification |
+| RN-44 | S | An unstable test met under CG-AC gives a task of repair, added to the plan |
 | RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
 | RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |
 
@@ -163,7 +165,15 @@ By the script alone, in this order:
 
 ## 9. Split
 
-Later (`../later.md`).
+| Id | Who | Requirement |
+| --- | --- | --- |
+| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them, with their requirements. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
+| RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
+| RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) or of an action (RN-36) needs only parts that each leave the project working |
+| RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks with their requirements, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
+| RN-84 | S | The last part has all the checks of the run at its verification |
+| RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |
+| RN-86 | S | A run alone that is split becomes a wave, in state `supervising`, whose steps 1 to 4 are its needs, whose criteria are its checks and whose roadmap is its parts. The identifier is kept. With `commit: never`, it is not split: it is a block, and the human is asked to cut the need |
 
 ## 10. Light run
 
@@ -179,14 +189,21 @@ Later (`../later.md`).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
+| RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it goes on as a wave (RN-86) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
+| RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
 | RN-A4 | S | `waiting` or `blocked`: its work stays in the folder, since nothing else runs. The answers are to unblock or to give up |
 | RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, measures, even if the run is given up. The page says so. The origin is not taken in |
 
 ## 12. Repair of the tests, repair run
 
-Later (`../later.md`).
+| Id | Who | Requirement |
+| --- | --- | --- |
+| RN-B0 | S | **The repair of the tests** (WV-36) has one check per test, and one task per test or per group of tests with the same cause. A task that reaches its maximum is undone, and its tests stay on the list: no diagnosis, no block. The verification asks that no test be newly red; if one still is after the returns, the tasks are undone from the last one until none is. Each check cites its test, not a statement; one that stays on the list ends `left-on-list` (CG-C5) |
+| RN-B1 | V | Is it the code or the test that was wrong? Was the intention of the test kept? |
+| RN-B3 | S | An unstable test is never "already true". Its check is ten passes in a row on the same files, or three if one pass lasts more than ten minutes |
+| RN-B2 | S | **The repair run** (WV-66) is a full run. Its needs receive the failures, the run at fault and its page. Its requirements and checks may cite the checks they restore |
 
 ## 13. Stories to test
 
@@ -230,17 +247,3 @@ Not settled before, open to correction:
 - What a light run may touch is named by its first call; an action, a contract or a data format makes it full (RN-92, RN-94).
 - Ten passes in a row prove the repair of an unstable test (RN-B3).
 - Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is too big is blocked, not split (RN-86); given up, its changes stay in the folder (RN-A5). Accepted (S-53, S-54).
-
-## 15. Shared with the wave
-
-Written for a wave, and held to by a run alone too.
-
-| Id | Who | Requirement |
-| --- | --- | --- |
-| WV-01 | H | Gives a need in their own words. May add what CG-22 allows |
-| WV-02 | S | Checks settings, harness, lock, state of the project and restore point (CG-06, CG-20 to CG-28, CG-83, CG-87, CG-B6), creates the wave, writes the need as given |
-| WV-03 | S | With `branch: wave`, fetches, then creates the branch of the wave from the origin: the branch the project is on. If an earlier wave is not merged in it, says so at once and goes on |
-| WV-50 | S | Before a run starts, the files of the project are those of the last commit it starts from, foreign changes excepted |
-| WV-51 | S | When a run becomes `waiting`, `blocked` or `given-up`, its unfinished work is kept on a local branch of its own, never pushed, and the project goes back to the last commit. Foreign changes stay where they are |
-| WV-62 | V | Is it a real correction, and not a way to make a check pass? |
-| WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |

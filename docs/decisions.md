@@ -160,6 +160,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-154 | The target is Sonnet, then other models through other harnesses. So the checks stay in Runizer, and never rest on what one harness offers; a part of a guide is removed only when a trial with Sonnet shows that it is of no use |
 | S-155 | Runizer is compared with Claude Code alone at the next need, not at the end of the list: same need, same model (Sonnet) on both sides. Changes the order of the roadmap |
 | S-156 | One round of reading for each change or deliverable. A second agent checks the findings against the files; only those that hold are corrected, without a new round |
+| S-157 | The wave and the run are the heart of Runizer, there from the start: the flow of value as first specified stands. An agent codes; a program, not a model, orchestrates, follows and checks. What must be made simpler is the exceptions only: one global way to treat them, with escalation and an agent that says where to go. Cancels S-149 and S-151 |
 
 **How they replace one another**
 

@@ -9,8 +9,7 @@ import yaml
 
 here = os.path.join(os.path.dirname(__file__), "../../docs/spec/")
 page = open(here + "spec-06-formats.md").read()
-later = open(here + "../later.md").read()
-others = later + "".join(open(here + f).read() for f in sorted(os.listdir(here)) if f.endswith(".md") and f != "spec-06-formats.md")
+others = "".join(open(here + f).read() for f in sorted(os.listdir(here)) if f.endswith(".md") and f != "spec-06-formats.md")
 wrong = []
 def need(ok, text): ok or wrong.append(text)
 
@@ -56,7 +55,7 @@ for k in keys(settings):
 types = set(re.findall(r"^\| \*\*([A-Zr]+)\*\* ", others, re.M))
 for t in types: need(re.search(rf"^\|[^|]*`{t}`", section(8), re.M), f"statement {t} has no keys")
 # each id cited exists
-for i in sorted(set(re.findall(r"\b(?:CG|WV|RN|KN|AG|FM)-[0-9A-Z]{2}\b", page))): need(re.search(rf"^\|(?: 0\.\d \|| 1\.1 \|)? {i} \|", page + others, re.M), f"{i} does not exist")
+for i in sorted(set(re.findall(r"\b(?:CG|WV|RN|KN|AG|FM)-[0-9A-Z]{2}\b", page))): need(re.search(rf"^\| {i} \|", page + others, re.M), f"{i} does not exist")
 
 print(f"{len(blocks)} examples read, {len(kinds)} kinds of line, {len(types)} types of statement, {len(activities)} activities")
 print("\n".join(wrong) or "all agree"); sys.exit(bool(wrong))

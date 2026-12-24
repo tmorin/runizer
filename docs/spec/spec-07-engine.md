@@ -7,7 +7,7 @@ concern: How the work moves, stops, starts again and runs in parallel, without l
 
 # Engine
 
-The tables of states are in `../later.md`, wave, section 2, and `spec-03-run.md`, section 1. This page says how one process makes them move, whatever happens. The pieces of the program are in `docs/dev/dev-01-c4.md`.
+The tables of states are in `spec-02-wave.md`, section 2, and `spec-03-run.md`, section 1. This page says how one process makes them move, whatever happens. The pieces of the program are in `docs/dev/dev-01-c4.md`.
 
 **In short:** one process reads the journal, computes the state, decides, acts, writes one line, and begins again. It remembers nothing else. Killed at any instant, it starts again from the journal and from what is on disk.
 
@@ -43,6 +43,7 @@ When several things are possible, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | EN-20 | S | In one folder, one thing at a time: a launch, tests, a join, an action, a commit |
+| EN-21 | S | A run that joins keeps the folder of the wave from its join to its commit, retrospective and closing included (WV-71). The others of its lane go on in their copies. If it becomes `waiting` or `blocked` in the meantime, or goes back to its code (WV-72), its work is set aside and the folder is given back |
 
 ## 4. After a stop
 
@@ -86,7 +87,7 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-51 | S | For a run, a block that comes back with the same cause and the same subject is not offered "unblock" again (`../later.md`, wave, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
+| EN-51 | S | For a run, a block that comes back with the same cause and the same subject is not offered "unblock" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
 
 ## 7. What was tried
 

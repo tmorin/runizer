@@ -14,7 +14,7 @@ choose by itself.
 **Reading a requirement.** Each has an identifier, never reused, and one actor, or two when the work is shared: **S** script, **A** agent, author, **V** agent, validator, **H** human.
 A requirement of S is tested by running it. Of A and V only the exchange is tested, never the judgement.
 
-**First version or later (S-46).** The first version is 1.0; `docs/roadmap.md` says in which order it is made, and what comes meanwhile. A requirement belongs to the first version, unless it is marked **[later]** or set aside in `../later.md`. Later: waves without commits, pull requests, one branch per run (S-58).
+**First version or later (S-46).** The first version is 1.0; `docs/roadmap.md` says in which order it is made, and what comes meanwhile. A requirement belongs to the first version, unless it is marked **[later]**. Later: waves without commits, pull requests, one branch per run (S-58).
 
 ## 1. Words
 
@@ -165,10 +165,14 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 | CG-C2 | S | A test or a command is a proof only if the script saw it pass on these files; a reading, only if it names the validator and the place (RN-53). The script knows the name of a test, not its file nor what it is worth: the page says no more than that. A check that becomes true while no file that git keeps has changed is not proven |
 | CG-C3 | S | **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a check that no task serves (RN-30); a fact used by nothing; what a run received and did not cite; a requirement or a check for a criterion that its run did not promise; a sentence of the need that no demand quotes. The reviewer judges whether the links are true, which the script cannot see |
 | CG-C4 | S | The first refusal under CG-C1 of a result is not a round: the author receives the list, and corrects the statements named. Any later refusal of that result is a round (CG-47). This holds for gaps 1 to 6; gap 7 is a failure of the verification (RN-55) |
+| CG-C5 | S | Only the script writes an exception, from a closed list, each lifting one gap: `missing`, gap 4 (WV-61); `left-on-list`, gap 7 (WV-37, RN-B0) |
 | CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up, nor the design and the planning of a run that was split |
 | CG-C7 | S | A statement whose review has passed, if it is corrected, takes a new number and names the one it `replaces`. What was accepted before follows it, and is not done again for the link alone. A finding may cite a statement replaced |
 | CG-C8 | S | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
+| CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
+| CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits or is blocked; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
 | CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks; so does the wave it becomes when it is split (RN-86). Its closing still observes the checks |
+| CG-CC | S | `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
 
 ## 5. Settings
 
@@ -184,7 +188,7 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 | CG-24 | S | A run whose change touches `.runizer/settings.yaml`, or a set-up file of a harness, does not pass its verification (S-69). Each adapter gives the list of its files, with the folders of skills (S-128), and without the instruction files for agents (S-57). The lists of all the known harnesses apply together. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | The harness is the one named, otherwise the one Runizer is launched from, otherwise the only known one installed, which is said (S-118). With several, or none, the start is refused, with their names |
-| CG-27 | S | A value of a setting that this version uses, or a command, whose requirement is marked [later], or is not in the version delivered (`docs/later.md`), is refused as "not delivered yet". A key of the settings that this version does not use is refused as any unknown key (CG-21), whatever its value |
+| CG-27 | S | A value of a setting that this version uses, or a command, whose requirement is marked [later], or is not in the version delivered (`docs/roadmap.md`, section 6), is refused as "not delivered yet". A key of the settings that this version does not use is refused as any unknown key (CG-21), whatever its value |
 | CG-28 | S | `instruction` is given to every launch of an agent, `commit_trailer` ends every commit |
 | CG-34 | S | Runizer never changes the settings, nor behaves differently, because of the measures. It may write a proposal on the final page (S-35) |
 
@@ -315,6 +319,8 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
 | CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures; the label of the runner stands for the machine |
 | CG-74 | S | The measures stop nothing, unless a limit was given |
+| CG-76 | S | A command shows the figures of the final page from one wave to the next, from the committed files (`docs/ana/ana-20261222-metrics.md`, section 4) |
+| CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared. What the launches still moving have already spent counts |
 
 ## 10. Files of the project and git
 
@@ -322,6 +328,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | --- | --- | --- |
 | CG-80 | S | Only the script commits, changes branch, pushes or opens a pull request. The files of a commit are those it computed, never "everything" |
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
+| CG-82 | S | A push or a pull request needs an explicit setting |
 | CG-83 | S | At the start, changes not committed of files that git knows stop the launch, with their list. New files not ignored do not (S-116): they are listed, and are foreign changes there from the start (CG-88, CG-89), so the wave asks before a plan, a join, the origin or an operation of knowledge touches one. If a launch changes one all the same, its first content is copied to `local/` and kept (CG-8A), and the wave asks before it goes into a commit. A copy for parallel runs does not have them, and the page says so if there are any. A run alone with `commit: never` is not stopped by changes not committed: it leaves them alone and names them on its page |
 | CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing, measures), so that it is recognised after a crash |
 
@@ -336,6 +343,16 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 **Several repositories (S-36, S-58)**
 
 The project holds `.runizer/`, knowledge, the measures and the journal, for all the repositories. The others hold only their changes.
+
+| Id | Who | Requirement |
+| --- | --- | --- |
+| CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83) unless it is only read, a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
+| CG-8D | S | A lock is put in each repository, in the folder git keeps for that working folder, which differs from one worktree to another. A repository only read is not locked. A repository locked by another wave is refused, by its name; the lock of a dead process is taken over, as in CG-06 |
+| CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
+| CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
+| CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
+| CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The clock of each counts every launch of the wave once the wave has changed any repository, as a change in one may break another. The complete pass before an action that cannot be undone covers every repository declared |
+| CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
 
 **Foreign changes (S-39)**
 
@@ -354,6 +371,8 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: harness unavailable (quota included), foreign change, limit, defect (EN-33), the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted, except with `pause --now` (CG-97). Each reason is lifted separately |
 | CG-92 | S | **When the harness is unavailable** (quota reached, nobody logged in, server of the model busy or refusing), the wave is paused with the words of the harness. It tries again by itself at the time given by the harness; without a time, every 30 minutes. The human is told, and nothing is asked. If only they can repair it (login), `start` ends as for a question (CG-B1). When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82), once the threshold is chosen |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
+| CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The options reserved by CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
+| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, the accepted results and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
 | CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the wave or the run that agent works for, or a folder that wave uses (project, repositories declared, copies), except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
 | CG-97 | S | `pause --now` also stops every launch moving, agents and tests, in every lane, as in CG-16. Their work goes on at the `resume` (CG-90), and this does not count as an interruption (CG-46). A join under way is put back (WV-72). A commit, or an action that cannot be undone, finishes first (CG-65). It is accepted on a wave already paused. A plain `pause` names the launches still moving (S-100) |
 
@@ -394,13 +413,22 @@ Every command accepts `--json`, which gives the same answer for a program.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-A0 | S, A | The test command comes from the settings, otherwise from knowledge, otherwise from the first step (findings, or needs for a run alone). An agent names it, with the way to run named tests and to read their names and durations; the script tries it once a validator has read it (CG-1A). **A named test is seen only if the output says that this name passed; a count is not enough.** The script also tries a name that does not exist: some runners answer "1 passed" (tried with the one of Node), and a check would be proved before the work is done. It is kept in knowledge with its evidence. The command that prepares a copy, `prepare`, is found in the same way: copies also serve to find who broke a test (CG-A9) and to measure (AG-28) |
+| CG-A1 | S | **Partial**: the tests the change can break. **Complete**: all the tests, and all the criteria already met that are commands. **Clock**: duration of the launches of agents since the last complete pass, divided by the duration of that pass. It goes on from one wave to the next |
 | CG-A2 | S | A task runs its own check and the tests it wrote or changed. A verification runs the checks of the run, the criteria it declares, those already met that the change can break, when they are commands, and partial or complete (CG-A3) |
+| CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, or as soon as the test command is accepted (CG-1A), when no duration is known. Otherwise partial, and the debt is shown |
+| CG-A4 | S | The result of a complete pass is kept with the state of the files, `.runizer/` and knowledge left out unless a test or a check reads them. The same state is never tested twice |
+| CG-A5 | S, V | Partial comes from the command `related`, which receives the files changed; otherwise from the planning, whose reviewer judges the list, plus the command `fast` if there is one. The same two say whether the effect of a change is wide or unknown. The script adds the tests written or changed, and those that failed since the last complete pass |
+| CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named (S-65). The tests named by the checks of the run are always run |
 | CG-A7 | S | A test that fails runs once more, alone, on the same files. Failing again, it is **red**; passing, it is **unstable** |
 | CG-A8 | S | **The list of tests to repair** is kept from wave to wave: the tests red before the wave, and the unstable ones. The first run of a wave repairs it (WV-36); a run alone repairs only those related to its change. A test on the list does not count against a run, except one named by its own checks |
+| CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise it is run on the commit before the run under way: green there, the run under way is at fault, and repairs it; red there, it does not count against that run (CG-41), and the diagnosis names the run at fault by reading the commits made since the last complete pass. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. These runs are made in a separate copy, made ready (WV-76). If a test that passes in the folder, never on the list nor changed by the wave, fails there, the copy proves nothing: the newly red test counts as passing at that commit. So does a test absent from it. When no run is under way, at the closing, the second one is not made. With several repositories, a commit is here the set of their commits at that moment |
+| CG-AB | S | When a complete pass finds an error that partial had missed, it is counted in the measures and on the final page. Nothing is deduced from it for the next runs (S-105) |
+| CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
 | CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
 | CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
 | CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
 | CG-AG | S | A launch of the tests is stopped when it lasts more than three times what is expected (sum of the durations known, or last duration of the same kind of launch). Without any known duration: after 30 minutes with neither output nor use of the processor, or after 24 hours. It counts as a check that could not run (CG-46). Outside a loop, the second time, the wave goes on and the page says that the tests gave no result |
+| CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt |
 | CG-AI | S | Without any test command, only the checks and the criteria are run, and the page says so |
 
 ## 13. How it is tested

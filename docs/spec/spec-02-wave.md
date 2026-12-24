@@ -1,167 +1,24 @@
 ---
-id: LATER
-type: plan
-status: set aside
-concern: What was designed for after version 0.1, and waits for a real need
+id: SPEC-02
+type: specification
+status: accepted
+concern: How a wave goes from a need to its closing
 ---
 
-# Later
-
-**Set aside on purpose (S-149).** All this was designed before anyone had used Runizer. It is kept as it was, and **not kept in agreement with the rest**: when use asks for a part, that part is written again, from what use showed, in `spec/`, and leaves this page. The wave remains the goal of the product: it comes after a run alone that serves.
-
-- The scenarios SC-03 to SC-14 and the kinds of line of the journal stay where they are: they cost nothing. The rows that need what is here wait with it.
-- The whole design as it stood, with its eleven guides that no program used: `git show d17b141:docs/`.
-
-## 1. The versions after 0.1
-
-| Version | What the human can do with it | Stories |
-| --- | --- | --- |
-| **0.2 A wave** | give a need, and get it done in several runs, for hours, alone | SC-03, SC-04, SC-05, SC-06, SC-10, SC-11 |
-| **0.3 A living project** | use it on an old project, that others change, whose tests are slow or red; it learns, measures before choosing, and is followed on a screen | SC-07, SC-08, SC-12, SC-14 |
-| **0.4 Several at once** | change several repositories; let runs go side by side | SC-09 |
-| **0.5 OpenCode** | the same with another harness | SC-13 |
-| **1.0 For everybody** | install it without knowing its authors; files that later versions still read | all |
-| **1.1 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
-
-After, without a plan: other harnesses, other systems, by the community (S-90).
-
-**Two moments to decide.** After WP-13: does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? With need 8 of the comparison, and one real need of the operator. After 0.3: does it serve on real, old projects, before it grows and is opened to others? With the projects of the operator.
-
-**The requirements of the wave** (section 4), by version: **0.2** WV-10, WV-12, WV-13, WV-14, WV-20, WV-21, WV-22, WV-23, WV-24, WV-25, WV-26, WV-27, WV-28, WV-30, WV-31, WV-32, WV-33, WV-34, WV-38, WV-40, WV-41, WV-42, WV-43, WV-44, WV-45, WV-46, WV-52, WV-60, WV-61, WV-63, WV-64, WV-65, WV-68, WV-69, WV-80, WV-90, WV-91, WV-92, WV-93, WV-95, WV-97; **0.3** WV-36, WV-37, WV-47, WV-48, WV-49, WV-53, WV-66, WV-67, WV-81; **0.4** WV-70, WV-71, WV-72, WV-73, WV-74, WV-75, WV-76, WV-77, WV-78, WV-79; **1.1** WV-54, WV-82, WV-83, WV-96.
-
-## 2. The work packages after 0.1
-
-| Id | Package | Holds | Proof |
-| --- | --- | --- | --- |
-| | **0.2 A wave** | | |
-| WP-10 | **All goes well** | the seven steps of a wave, runs one after the other, chain from the need to the proof and `trace`, page | SC-03; the rows of SC-11 about a wave |
-| WP-11 | **It waits** | questions while the rest goes on, actions asked at the roadmap, work set aside and taken again, `close` | SC-04, SC-10 |
-| WP-12 | **It does not advance** | split, change of the roadmap, partly reached; a run alone that becomes a wave | SC-05, last variant of SC-02 |
-| WP-13 | **It lasts for hours** | the bad night on a whole wave, limits given, pause before the end of the quota (S-82; its threshold is chosen here) | SC-06, then a real wave of several hours |
-| | **To decide: does a wave hold?** | | |
-| WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
-| | **0.3 A living project** | | |
-| WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07 |
-| WP-16 | **Only the tests that serve** | durations, partial or complete, clock, debt, which run broke a test | SC-08, steps 1, 3 and 4 |
-| WP-17 | **Red and unstable tests** | list, repair of the tests, repair run | SC-08 |
-| WP-18 | **Knowledge as a whole, skills of the project** | rationalise, merge, correct a document, what the human removed; the skills of the project listed | SC-12; the stories of `spec-05`, section 8 |
-| WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
-| WP-20 | **To see** | dashboard; the figures from one wave to the next | a wave followed on the screen; the figures of our own waves |
-| | **0.4 Several at once** | | |
-| WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
-| WP-22 | **Runs side by side** | lanes, copies, joins | SC-09 |
-| | **0.5 OpenCode** | | |
-| WP-23 | **OpenCode** | its adapter, and nothing else (PR-16) | SC-13, then SC-02 and SC-03 with the real OpenCode |
-| | **1.0 For everybody** | | |
-| WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, npm, one file for those without Node | someone who does not know Runizer does SC-01 alone |
-| | **1.1 Pull requests** | | |
-| WP-25 | **Pull requests and one branch by run** | what the specifications mark [later] | the variant of SC-03 |
-
-## 3. The requirements, but those of the wave
-
-### From `spec-01-common.md`: common ground
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.2 | CG-C5 | S | Only the script writes an exception, from a closed list, each lifting one gap: `missing`, gap 4 (WV-61); `left-on-list`, gap 7 (WV-37, RN-B0) |
-| 0.2 | CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
-| 0.2 | CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits or is blocked; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
-| 0.2 | CG-CC | S | `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
-| 0.3 | CG-76 | S | A command shows the figures of the final page from one wave to the next, from the committed files (`docs/ana/ana-20261222-metrics.md`, section 4) |
-| 0.2 | CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared. What the launches still moving have already spent counts |
-| 0.3 | CG-82 | S | A push or a pull request needs an explicit setting |
-| 0.4 | CG-8C | S | Each repository declared has a name, a path and its own values: branch, commit, exit, test, prepare. At the start, for each: it exists, is a git repository apart from the others, is clean (CG-83) unless it is only read, a restore point can be taken (CG-87). Otherwise the start is refused, naming it. One, and only one, has the path `.`: the project. A repository on `commit: never` may be read, and no run of a wave may name it |
-| 0.4 | CG-8D | S | A lock is put in each repository, in the folder git keeps for that working folder, which differs from one worktree to another. A repository only read is not locked. A repository locked by another wave is refused, by its name; the lock of a dead process is taken over, as in CG-06 |
-| 0.4 | CG-8E | S | **A run changes one repository,** named by the roadmap. Its agents are launched there; they may read the others. A change they make in another one is undone, and the work counts as failed. Knowledge is not concerned: it is the script that writes it in the project (RN-61) |
-| 0.4 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
-| 0.4 | CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
-| 0.4 | CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The clock of each counts every launch of the wave once the wave has changed any repository, as a change in one may break another. The complete pass before an action that cannot be undone covers every repository declared |
-| 0.4 | CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
-| 0.2 | CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The options reserved by CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
-| 0.3 | CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, the accepted results and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
-| 0.3 | CG-A1 | S | **Partial**: the tests the change can break. **Complete**: all the tests, and all the criteria already met that are commands. **Clock**: duration of the launches of agents since the last complete pass, divided by the duration of that pass. It goes on from one wave to the next |
-| 0.3 | CG-A3 | S | A complete pass is made: at a verification when the clock has reached 4 (`share`); at a verification of a change of wide or unknown effect, when the origin is taken in without `related`, and at a closing, when it has reached 1; before an action that cannot be undone, always; at the start, or as soon as the test command is accepted (CG-1A), when no duration is known. Otherwise partial, and the debt is shown |
-| 0.3 | CG-A4 | S | The result of a complete pass is kept with the state of the files, `.runizer/` and knowledge left out unless a test or a check reads them. The same state is never tested twice |
-| 0.3 | CG-A5 | S, V | Partial comes from the command `related`, which receives the files changed; otherwise from the planning, whose reviewer judges the list, plus the command `fast` if there is one. The same two say whether the effect of a change is wide or unknown. The script adds the tests written or changed, and those that failed since the last complete pass |
-| 0.3 | CG-A6 | S | Order: the tests that failed lately, those just written, then from the fastest to the slowest. If partial would last longer than the work of the run, its slowest tests are left to the next complete pass, and named (S-65). The tests named by the checks of the run are always run |
-| 0.3 | CG-A9 | S | A test red and not on the list is **newly red**. The script runs it on the commit the wave started from: red there too, it joins the list. Otherwise it is run on the commit before the run under way: green there, the run under way is at fault, and repairs it; red there, it does not count against that run (CG-41), and the diagnosis names the run at fault by reading the commits made since the last complete pass. An earlier run leads to the cause `earlier-run-wrong`; a merge of the origin is repaired as in WV-48. These runs are made in a separate copy, made ready (WV-76). If a test that passes in the folder, never on the list nor changed by the wave, fails there, the copy proves nothing: the newly red test counts as passing at that commit. So does a test absent from it. When no run is under way, at the closing, the second one is not made. With several repositories, a commit is here the set of their commits at that moment |
-| 0.3 | CG-AB | S | When a complete pass finds an error that partial had missed, it is counted in the measures and on the final page. Nothing is deduced from it for the next runs (S-105) |
-| 0.3 | CG-AC | S | The run under way repairs an unstable test only if it wrote or changed it, or if one of its checks depends on it. If this fails, or in every other case, the test joins the list |
-| 0.3 | CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt |
-
-### From `spec-03-run.md`: the run
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.3 | RN-31 | S | A task of repair is added for each test of the list (CG-A8) that a check needs. In a run alone, also for those among the partial tests. If the list is learnt only after the review (CG-1A), and a check needs a test on it, the planning is redone: one round |
-| 0.3 | RN-44 | S | An unstable test met under CG-AC gives a task of repair, added to the plan |
-| 0.2 | RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them, with their requirements. Each part names its one repository. More than three repositories: it is a block `no-answer-left` |
-| 0.2 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
-| 0.2 | RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) or of an action (RN-36) needs only parts that each leave the project working |
-| 0.2 | RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks with their requirements, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
-| 0.2 | RN-84 | S | The last part has all the checks of the run at its verification |
-| 0.2 | RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |
-| 0.2 | RN-86 | S | A run alone that is split becomes a wave, in state `supervising`, whose steps 1 to 4 are its needs, whose criteria are its checks and whose roadmap is its parts. The identifier is kept. With `commit: never`, it is not split: it is a block, and the human is asked to cut the need |
-| 0.4 | RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it goes on as a wave (RN-86) |
-| 0.3 | RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
-| 0.3 | RN-B0 | S | **The repair of the tests** (WV-36) has one check per test, and one task per test or per group of tests with the same cause. A task that reaches its maximum is undone, and its tests stay on the list: no diagnosis, no block. The verification asks that no test be newly red; if one still is after the returns, the tasks are undone from the last one until none is. Each check cites its test, not a statement; one that stays on the list ends `left-on-list` (CG-C5) |
-| 0.3 | RN-B1 | V | Is it the code or the test that was wrong? Was the intention of the test kept? |
-| 0.3 | RN-B3 | S | An unstable test is never "already true". Its check is ten passes in a row on the same files, or three if one pass lasts more than ten minutes |
-| 0.3 | RN-B2 | S | **The repair run** (WV-66) is a full run. Its needs receive the failures, the run at fault and its page. Its requirements and checks may cite the checks they restore |
-
-### From `spec-04-knowledge.md`: knowledge
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.3 | KN-04 | S | Every link leads somewhere. When an item is renamed or merged, the script corrects the links to it |
-| 0.3 | KN-25 | S | The rules and items removed by a human, found in the history of git, are given to the author and the validator. Such a rule is not proposed again without a new fact |
-| 0.3 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
-| 0.3 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
-| 0.3 | KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
-| 0.3 | KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
-| 0.3 | KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project |
-
-### From `spec-05-agents.md`: agents
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.3 | AG-27 | S, A | **A technical analysis (S-142)** is asked by `solution` or `design` when it cannot choose without measuring, and the choice is hard to undo, binds several runs or commands the rest. It hands back with `analysis_asked`: one question, and why. The script launches `tech-analysis`, has it reviewed, then launches again the one that asked; no round is counted. Once accepted, the analysis is an input of every later `solution` or `design` of the wave or run, parts of a split included. Two for a wave, two for each run |
-| 0.3 | AG-28 | S | It works in a copy: the repository of the one that asked, at its commit, without a branch; `prepare` is run if known, otherwise the agent makes it ready; other repositories are read in place. In this copy nothing is watched nor put back, for the analysis and its review; outside, CG-14 applies. What it measured with, and the output, are kept in `raw/<launch>/`: its commands are never run again by the script. The copy is removed when the analysis is accepted or dropped, or at the next start if nobody waits for it |
-| 0.3 | AG-29 | S | **It never blocks:** no copy, no result, handed back, not accepted at the maximum of its reviews, or none left to ask: the one that asked is launched again with what exists, and chooses by the principles, or asks the human if a wrong guess is costly (RN-21) |
-| 0.3 | AG-22 | V | For a test repaired, RN-B1 is answered by `read-task` if the task is hard or sensitive, otherwise by `verification` |
-| 0.2 | AG-23 | S | If `review-observation` still asks for a rework at the maximum of the profile, the criterion is "not observed". There is no diagnosis (WV-91) |
-| 0.3 | AG-30 | S | The adapter names the folders where its harness keeps the skills of a project, at the root and in the folders below. In the repository of the launch, the script reads the name and the description of each `SKILL.md` that git knows. Without a name, that of the folder; without a description, the first line of the text |
-| 0.3 | AG-31 | S | The list is made at the start of each run, from its commit of departure, and does not change during the run. For a `repair` outside a run, it is made from the commit it works on |
-| 0.3 | AG-32 | S | It is given to `needs`, `design`, `planning`, `task`, `light-work`, `repair`, `review-plan`, `read-task`, `verification` and `review-repair`: for each skill, its name, the first 200 characters of its description, its folder. Thirty at most, those nearest to the root first, then by name; the number left out is said, with where they are |
-| 0.3 | AG-33 | A | The planning may name the skills that a task has to follow |
-| 0.3 | AG-38 | S | A skill named there that is not in the list is refused: a round. Those named are given first, as such, to the task and to those who judge it |
-| 0.3 | AG-34 | A, V | Reads a skill before a work it covers. Its paths are taken from its own folder. The brief wins over a skill: one that commits, deploys or launches agents does not make the agent do it. A validator holds against a change only the skills it had to follow, or a rule of the project |
-| 0.3 | AG-35 | S | A skill that its harness reserves to the human is not listed; the adapter recognises it. Nor are the skills of the account of the human, and those brought by plugins (S-125) |
-| 0.3 | AG-37 | S | A skill is a text to read. The list and the text are given as they are: what a harness adds when it opens a skill itself (values put in place, commands run, tools of its own) does not act. The tool that opens them is not in the short list of CG-18 (S-124); a project that adds it by `tools` takes its weight |
-
-### From `spec-07-engine.md`: engine
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.4 | EN-21 | S | A run that joins keeps the folder of the wave from its join to its commit, retrospective and closing included (WV-71). The others of its lane go on in their copies. If it becomes `waiting` or `blocked` in the meantime, or goes back to its code (WV-72), its work is set aside and the folder is given back |
-
-### From `spec-08-harness.md`: link with the harness
-
-| Version | Id | Who | Requirement |
-| --- | --- | --- | --- |
-| 0.5 | HA-21 | S | If the harness cannot impose a form, the result is the last text of the agent, which must be JSON alone; JSON between two lines of three backquotes is accepted. Nothing is looked for inside a sentence |
-
-## 4. The wave
+# The wave
 
 From a need to a final page. The reasons are in `docs/ana/ana-20261222-wave-in-detail.md`; the words, files, exchange with agents, loop, diagnosis,
 escalation, git and tests are in `spec-01-common.md` (CG-nn) and are not repeated. **[later]** marks what the first version leaves out.
 
-### 1. Launch
+## 1. Launch
 
-WV-01 to WV-03: `spec/spec-03-run.md`, section 15.
+| Id | Who | Requirement |
+| --- | --- | --- |
+| WV-01 | H | Gives a need in their own words. May add what CG-22 allows |
+| WV-02 | S | Checks settings, harness, lock, state of the project and restore point (CG-06, CG-20 to CG-28, CG-83, CG-87, CG-B6), creates the wave, writes the need as given |
+| WV-03 | S | With `branch: wave`, fetches, then creates the branch of the wave from the origin: the branch the project is on. If an earlier wave is not merged in it, says so at once and goes on |
 
-
-### 2. States
+## 2. States
 
 | State | Meaning |
 | --- | --- |
@@ -204,7 +61,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | WV-13 | S | When the human closes the wave, in this order: no new launch of a run; the launches moving are stopped; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
 | WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
 
-### 3. Steps 1 to 4: understand and choose
+## 3. Steps 1 to 4: understand and choose
 
 One author writes the four, one step after another; one review reads them together (S-27).
 
@@ -227,7 +84,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-28 | A | A choice of technology that binds several runs is made here, not in the runs |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
 
-### 4. Step 5: roadmap
+## 4. Step 5: roadmap
 
 **The result holds,** for each run: expected result, criteria it declares, runs it depends on and why, lane, repository (CG-8E), form (`full` or `light`), profile if different, sensitive or
 not and why, files or parts probably touched, what is shared outside the files (port, database, environment), what cannot be undone and its target. For the whole: estimated cost, with how it was
@@ -244,7 +101,7 @@ estimated.
 | WV-37 | S | The repair of the tests keeps what it repaired and ends `done` even if some tests resist: these stay on the list and are shown on the final page (CG-A8). It never blocks the wave: a block ends it `done`, with what it repaired |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
-### 5. Step 6: supervision
+## 5. Step 6: supervision
 
 **States of a run seen by the wave:**
 
@@ -282,6 +139,8 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
+| WV-50 | S | Before a run starts, the files of the project are those of the last commit it starts from, foreign changes excepted |
+| WV-51 | S | When a run becomes `waiting`, `blocked` or `given-up`, its unfinished work is kept on a local branch of its own, never pushed, and the project goes back to the last commit. Foreign changes stay where they are |
 | WV-52 | S | When it resumes, its work is put back on the current state of the project, and the checks already passed are run again if files changed |
 | WV-53 | S | If its work no longer fits, an agent repairs, as in WV-48. If that fails it is a block `conflict`, whose subject is the first file concerned |
 | WV-54 | S | **[later]** Without commits, nothing can be set aside: the wave stops at the first block or wait |
@@ -300,6 +159,7 @@ estimated.
 | --- | --- | --- |
 | WV-60 | S | Only a run that is not at an end state may change. What may change: expected result, criteria declared, dependencies, lane, form |
 | WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason. A run given up no longer declares its criteria: the script lists them as missing. After a change of scope, the validator of WV-62 also reads the lines of the runs that depend on it, and may ask for their correction |
+| WV-62 | V | Is it a real correction, and not a way to make a check pass? |
 | WV-63 | S | No run is added, except the parts of a split and one repair run. What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
 | WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
@@ -332,7 +192,7 @@ estimated.
 | WV-82 | S | **[later]** With `exit: pull-request` and `branch: wave`, it is opened at the closing. Its text is the page of the wave |
 | WV-83 | S | **[later]** With `branch: run`, a run starts from the origin, or from the branch of the run it depends on. If it depends on several, the script joins their branches in a new one, from which the run starts; its pull request targets the origin and names those that must be merged before |
 
-### 6. Step 7: closing
+## 6. Step 7: closing
 
 In this order:
 
@@ -348,6 +208,7 @@ In this order:
 | WV-91 | S | **Nothing blocks a closing.** An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-93 | S | An update of knowledge still refused at the maximum of the profile is dropped and noted |
+| WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
 | WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, measures, and the files of the wave if the settings say so. Without any change there is none |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
@@ -356,7 +217,7 @@ In this order:
 "not confirmed", first those on which the most was built; what to try by hand; runs given up, split, changed or added; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found; time, waiting, time of the tests, tokens per model, share redone.
 
-### 7. Stories to test
+## 7. Stories to test
 
 | Story | Expected |
 | --- | --- |
@@ -384,7 +245,7 @@ added, removed; needs found; time, waiting, time of the tests, tokens per model,
 
 Identifiers no longer used: WV-11, WV-35.
 
-### 8. Chosen here
+## 8. Chosen here
 
 Not settled before, open to correction:
 

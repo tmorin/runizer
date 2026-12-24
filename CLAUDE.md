@@ -12,11 +12,11 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 4. **Lean:** only what serves a real need, seen and not supposed; try early, learn, correct.
 5. **Rationalise:** to add is good; to measure what the addition changes, then remove what it makes superfluous, is better. Each change says what it removes, or that it looked and found nothing.
 
-**Now:** a light run works, once on a real need of Runizer itself. Next, the comparison with Claude Code alone (S-155): `docs/roadmap.md`, section 2.
+**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** the exceptions are made simpler, then the roadmap is written again with the wave first.
 
 ## Before a change
 
-- `docs/CLAUDE.md` says which document holds what, and which one wins. `docs/later.md` is not to be read: it waits.
+- `docs/CLAUDE.md` says which document holds what, and which one wins.
 - `npm run check` (types, format, tests) needs Node 24 or 26.
 - `spikes/llm-sim/` is a simulated model, for tests without tokens. Nothing of `spikes/` enters the product.
 - The artifact "Runizer en bref" is `docs/vision.html` in French: when one changes, the other follows.
