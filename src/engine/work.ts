@@ -40,7 +40,7 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+import { doCommit, finish, givenUp, LONGEST_WORDS, METRICS } from "./end.ts";
 
 export interface Begun {
   /** The top of the project. */
@@ -52,11 +52,11 @@ export interface Begun {
 }
 
 export const setUpOf = (top: string): Begun["set_up"] =>
-  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, ...SET_UP.but]);
+  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, METRICS, ...SET_UP.but]);
 
 /**
  * They would take effect at the next launch: whoever changed them, an agent, the tests or somebody else, nothing goes
- * on with them (CG-24). Looked at before what follows a launch or the tests.
+ * on with them (CG-24).
  */
 function setUpChanged({ top, set_up }: Begun): string[] {
   const now = setUpOf(top);
@@ -72,7 +72,8 @@ export async function work(begun: Begun): Promise<void> {
     const results = resultsOf(journal, state);
     const action = decide(state, results);
     if (!action) break;
-    const wrong = ["launch", "judge", "commit"].includes(action.do) ? setUpChanged(begun) : [];
+    // Not before what a launch wrote is put back, nor once the end is decided.
+    const wrong = action.do === "compare" || state.state === "closing" ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
       const names = firstOf(wrong, (path) => path).slice(0, 10);
       journal.add(

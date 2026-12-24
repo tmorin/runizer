@@ -172,6 +172,19 @@ for (const [what, answers] of SET_UP)
     assert.match(stdout, /Nothing is committed/);
   });
 
+test("CG-24 a set-up file left by an agent that hands back is said, and is not taken for that of the next start", (t) => {
+  const project = new Project(t);
+  const back = { ...needs(), outcome: "handed-back", reason: "no" };
+  project.write(".gitignore", "junit.xml\n.claude\n");
+  project.commit();
+  project.agentsAnswer({ result: back, files: { ".claude/settings.json": "{}" } });
+  assert.match(
+    project.runizer("start", "--run", "x").stdout,
+    /set-up files changed.*\.claude\/settings\.json/,
+  );
+  assert.match(project.runizer("start", "--run", "x").stdout, /is not over.*set-up files changed/);
+});
+
 test("CG-24 what a tool leaves deeper, or in the working folders of others, sets nothing up", (t) => {
   const project = new Project(t);
   project.write(".gitignore", "junit.xml\nnode_modules\n.claude\n");

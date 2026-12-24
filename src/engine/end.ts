@@ -14,7 +14,7 @@ import { commitMessage, measuresOf, pageOf, pageOfWave, runMark } from "../repor
 import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
 import type { Begun } from "./work.ts";
 
-const METRICS = ".runizer/metrics";
+export const METRICS = ".runizer/metrics";
 /** Where the measures wait for a commit. */
 const WAITING = `${LOCAL}/metrics`;
 

@@ -68,7 +68,9 @@ function underWay(top: string): Seen["under_way"] {
   for (const journal of journalsIn(join(top, LOCAL, "waves"), now)) {
     const { lines, unreadable } = journal.read();
     const state = stateAfter(lines);
-    if (!state || leavesNothing(state)) continue;
+    // Until the human has looked at them, set-up files changed are not those of a new start (CG-24).
+    const set_up = lines.some((one) => one.kind === "state" && one.why === "set-up-changed");
+    if (!state || (leavesNothing(state) && !set_up)) continue;
     const cut = unreadable.length > 0 ? `, and ${unreadable.length} of its lines cannot be read` : "";
     return {
       id: basename(journal.folder),
@@ -82,6 +84,7 @@ function underWay(top: string): Seen["under_way"] {
 const leavesNothing = (state: State): boolean =>
   isOver(state) && (state.what === "wave" || state.state === "done" || state.phase === "needs");
 const where = (state: State): string => {
-  if (state.what === "wave") return `${state.state}, step ${state.step}`;
+  if (state.what === "wave")
+    return `${state.state}, step ${state.step}${state.reason ? `: ${state.reason}` : ""}`;
   return state.reason !== null ? `given up: ${state.reason}` : `${state.state}, ${state.phase ?? "no phase"}`;
 };
