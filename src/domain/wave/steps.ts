@@ -1,12 +1,10 @@
 // What the steps of a wave return, from the need to the roadmap, and what their readers return (spec-02, sections 3
 // and 4). Their form only: what they say of each other is not looked at here.
 import { z } from "zod";
+import { AUTHOR, type Form, type JudgedAs, REVIEW, type Read, readAs } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
-import { type Instead, type Result, readAnswer, wrongFields } from "../result.ts";
 import { otherNeeds } from "../run/needs.ts";
-import { namesRefused } from "../run/tests.ts";
-import { disagreement, notRead } from "../run/verdict.ts";
-import { everyOne, type Kind, namesTwice, type Statements, statementsOf, text } from "../statements.ts";
+import { text } from "../statements.ts";
 
 /** Each must be answered at the objective (CG-C9). */
 export const SUBJECTS = [
@@ -18,21 +16,15 @@ export const SUBJECTS = [
   "compatibility",
 ] as const;
 
-const review = {
-  outcomes: ["pass", "rework"],
-  kinds: ["F"],
-  fields: z.strictObject(notRead),
-} as const;
-const author = ["done", "handed-back"] as const;
 const FORMS = {
   findings: {
-    outcomes: author,
+    outcomes: AUTHOR,
     kinds: ["N", "E"],
     fields: z.strictObject({ not_observed: z.array(text), other_needs: otherNeeds }),
   },
-  cause: { outcomes: author, kinds: ["U", "E"], fields: z.strictObject({ other_needs: otherNeeds }) },
+  cause: { outcomes: AUTHOR, kinds: ["U", "E"], fields: z.strictObject({ other_needs: otherNeeds }) },
   objective: {
-    outcomes: author,
+    outcomes: AUTHOR,
     kinds: ["C", "X", "D"],
     fields: z.strictObject({
       subjects: z.array(
@@ -46,51 +38,30 @@ const FORMS = {
     }),
   },
   solution: {
-    outcomes: author,
+    outcomes: AUTHOR,
     kinds: ["O", "D"],
     fields: z.strictObject({ chosen: text, other_needs: otherNeeds }),
   },
   roadmap: {
-    outcomes: author,
+    outcomes: AUTHOR,
     kinds: ["r"],
     fields: z.strictObject({ estimated_from: text, other_needs: otherNeeds }),
   },
-  "review-analysis": review,
-  "review-roadmap": review,
-} as const satisfies Record<
-  WaveActivity,
-  { outcomes: readonly Result["outcome"][]; kinds: readonly Kind[]; fields: z.ZodType }
->;
+  "review-analysis": REVIEW,
+  "review-roadmap": REVIEW,
+} as const satisfies Record<WaveActivity, Form>;
 
 /** What one of them returns, once read. */
-export interface Step<A extends WaveActivity> {
-  readonly statements: Statements;
-  readonly fields: z.infer<(typeof FORMS)[A]["fields"]>;
-}
-export type StepJudged<A extends WaveActivity> =
-  { readonly errors: string[] } | Instead | { readonly result: Result; readonly returned: Step<A> };
+export type Step<A extends WaveActivity> = Read<(typeof FORMS)[A]>;
 
-export function judgeStep<A extends WaveActivity>(activity: A, value: unknown): StepJudged<A> {
-  const { outcomes, kinds, fields } = FORMS[activity];
-  const answer = readAnswer(outcomes, value);
-  if ("errors" in answer || "instead" in answer) return answer;
-  const { result } = answer;
-  const { errors: wrong, ...statements } = statementsOf(result, kinds);
-  const read = fields.safeParse(result.fields);
-  const errors = [
-    ...wrong,
-    ...wrongFields(read.error),
-    ...namesTwice(everyOne(statements)),
-    ...namesRefused(statements.C),
-    ...disagreement(result, statements.F),
-    ...(read.data ? wrongNames(statements, read.data) : []),
-  ];
-  if (errors.length > 0) return { errors };
-  return { result, returned: { statements, fields: read.data as Step<A>["fields"] } };
+export function judgeStep<A extends WaveActivity>(activity: A, value: unknown): JudgedAs<(typeof FORMS)[A]> {
+  const judged = readAs(FORMS[activity], value);
+  const errors = "returned" in judged ? wrongNames(judged.returned) : [];
+  return errors.length > 0 ? { errors } : judged;
 }
 
 /** The names that `fields` must hold. */
-function wrongNames(statements: Statements, read: Step<WaveActivity>["fields"]): string[] {
+function wrongNames({ statements, fields: read }: Step<WaveActivity>): string[] {
   if ("chosen" in read && !statements.O.some((one) => one.id === read.chosen))
     return [`fields.chosen: ${read.chosen} is not an option; those are: ${ids(statements.O)}`];
   if ("subjects" in read)

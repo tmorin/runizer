@@ -13,7 +13,7 @@
 > **Checks**
 > - K1 Does the file have the seven columns, in order? *from FR1. Test `export › seven columns`*
 > - K2 With no invoice, does it hold the titles only? *from FR2. Test `export › no invoice`*
-> - K3 Are 10 000 lines ready in less than 5 s? *from C2. `node bench/export.js 10000`, exit 0*
+> - K3 Are 10 000 lines ready in less than 5 s? *from C2. Test `export › ten thousand lines in time`*
 > - K4 Is there a line in the log after an export? *from NFR1. Test `export › is logged`*
 > - K5 Can the button be reached with the keyboard? *from C3. Reading `src/pages/invoices.html`, no test here opens a page*
 > - K6 After a failure, can the user export again? *from FR3. Reading `src/pages/invoices.js`, no test here cuts the network*
@@ -29,8 +29,8 @@
 
 1. Picture the person of the demand going to the end. What would a developer have to **guess?** Each guess is a requirement, or a choice.
 2. "When *this*, the program does *that*": the ordinary case, then nothing, one, many, each limit and just past it (**boundary values**), wrong, not allowed, a failure in the middle. A name of class or library is design.
-3. One check, one question on a named example, this input and this output (**specification by example**). Prefer a test, then a command; a reading at last, with why no test can say it. Would it say no to the most likely bad work?
-4. **Run each command now:** it must say no, for the reason that this run removes. One that takes long is said `lasts`, and not run.
+3. One check, one question on a named example, this input and this output (**specification by example**). Prefer a test, that may run a command; a reading at last, with why no test can say it. Would it say no to the most likely bad work?
+4. **Look at today:** the check must say no, for the reason that this run removes. If its test exists already, run it.
 5. Not a check: "all the tests pass"; what only the human or a later step makes true; what cannot be undone, which is an action.
 6. Name each behaviour of today that this run changes or removes. All the rest stays.
 

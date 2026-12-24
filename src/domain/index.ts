@@ -8,9 +8,11 @@ export {
   type Line,
   type LineContent,
   type LineOf,
+  mayChange,
   ofWave,
   type RunActivity,
   readLine,
+  reads,
   type SettingsRead,
   STEPS,
   settingsRead,
@@ -33,6 +35,7 @@ export type { Action } from "./run/decide.ts";
 export { type Answered, type Given, readAnswered, readGiven } from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";
 export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
+export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
 export type { Run } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";

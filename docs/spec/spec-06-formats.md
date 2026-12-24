@@ -328,7 +328,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `findings` | `test_command`, if nobody gave it: `command` (the key `run` of the settings), `in`, `one`, `report`; `prepare_command`: `command`, `in`; `not_observed`, `other_needs` |
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
-| `design` | `approach`, one text; `architecture_document`, if one changes; `rejected` with the reason, `answers`: for each `K`, how; `items_false` |
+| `design` | `approach`, one text; `architecture_document`, or `null` if none changes; `rejected`: each other `way`, and `why` not; `answers`: for each `check`, `how`; `items_false` |
 | `objective` | `subjects`: for the six of CG-C9, `subject`, `answer` (`concerned`, `covered`, `not-concerned`) and `by`: a criterion, an item, a place or a reason; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |

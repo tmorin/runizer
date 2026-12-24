@@ -1,12 +1,10 @@
 // What the fresh reader returns: its answers to the checks by reading, and what it found (RN-52, RN-53).
 import { z } from "zod";
+import { disagreement, notRead } from "../form.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import type { Needs } from "./needs.ts";
 
-/** The guide of every review asks for it (spec-06, section 8). Nothing reads it yet: whatever its form, a good
- * verdict is not lost for it. */
-export const notRead = { harmless: z.unknown().optional() };
 const fields = z.strictObject({
   answers: z.array(
     z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: text }),
@@ -51,25 +49,8 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
   return errors.length > 0 ? { errors } : { passed: result.outcome === "pass", answers, findings };
 }
 
-/** Serious, and not closed since (CG-29). */
-export const isAgainst = ({ severity, status }: Statements["F"][number]): boolean =>
-  severity === "serious" && status === "open";
-
 /** Only a finding of a reading before can be closed: otherwise a defect could pass by its status (CG-29, CG-42). */
 export const closedAtOnce = (findings: Statements["F"], earlier: Statements["F"] = []): string[] =>
   findings
     .filter((one) => one.status === "closed" && !earlier.some((old) => old.id === one.id))
     .map((one) => `${one.id}: status: closed, though no reading before has found it`);
-
-/** The script believes the detail, not the word: the two must say the same. */
-export function disagreement(
-  { outcome }: Result,
-  findings: Statements["F"],
-  no: readonly string[] = [],
-): string[] {
-  const against = [...findings.filter(isAgainst).map((one) => one.id), ...no];
-  if (outcome === "pass" && against.length > 0) return [`outcome: pass, against ${against.join(", ")}`];
-  return outcome === "rework" && against.length === 0
-    ? ["outcome: rework, without a serious finding open, nor a check answered no"]
-    : [];
-}

@@ -1,8 +1,8 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
+import { isAgainst } from "../form.ts";
 import { ANALYSIS, type LineContent, type LineOf, STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
-import { isAgainst } from "../run/verdict.ts";
 import { type Results, stepHolding } from "./judge.ts";
 import { awaited, reviewOf, type State, stepOf, type Wave } from "./state.ts";
 

@@ -8,6 +8,7 @@ import {
   type Returned,
   type Run,
   readingOf,
+  reads,
   type State,
   stateAfter,
 } from "../domain/index.ts";
@@ -114,7 +115,7 @@ export const LONGEST_WORDS = 1000;
 const readings = (journal: Journal, lines: readonly Line[]) =>
   new Map(
     lines.flatMap((one) =>
-      one.kind === "accepted" && /^(review-|verification)/.test(one.activity)
+      one.kind === "accepted" && reads(one.activity)
         ? [[one.launch, readingOf(journal.result(one.launch, one.sha256))]]
         : [],
     ),

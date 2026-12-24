@@ -1,5 +1,5 @@
 // The model and the effort of a launch: from the activity and the profile, never from an agent (CG-30).
-import type { Activity, SettingsRead } from "./line.ts";
+import { type Activity, ofWave, type SettingsRead } from "./line.ts";
 
 export const SIZES = ["small", "medium", "large"] as const;
 export type Size = (typeof SIZES)[number];
@@ -7,10 +7,8 @@ export const EFFORTS = ["medium", "high"] as const;
 export type Effort = (typeof EFFORTS)[number];
 export type Profile = SettingsRead["profile"];
 
-const OF_A_LIGHT_RUN: readonly Activity[] = ["needs", "light-work", "verification"];
-
 export function modelFor(activity: Activity, profile: Profile) {
-  const size_wanted: Size = OF_A_LIGHT_RUN.includes(activity) ? "medium" : "large";
+  const size_wanted: Size = ofWave(activity) ? "large" : "medium";
   const size: Size = profile === "LOW" && size_wanted === "large" ? "medium" : size_wanted;
   // A high effort makes a smaller model better for little, and a large one hardly better (S-164).
   const effort: Effort = size === "large" ? "medium" : "high";

@@ -37,11 +37,18 @@ export const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] a
 export const ANALYSIS = STEPS.slice(0, 4);
 const OF_WAVE = [...STEPS, "review-analysis", "review-roadmap"] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
-const OF_RUN = ["needs", "light-work", "verification"] as const;
+const OF_RUN = [
+  ...(["needs", "design", "planning", "review-plan"] as const),
+  ...(["task", "read-task", "light-work", "verification"] as const),
+] as const;
 export type RunActivity = (typeof OF_RUN)[number];
 const activity = z.enum([...OF_WAVE, ...OF_RUN]);
 export type Activity = z.infer<typeof activity>;
 export const ofWave = (one: Activity): one is WaveActivity => OF_WAVE.some((name) => name === one);
+/** It judges the work of another, and changes nothing. */
+export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
+/** Only these may change the files (AG-20). */
+export const mayChange = (one: Activity): boolean => one === "task" || one === "light-work";
 
 /** Tokens by kind; `null` is "unknown", never zero (CG-72). */
 const tokens = z.strictObject({

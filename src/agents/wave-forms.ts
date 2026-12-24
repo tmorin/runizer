@@ -1,10 +1,8 @@
 // What each step of a wave returns, and each reader, shown by an example that the script itself accepts (a test
 // checks it).
 import type { WaveActivity } from "../domain/index.ts";
+import { asForm, OTHER, result } from "./example.ts";
 
-const result = (statements: object[], fields: object, outcome = "done") => ({
-  ...{ outcome, reason: "", statements, fields, question: null },
-});
 const other_needs = [{ title: "Wrong total", text: "The total is wrong when a line has no price" }];
 const choice = {
   ...{ type: "D", id: "D1", text: "The button follows the rules of access for all", from: ["N1"] },
@@ -145,9 +143,7 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
 };
 
 const NEW_FACTS = "A new fact is an `E`, with its `sources`, numbered after the last one";
-const OTHER =
-  "`other_needs`, what you met on the way and that is not this need: a list of `title` and `text`; it may be left out";
-const reviewRules = (
+export const reviewRules = (
   on: string,
 ) => `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. The text says when it would be right.
 - **\`on\`** names the statement concerned${on}.
@@ -188,8 +184,5 @@ const RULES: Record<WaveActivity, string> = {
   "review-roadmap": reviewRules(""),
 };
 
-export const formOf = (activity: WaveActivity): string => {
-  const outcomes = activity.startsWith("review-") ? "`pass` or `rework`" : "`done` or `handed-back`";
-  const example = JSON.stringify(EXAMPLES[activity], null, 1);
-  return `\`outcome\` is ${outcomes}. Example, for another project:\n\n\`\`\`json\n${example}\n\`\`\`\n\n${RULES[activity]}`;
-};
+export const formOf = (activity: WaveActivity): string =>
+  asForm(activity, EXAMPLES[activity], RULES[activity]);

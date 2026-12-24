@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { EXAMPLE_OF_NEEDS, EXAMPLE_OF_VERIFICATION, EXAMPLE_OF_WORK } from "../../src/agents/forms.ts";
 import { GUIDES } from "../../src/agents/guides/index.ts";
 import { briefOf, type Job, needsText } from "../../src/agents/index.ts";
+import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { judge, type Returned, SUBJECTS, type WaveActivity } from "../../src/domain/index.ts";
 import { part, plain } from "../tools/guides.ts";
@@ -10,7 +11,8 @@ import { NOWHERE } from "../tools/results.ts";
 
 const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
 const REVIEWS = ["review-analysis", "review-roadmap"] as const;
-const ALL = ["needs", "light-work", "verification", ...STEPS, ...REVIEWS] as const;
+const PLAN = ["design", "planning", "review-plan", "task", "read-task"] as const;
+const ALL = ["needs", "light-work", "verification", ...PLAN, ...STEPS, ...REVIEWS] as const;
 
 const job = (activity: Job["activity"]): Job => ({
   activity,
@@ -71,7 +73,8 @@ test("RN-90 AG-20 the brief of the light work: its guide, its form, and the file
   const brief = briefOf(job("light-work"));
   for (const said of ["Your role: author", "Test first", '"tests_written"', "those named by the needs"])
     assert.ok(brief.includes(said), said);
-  for (const other of ALL.filter((one) => one !== "light-work"))
+  assert.match(briefOf(job("task")), /Test first[\s\S]*those named by your task/);
+  for (const other of ALL.filter((one) => one !== "light-work" && one !== "task"))
     assert.match(briefOf(job(other)), /Files that you may change:\*\* none/);
 });
 
@@ -102,6 +105,7 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
   let before: Returned = {};
   for (const [activity, example] of [
     ["needs", EXAMPLE_OF_NEEDS],
+    ...PLAN.map((one) => [one, PLAN_EXAMPLES[one]] as const),
     ["light-work", EXAMPLE_OF_WORK],
     ["verification", EXAMPLE_OF_VERIFICATION],
   ] as const) {
@@ -128,6 +132,14 @@ test("CG-12 the brief of a step of a wave holds its guide whole, its form and it
   assert.doesNotMatch(briefOf(job("needs")), /A \*\*wave\*\* goes/);
 });
 
+test("GD-01 RN-A2 the reader of a plan: needs, design, planning, and the facts and the cause of a run alone", () => {
+  const brief = briefOf(job("review-plan"));
+  for (const title of ["Needs of a run", "Design", "Planning", "Findings", "Cause"])
+    assert.match(brief, new RegExp(`^## ${title}$`, "m"));
+  assert.doesNotMatch(brief + briefOf(job("read-task")), /Usual size|^#+ Produce/m);
+  assert.match(briefOf(job("read-task")), /^## Task, light work$/m);
+});
+
 test("GD-01 the readers of a wave: what to verify in each step that they read, and no more", () => {
   const titles = (activity: WaveActivity) =>
     STEPS.filter((step) => briefOf(job(activity)).includes(`## ${step[0]?.toUpperCase()}${step.slice(1)}\n`));
@@ -140,7 +152,7 @@ test("GD-01 the readers of a wave: what to verify in each step that they read, a
 });
 
 test("FM-40 each type of statement that the template of a guide shows, the form names it", () => {
-  for (const step of STEPS) {
+  for (const step of [...STEPS, "planning"] as const) {
     const shown = part(GUIDES[step].whole, "Template").matchAll(
       /^> (?:- |\| |\*\*[^*]+\*\* )([A-Zr]+)\d+ /gm,
     );

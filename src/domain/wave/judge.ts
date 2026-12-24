@@ -1,9 +1,10 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
 import { z } from "zod";
+import { isAgainst } from "../form.ts";
 import { type Activity, ANALYSIS, ofWave, STEPS, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
-import { closedAtOnce, isAgainst } from "../run/verdict.ts";
+import { closedAtOnce } from "../run/verdict.ts";
 import { everyOne, type Statements } from "../statements.ts";
 import { type Quoted, refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";

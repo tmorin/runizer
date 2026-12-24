@@ -1,11 +1,12 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
+import { isAgainst } from "../form.ts";
 import type { LineContent, LineOf } from "../line.ts";
 import { afterLaunch, cut, isOver, type LoopAction, launch, write } from "../loop.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
-import { checksByReading, isAgainst, type Verdict } from "./verdict.ts";
+import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Scope = LineOf<"tests-started">["scope"];
 

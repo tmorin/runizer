@@ -4,16 +4,21 @@ import { type Result, wrongFields } from "../result.ts";
 import { brokenLinks, everyOne, namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import { type Needs, otherNeeds } from "./needs.ts";
 
-const fields = z.strictObject({
+/** The first line of the commit, in the form of those of the project. */
+export const subject = text.max(200).refine((one) => !/[\r\n]/.test(one), "one line");
+/** What the author of a change says of it. */
+export const did = {
   did: text,
-  design: text,
-  /** One line, in the form of the commits of the project. */
-  subject: text.max(200).refine((one) => !/[\r\n]/.test(one), "one line"),
   tests_written: z.array(text),
   files_added: z.array(z.strictObject({ file: text, reason: text })),
+  other_needs: otherNeeds,
+};
+const fields = z.strictObject({
+  ...did,
+  design: text,
+  subject,
   /** Why this work is not light after all (RN-94). */
   not_light: z.string().optional(),
-  other_needs: otherNeeds,
 });
 
 export interface Work {

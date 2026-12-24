@@ -12,10 +12,10 @@ import {
   type Statements,
   statementsOf,
   text,
+  texts,
 } from "../statements.ts";
 import { nameOf, namesRefused } from "./tests.ts";
 
-const texts = z.array(text);
 /** In the project, and nowhere else. */
 const path = text.refine(
   (one) => !one.startsWith("/") && !one.split("/").includes(".."),
@@ -90,11 +90,9 @@ export const checksByTest = ({ statements }: Pick<Needs, "statements">): Check[]
   );
 
 /** Why a run cannot be light (RN-14), or nothing. */
-export function whyNotLight({ statements, fields: { run_form, not_light, files } }: Needs): string | null {
+export function whyNotLight({ fields: { run_form, not_light, files } }: Needs): string | null {
   if (run_form === "full") return not_light || "the needs say so";
   if (not_light) return not_light;
   const count = new Set(files).size;
-  if (count > MOST_FILES) return `${count} files are named, ${MOST_FILES} at most`;
-  const other = statements.K.find((one) => "command" in one.see);
-  return other ? `${other.id} is a command, not a test` : null;
+  return count > MOST_FILES ? `${count} files are named, ${MOST_FILES} at most` : null;
 }

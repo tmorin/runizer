@@ -31,8 +31,6 @@ test("RN-14 RN-92 what a light run is, and what it is not", () => {
   assert.match(why(fields({ files: ["1", "2", "3", "4", "5", "6"] })) ?? "", /6 files/);
   assert.match(why(fields({ run_form: "full", not_light: "a contract" })) ?? "", /a contract/);
   assert.match(why(fields({ not_light: "private data" })) ?? "", /private data/);
-  const command = { ...K, id: "K2", see: { command: "node a.js", expects: { exit: 0 } } };
-  assert.match(why(needs({ statements: [N, K, command] })) ?? "", /K2 is a command/);
 });
 
 test("CG-C1 a requirement or a check leads to a demand or a choice, by links that exist", () => {

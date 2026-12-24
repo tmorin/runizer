@@ -4,7 +4,7 @@ import type { Result } from "./result.ts";
 
 /** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
 export const text = z.string().regex(/[\p{L}\p{N}]/u, "it says nothing: a letter or a figure at least");
-const texts = z.array(text);
+export const texts = z.array(text);
 const all = { text, from: texts.default([]) };
 const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);
 const base = <T extends string>(type: T) => ({ type: z.literal(type), id: id(type), ...all });
@@ -21,21 +21,8 @@ const sources = z.array(source).min(1);
 const byTest = z.strictObject({ test: text });
 const byReading = z.strictObject({ read: text, why: text });
 
-/** The way to observe: a test, a command, or a reading. */
-const see = z.union(
-  [
-    byTest,
-    z.strictObject({
-      command: text,
-      in: z.string().optional(),
-      expects: z.strictObject({ exit: z.int(), output: z.string().optional() }),
-      harmless: z.boolean().optional(),
-      lasts: z.boolean().optional(),
-    }),
-    byReading,
-  ],
-  { error: 'one of {"test"}, {"command", "in", "expects"}, {"read", "why"}' },
-);
+/** The way to observe: a test, or a reading. The script runs no command of an agent yet (S-162). */
+const see = z.union([byTest, byReading], { error: 'one of {"test"}, {"read", "why"}; no command' });
 export type See = z.infer<typeof see>;
 
 const forms = {
@@ -54,11 +41,17 @@ const forms = {
   FR: z.strictObject(base("FR")),
   NFR: z.strictObject(base("NFR")),
   K: z.strictObject({ ...base("K"), see }),
-  C: z.strictObject({
-    ...base("C"),
-    // The script runs no command of an agent yet (S-162).
-    see: z.union([byTest, byReading], { error: 'one of {"test"}, {"read", "why"}; no command' }),
-    today: text,
+  C: z.strictObject({ ...base("C"), see, today: text }),
+  T: z.strictObject({
+    ...base("T"),
+    files: texts.min(1),
+    /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
+    check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
+    after: texts.default([]),
+    work: z.enum(["mechanical", "hard", "sensitive", "other"]),
+    /** Read once knowledge and skills are given (0.5, 0.6). */
+    items: z.unknown().optional(),
+    skills: z.unknown().optional(),
   }),
   O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),
   r: z.strictObject({

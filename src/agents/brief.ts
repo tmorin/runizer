@@ -1,7 +1,9 @@
 // The text that a launch receives, in four layers: base, role, activity, job (AG-01).
-import { type Activity, ofWave, type SettingsRead } from "../domain/index.ts";
-import { FORM_OF } from "./forms.ts";
+import { type Activity, mayChange, ofPlan, ofWave, reads, type SettingsRead } from "../domain/index.ts";
+import { asForm } from "./example.ts";
+import { formOfRun } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
+import { PLAN_EXAMPLES, PLAN_RULES } from "./plan-forms.ts";
 import { quoted } from "./quoted.ts";
 import { formOf } from "./wave-forms.ts";
 
@@ -19,31 +21,27 @@ export interface Job {
 }
 
 export function briefOf(job: Job): string {
-  const role = ROLE[job.activity];
+  const { activity } = job;
+  const validator = reads(activity);
   return [
-    `# Your work: ${ASKED[job.activity]}`,
+    `# Your work: ${ASKED[activity]}`,
     BASE,
-    role === "author" ? AUTHOR : VALIDATOR,
-    `## Words and principles\n\n${ofWave(job.activity) ? `${WAVE}\n\n` : ""}${COMMON.words}`,
-    role === "author" ? `## How to produce\n\n${COMMON.produce}` : `## How to verify\n\n${COMMON.verify}`,
-    ...GUIDE[job.activity],
-    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${ofWave(job.activity) ? formOf(job.activity) : FORM_OF[job.activity]}`,
+    validator ? VALIDATOR : AUTHOR,
+    `## Words and principles\n\n${ofWave(activity) ? `${WAVE}\n\n` : ""}${COMMON.words}`,
+    validator ? `## How to verify\n\n${COMMON.verify}` : `## How to produce\n\n${COMMON.produce}`,
+    ...GUIDE[activity],
+    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${formOfAny(activity)}`,
     jobText(job),
   ].join("\n\n");
 }
 
-const ROLE: Record<Activity, "author" | "validator"> = {
-  findings: "author",
-  cause: "author",
-  objective: "author",
-  solution: "author",
-  roadmap: "author",
-  "review-analysis": "validator",
-  "review-roadmap": "validator",
-  needs: "author",
-  "light-work": "author",
-  verification: "validator",
-};
+const formOfAny = (activity: Activity): string =>
+  ofWave(activity)
+    ? formOf(activity)
+    : ofPlan(activity)
+      ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
+      : formOfRun(activity);
+
 const ASKED: Record<Activity, string> = {
   findings: "say what is asked, and what the facts are",
   cause: "show why it is so",
@@ -53,6 +51,11 @@ const ASKED: Record<Activity, string> = {
   "review-analysis": "read the findings, the cause, the objective and the solution with fresh eyes",
   "review-roadmap": "read the roadmap with fresh eyes",
   needs: "say what one change must make true, and how it will be seen",
+  design: "say how the change will be built, so that each check is true",
+  planning: "cut the change into tasks, each with its check",
+  "review-plan": "read the needs, the design and the tasks with fresh eyes, before any code",
+  task: "do one task of a change, and write its tests",
+  "read-task": "read the change of one task with fresh eyes",
   "light-work": "make the change, and write its tests",
   verification: "read the change with fresh eyes, and say if it is what was asked",
 };
@@ -66,6 +69,12 @@ const GUIDE: Record<Activity, readonly string[]> = {
   "review-analysis": toVerify("findings", "cause", "objective", "solution"),
   "review-roadmap": toVerify("roadmap"),
   needs: [guide("needs"), guide("findings"), guide("cause")],
+  design: [guide("design")],
+  planning: [guide("planning")],
+  // A run alone: nobody has read its facts nor its cause (RN-A2).
+  "review-plan": toVerify("needs", "design", "planning", "findings", "cause"),
+  task: [guide("task")],
+  "read-task": toVerify("task"),
   "light-work": [guide("task")],
   verification: [guide("verification"), ...toVerify("task", "needs", "findings", "cause")],
 };
@@ -121,7 +130,7 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
     `**The project** is the current folder. The work starts from ${from}.`,
     `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\`${ofWave(activity) ? "; they were not tried yet" : " and are known to work"}.`,
-    `**Files that you may change:** ${activity === "light-work" ? "those named by the needs, below; another one only if the work is impossible without it, and you say so" : "none"}.`,
+    `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none"}.`,
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]
       : []),
@@ -133,8 +142,9 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
 /** Several times a usual result. */
 const LONGEST_REFUSED = 100_000;
 function refusedText(activity: Activity, { errors, result }: NonNullable<Job["refused"]>): string {
-  const files =
-    activity === "light-work" ? " The files are as it left them: go on from there, do not start again." : "";
+  const files = mayChange(activity)
+    ? " The files are as it left them: go on from there, do not start again."
+    : "";
   return [
     `The script refused its result.${files} Correct what is said here, and return the whole result. It is not asked a third time.`,
     errors.map((one) => `- ${JSON.stringify(one)}`).join("\n"),

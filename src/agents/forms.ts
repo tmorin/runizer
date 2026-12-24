@@ -1,5 +1,6 @@
 // What each activity returns, shown by an example that the script itself accepts (a test checks it).
-import type { RunActivity } from "../domain/index.ts";
+import type { PlanActivity, RunActivity } from "../domain/index.ts";
+import { asForm, OTHER } from "./example.ts";
 
 export const EXAMPLE_OF_NEEDS = {
   outcome: "done",
@@ -68,16 +69,10 @@ export const EXAMPLE_OF_NEEDS = {
   question: null,
 };
 
-const shown = (example: object): string => `\`\`\`json\n${JSON.stringify(example, null, 1)}\n\`\`\``;
-
-const NEEDS = `\`outcome\` is \`done\` or \`handed-back\`. Example, for another project:
-
-${shown(EXAMPLE_OF_NEEDS)}
-
-- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other (\`NFR\` as \`FR\`).
-- **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from.
-- **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command as a check makes the run not light.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change may touch, tests and documents included, five at most for a light run; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
+const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other (\`NFR\` as \`FR\`).
+- **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out.
+- **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {
@@ -115,16 +110,15 @@ export const EXAMPLE_OF_WORK = {
   question: null,
 };
 
-const LIGHT_WORK = `\`outcome\` is \`done\` or \`handed-back\`. The change itself is in the files. Example, for another project:
+/** The same for a light work and for a task. */
+export const DID = `- **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
+- **\`files_added\`:** the files you changed that nobody had named, each with its reason.
+- **\`fields\`:** also ${OTHER}. No other key.`;
 
-${shown(EXAMPLE_OF_WORK)}
-
-- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`. A fact always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
+const LIGHT_WORK = `- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`. A fact always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
-- **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
-- **\`files_added\`:** the files you changed that the needs did not name, each with its reason.
 - **\`not_light\`:** why the work is not small after all: an action outside the files, a contract, a data format, sensitive work, more than five files. An empty text otherwise.
-- **\`other_needs\`:** what you met on the way, as in the needs; it may be left out. \`fields\` holds no other key.
+${DID}
 - **Hand back** if a real choice appears that the needs do not settle, or if the work cannot be done as asked.`;
 
 export const EXAMPLE_OF_VERIFICATION = {
@@ -150,17 +144,14 @@ export const EXAMPLE_OF_VERIFICATION = {
   question: null,
 };
 
-const VERIFICATION = `\`outcome\` is \`pass\` or \`rework\`. Example, for another project:
-
-${shown(EXAMPLE_OF_VERIFICATION)}
-
-- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned.
+const VERIFICATION = `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned.
 - **\`answers\`:** each check whose \`see\` is a reading, once, with \`yes\`, \`no\` or \`cannot-tell\`, and the place that shows it. No other check: the script has seen the tests. An empty list if there is none.
 - **\`harmless\`**, the commands of the work that you judged so, and **\`renamed\`**, the tests whose name changed, each with \`before\` and \`after\`: an empty list, or nothing, if there is none. A test removed is a finding, not a renaming. \`fields\` holds no other key.
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
-export const FORM_OF: Record<RunActivity, string> = {
-  needs: NEEDS,
-  "light-work": LIGHT_WORK,
-  verification: VERIFICATION,
+const OF_RUN: Record<Exclude<RunActivity, PlanActivity>, readonly [object, string]> = {
+  needs: [EXAMPLE_OF_NEEDS, NEEDS],
+  "light-work": [EXAMPLE_OF_WORK, LIGHT_WORK],
+  verification: [EXAMPLE_OF_VERIFICATION, VERIFICATION],
 };
+export const formOfRun = (activity: keyof typeof OF_RUN): string => asForm(activity, ...OF_RUN[activity]);

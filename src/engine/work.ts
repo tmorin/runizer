@@ -21,6 +21,7 @@ import {
   everyOne,
   judge,
   listOfTexts,
+  mayChange,
   modelFor,
   namesTaken,
   ofWave,
@@ -28,6 +29,7 @@ import {
   type Results,
   type Run,
   readAgain,
+  reads,
   STEPS,
   type State,
   sampleOf,
@@ -329,7 +331,7 @@ async function doLaunch(
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
   const again = state.launch;
   const restore = again?.started.restore ?? (await takePoint(top));
-  if (activity === "light-work") {
+  if (mayChange(activity)) {
     const yours = again ? journal.raw(again.started.launch, YOURS) : await uncommitted(top);
     journal.keepRaw(name, yours, YOURS);
   }
@@ -348,7 +350,7 @@ async function doLaunch(
   const model = models[asked.size];
   journal.add({
     ...{ kind: "launch-started", launch: name, activity, why, attempt, ...asked, model_asked: model },
-    ...{ inputs_bytes: Buffer.byteLength(brief), may_change: activity === "light-work", restore },
+    ...{ inputs_bytes: Buffer.byteLength(brief), may_change: mayChange(activity), restore },
   });
   const elapsed = stopwatch();
   const order = { folder: top, brief, mark: `${id}/${name}`, model, effort: asked.effort };
@@ -365,7 +367,6 @@ async function doLaunch(
 /** All the steps made before this one (WV-20), then what the round before left. */
 function stepsOf(activity: Activity, results: Results, need: string) {
   if (!ofWave(activity)) throw new Error(`${activity} is not of a wave`);
-  const reads = activity.startsWith("review-");
   const steps = STEPS.flatMap((step) => {
     const found = results[step];
     return found ? [{ title: `Accepted: ${step}`, text: stepText(found) }] : [];
@@ -378,7 +379,7 @@ function stepsOf(activity: Activity, results: Results, need: string) {
   const mine = earlier?.[activity];
   if (!earlier || !mine) return steps;
   const found = (earlier["review-analysis"] ?? earlier["review-roadmap"])?.statements.F ?? [];
-  const text = reads
+  const text = reads(activity)
     ? readAgainText(found, changedSinceRound(results))
     : reworkText(
         mine,
