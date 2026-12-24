@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { isAlive, myself, run, sleep, stopwatch } from "../../src/process/index.ts";
+import { pathToFileURL } from "node:url";
+import { isAlive, myself, run, sleep, startApart, stopwatch } from "../../src/process/index.ts";
 
 const folder = tmpdir();
 const left = "sleep 60 & echo $!";
@@ -41,4 +43,28 @@ test("a process that is not there is not alive, one that is there is", () => {
   assert.equal(existsSync(`/proc/${free}`), false);
   assert.equal(isAlive({ ...myself(), pid: free }), false);
   assert.ok(isAlive(myself()));
+});
+
+test("CG-B2 DR-08 a program apart answers and goes on; one that cannot start says why", async (t) => {
+  const path = join(folder, `runizer-apart-${process.pid}.mjs`);
+  const left = `${path}.left`;
+  t.after(() => {
+    for (const one of [path, left]) rmSync(one, { force: true });
+  });
+  const apart = (text: string) => {
+    writeFileSync(path, text);
+    return startApart(pathToFileURL(path), folder, "");
+  };
+  // It writes on its error output once nobody reads it any more.
+  const goesOn = `import { writeFileSync } from "node:fs";
+    import { answerOnce } from ${JSON.stringify(new URL("../../src/process/index.ts", import.meta.url).href)};
+    answerOnce("yes");
+    setTimeout(() => process.stderr.write("late"), 200);
+    setTimeout(() => writeFileSync(${JSON.stringify(left)}, "done"), 400);`;
+  assert.deepEqual(await apart(goesOn), { answer: "yes" });
+  assert.equal(existsSync(left), false);
+  for (let round = 0; round < 50 && !existsSync(left); round += 1) await sleep(100);
+  assert.equal(readFileSync(left, "utf8"), "done");
+  const failed = await apart('import "./nowhere.mjs";');
+  assert.match("words" in failed ? failed.words : "", /Cannot find module.*nowhere\.mjs/);
 });

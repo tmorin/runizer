@@ -20,9 +20,9 @@ export type Outcome =
 
 /** Starts a wave or a run alone, then follows it until nothing works any more. The work itself is apart (CG-B2). */
 export async function start(given: Given, show: (line: Line) => void): Promise<Outcome> {
-  const text = await startApart(ENGINE, given.place, JSON.stringify(given));
-  if (text === "") return { outcome: "stopped", state: null, defect: null };
-  const answer = readAnswered(text);
+  const apart = await startApart(ENGINE, given.place, JSON.stringify(given));
+  if ("words" in apart) return { outcome: "stopped", state: null, defect: apart.words || null };
+  const answer = readAnswered(apart.answer);
   if (answer.outcome === "refused") return answer;
   if (answer.outcome === "defect") return { outcome: "stopped", state: null, defect: answer.text };
   const journal = new Journal(answer.folder, now);

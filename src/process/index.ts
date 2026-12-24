@@ -129,24 +129,36 @@ function environment(how: How): NodeJS.ProcessEnv {
   };
 }
 
+type Apart = { readonly answer: string } | { readonly words: string };
+
 /**
  * Starts a program of Runizer apart from this one: it goes on when this one ends, is cut, or loses its
- * terminal (CG-B2). It answers once on its standard output, and the promise holds this answer.
+ * terminal (CG-B2).
+ * It answers once on its standard output. One that ends without an answer could not start: its last words say why.
  */
-export function startApart(program: URL, folder: string, input: string): Promise<string> {
+export function startApart(program: URL, folder: string, input: string): Promise<Apart> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [decodeURIComponent(program.pathname)], {
       cwd: folder,
       detached: true,
-      stdio: ["pipe", "pipe", "ignore"],
+      stdio: ["pipe", "pipe", "pipe"],
     });
     let answer = "";
     child.stdout.setEncoding("utf8").on("data", (part: string) => {
       answer += part;
     });
+    let words = "";
+    child.stderr.setEncoding("utf8").on("data", (part: string) => {
+      words += part;
+    });
     child.stdout.on("close", () => {
+      if (answer === "") return;
+      child.stderr.destroy();
       child.unref();
-      resolve(answer);
+      resolve({ answer });
+    });
+    child.on("close", () => {
+      if (answer === "") resolve({ words: words.trim() });
     });
     child.on("error", reject);
     child.stdin.on("error", () => undefined);
@@ -163,6 +175,7 @@ export async function readInput(): Promise<string> {
 export function answerOnce(text: string): void {
   // The one that asked may be gone: the work goes on all the same.
   process.stdout.on("error", () => undefined);
+  process.stderr.on("error", () => undefined);
   process.stdout.end(text);
 }
 export function endWith(exit: number): void {
