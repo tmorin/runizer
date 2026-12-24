@@ -49,7 +49,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
 | Test command found | 0.2 | it is written in the settings, or the start is refused |
-| Diagnosis, change of the plan | 0.3 | a loop that stops, or an author that hands back: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
+| Diagnosis, change of the plan; a loop that no longer progresses (CG-41): the maximum stops it | 0.3 | a loop that stops, an author that hands back, a light run that is not light after all, a commit that a hook refuses: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
 | A command written by an agent (CG-1A) | 0.2 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command of the settings is run as before |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |
@@ -60,7 +60,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Actions that cannot be undone | 0.4 | refused at the roadmap and at the needs |
 | Going on after a stop | 0.4 | nothing is lost: the commits made stay, the work cut stays in the folder, and the next `start` says so |
 | Knowledge | 0.5 | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |
-| All the tests at the start of a wave (CG-A3), and whether each criterion is "not yet" or "already true" (`spec/spec-02-wave.md`, step 3); a loop that no longer progresses (CG-41); return to the code (CG-44) | WP-06, WP-27 | a need to a roadmap changes nothing, so nothing is compared; the maximum of readings stops the loop |
+| All the tests at the start of a wave (CG-A3), and whether each criterion is "not yet" or "already true" (`spec/spec-02-wave.md`, step 3); return to the code (CG-44) | WP-06, WP-27 | a need to a roadmap changes nothing, so nothing is compared; the maximum of readings stops the loop |
 | Limits of cost or duration | 0.5 | refused in the settings |
 | Origin taken in | 0.6 | not taken in; the page says so |
 | Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |
@@ -85,7 +85,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.2 The first use** | | |
 | WP-28 | **The first use** | the test command found and tried; a command written by an agent, judged harmless, then run by the script; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
-| WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7) | SC-05 |
+| WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7); before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
 | | **0.4 Stop and wait** | | |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
@@ -130,7 +130,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | Version | Requirements |
 | --- | --- |
 | 0.2 | CG-1A, CG-A0 |
-| 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-80 to RN-86, AG-13, AG-21, FM-56 |
+| 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-34, RN-80 to RN-86, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
 | 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |

@@ -170,12 +170,14 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-164 | Two profiles, LOW (default) and HIGH: in HIGH, the large model where the work needs one, and one more round. The effort follows the model: high for the medium one, medium for the large one. No agent asks for a profile any more: work launched again by a `retry` of the diagnosis receives the large model, once per run, and once for the steps of a wave. Changes S-23 and S-27 |
 | S-165 | One real use goes with the work on Runizer, from now to 0.5: the bridge between ArchiCode and CALM, a true need of the operator, in one or two waves. It is a test ground: the aim is a Runizer good at carrying a change, not to change ArchiCode. Each version proves itself on it (`roadmap.md`, section 7) |
 | S-166 | The steps of a wave are read three times at most in both profiles. Seen: in LOW, a wave that progressed was dropped at its second reading for one true defect, that one more round would have settled for a fifth of what was lost. Changes S-164 |
+| S-167 | The plan of WP-06 is accepted, and its real trial in three steps, each one agreed before it is launched. Every document is read three times at most, in both profiles. Three rare cases go to 0.3, with the diagnosis: a light run that turns out too big, a commit that a hook of the project refuses, a loop that no longer progresses. Until then the run stops, says why, and its work stays in the folder. Changes S-164 |
+| S-168 | One way for what blocks, without exception for two cases: a light run that turns out too big, and a commit that a hook of the project refuses, go to the diagnosis like the rest, which says where to go on. Their own rules are removed. The cost: one more launch, in rare cases. Completes S-158 |
 
 **How they replace one another**
 
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
-- S-166 takes the steps of a wave out of "one more round" of S-164.
+- S-166 takes the steps of a wave out of "one more round" of S-164, then S-167 every document: only the checks of a task and the returns to the code still differ.
 - S-164 replaces the three profiles of S-23 and, in S-27, "a ceiling" and "one profile up".
 - S-142 adds to S-27 an author for a technical analysis, and to S-30 a copy made for it even without parallel runs.
 - S-30 and S-58 replace S-9, and "runs follow one another" in S-2: this is now the default only.

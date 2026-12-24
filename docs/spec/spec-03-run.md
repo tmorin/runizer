@@ -22,7 +22,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | needs | light run: result accepted, checks tried | code | no design phase of its own (RN-90, RN-91) |
 | needs | every check is already true | verification | nothing to do is a valid result |
 | needs, design, planning | result refused by the script for its form, its links or its quotes | the same | once more (CG-15) |
-| needs, design, planning, code | loop stopped, or handed back (AG-21) | diagnosis | |
+| needs, design, planning, code | loop stopped, or handed back (AG-21), a light run that is not light after all included (RN-94) | diagnosis | |
 | design | a technical analysis is asked | the same | it is made and reviewed, then the design is taken up again with it (AG-27) |
 | design | result accepted | planning | |
 | planning | result accepted, script checks pass | the same | review of needs, design and planning together |
@@ -35,13 +35,12 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | code | the loop of a task that repairs a test of the list stops, and no check needs this test | code | its work is undone, the test stays on the list (CG-A8) |
 | code | every task passed | verification | |
 | needs | what no agent may change is needed (CG-24) | `waiting` | the human is asked, without diagnosis |
-| code | light run: a real choice, an action, a contract, a data format, sensitive work, too many files | design | work undone, full form, once (RN-93, RN-94) |
 | verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
 | verification | every other check is yes, an action has its yes or is allowed | the same | the action is executed, then its checks are answered (RN-45) |
 | verification | every other check is yes, an action has no yes and is not allowed | `waiting` | the question was asked at the roadmap (WV-44) or at the planning (RN-35) |
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before "a check is no" |
 | verification | a test or a criterion broken by an earlier run | diagnosis | CG-A9, WV-66 |
-| verification | light run, or run that came straight from its needs: the checks do not say what was asked | needs | full form (RN-52, RN-91) |
+| verification | light run, or run that came straight from its needs: the checks do not say what was asked | diagnosis | RN-52, RN-91 |
 | verification | a check is no, and the run came straight from its needs | design | RN-56 |
 | verification | a check is no, or a test is red because of the run | code | the tasks concerned are reopened (RN-55) |
 | verification | returns used up, or no progress | diagnosis | |
@@ -154,7 +153,7 @@ By the script alone, in this order:
 | --- | --- | --- |
 | RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum, and the direction taken; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were. |
 | RN-71 | S | Without change nor knowledge, no commit is made: the measures wait for the next one (CG-07), and the run is `done` |
-| RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other is a failure of the verification: back to the code, with its message, and it counts as a return. A hook that changes files again at the second commit is one too |
+| RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other goes to the diagnosis, with its message (S-168). So does a hook that changes files again at the second commit |
 | RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). Its measures are kept in `local/` and go with the next commit of the wave; a run alone makes a commit of them |
 
 ## 9. Split
@@ -174,10 +173,10 @@ By the script alone, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-90 | S | Two calls of an author. The first gives the needs; the script tries the checks. The second gives design and planning in short, and the code, with one task |
-| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once the checks are tried. If the verification finds that they do not say what was asked, the run goes on at the needs, in the full form; so does any direction that leads to the needs or the design, at that phase |
+| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once the checks are tried. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). A direction that leads to the needs or the design goes on there in the full form |
 | RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
-| RN-93 | A | If a real choice appears, stops and says so. The script undoes the work, and the run goes on at the design in the full form, once |
-| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test is treated in the same way |
+| RN-93 | A | If a real choice appears, stops and hands back, with the choice (AG-21) |
+| RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test counts as handed back |
 
 ## 11. Run alone
 
@@ -207,8 +206,8 @@ By the script alone, in this order:
 | A check that is a command other than a test | not run before the review of the planning |
 | A run changes `.claude/settings.json` | its verification does not pass |
 | The action fails | asked again; never executed twice by itself |
-| A light run finds a real choice | undone, design, full form |
-| The hook of the project refuses the commit | back to the code |
+| A light run finds a real choice | diagnosis: `retry` at the design, in the full form, from clean files |
+| The hook of the project refuses the commit | diagnosis: `retry` at the code, with its message |
 | The hook reformats files | verified again, then committed |
 | A check on a test not written yet | not yet; the run goes on |
 | A `retry` that names the design | the work is kept as advice, the design starts from clean files |
@@ -225,7 +224,7 @@ Not settled before, open to correction:
 
 - An action that cannot be undone is a command executed by the script, at the end of its run, after the rest is verified (RN-45).
 - `cannot tell` counts as no (RN-53).
-- A hook that refuses the commit sends the run back to its code (RN-72).
+- A hook that refuses the commit leads to the diagnosis (RN-72, S-168).
 - A run alone that waits leaves its work in the folder (RN-A4).
 - A light run touches five files at most (RN-14, RN-94).
 - What a light run may touch is named by its first call; an action, a contract or a data format makes it full (RN-92, RN-94).

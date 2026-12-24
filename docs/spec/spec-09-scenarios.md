@@ -65,7 +65,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 
 **Launches:** 4. Played with the real Claude Code (S-136): 73 s.
 
-**Variants:** the second call finds a real choice: its work is undone, and the run goes on at the design, in the full form (RN-93). Everything was already true: verification, no commit, `done` (RN-71). The work fails twice and the diagnosis sees that the run is too big: it becomes a wave, under the same identifier (RN-86).
+**Variants:** the second call finds a real choice: the diagnosis sends the run back to the design, in the full form, from clean files (RN-93, RN-34). Everything was already true: verification, no commit, `done` (RN-71). The work fails twice and the diagnosis sees that the run is too big: it becomes a wave, under the same identifier (RN-86).
 
 ## SC-03 A wave where all goes well
 
