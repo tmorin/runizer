@@ -15,12 +15,13 @@ test("CG-10 HA-10 HA-12 HA-14 a launch receives its brief apart from the command
   assert.match(launch?.brief ?? "", /The total is wrong/);
   assert.ok(!launch?.args.join(" ").includes("The total"));
   const { args = [] } = launch ?? {};
-  assert.deepEqual(args.slice(0, -1), [
+  assert.deepEqual(args.slice(0, -5), [
     ...["-p", "--output-format", "stream-json", "--verbose", "--tools", "Read,Edit,Write,Bash,Glob,Grep"],
     ...["--strict-mcp-config", "--disable-slash-commands", "--json-schema"],
   ]);
-  assert.match(args.at(-1) ?? "", /^\{"type":"object"/);
-  assert.ok(!launch?.args.some((one) => /allow|permission|model|dangerously/i.test(one)));
+  assert.match(args.at(-5) ?? "", /^\{"type":"object"/);
+  assert.deepEqual(args.slice(-4), ["--model", "sonnet", "--effort", "medium"]);
+  assert.ok(!launch?.args.some((one) => /allow|permission|fallback|dangerously/i.test(one)));
   assert.match(launch?.mark ?? "", /^\d{8}-the-total-is-wrong-\w{4}\/L1$/);
   assert.equal(launch?.inside, undefined);
 });

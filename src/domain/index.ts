@@ -19,6 +19,7 @@ export {
   type WaveActivity,
 } from "./line.ts";
 export { type Common, isOver, stopped } from "./loop.ts";
+export { modelFor, SIZES, type Size } from "./model.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,
@@ -38,7 +39,7 @@ export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { everyOne, type Statements } from "./statements.ts";
 export { VERSION } from "./version.ts";
-export { doubts } from "./wave/chain.ts";
+export { doubts, namesTaken } from "./wave/chain.ts";
 export { decide } from "./wave/decide.ts";
 export { changedSinceRound, type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";

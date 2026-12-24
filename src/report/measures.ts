@@ -48,6 +48,7 @@ export function measuresOf(
       rows.push({
         ...{ kind: "launch", at: start.at, launch: line.launch, ...same, activity: start.activity },
         ...{ why: start.why, attempt: start.attempt, harness: created.harness, harness_version },
+        ...{ size_wanted: start.size_wanted, size: start.size, effort: start.effort },
         ...{ model_asked: start.model_asked, tokens: line.figures.tokens, partial: false },
         ...{ duration_ms: line.figures.duration_ms, inputs_bytes: start.inputs_bytes },
         ...{ refusals: line.tools_refused.length, ended: line.ended },

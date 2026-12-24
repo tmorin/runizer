@@ -11,6 +11,8 @@ export interface Wave extends Common {
   readonly readings: number;
   /** In a rework: what was accepted in the round before, for what is done again. */
   readonly earlier: Common["accepted"];
+  /** All that the reworks have put aside since the start. */
+  readonly replaced: readonly LineOf<"accepted">[];
 }
 /** What one journal holds: a run alone, or a wave. */
 export type State = Run | Wave;
@@ -24,7 +26,7 @@ function evolve(state: State | null, line: Line): State {
   if (line.kind !== "created") throw new Error(`line ${line.n}: ${line.kind} before the journal is created`);
   return line.what === "run"
     ? newRun(line)
-    : { ...newly(line), what: "wave", step: 0, readings: 0, earlier: {} };
+    : { ...newly(line), what: "wave", step: 0, readings: 0, earlier: {}, replaced: [] };
 }
 
 export const stepOf = ({ step }: Wave) => STEPS[step - 1];
@@ -76,7 +78,9 @@ function toStep(wave: Wave, step: number): Wave {
   const again: readonly (string | null)[] = [...STEPS.slice(step - 1), reviewOf(wave)];
   const part = (kept: boolean) =>
     Object.fromEntries(Object.entries(wave.accepted).filter(([name]) => again.includes(name) !== kept));
-  return { ...now, accepted: part(true), earlier: part(false) };
+  const aside: Common["accepted"] = part(false);
+  const replaced = [...wave.replaced, ...Object.values(aside)];
+  return { ...now, accepted: part(true), earlier: aside, replaced };
 }
 
 /** The table of spec-02, section 2: any other move is refused (WV-10). */

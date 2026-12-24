@@ -19,12 +19,12 @@ export const doubtsText = (doubts: readonly string[]): string =>
 export const reworkText = (
   mine: Step<WaveActivity>,
   findings: Statements["F"],
-  taken: readonly { readonly id: string }[],
+  taken: readonly string[],
 ): string =>
   [
     "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is. What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
     `**What was found:**\n\n${lines(findings)}`,
-    `**Names already taken by other steps in the round before, never to be given to something new:** ${taken.map((one) => one.id).join(", ") || "none"}`,
+    `**Names already given in the rounds before, never to be given to something new:** ${taken.join(", ") || "none"}`,
     `**Your result:**\n\n${stepText(mine)}`,
   ].join("\n\n");
 

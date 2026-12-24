@@ -1,6 +1,7 @@
 // What a launch gives back, in two times: the outer form, the same for all, then that of its activity (FM-40).
 import { z } from "zod";
 import type { Tokens } from "./line.ts";
+import type { Effort } from "./model.ts";
 
 const statement = z.looseObject({
   type: z.string(),
@@ -46,6 +47,8 @@ export interface LaunchOrder {
   readonly brief: string;
   /** Written in the environment of the launch, and so of all that it starts. */
   readonly mark: string;
+  readonly model: string;
+  readonly effort: Effort;
 }
 
 /** The outer form, or all that is wrong in it: the key, what was found, what is allowed (CG-13). */

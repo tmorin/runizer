@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { settle } from "../../src/settings/index.ts";
 
 const TEST = 'test: {run: npm test, one: "npm test -- {test}", report: j.xml}';
-const TOP = "form, harness, profile, instruction, repos, commit_trailer";
+const TOP = "form, harness, profile, instruction, models, repos, commit_trailer";
 const IN_REPOSITORY = "path, test";
 const IN_TEST = "run, in, one, report";
 const project = (more = "") => `repos:\n  main:\n    path: .\n    ${TEST}\n${more}`;
@@ -22,6 +22,7 @@ test("CG-20 what is absent has its default", () => {
       instruction: null,
       test: { run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" },
       commit_trailer: null,
+      models: {},
     },
   });
 });
@@ -40,6 +41,16 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   ["CG-21 an unknown value", project("profile: low\n"), /profile: .*LOW/],
   ["FM-11 a number where a text is expected", project("instruction: 1.10\n"), /instruction/],
   ["FM-11 a key given twice", project("profile: LOW\nprofile: LOW\n"), /profile|unique/i],
+  [
+    "CG-33 a model that would be an option",
+    project("models: {claude-code: {small: --x}}\n"),
+    /models.*name of a model/,
+  ],
+  [
+    "CG-33 a size nobody knows",
+    project("models: {claude-code: {huge: a}}\n"),
+    /huge is unknown \| Allowed here: small, medium, large/,
+  ],
   ["FM-12 a command without its mark", project().replace("{test}", ""), /\{test\}/],
   ["FM-12 a mark inside quotes", project().replace("-- {test}", "-- '-t {test}'"), /out of any quote/],
   [
@@ -65,7 +76,6 @@ test("CG-27 a key that is not used is unknown, at its usual value too", () => {
     actions: "{never: [{target: x}]}",
     tools: "[a]",
     index_line: "false",
-    models: "{claude-code: {small: a}}",
   };
   for (const [key, value] of Object.entries(top)) unknown(project(`${key}: ${value}\n`), key, TOP);
   const inRepository = { branch: "wave", commit: "per-run", exit: "none", prepare: "{run: x}" };
@@ -88,7 +98,8 @@ test("spec-06 each key that is used is read", () => {
   const top = [
     "form: 1",
     "harness: claude-code",
-    "profile: LOW",
+    "profile: MEDIUM",
+    "models: {claude-code: {medium: sonnet}}",
     "instruction: be brief",
     'commit_trailer: "Run: x"',
     "",
@@ -96,17 +107,17 @@ test("spec-06 each key that is used is read", () => {
   assert.deepEqual(settle(top + project().replace("{run:", "{in: sub, run:")), {
     settings: {
       harness: "claude-code",
-      profile: "LOW",
+      profile: "MEDIUM",
       instruction: "be brief",
       test: { run: "npm test", in: "sub", one: "npm test -- {test}", report: "j.xml" },
       commit_trailer: "Run: x",
+      models: { "claude-code": { medium: "sonnet" } },
     },
   });
 });
 
-test("CG-27 another profile and a second repository are still not delivered", () => {
-  const found = problems(`profile: HIGH\n${project()}  api: {path: ../api}\n`);
-  assert.match(found, /profile: "HIGH" is not delivered yet/);
+test("CG-27 a second repository is still not delivered", () => {
+  const found = problems(`${project()}  api: {path: ../api}\n`);
   assert.match(found, /repos\.api: "a second repository" is not delivered yet/);
   assert.doesNotMatch(found, /is unknown/);
 });

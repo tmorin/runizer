@@ -12,6 +12,8 @@ import { isSet, run } from "../../process/index.ts";
 
 export const NAME = "claude-code";
 const COMMAND = "claude";
+/** Names that last: each stands for the latest model of its size. */
+const MODELS = { small: "haiku", medium: "sonnet", large: "opus" };
 /** What steers the next launch: read at the top of the project, where each one is made (CG-24). */
 export const SET_UP = { files: [".claude", ".mcp.json"], but: [".claude/worktrees"] };
 /** The one that says "from inside me", and what goes with it (HA-14). No other is touched: the login may be there. */
@@ -20,7 +22,12 @@ const INSIDE_ME = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT
 export async function find(folder: string): Promise<Harness | null> {
   const ended = await run(COMMAND, ["--version"], { folder });
   if (ended.missing || ended.exit !== 0) return null;
-  return { name: NAME, version: ended.out.trim().split(" ")[0] ?? "", around: isSet("CLAUDECODE") };
+  return {
+    name: NAME,
+    version: ended.out.trim().split(" ")[0] ?? "",
+    around: isSet("CLAUDECODE"),
+    models: MODELS,
+  };
 }
 
 /** Six tools, taken away and never allowed (HA-11, HA-12); no server of tools, no command written as a skill. */
@@ -33,9 +40,9 @@ const ARGUMENTS = [
   ...["--json-schema", JSON.stringify(OUTER_FORM)],
 ];
 
-/** The brief goes by the standard input (HA-10). The model is the one that the human chose there (HA-30). */
-export async function launch({ folder, brief, mark }: LaunchOrder): Promise<Launched> {
-  const ended = await run(COMMAND, ARGUMENTS, {
+/** The brief goes by the standard input (HA-10). */
+export async function launch({ folder, brief, mark, model, effort }: LaunchOrder): Promise<Launched> {
+  const ended = await run(COMMAND, [...ARGUMENTS, "--model", model, "--effort", effort], {
     folder,
     input: brief,
     without: (name) => INSIDE_ME.includes(name),

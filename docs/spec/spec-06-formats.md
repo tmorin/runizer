@@ -371,7 +371,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 `journal.jsonl`, one object per line, only added (CG-01 to CG-04). Two envelopes:
 
 ```jsonl
-{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":1,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
+{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":2,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
 {"n":2,"at":"2026-12-22T10:00:00.010Z","kind":"worker-started","pid":4121,"boot":"9c1e","runizer":"0.3.1","harness_version":"2.1.357","for":null}
 {"n":3,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
 {"n":4,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
@@ -388,7 +388,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Kind | Holds | Changes |
 | --- | --- | --- |
-| `created` | the form, the need, the settings read, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
+| `created` | the form, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
 | `worker-started`, `worker-ended` | process, start of the machine, versions of Runizer and of the harness, the token it was started for; why it ended | who may write |
 | `asked`, `announced` | a command and how it came; up to which line a `start` has said everything | written by commands |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |

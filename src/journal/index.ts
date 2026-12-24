@@ -158,4 +158,9 @@ function refuseOtherForm(value: unknown, place: string): void {
 }
 
 const otherVersion = (what: string): Refusal =>
-  new Refusal("CG-90", [{ found: `${what}: this version of Runizer cannot read this journal` }]);
+  new Refusal("CG-90", [
+    {
+      found: `${what}: this version of Runizer cannot read this journal`,
+      type_this: `Go on with the version that wrote it, or drop the work: git switch <your branch>, then rm ${what.split(", line ")[0]}`,
+    },
+  ]);

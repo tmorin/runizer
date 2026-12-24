@@ -20,6 +20,8 @@ import {
   everyOne,
   judge,
   listOfTexts,
+  modelFor,
+  namesTaken,
   ofWave,
   passedIn,
   type Results,
@@ -321,7 +323,7 @@ async function doLaunch(
   results: Results,
   { launch: name, activity, why, attempt }: Of<"launch">,
 ) {
-  const { id, harness, need, settings, repositories } = state.created;
+  const { id, harness, need, settings, repositories, models } = state.created;
   const { origin, commit } = repositories.main;
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
   const again = state.launch;
@@ -341,12 +343,14 @@ async function doLaunch(
       result: journal.raw(again.started.launch),
     },
   });
+  const asked = modelFor(activity, settings.profile);
+  const model = models[asked.size];
   journal.add({
-    ...{ kind: "launch-started", launch: name, activity, why, attempt, model_asked: null },
+    ...{ kind: "launch-started", launch: name, activity, why, attempt, ...asked, model_asked: model },
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: activity === "light-work", restore },
   });
   const elapsed = stopwatch();
-  const order = { folder: top, brief, mark: `${id}/${name}` };
+  const order = { folder: top, brief, mark: `${id}/${name}`, model, effort: asked.effort };
   const launched = await launch(harness, order, journal.rawFolder(name));
   journal.keepRaw(name, launched.result);
   journal.add({
@@ -376,7 +380,7 @@ function stepsOf(activity: Activity, results: Results, need: string) {
     : reworkText(
         mine,
         found.filter((one) => one.status === "open"),
-        STEPS.filter((step) => step !== activity).flatMap((step) => everyOne(earlier[step]?.statements)),
+        namesTaken(activity, results),
       );
   return [...steps, { title: "The round before", text }];
 }
@@ -418,7 +422,13 @@ function doJudge(
 /** The results accepted so far, read again from their files: the state is nowhere else (CG-01). */
 function resultsOf(journal: Journal, state: State): Results {
   const now = readAll(journal, state.accepted);
-  return state.what === "run" ? now : { ...now, earlier: readAll(journal, state.earlier) };
+  if (state.what === "run") return now;
+  const used = STEPS.flatMap((step) =>
+    state.replaced
+      .filter((one) => one.activity === step)
+      .flatMap((one) => everyOne(readAll(journal, { [step]: one })[step]?.statements)),
+  );
+  return { ...now, earlier: readAll(journal, state.earlier), used: used.map((one) => one.id) };
 }
 function readAll(journal: Journal, accepted: State["accepted"]): Results {
   let all: Results = {};

@@ -76,16 +76,21 @@ export function refusedBy<A extends WaveActivity>(
   if (!refused) return [];
   const mine = everyOne(step.statements);
   const all = [...accepted(before), ...mine];
-  const { [activity]: own, ...others } = before.earlier ?? {};
-  const taken = accepted(others).filter(({ id }) => !everyOne(own?.statements).some((one) => one.id === id));
+  const taken = namesTaken(activity, before);
   return [
     ...namesTwice(all),
     ...mine
-      .filter(({ id }) => taken.some((one) => one.id === id))
-      .map(({ id }) => `${id}: this name is taken by another step, in the round before`),
+      .filter(({ id }) => taken.includes(id))
+      .map(({ id }) => `${id}: this name was given to something else in a round before`),
     ...brokenLinks(mine, new Set(all.map((one) => one.id))),
     ...refused(step, before, seen),
   ];
+}
+
+/** In a rework: the names given in the rounds before, but for those that this step still holds (CG-08). */
+export function namesTaken(activity: WaveActivity, { earlier, used = [] }: Results): string[] {
+  const own = everyOne(earlier?.[activity]?.statements).map((one) => one.id);
+  return [...new Set(used)].filter((name) => !own.includes(name));
 }
 
 const accepted = (results: Results): Named[] => STEPS.flatMap((step) => everyOne(results[step]?.statements));

@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 1,
+    form: 2,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -16,8 +16,10 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       instruction: null,
       test: { run: "npm test", in: ".", one: "npm test -- {test}", report: "build/junit.xml" },
       commit_trailer: null,
+      models: {},
     },
     harness: "claude-code",
+    models: { small: "haiku", medium: "sonnet", large: "opus" },
     repositories: {
       main: {
         path: ".",
@@ -51,7 +53,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     activity: "needs",
     why: "first",
     attempt: 1,
-    model_asked: null,
+    ...{ size_wanted: "medium", size: "medium", effort: "medium", model_asked: "sonnet" },
     inputs_bytes: 2100,
     may_change: false,
     restore: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",

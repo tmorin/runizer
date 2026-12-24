@@ -21,6 +21,7 @@ const job = (activity: Job["activity"]): Job => ({
     instruction: "Write in French",
     test: { run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" },
     commit_trailer: null,
+    models: {},
   },
   from: "`main`",
   inputs: [{ title: "An input", text: "its text" }],

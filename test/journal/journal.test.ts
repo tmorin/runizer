@@ -65,8 +65,11 @@ test("FM-50 CG-90 a kind of line, or a form, of another version is refused", () 
   assert.throws(() => readJournal(text({ n: 1, at: AT, kind: "dreamt" }), "j"), Refusal);
   const [created] = ONE_OF_EACH;
   assert.throws(
-    () => readJournal(text({ n: 1, at: AT, ...created, form: 2, new_key: 1 }), "j"),
-    (error) => error instanceof Refusal && /form 2, written by Runizer 0\.0\.1/.test(error.message),
+    () => readJournal(text({ n: 1, at: AT, ...created, form: 1, new_key: 1 }), "j"),
+    (error) =>
+      error instanceof Refusal &&
+      /form 1, written by Runizer 0\.0\.1/.test(error.message) &&
+      /, then rm j$/.test(error.problems[0]?.type_this ?? ""),
   );
 });
 

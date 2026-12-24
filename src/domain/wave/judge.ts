@@ -12,6 +12,8 @@ import { judgeStep, type Step } from "./steps.ts";
 export type Results = Returned & { readonly [A in WaveActivity]?: Step<A> } & {
   /** In a rework: what the round before had given, for what is done again. */
   readonly earlier?: Results;
+  /** The names of all the results that a rework has put aside, whatever the round. */
+  readonly used?: readonly string[];
 };
 
 export type Judged =

@@ -1,9 +1,10 @@
 // The lines of the journal (spec-06, section 9). Only the kinds that this version writes: another one makes
 // the journal unreadable for it (FM-50). A key that is not here is refused (FM-06).
 import { z } from "zod";
+import { EFFORTS, SIZES } from "./model.ts";
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 1;
+export const JOURNAL_FORM = 2;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -12,6 +13,7 @@ const hash = z.string().regex(/^[0-9a-f]{64}$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
 
+const size = z.enum(SIZES);
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
 export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
@@ -19,6 +21,8 @@ export const settingsRead = z.strictObject({
   instruction: z.string().nullable(),
   test: z.strictObject({ run: command, in: z.string(), one: command, report: z.string() }),
   commit_trailer: z.string().nullable(),
+  /** By harness, then by size: what replaces the model of the adapter (CG-33). */
+  models: z.record(z.string(), z.partialRecord(size, z.string())),
 });
 export type SettingsRead = z.infer<typeof settingsRead>;
 
@@ -75,6 +79,8 @@ const contents = [
     need: z.string().min(1),
     settings: settingsRead,
     harness: z.string(),
+    /** The model of each size, for all the launches. */
+    models: z.record(size, z.string()),
     /** The start: its branch, its commit, the files unknown to git (CG-83). */
     repositories: z.strictObject({
       main: z.strictObject({
@@ -105,8 +111,11 @@ const contents = [
     /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader. */
     why: z.enum(["first", "malformed", "rework"]),
     attempt: z.int().positive(),
-    /** `null`: the model that the human chose in the harness. */
-    model_asked: z.string().nullable(),
+    /** What the activity needs, then what the profile gives (CG-31). */
+    size_wanted: size,
+    size,
+    effort: z.enum(EFFORTS),
+    model_asked: z.string(),
     inputs_bytes: count,
     may_change: z.boolean(),
     /** The state of all the files before it, or before the one that it does once more (CG-85). */

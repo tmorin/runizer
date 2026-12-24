@@ -1,7 +1,7 @@
 // `.runizer/settings.yaml`, written by the human only (spec-06, section 2).
 import { parseDocument } from "yaml";
 import { z } from "zod";
-import type { Problem, SettingsRead } from "../domain/index.ts";
+import { type Problem, type SettingsRead, SIZES } from "../domain/index.ts";
 
 export const SETTINGS = ".runizer/settings.yaml";
 
@@ -38,12 +38,15 @@ const repository = z.strictObject({
     })
     .optional(),
 });
+/** It goes in the command line of the harness: never an option. */
+const model = z.string().regex(/^[A-Za-z0-9][\w.:/@[\]-]*$/, "the name of a model");
 const file = z.strictObject({
   form: z.literal(1).optional(),
   harness: text.optional(),
   profile: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
   /** It goes in every brief. */
   instruction: text.max(5000).optional(),
+  models: z.record(z.string(), z.partialRecord(z.enum(SIZES), model)).optional(),
   repos: z.record(z.string().regex(/^[A-Za-z0-9-]+$/), repository).optional(),
   commit_trailer: z
     .string()
@@ -79,6 +82,7 @@ export function settle(content: string | undefined): Settled {
       instruction: read.data.instruction ?? null,
       test: { run: test.run, in: test.in ?? ".", one: test.one, report: test.report },
       commit_trailer: read.data.commit_trailer ?? null,
+      models: read.data.models ?? {},
     },
   };
 }
@@ -93,7 +97,6 @@ function delivered(read: File): { problems: Problem[]; project: z.infer<typeof r
       found: `${SETTINGS}: repos: one repository, and only one, has the path \`.\`: the project`,
     });
   const asked: [string, unknown, unknown][] = [
-    ["profile", read.profile, "LOW"],
     ...repositories
       .filter(([other]) => other !== name)
       .map(([other]): [string, unknown, unknown] => [`repos.${other}`, "a second repository", undefined]),
@@ -130,6 +133,7 @@ function keysAt(path: readonly PropertyKey[]): string[] {
     else if (at instanceof z.ZodRecord) at = at.valueType;
   }
   at = inner(at);
+  if (at instanceof z.ZodRecord && at.keyType instanceof z.ZodEnum) return at.keyType.options.map(String);
   return at instanceof z.ZodObject ? Object.keys(at.shape) : [];
 }
 const inner = (at: unknown): unknown => (at instanceof z.ZodOptional ? inner(at.unwrap()) : at);

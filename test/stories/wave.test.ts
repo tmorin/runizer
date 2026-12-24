@@ -37,6 +37,8 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   const wave = project.wave();
   assert.match(wave.stdout, /^Wave \d{8}-let-users-export/);
   assert.match(wave.stdout, /commits +none, and no branch/);
+  assert.match(wave.stdout, /profile LOW: the model sonnet, with a high effort/);
+  assert.deepEqual(project.launches()[0]?.args.slice(-4), ["--model", "sonnet", "--effort", "high"]);
   assert.match(wave.stdout, /step 5, roadmap/);
   assert.match(wave.stdout, /Closed, objective not reached: the roadmap is ready/);
   assert.deepEqual(moves(project), [
@@ -148,7 +150,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     author,
     /What was found:\*\*\n\n- [^\n]*"id":"F3"[^\n]*\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"[\s\S]*Your result:[\s\S]*"id":"C9"/,
   );
-  assert.match(author, /taken by other steps[^\n]*:\*\* D2, O1, O2/);
+  assert.match(author, /given in the rounds before[^\n]*:\*\* D2, O1, O2/);
   assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C9$/m);
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /Found by the readers, and left\n\n- noted: A word is missing/);
@@ -233,4 +235,32 @@ test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid,
   assert.deepEqual(activities(project).slice(0, 3), ["findings 1", "findings 1", "cause 1"]);
   assert.doesNotMatch(briefs[7] ?? "for you to judge", /for you to judge/);
   assert.match(briefs[5] ?? "", /for you to judge\n\n- E1 is used by nothing/);
+});
+
+test("CG-08 CG-30 CG-40 in MEDIUM: the larger model, three readings, and a name taken out is never given again", (t) => {
+  const project = new Project(t);
+  const settings = project.read(".runizer/settings.yaml");
+  project.write(".runizer/settings.yaml", `profile: MEDIUM\n${settings}`);
+  project.commit();
+  const refused = rework({ on: "C9" });
+  const last = { result: { ...PASS, statements: [{ ...F1, status: "closed" }] } };
+  project.agentsAnswer(
+    ...all.slice(0, 2),
+    ...[{ result: larger }, { result: solution }, refused],
+    ...[{ result: objective }, { result: solution }, refused],
+    ...[{ result: larger }, { result: objective }, { result: solution }, last],
+    ...all.slice(5),
+  );
+  const { stdout } = project.wave();
+  assert.match(stdout, /profile MEDIUM: the model opus, with a high effort/);
+  assert.match(stdout, /the roadmap is ready/);
+  assert.deepEqual(activities(project).slice(8, 12), [
+    ...["objective 3", "objective 3", "solution 3", "review-analysis 3"],
+  ]);
+  const launches = project.launches();
+  assert.match(launches[8]?.brief ?? "", /given in the rounds before[^\n]*\bC9\b/);
+  assert.match(launches[9]?.brief ?? "", /C9: this name was given to something else in a round before/);
+  assert.deepEqual(launches[0]?.args.slice(-4), ["--model", "opus", "--effort", "high"]);
+  const measures = project.read(`.runizer/local/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`);
+  assert.match(measures, /"size_wanted":"large","size":"large","effort":"high","model_asked":"opus"/);
 });

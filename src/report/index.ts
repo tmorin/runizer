@@ -3,6 +3,7 @@ import {
   type Line,
   type LineContent,
   type LineOf,
+  modelFor,
   nameOf,
   type Problem,
   STEPS,
@@ -17,10 +18,18 @@ export { commitMessage, pageOf, runMark } from "./page.ts";
 export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
-export function willDo({ what, id, harness, settings, repositories: { main } }: LineOf<"created">): string {
+export function willDo({
+  what,
+  id,
+  harness,
+  settings,
+  models,
+  repositories: { main },
+}: LineOf<"created">): string {
+  const { size, effort } = modelFor(what === "run" ? "needs" : "findings", settings.profile);
   return [
     `${what === "run" ? "Run" : "Wave"} ${id}`,
-    `  harness     ${harness}, profile ${settings.profile}, with the model chosen there`,
+    `  harness     ${harness}, profile ${settings.profile}: the model ${shown(models[size])}, with ${effort === "high" ? "a high" : "a medium"} effort`,
     ...(what === "run"
       ? [
           `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,

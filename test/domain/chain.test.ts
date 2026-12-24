@@ -170,15 +170,21 @@ test("CG-13 a command is an evidence that the reader judges: the script does not
   assert.equal(said("findings", changed("findings", "E1", quoted("command:npm test"))), "");
 });
 
-test("CG-08 in a rework, a name that another step held in the round before is refused; its own names stay", () => {
+test("CG-08 in a rework, a name given in a round before to something else, or taken out since, is refused; its own names stay", () => {
   const all = before("roadmap");
+  const { objective } = STEPS_OF_WAVE;
   const again = (...added: object[]) => {
-    const { objective } = STEPS_OF_WAVE;
     const result = { ...objective, statements: [...objective.statements, ...added] };
-    const judged = judge("objective", result, { ...before("objective"), earlier: all }, seen);
+    const judged = judge(
+      "objective",
+      result,
+      { ...before("objective"), earlier: all, used: ["C1", "D1", "D2", "C9"] },
+      seen,
+    );
     return "errors" in judged ? judged.errors.join() : "";
   };
   const choice = (id: string) => ({ type: "D", id, text: "so", from: ["N1"], principle: 5 });
   assert.equal(again(choice("D3")), "");
-  assert.match(again(choice("D2")), /^D2: this name is taken by another step/);
+  assert.match(again(choice("D2")), /^D2: this name was given to something else/);
+  assert.match(again({ ...objective.statements[0], id: "C9" }), /^C9: this name was given/);
 });

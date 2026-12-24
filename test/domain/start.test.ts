@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { acceptStart, Refusal, type Seen } from "../../src/domain/index.ts";
 
 const TODAY = "2026-12-22T10:00:00.000Z";
-const claude = { name: "claude-code", version: "2.1.357", around: false };
-const other = { name: "other", version: "1", around: false };
+const MODELS = { small: "haiku", medium: "sonnet", large: "opus" };
+const claude = { name: "claude-code", version: "2.1.357", around: false, models: MODELS };
+const other = { name: "other", version: "1", around: false, models: MODELS };
 const good: Seen = {
   platform: "linux",
   node: "26.15.1",
@@ -23,6 +24,7 @@ const good: Seen = {
     instruction: null,
     test: { run: "npm test", in: ".", one: "npm test {test}", report: "junit.xml" },
     commit_trailer: null,
+    models: {},
   },
   settings_problems: [],
   harnesses: [claude],
@@ -87,6 +89,18 @@ test("CG-26 the harness: the one named, else the one around us, else the only on
   assert.equal(start({ ...both, ...named("other") }).harness, "other");
   assert.equal(start({ harnesses: [claude, { ...other, around: true }] }).harness, "other");
   assert.equal(start({}).harness, "claude-code");
+});
+
+test("CG-33 HA-30 the models are those of the harness, but for the sizes that the settings name", () => {
+  const models = { "claude-code": { medium: "mine" }, other: { small: "theirs" } };
+  const { settings } = good;
+  assert.ok(settings);
+  assert.deepEqual(start({ settings: { ...settings, models } }).models, { ...MODELS, medium: "mine" });
+  assert.deepEqual(start({}).models, MODELS);
+  assert.throws(
+    () => start({ settings: { ...settings, models: { dream: { small: "x" } } } }),
+    (error) => error instanceof Refusal && /harness dream is not known/.test(error.problems[0]?.found ?? ""),
+  );
 });
 
 test("CG-08 the short name is safe for a branch and a folder", () => {

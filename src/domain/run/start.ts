@@ -1,5 +1,6 @@
 // The conditions to start a wave or a run alone (WV-02, CG-B6): all the problems at once, or the first line of its journal.
 import { JOURNAL_FORM, type LineOf, type SettingsRead } from "../line.ts";
+import type { Size } from "../model.ts";
 import { type Problem, Refusal } from "../refusal.ts";
 import { VERSION } from "../version.ts";
 
@@ -9,6 +10,8 @@ export interface Harness {
   readonly version: string;
   /** Runizer was launched from inside it. */
   readonly around: boolean;
+  /** The model that it gives for each size (HA-30). */
+  readonly models: Readonly<Record<Size, string>>;
 }
 
 /** What was seen before a start. */
@@ -90,6 +93,14 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
       "Another repository inside this one: add it to .gitignore. A name that is not UTF-8: rename it. A file that you may not read: change its rights, or add it to .gitignore",
     );
   problems.push(...seen.settings_problems);
+  const unknown = Object.keys(seen.settings?.models ?? {}).filter(
+    (one) => !seen.known_harnesses.includes(one),
+  );
+  if (unknown.length > 0)
+    problem(
+      `models: the harness ${unknown.join(", ")} is not known`,
+      `Known here: ${seen.known_harnesses.join(", ")}`,
+    );
   const harness = seen.settings_problems.length > 0 ? undefined : chosen(seen, problem);
 
   if (problems.length > 0 || !seen.settings || !harness || seen.branch === null || seen.commit === null)
@@ -106,6 +117,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
     need: asked.need,
     settings: seen.settings,
     harness: harness.name,
+    models: { ...harness.models, ...seen.settings.models[harness.name] },
     repositories: {
       main: {
         ...{ path: ".", origin: seen.branch, commit: seen.commit },
