@@ -149,7 +149,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-143 | The second measure of the guides, on a real project, saw no effect either; both times the short brief already found nearly everything. The guides stay as they are. From now on a line is added only when a trial or a real run shows the failure that it prevents, and a line that repeats a question of "Verify" is removed. Two were added: an analysis measures with the smallest thing that answers; a change corrects the documents that it makes false or incomplete. No limit of time for an analysis, no search of documents by script, no third measure |
 | S-144 | The scenarios (`spec/spec-09-scenarios.md`) are accepted: they say what each version can do, and are the acceptance tests of the product. The very first run of a project stays full (RN-14), unless the human wrote the test command in the settings |
 | S-145 | The roadmap (`roadmap.md`) is accepted: seven versions, twenty-five packages in order, four moments to decide. A package is planned, and the plan accepted, before its code |
-| S-146 | The plan of WP-01 (`dev/wp-01.md`) is accepted, and its code may be written. Accepted with it: TypeScript, Biome, `@types/node`, `commander`, `yaml`, `zod` (DR-23), and one real run at its last change, in the working session, as S-80 |
+| S-146 | The plan of WP-01 (`dev/wp-01.md`, removed since: finished on 2026-12-24) is accepted, and its code may be written. Accepted with it: TypeScript, Biome, `@types/node`, `commander`, `yaml`, `zod` (DR-23), and one real run at its last change, in the working session, as S-80 |
 
 **How they replace one another**
 

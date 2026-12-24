@@ -24,7 +24,7 @@ export function briefOf(job: Job): string {
     `## Words and principles\n\n${COMMON.words}`,
     role === "author" ? `## How to produce\n\n${COMMON.produce}` : `## How to verify\n\n${COMMON.verify}`,
     ...GUIDE[job.activity],
-    `## The form of your result\n\n${OUTER}\n\n${FORM_OF[job.activity]}`,
+    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${FORM_OF[job.activity]}`,
     jobText(job),
   ].join("\n\n");
 }
@@ -74,6 +74,10 @@ You choose by the principles below, you mark what you chose, and you say what yo
 const VALIDATOR = `## Your role: validator
 
 You did not make this work. Judge the result against what was asked, and nothing else. Repair nothing, change no file. Show the place of each finding. To find nothing is a valid answer.`;
+
+/** The guides serve every form of run: they may ask for more than this version can receive. */
+const FORM_WINS =
+  "**The form wins over the guide.** A part that the guide asks for and that has no key here is left out: one key more, or one missing, and the script refuses the whole result.";
 
 const OUTER = `One JSON object, with these five keys and no other:
 

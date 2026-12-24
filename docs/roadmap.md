@@ -67,7 +67,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | Id | Package | Holds | Proof |
 | --- | --- | --- | --- |
 | | **0.1 A run alone** | | |
-| WP-01 | **The skeleton that walks** | the folders, the checks and the limits between pieces (DR); installed from a file made on the machine; `start --run`, the working process apart, the journal, the light run when all goes well, named tests, its restore point, its commit; the page of the run, with time and tokens; the false harness | SC-02, `test` in the settings: with the false harness, then once with the real Claude Code, on a project thrown away |
+| WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | the folders, the checks and the limits between pieces (DR); installed from a file made on the machine; `start --run`, the working process apart, the journal, the light run when all goes well, named tests, its restore point, its commit; the page of the run, with time and tokens; the false harness | SC-02, `test` in the settings: with the false harness, then once with the real Claude Code, on a project thrown away |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies; `status` | killed before and after each line, it ends in the same way (DR-12) |
 | WP-03 | **The link with Claude Code** | rights, silence, quota, login, form of the results, protected files, models by size; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
 | WP-04 | **When it does not pass** | rounds, profile, diagnosis, block, questions and answers, message to the human | each cause that a light run can meet |

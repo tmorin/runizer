@@ -72,6 +72,24 @@ test("GD-01 the first call of a run alone also receives how to find the facts an
     assert.match(briefOf(job("needs")), new RegExp(`^## ${title}`, "m"));
 });
 
+test("FM-40 each type of statement that an agent may return is shown in the example of its form", () => {
+  const types = (example: { statements: { type: string }[] }) =>
+    new Set(example.statements.map((one) => one.type));
+  assert.deepEqual([...types(EXAMPLE_OF_NEEDS)].sort(), ["D", "E", "FR", "K", "N", "U", "X"]);
+  assert.deepEqual([...types(EXAMPLE_OF_WORK)].sort(), ["D", "E"]);
+  assert.deepEqual([...types(EXAMPLE_OF_VERIFICATION)], ["F"]);
+});
+
+test("FM-40 what a guide asks to return in a field, the form names it too", () => {
+  for (const activity of ["needs", "light-work", "verification"] as const) {
+    const [guide = "", form = ""] = briefOf(job(activity)).split("## The form of your result");
+    assert.notEqual(form, "", activity);
+    assert.match(form, /The form wins over the guide/);
+    for (const [, name = ""] of guide.matchAll(/\bin `([a-z_]+)`/g))
+      assert.ok(form.includes(name), `${activity}: ${name}`);
+  }
+});
+
 test("FM-40 the example of each form is in its brief, and the script accepts it", () => {
   let before: Returned = {};
   for (const [activity, example] of [

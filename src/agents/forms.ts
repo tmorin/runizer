@@ -85,10 +85,20 @@ export const EXAMPLE_OF_WORK = {
   reason: "",
   statements: [
     {
+      type: "E",
+      id: "E2",
+      text: "The page writes its titles in the language of the user",
+      from: [],
+      sources: [
+        { resource: "repo:src/page.js", quote: "titles[user.language]" },
+        { resource: "command:npm test", in: ".", exit: 0 },
+      ],
+    },
+    {
       type: "D",
       id: "D2",
       text: "The titles are in the language of the page",
-      from: ["FR1"],
+      from: ["E2", "FR1"],
       principle: 2,
       set_aside: ["always in English"],
       confirmed: false,
@@ -109,7 +119,7 @@ const LIGHT_WORK = `\`outcome\` is \`done\` or \`handed-back\`. The change itsel
 
 ${shown(EXAMPLE_OF_WORK)}
 
-- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`.
+- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`. A fact always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
 - **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
 - **\`files_added\`:** the files you changed that the needs did not name, each with its reason.
@@ -132,7 +142,11 @@ export const EXAMPLE_OF_VERIFICATION = {
       on: "K1",
     },
   ],
-  fields: { answers: [{ check: "K2", answer: "yes", place: "docs/help.md:8" }] },
+  fields: {
+    answers: [{ check: "K2", answer: "yes", place: "docs/help.md:8" }],
+    harmless: ["npm test"],
+    renamed: [{ before: "no line", after: "no invoice" }],
+  },
   question: null,
 };
 
@@ -142,6 +156,7 @@ ${shown(EXAMPLE_OF_VERIFICATION)}
 
 - **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned.
 - **\`answers\`:** each check whose \`see\` is a reading, once, with \`yes\`, \`no\` or \`cannot-tell\`, and the place that shows it. No other check: the script has seen the tests. An empty list if there is none.
+- **\`harmless\`**, the commands of the work that you judged so, and **\`renamed\`**, the tests whose name changed, may be left out. \`fields\` holds no other key.
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
 export const FORM_OF: Record<Activity, string> = {
