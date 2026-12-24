@@ -147,6 +147,22 @@ for (const [what, answer, said] of ENDS)
     assert.equal(project.runizer("start", "--run", "x").status, 2);
   });
 
+for (const [what, answers, launched] of [
+  ["by the code", [{ result: needs() }, { files: { "a/.claude/settings.json": "{}" } }], 2],
+  ["ignored by git", [{ words: "cut short", files: { ".claude/settings.local.json": "{}" } }], 1],
+] as const)
+  test(`CG-24 a set-up file of a harness changed, ${what}: no other agent is launched`, (t) => {
+    const project = new Project(t);
+    project.write(".gitignore", "junit.xml\n.claude/settings.local.json\n");
+    project.commit();
+    project.agentsAnswer(...answers);
+    assert.match(
+      project.runizer("start", "--run", "x").stdout,
+      /no agent may change (a\/)?\.claude\/settings/,
+    );
+    assert.equal(project.launches().length, launched);
+  });
+
 test("the project moved by the human before the code: no branch is made", (t) => {
   const project = new Project(t);
   const reading = { ...K, see: { read: "README.md", why: "a page" } };

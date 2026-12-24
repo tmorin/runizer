@@ -4,7 +4,7 @@ import { launch as launchIn } from "../adapter/index.ts";
 import type { Launched, LaunchOrder } from "../domain/index.ts";
 import { write } from "../files/index.ts";
 
-export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN } from "../adapter/index.ts";
+export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN, setsUp } from "../adapter/index.ts";
 export { briefOf, type Job } from "./brief.ts";
 export { changeText, needsText } from "./inputs.ts";
 

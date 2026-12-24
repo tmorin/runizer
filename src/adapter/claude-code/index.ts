@@ -12,6 +12,8 @@ import { isSet, run } from "../../process/index.ts";
 
 export const NAME = "claude-code";
 const COMMAND = "claude";
+/** What steers the next launch, in any folder of the project (CG-24). */
+export const SET_UP = /(^|\/)(\.claude\/|\.mcp\.json$)/;
 /** The one that says "from inside me", and what goes with it (HA-14). No other is touched: the login may be there. */
 const INSIDE_ME = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID"];
 

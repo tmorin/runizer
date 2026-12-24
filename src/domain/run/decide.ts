@@ -157,10 +157,9 @@ function afterLaunch(run: Run, { started, ended, changed, judged }: Launch): Act
     return { do: "compare", launch, since, restore, undo: activity !== "light-work" };
   }
   if (changed.moved) return givenUp("git-moved", `${activity}: ${changed.moved}`);
-  // Before any other launch, where they would take effect (CG-14).
-  const ours = changed.files.map((one) => one.path).filter((path) => path.startsWith(".runizer/"));
-  if (ours.length > 0 && !changed.undone)
-    return givenUp("settings-changed", `no agent may change ${ours.join(", ")}`);
+  // Before any other launch, where they would take effect (CG-14, CG-24).
+  if (changed.set_up.length > 0)
+    return givenUp("settings-changed", `no agent may change ${changed.set_up.join(", ")}`);
   if (ended.ended === "unavailable")
     return givenUp("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
   if (ended.ended === "no-result")

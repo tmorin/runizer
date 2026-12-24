@@ -1,6 +1,6 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { join, relative } from "node:path";
-import { briefOf, changeText, launch, needsText } from "../agents/index.ts";
+import { briefOf, changeText, launch, needsText, setsUp } from "../agents/index.ts";
 import {
   type Action,
   decide,
@@ -223,6 +223,9 @@ async function doCompare(
   else await saveAsBefore(top, restore, yours, copies);
   const copied = undo ? changes.some((one) => one.how !== "removed") : yours.length > 0;
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
+  // What was put back steers nothing; what git ignores has no copy, and stays.
+  const left = [...(undo ? [] : changes.map((one) => one.path)), ...ignored];
+  const set_up = left.filter((path) => path.startsWith(".runizer/") || setsUp(path));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
   const shown = seen?.shown.slice(0, 20).join(", ");
   const now = await look(top);
@@ -236,6 +239,7 @@ async function doCompare(
       yours: firstOf(yours, (one) => one.path).map((one) => one.path),
       ignored: firstOf(ignored, (path) => path).slice(0, 20),
       ignored_count: ignored.length,
+      set_up: firstOf(set_up, (path) => path).slice(0, 20),
       after: undo ? restore : after,
       undone: undo && changes.length > 0,
     },
