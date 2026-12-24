@@ -17,34 +17,7 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
   const files =
     changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
   const choices = [...(needs?.statements.D ?? []), ...(work?.statements.D ?? [])];
-  // What was looked at after the second try holds what the first one left (CG-15).
-  const redone = lines.flatMap((one, index) =>
-    one.kind === "launch-started" && one.why === "malformed"
-      ? [lines.slice(0, index).findLast((before) => before.kind === "changed")]
-      : [],
-  );
-  const noted = lines.flatMap((one) => {
-    if (one.kind === "foreign-change" && one.put_back)
-      return [
-        `- Changed by the tests, and put back: ${one.files.map(code).join(", ")}${one.saved ? `. What the tests wrote: ${code(one.saved)}` : ""}`,
-      ];
-    if (one.kind === "foreign-change")
-      return [
-        `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
-      ];
-    if (one.kind === "changed" && one.ignored_count > 0 && !redone.includes(one))
-      return [
-        `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
-      ];
-    return one.kind === "noted" ? [`- ${told(one.text)}`] : [];
-  });
-  const undone = lines.flatMap((one) =>
-    one.kind === "changed" && one.undone
-      ? [
-          `- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}${one.saved ? `; a copy is in ${code(one.saved)}` : ""}`,
-        ]
-      : [],
-  );
+  const { noted, undone } = meanwhile(lines);
   const { foreign, foreign_count } = main;
   const theirs =
     foreign_count > 0
@@ -92,7 +65,40 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
   ].join("\n");
 }
 
-const section = (title: string, rows: readonly string[]): string[] =>
+/** What happened during the work, beside it: the human must know what is left. */
+export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: string[] } {
+  // What was looked at after the second try holds what the first one left (CG-15).
+  const redone = lines.flatMap((one, index) =>
+    one.kind === "launch-started" && one.why === "malformed"
+      ? [lines.slice(0, index).findLast((before) => before.kind === "changed")]
+      : [],
+  );
+  const noted = lines.flatMap((one) => {
+    if (one.kind === "foreign-change" && one.put_back)
+      return [
+        `- Changed by the tests, and put back: ${one.files.map(code).join(", ")}${one.saved ? `. What the tests wrote: ${code(one.saved)}` : ""}`,
+      ];
+    if (one.kind === "foreign-change")
+      return [
+        `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
+      ];
+    if (one.kind === "changed" && one.ignored_count > 0 && !redone.includes(one))
+      return [
+        `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
+      ];
+    return one.kind === "noted" ? [`- ${told(one.text)}`] : [];
+  });
+  const undone = lines.flatMap((one) =>
+    one.kind === "changed" && one.undone
+      ? [
+          `- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}${one.saved ? `; a copy is in ${code(one.saved)}` : ""}`,
+        ]
+      : [],
+  );
+  return { noted, undone };
+}
+
+export const section = (title: string, rows: readonly string[]): string[] =>
   rows.length === 0 ? [] : ["", `## ${title}`, "", ...rows];
 
 export function stateOf({ state, committed }: Run): string {
@@ -121,7 +127,7 @@ function checksOf(lines: readonly Line[], run: Run, { statements }: Needs): stri
   });
 }
 
-function figures(lines: readonly Line[]): string[] {
+export function figures(lines: readonly Line[]): string[] {
   const activity = new Map(
     lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
   );

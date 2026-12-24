@@ -1,7 +1,16 @@
 // Accepted results, put in words for the next launch.
 
-import type { LineOf, Needs, Run, Work } from "../domain/index.ts";
+import type { LineOf, Needs, Run, Step, WaveActivity, Work } from "../domain/index.ts";
 import { quoted } from "./quoted.ts";
+
+/** What a step of a wave returned: the next ones cite its statements by their names (WV-20). */
+export function stepText({ statements, fields }: Step<WaveActivity>): string {
+  const all = Object.values(statements).flat();
+  return [
+    ...all.map((one) => `- ${JSON.stringify(one)}`),
+    ...Object.entries(fields).map(([name, value]) => `- \`${name}\`: ${JSON.stringify(value)}`),
+  ].join("\n");
+}
 
 /** The needs, and what each check answers today: frozen, the code is made for them (RN-91). */
 export function needsText({ statements, fields }: Needs, checks: Run["checks"]): string {

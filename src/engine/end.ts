@@ -1,8 +1,16 @@
 // The end of a run: the commit of what was verified, and the page for the human.
 import { join } from "node:path";
-import { type LineContent, type LineOf, type Returned, type Run, stateAfter } from "../domain/index.ts";
+import {
+  type LineContent,
+  type LineOf,
+  type Results,
+  type Returned,
+  type Run,
+  type State,
+  stateAfter,
+} from "../domain/index.ts";
 import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
-import { commitMessage, measuresOf, pageOf, runMark } from "../report/index.ts";
+import { commitMessage, measuresOf, pageOf, pageOfWave, runMark } from "../report/index.ts";
 import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
 import type { Begun } from "./work.ts";
 
@@ -96,17 +104,18 @@ export const givenUp = (why: string, subject: string): LineContent => ({
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
 
-/** The page of the run; then nothing is left to go back to (CG-85). */
-export function finish({ top, journal, harness_version }: Begun, returned: (run: Run) => Returned): void {
+/** The page; then nothing is left to go back to (CG-85). */
+export function finish({ top, journal, harness_version }: Begun, resultsOf: (state: State) => Results): void {
   const { lines } = journal.read();
-  const run = stateAfter(lines);
-  if (!run) return;
-  const all = returned(run);
-  write(join(journal.folder, "run.md"), pageOf(lines, run, all));
-  if (!run.committed)
+  const state = stateAfter(lines);
+  if (!state) return;
+  const all = resultsOf(state);
+  const page = state.what === "run" ? pageOf(lines, state, all) : pageOfWave(lines, state, all);
+  write(join(journal.folder, `${state.what}.md`), page);
+  if (state.what === "wave" || !state.committed)
     write(
-      join(top, WAITING, `${run.created.id}.jsonl`),
-      measuresOf(lines, run, all.verdict, harness_version),
+      join(top, WAITING, `${state.created.id}.jsonl`),
+      measuresOf(lines, state, all.verdict, harness_version),
     );
   removeFolder(join(top, LOCAL, "restore"));
 }

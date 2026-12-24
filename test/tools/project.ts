@@ -104,6 +104,11 @@ export class Project {
       encoding: "utf8",
     });
   }
+  /** Until change 5 of WP-26, a wave is reached by the tests only. */
+  wave(need: string): SpawnSyncReturns<string> {
+    const program = resolve("test/tools/start-wave.ts");
+    return spawnSync(process.execPath, [program, need], { cwd: this.top, env: this.env, encoding: "utf8" });
+  }
   runizerLeft(...args: string[]) {
     return spawn(process.execPath, [PROGRAM, ...args], {
       cwd: this.top,

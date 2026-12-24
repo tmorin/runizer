@@ -1,5 +1,5 @@
 // What may be asked of Runizer (DR-0B).
-import { type Given, type Line, type Problem, type Run, readAnswered } from "../domain/index.ts";
+import { type Given, type Line, type Problem, readAnswered, type State } from "../domain/index.ts";
 import { Journal } from "../journal/index.ts";
 import { now, random, startApart } from "../process/index.ts";
 import { follow } from "../queries/index.ts";
@@ -13,21 +13,21 @@ const ENGINE = new URL(
 /** How a `start` ends (CG-B1). */
 export type Outcome =
   | { readonly outcome: "refused"; readonly id: string; readonly problems: readonly Problem[] }
-  /** `defect`: the run is over, but its page or its measures could not be written (DR-08). */
-  | { readonly outcome: "ended"; readonly run: Run; readonly defect: string | null }
+  /** `defect`: the work is over, but its page or its measures could not be written (DR-08). */
+  | { readonly outcome: "ended"; readonly state: State; readonly defect: string | null }
   /** The work stopped before its end: `defect`, if it could say why. */
-  | { readonly outcome: "stopped"; readonly run: Run | null; readonly defect: string | null };
+  | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
 
-/** Starts a run alone, then follows it until nothing works any more. The work itself is apart (CG-B2). */
-export async function startRun(given: Given, show: (line: Line) => void): Promise<Outcome> {
+/** Starts a wave or a run alone, then follows it until nothing works any more. The work itself is apart (CG-B2). */
+export async function start(given: Given, show: (line: Line) => void): Promise<Outcome> {
   const text = await startApart(ENGINE, given.place, JSON.stringify(given));
-  if (text === "") return { outcome: "stopped", run: null, defect: null };
+  if (text === "") return { outcome: "stopped", state: null, defect: null };
   const answer = readAnswered(text);
   if (answer.outcome === "refused") return answer;
-  if (answer.outcome === "defect") return { outcome: "stopped", run: null, defect: answer.text };
+  if (answer.outcome === "defect") return { outcome: "stopped", state: null, defect: answer.text };
   const journal = new Journal(answer.folder, now);
-  const { run, up_to, stopped } = await follow(journal, show);
-  if (stopped) return { outcome: "stopped", run, defect: journal.defect ?? null };
+  const { state, up_to, stopped } = await follow(journal, show);
+  if (stopped) return { outcome: "stopped", state, defect: journal.defect ?? null };
   journal.addByCommand({ kind: "announced", token: random(4), up_to });
-  return { outcome: "ended", run, defect: journal.defect ?? null };
+  return { outcome: "ended", state, defect: journal.defect ?? null };
 }

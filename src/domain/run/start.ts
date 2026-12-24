@@ -1,4 +1,4 @@
-// The conditions to start a run alone (WV-02, CG-B6): all the problems at once, or the first line of its journal.
+// The conditions to start a wave or a run alone (WV-02, CG-B6): all the problems at once, or the first line of its journal.
 import { JOURNAL_FORM, type LineOf, type SettingsRead } from "../line.ts";
 import { type Problem, Refusal } from "../refusal.ts";
 import { VERSION } from "../version.ts";
@@ -29,7 +29,7 @@ export interface Seen {
   readonly settings_problems: readonly Problem[];
   readonly harnesses: readonly Harness[];
   readonly known_harnesses: readonly string[];
-  /** A run that is not over in this folder: its name, and where it is. */
+  /** A wave or a run that is not over in this folder: its name, and where it is. */
   readonly under_way: { readonly id: string; readonly where: string; readonly moves: boolean } | null;
 }
 
@@ -37,6 +37,7 @@ export interface Seen {
 const LONGEST_NEED = 10_000;
 
 export interface Asked {
+  readonly what: LineOf<"created">["what"];
   readonly need: string;
   readonly title: string | null;
 }
@@ -50,7 +51,8 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
   if (seen.platform !== "linux")
     throw new Refusal("CG-B0", [{ found: `Runizer works on Linux only, not on ${seen.platform}` }]);
   if (Number(seen.node.split(".")[0]) < 24) problem(`Node ${seen.node} is too old`, "Install Node 26");
-  if (asked.need.trim() === "") problem("The need is empty", 'runizer start --run "<what you need>"');
+  if (asked.need.trim() === "")
+    problem("The need is empty", `runizer start ${asked.what === "run" ? "--run " : ""}"<what you need>"`);
   if (asked.need.length > LONGEST_NEED)
     problem(
       `The need is ${asked.need.length} characters long, ${LONGEST_NEED} at most`,
@@ -98,7 +100,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
     kind: "created",
     form: JOURNAL_FORM,
     runizer: VERSION,
-    what: "run",
+    what: asked.what,
     id,
     title,
     need: asked.need,

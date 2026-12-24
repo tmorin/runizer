@@ -1,14 +1,16 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { join, relative } from "node:path";
-import { briefOf, changeText, launch, needsText, setsUp } from "../agents/index.ts";
+import { briefOf, changeText, launch, needsText, setsUp, stepText } from "../agents/index.ts";
 import {
   type Action,
   decide,
   judge,
   listOfTexts,
   passedIn,
-  type Returned,
+  type Results,
   type Run,
+  STEPS,
+  type State,
   sampleOf,
   stateAfter,
   type TestsSeen,
@@ -49,35 +51,41 @@ export async function work(begun: Begun): Promise<void> {
   const { journal, harness_version } = begun;
   journal.add({ kind: "worker-started", ...myself(), runizer: VERSION, harness_version });
   for (;;) {
-    const run = stateAfter(journal.read().lines);
-    if (!run) throw new Error("the journal is empty");
-    const action = decide(run, returned(journal, run));
+    const state = stateAfter(journal.read().lines);
+    if (!state) throw new Error("the journal is empty");
+    const results = resultsOf(journal, state);
+    const action = decide(state, results);
     if (!action) break;
-    await act(begun, run, action);
+    await act(begun, state, results, action);
   }
-  finish(begun, (run) => returned(journal, run));
+  finish(begun, (state) => resultsOf(journal, state));
   journal.add({ kind: "worker-ended", why: "over" });
 }
 
 /** One action is one call to a piece that acts, then its lines. */
-function act(begun: Begun, run: Run, action: Action): Promise<void> | void {
+function act(begun: Begun, state: State, results: Results, action: Action): Promise<void> | void {
   switch (action.do) {
     case "write":
       begun.journal.add(action.line);
       return;
-    case "test":
-      return doTests(begun, run, action);
-    case "branch":
-      return doBranch(begun, run, action);
     case "compare":
-      return doCompare(begun, run, action);
+      return doCompare(begun, state, action);
     case "launch":
-      return doLaunch(begun, run, returned(begun.journal, run), action);
+      return doLaunch(begun, state, results, action);
     case "judge":
-      return doJudge(begun, returned(begun.journal, run), action);
+      return doJudge(begun, results, action);
+    case "test":
+      return doTests(begun, asRun(state), action);
+    case "branch":
+      return doBranch(begun, asRun(state), action);
     case "commit":
-      return doCommit(begun, run, returned(begun.journal, run));
+      return doCommit(begun, asRun(state), results);
   }
+}
+
+function asRun(state: State): Run {
+  if (state.what !== "run") throw new Error("a wave has no branch, no test and no commit yet");
+  return state;
 }
 
 /** What a line of the journal can hold of a long list of files (FM-51); the first one is always there. */
@@ -158,11 +166,17 @@ async function doOthers(
   );
 }
 
-/** Where the project went, if it is not any more where this run works. */
-async function movedTo(top: string, { created, phase }: Run): Promise<string | null> {
-  const { origin, branch, commit } = created.repositories.main;
+/** The branch of a run is made just before its code. */
+function branchOf(state: State): string {
+  const { origin, branch } = state.created.repositories.main;
+  return state.what === "wave" || state.phase === "needs" ? origin : branch;
+}
+
+/** Where the project went, if it is not any more where this work is. */
+async function movedTo(top: string, state: State): Promise<string | null> {
+  const { commit } = state.created.repositories.main;
   const now = await position(top);
-  return now.branch === (phase === "needs" ? origin : branch) && now.commit === commit
+  return now.branch === branchOf(state) && now.commit === commit
     ? null
     : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
 }
@@ -198,15 +212,15 @@ async function doBranch({ top, journal }: Begun, { created }: Run, { line }: Of<
 /** What moved during a launch: undone if it had to change nothing (CG-14), with a copy (CG-8A). */
 async function doCompare(
   { top, journal }: Begun,
-  run: Run,
+  state: State,
   { launch: name, since, restore, undo: mayUndo }: Of<"compare">,
 ) {
-  const { test } = run.created.settings;
+  const { test } = state.created.settings;
   const report = join(top, test.in, test.report);
   // An agent that runs the tests leaves it: it is no part of the change.
   if (!isFolder(report)) remove(report);
   // On another branch, these files are not those of before: writing the old ones there would spoil it.
-  const moved = await movedTo(top, run);
+  const moved = await movedTo(top, state);
   // First: an ignored file that was staged by force would pass for a file of the project.
   if (!moved) await unstage(top);
   const after = await takePoint(top, restore);
@@ -262,14 +276,14 @@ const YOURS = "yours.json";
 
 async function doLaunch(
   { top, journal }: Begun,
-  run: Run,
-  before: Returned,
+  state: State,
+  results: Results,
   { launch: name, activity, why }: Of<"launch">,
 ) {
-  const { id, harness, need, settings, repositories } = run.created;
-  const { origin, commit, branch } = repositories.main;
+  const { id, harness, need, settings, repositories } = state.created;
+  const { origin, commit } = repositories.main;
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
-  const again = run.launch;
+  const again = state.launch;
   const restore = again?.started.restore ?? (await takePoint(top));
   if (activity === "light-work") {
     const yours = again ? journal.raw(again.started.launch, YOURS) : await uncommitted(top);
@@ -279,8 +293,8 @@ async function doLaunch(
     activity,
     need,
     settings,
-    from: `\`${origin}\`, at the commit ${commit}${run.phase === "needs" ? "" : `, on the branch \`${branch}\``}`,
-    inputs: inputsOf(run, before),
+    from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
+    inputs: state.what === "wave" ? stepsOf(results) : inputsOf(state, results),
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
@@ -302,7 +316,14 @@ async function doLaunch(
   });
 }
 
-function inputsOf({ checks, changed, created }: Run, { needs, work }: Returned) {
+/** All the steps made before this one (WV-20). */
+const stepsOf = (results: Results) =>
+  STEPS.flatMap((step) => {
+    const found = results[step];
+    return found ? [{ title: `Accepted: ${step}`, text: stepText(found) }] : [];
+  });
+
+function inputsOf({ checks, changed, created }: Run, { needs, work }: Results) {
   if (!needs) return [];
   const asked = { title: "The needs", text: needsText(needs, checks) };
   if (!work || !changed) return [asked];
@@ -310,7 +331,7 @@ function inputsOf({ checks, changed, created }: Run, { needs, work }: Returned) 
   return [asked, { title: "The change", text: changeText(work, needs, changed, commit) }];
 }
 
-function doJudge({ journal }: Begun, before: Returned, { launch: name, activity }: Of<"judge">): void {
+function doJudge({ journal }: Begun, before: Results, { launch: name, activity }: Of<"judge">): void {
   const judged = judge(activity, journal.raw(name), before);
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
@@ -328,9 +349,9 @@ function doJudge({ journal }: Begun, before: Returned, { launch: name, activity 
 }
 
 /** The results accepted so far, read again from their files: the state is nowhere else (CG-01). */
-function returned(journal: Journal, run: Run): Returned {
-  let all: Returned = {};
-  for (const { launch: name, activity, sha256 } of Object.values(run.accepted)) {
+function resultsOf(journal: Journal, state: State): Results {
+  let all: Results = {};
+  for (const { launch: name, activity, sha256 } of Object.values(state.accepted)) {
     const judged = judge(activity, journal.result(name, sha256), all);
     if (!("returned" in judged)) throw new Error(`the result of ${name} was accepted, and is not any more`);
     all = { ...all, ...judged.returned };

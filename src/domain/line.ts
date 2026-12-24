@@ -24,11 +24,18 @@ export type SettingsRead = z.infer<typeof settingsRead>;
 
 export const PHASES = ["needs", "code", "verification", "closing"] as const;
 const phase = z.enum(PHASES);
-/** The states of a run that this version reaches. */
-const runState = z.enum(["not-started", "running", "given-up", "done"]);
+/** The states that this version reaches: of a run, then of a wave. */
+const anyState = z.enum(["not-started", "running", "given-up", "done", "analysing", "closing", "closed"]);
 
-const activity = z.enum(["needs", "light-work", "verification"]);
+/** The steps of a wave that an agent makes, in order. */
+export const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
+const OF_WAVE = [...STEPS, "review-analysis", "review-roadmap"] as const;
+export type WaveActivity = (typeof OF_WAVE)[number];
+const OF_RUN = ["needs", "light-work", "verification"] as const;
+export type RunActivity = (typeof OF_RUN)[number];
+const activity = z.enum([...OF_WAVE, ...OF_RUN]);
 export type Activity = z.infer<typeof activity>;
+export const ofWave = (one: Activity): one is WaveActivity => OF_WAVE.some((name) => name === one);
 
 /** Tokens by kind; `null` is "unknown", never zero (CG-72). */
 const tokens = z.strictObject({
@@ -41,10 +48,14 @@ export type Tokens = z.infer<typeof tokens>;
 
 const state = z.strictObject({
   kind: z.literal("state"),
-  of: z.literal("run"),
-  from: runState,
-  to: runState,
+  of: z.enum(["run", "wave"]),
+  from: anyState,
+  to: anyState,
   phase: phase.optional(),
+  /** Of a wave that is `analysing`: from 1 to 5. */
+  step: z.int().min(1).max(STEPS.length).optional(),
+  /** Of a wave that is `closed`; its runs are not delivered yet. */
+  result: z.literal("not-reached").optional(),
   why: z.string(),
   subject: z.string().optional(),
 });
@@ -55,7 +66,7 @@ const contents = [
     kind: z.literal("created"),
     form: z.literal(JOURNAL_FORM),
     runizer: z.string(),
-    what: z.literal("run"),
+    what: z.enum(["run", "wave"]),
     /** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
     id: z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/),
     title: z.string(),

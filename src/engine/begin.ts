@@ -7,9 +7,9 @@ import {
   isOver,
   type Problem,
   Refusal,
-  type Run,
   type Seen,
   type SettingsRead,
+  type State,
   stateAfter,
 } from "../domain/index.ts";
 import { isFolder, read } from "../files/index.ts";
@@ -63,21 +63,25 @@ async function reportFollowed(top: string | null, { test }: SettingsRead): Promi
   return [{ found: `${SETTINGS}: test.report: git follows ${test.report}`, type_this }];
 }
 
-/** A run that did not end well, or that moves now: one at a time in a folder (CG-06). */
+/** What did not end well, or that moves now: one at a time in a folder (CG-06). */
 function underWay(top: string): Seen["under_way"] {
   for (const journal of journalsIn(join(top, LOCAL, "waves"), now)) {
     const { lines, unreadable } = journal.read();
-    const run = stateAfter(lines);
-    // Given up before the code: nothing to go on with, nothing to lose.
-    if (!run || run.state === "done" || (isOver(run) && run.phase === "needs")) continue;
+    const state = stateAfter(lines);
+    if (!state || leavesNothing(state)) continue;
     const cut = unreadable.length > 0 ? `, and ${unreadable.length} of its lines cannot be read` : "";
     return {
       id: basename(journal.folder),
-      where: `its journal ends at ${lines.at(-1)?.at}, ${where(run)}${cut}`,
-      moves: run.worker !== null && isAlive(run.worker),
+      where: `its journal ends at ${lines.at(-1)?.at}, ${where(state)}${cut}`,
+      moves: state.worker !== null && isAlive(state.worker),
     };
   }
   return null;
 }
-const where = (run: Run): string =>
-  run.reason !== null ? `given up: ${run.reason}` : `${run.state}, ${run.phase ?? "no phase"}`;
+/** Nothing to go on with, nothing to lose: only a run given up once its code began leaves files. */
+const leavesNothing = (state: State): boolean =>
+  isOver(state) && (state.what === "wave" || state.state === "done" || state.phase === "needs");
+const where = (state: State): string => {
+  if (state.what === "wave") return `${state.state}, step ${state.step}`;
+  return state.reason !== null ? `given up: ${state.reason}` : `${state.state}, ${state.phase ?? "no phase"}`;
+};

@@ -1,5 +1,5 @@
 // What only shows. Nothing is written here (DR-0B).
-import { isOver, type Line, type Run, stateAfter } from "../domain/index.ts";
+import { isOver, type Line, type State, stateAfter } from "../domain/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { isAlive, sleep } from "../process/index.ts";
 
@@ -11,10 +11,10 @@ const LOOK_EVERY_MS = 100;
 const COMES_WITHIN_MS = 5000;
 
 export interface Followed {
-  readonly run: Run;
+  readonly state: State;
   /** The last line seen. */
   readonly up_to: number;
-  /** The working process is gone, and the run is not over. */
+  /** The working process is gone, and the work is not over. */
   readonly stopped: boolean;
 }
 
@@ -28,12 +28,12 @@ export async function follow(journal: Journal, show: (line: Line) => void): Prom
     const { lines } = journal.read();
     for (const line of lines.filter((one) => one.n > up_to)) show(line);
     up_to = lines.at(-1)?.n ?? up_to;
-    const run = stateAfter(lines);
-    const never = run?.worker === null && !isOver(run) && waited > COMES_WITHIN_MS;
+    const state = stateAfter(lines);
+    const never = state?.worker === null && !isOver(state) && waited > COMES_WITHIN_MS;
     // Another one may have come between the two readings.
-    const same = run?.worker?.pid === before?.worker?.pid;
-    if (run && gone && same && (run.worker !== null || isOver(run) || never))
-      return { run, up_to, stopped: !isOver(run) };
+    const same = state?.worker?.pid === before?.worker?.pid;
+    if (state && gone && same && (state.worker !== null || isOver(state) || never))
+      return { state, up_to, stopped: !isOver(state) };
     await sleep(LOOK_EVERY_MS);
   }
 }

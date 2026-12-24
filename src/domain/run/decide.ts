@@ -1,42 +1,27 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
-import type { Activity, LineContent, LineOf } from "../line.ts";
+import type { LineContent, LineOf } from "../line.ts";
+import { afterLaunch, cut, isOver, type LoopAction, launch, write } from "../loop.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
-import { isOver, type Launch, type Phase, type Run } from "./state.ts";
+import type { Phase, Run } from "./state.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Scope = LineOf<"tests-started">["scope"];
 
 export type Action =
-  | { readonly do: "write"; readonly line: LineContent }
+  | LoopAction
   | { readonly do: "test"; readonly tests: string; readonly scope: Scope; readonly names: readonly string[] }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
-  | {
-      readonly do: "launch";
-      readonly launch: string;
-      readonly activity: Activity;
-      readonly why: LineOf<"launch-started">["why"];
-    }
   /** Writes the measures, commits what was verified, then writes the line. */
-  | { readonly do: "commit" }
-  /** Finds the files that a launch changed. */
-  | {
-      readonly do: "compare";
-      readonly launch: string;
-      readonly since: string;
-      readonly restore: string;
-      readonly undo: boolean;
-    }
-  /** Reads what a launch gave back, then writes if it is accepted. */
-  | { readonly do: "judge"; readonly launch: string; readonly activity: Activity };
+  | { readonly do: "commit" };
 
 /** The next action, or nothing: the run is over. `returned` holds the results accepted so far. */
 export function decide(run: Run, { needs, work, verdict }: Returned): Action | null {
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
-  if (run.launch) return afterLaunch(run, run.launch);
+  if (run.launch) return afterLaunch(run, run.launch, givenUp);
   if (run.phase === "needs")
     return beforeWork(run) ?? (needs ? beforeCode(run, needs) : launch(run, "needs"));
   if (!work) return launch(run, "light-work");
@@ -147,59 +132,11 @@ function afterReading({ checks }: Run, needs: Needs, { passed, answers, findings
   return givenUp("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
 }
 
-/** A wrong form is asked once more (CG-15). No diagnosis: another failure ends the run, and says why. */
-function afterLaunch(run: Run, { started, ended, changed, judged }: Launch): Action {
-  const { launch, activity, restore } = started;
-  if (!ended) throw cut(launch);
-  // Whatever the launch says of itself, the files are looked at first.
-  if (!changed) {
-    const since = (run.refused ?? { started }).started.at;
-    return { do: "compare", launch, since, restore, undo: activity !== "light-work" };
-  }
-  if (changed.moved) return givenUp("git-moved", `${activity}: ${changed.moved}`);
-  // Before any other launch, where they would take effect (CG-14, CG-24).
-  if (changed.set_up.length > 0)
-    return givenUp("settings-changed", `no agent may change ${changed.set_up.join(", ")}`);
-  if (ended.ended === "unavailable")
-    return givenUp("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
-  if (ended.ended === "no-result")
-    return rightMissing(ended) ?? onceMore(run, activity, "no-result", `no result: ${ended.words ?? ""}`);
-  if (!judged) return { do: "judge", launch, activity };
-  if (judged.passed)
-    return (
-      rightMissing(ended, `; ${activity}: ${judged.instead ?? ""}`) ??
-      givenUp("handed-back", `${activity}: ${judged.instead ?? ""}`)
-    );
-  return onceMore(run, activity, "malformed", `a wrong result: ${judged.errors.join("; ")}`);
-}
-
-const onceMore = (run: Run, activity: Activity, why: string, gave: string): Action =>
-  run.refused
-    ? givenUp(why, `${activity}, asked twice, gave ${gave}`)
-    : { ...launch(run, activity), why: "malformed" };
-
-/** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
-function rightMissing({ tools_refused, words }: LineOf<"launch-ended">, more = ""): Action | null {
-  const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
-  if (what.length === 0) return null;
-  const subject = `the harness does not let an agent ${what.join(", ")}: ${words ?? "allow it in its settings"}${more}`;
-  return givenUp("right-missing", subject);
-}
-
-const cut = (name: string): Error => new Error(`${name} was cut: to go on after a stop is not delivered yet`);
-
 const tests = (passes: number, scope: Scope, names: readonly string[]): Action => ({
   do: "test",
   tests: `T${passes + 1}`,
   scope,
   names,
-});
-
-const launch = (run: Run, activity: Activity): Extract<Action, { do: "launch" }> => ({
-  do: "launch",
-  launch: `L${run.launches + 1}`,
-  activity,
-  why: "first",
 });
 
 const checked = (check: string, answer: LineOf<"checked">["answer"], test: string): LineContent => ({
@@ -219,7 +156,5 @@ const begins = (from: "not-started" | "running", phase: Phase, why: string): Lin
 });
 
 /** No question can be asked yet: what would be asked is said on the page (roadmap, section 3). */
-const givenUp = (why: string, subject: string): Action =>
+const givenUp = (why: string, subject: string): LoopAction =>
   write({ kind: "state", of: "run", from: "running", to: "given-up", why, subject });
-
-const write = (line: LineContent): Action => ({ do: "write", line });

@@ -7,12 +7,17 @@ export {
   type Line,
   type LineContent,
   type LineOf,
+  ofWave,
+  type RunActivity,
   readLine,
   type SettingsRead,
+  STEPS,
   settingsRead,
   type Tokens,
   UnknownKind,
+  type WaveActivity,
 } from "./line.ts";
+export { type Common, isOver } from "./loop.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,
@@ -22,13 +27,16 @@ export {
   type Result,
 } from "./result.ts";
 export type { Work } from "./run/code.ts";
-export { type Action, decide } from "./run/decide.ts";
+export type { Action } from "./run/decide.ts";
 export { type Answered, type Given, readAnswered, readGiven } from "./run/exchange.ts";
-export { type Judged, judge, type Returned } from "./run/judge.ts";
+export type { Returned } from "./run/judge.ts";
 export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
-export { evolve, isOver, type Run, stateAfter } from "./run/state.ts";
+export type { Run } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { VERSION } from "./version.ts";
-export { judgeStep, type Step, SUBJECTS, type WaveActivity } from "./wave/steps.ts";
+export { decide } from "./wave/decide.ts";
+export { type Judged, judge, type Results } from "./wave/judge.ts";
+export { type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
+export { judgeStep, type Step, SUBJECTS } from "./wave/steps.ts";

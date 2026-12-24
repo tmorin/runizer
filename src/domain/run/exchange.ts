@@ -2,7 +2,12 @@
 import { z } from "zod";
 import type { Asked } from "./start.ts";
 
-const given = z.strictObject({ place: z.string(), need: z.string(), title: z.string().nullable() });
+const given = z.strictObject({
+  what: z.enum(["run", "wave"]),
+  place: z.string(),
+  need: z.string(),
+  title: z.string().nullable(),
+});
 export interface Given extends Asked {
   /** The folder where the command was typed. */
   readonly place: string;

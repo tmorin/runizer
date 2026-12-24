@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { startRun } from "../commands/index.ts";
+import { start } from "../commands/index.ts";
 import { type Line, VERSION } from "../domain/index.ts";
 import { ending, followed, refused, stopped, willDo } from "../queries/index.ts";
 
@@ -30,10 +30,13 @@ program
       process.exitCode = EXIT.refused;
       return;
     }
-    const outcome = await startRun({ need, title: options.title ?? null, place: process.cwd() }, show);
+    const outcome = await start(
+      { what: "run", need, title: options.title ?? null, place: process.cwd() },
+      show,
+    );
     if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
-    else if (outcome.outcome === "ended") say(ending(outcome.run, outcome.defect));
-    else say(stopped(outcome.run, outcome.defect));
+    else if (outcome.outcome === "ended") say(ending(outcome.state, outcome.defect));
+    else say(stopped(outcome.state, outcome.defect));
     if (outcome.outcome !== "refused" && outcome.defect !== null) process.exitCode = EXIT.defect;
     else process.exitCode = outcome.outcome === "ended" ? 0 : EXIT[outcome.outcome];
   });

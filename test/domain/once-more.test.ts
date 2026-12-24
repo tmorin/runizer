@@ -1,20 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type LineContent, stateAfter } from "../../src/domain/index.ts";
+import type { LineContent } from "../../src/domain/index.ts";
 import { exampleOf } from "../tools/lines.ts";
+import { after as stateOf } from "../tools/state.ts";
 
 const started = (launch: string, other: object = {}): LineContent => ({
   ...exampleOf("launch-started"),
   launch,
   ...other,
 });
-const after = (...lines: LineContent[]) =>
-  stateAfter(
-    [exampleOf("created"), exampleOf("state"), ...lines].map((line, index) => ({
-      ...{ n: index + 1, at: "2026-12-24T10:00:00.000Z" },
-      ...line,
-    })),
-  );
+const after = (...lines: LineContent[]) => stateOf(exampleOf("created"), exampleOf("state"), ...lines);
 const again = { why: "malformed" };
 
 test("CG-15 a launch follows another only to do it once more, and once only", () => {

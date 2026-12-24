@@ -1,19 +1,37 @@
 // From facts to words. This piece touches nothing.
-import { type Line, type LineContent, type LineOf, nameOf, type Problem, type Run } from "../domain/index.ts";
+import {
+  type Line,
+  type LineContent,
+  type LineOf,
+  nameOf,
+  type Problem,
+  STEPS,
+  type State,
+} from "../domain/index.ts";
 import { afterwards, stateOf } from "./page.ts";
+import { NOT_REACHED } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
 export { measuresOf } from "./measures.ts";
 export { commitMessage, pageOf, runMark } from "./page.ts";
+export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
-export function willDo({ id, harness, settings, repositories: { main } }: LineOf<"created">): string {
+export function willDo({ what, id, harness, settings, repositories: { main } }: LineOf<"created">): string {
   return [
-    `Run ${id}`,
+    `${what === "run" ? "Run" : "Wave"} ${id}`,
     `  harness     ${harness}, profile ${settings.profile}, with the model chosen there`,
-    `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
-    "  commits     one, at the end; nothing is pushed",
-    "  written     .runizer/metrics/, with the commit; .runizer/local/, never committed",
+    ...(what === "run"
+      ? [
+          `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
+          "  commits     one, at the end; nothing is pushed",
+          "  written     .runizer/metrics/, with the commit; .runizer/local/, never committed",
+        ]
+      : [
+          `  looks at    ${shown(main.origin)} at ${main.commit.slice(0, 7)}, as far as the roadmap: its runs are not done yet`,
+          "  commits     none, and no branch",
+          "  written     .runizer/local/, never committed; its measures go with the next commit of a run",
+        ]),
     `  tests       ${shown(settings.test.run)}${settings.test.in === "." ? "" : `, in ${shown(settings.test.in)}`}`,
     `  one test    ${shown(settings.test.one)}, seen in ${shown(settings.test.report)}`,
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
@@ -74,7 +92,10 @@ function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">)
   const copies = saved ? `; a copy is in ${saved}` : "";
   return `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}${copies}`;
 }
-const sayState = (line: LineOf<"state">): string => (line.to === "running" ? `${line.phase}` : line.to);
+function sayState({ to, phase, step }: LineOf<"state">): string {
+  if (to === "analysing") return `step ${step}, ${STEPS[(step ?? 1) - 1]}`;
+  return to === "running" ? `${phase}` : to;
+}
 
 /** Unknown is never zero (CG-72). */
 function tokensOut({ figures }: LineOf<"launch-ended">): string {
@@ -83,9 +104,11 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
   return each.length === 0 || all === null ? "tokens unknown" : `${all} tokens written`;
 }
 
-/** How the run ended (CG-B1). */
-export function ending(run: Run, defect: string | null): string {
+/** How the work ended (CG-B1). */
+export function ending(run: State, defect: string | null): string {
   const { id } = run.created;
+  if (run.what === "wave")
+    return `${NOT_REACHED} ${shown(run.reason ?? "")}\nRunizer committed nothing.\nThe page: .runizer/local/waves/${id}/wave.md${words(defect)}`;
   const said = run.committed ? `One commit: ${run.committed.commit.slice(0, 7)}.` : "Nothing is committed.";
   const lines = afterwards(run).filter((row) => row !== "");
   const page = `The page: .runizer/local/waves/${id}/run.md`;
@@ -103,10 +126,9 @@ export function refused(id: string, problems: readonly Problem[]): string {
 }
 
 /** The work stopped before its end. */
-export function stopped(run: Run | null, defect: string | null): string {
-  const where = run
-    ? `${run.created.id} stopped in ${run.phase ?? "its start"}`
-    : "The work stopped before it began";
+export function stopped(state: State | null, defect: string | null): string {
+  const at = state?.what === "wave" ? `step ${state.step}` : (state?.phase ?? "its start");
+  const where = state ? `${state.created.id} stopped in ${at}` : "The work stopped before it began";
   return `${where}. To go on after a stop is not delivered yet.${words(defect)}`;
 }
 

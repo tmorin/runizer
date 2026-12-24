@@ -1,5 +1,5 @@
 // What each activity returns, shown by an example that the script itself accepts (a test checks it).
-import type { Activity } from "../domain/index.ts";
+import type { RunActivity } from "../domain/index.ts";
 
 export const EXAMPLE_OF_NEEDS = {
   outcome: "done",
@@ -159,7 +159,7 @@ ${shown(EXAMPLE_OF_VERIFICATION)}
 - **\`harmless\`**, the commands of the work that you judged so, and **\`renamed\`**, the tests whose name changed, each with \`before\` and \`after\`: an empty list, or nothing, if there is none. A test removed is a finding, not a renaming. \`fields\` holds no other key.
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
-export const FORM_OF: Record<Activity, string> = {
+export const FORM_OF: Record<RunActivity, string> = {
   needs: NEEDS,
   "light-work": LIGHT_WORK,
   verification: VERIFICATION,

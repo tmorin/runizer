@@ -1,11 +1,9 @@
 // The text that a launch receives, in four layers: base, role, activity, job (AG-01).
-import type { Activity as OfRun, SettingsRead, WaveActivity } from "../domain/index.ts";
+import { type Activity, ofWave, type SettingsRead } from "../domain/index.ts";
 import { FORM_OF } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
 import { quoted } from "./quoted.ts";
 import { formOf } from "./wave-forms.ts";
-
-type Activity = OfRun | WaveActivity;
 
 /** What this launch receives, and no other (AG-04). */
 export interface Job {
@@ -26,15 +24,13 @@ export function briefOf(job: Job): string {
     `# Your work: ${ASKED[job.activity]}`,
     BASE,
     role === "author" ? AUTHOR : VALIDATOR,
-    `## Words and principles\n\n${ofRun(job.activity) ? "" : `${WAVE}\n\n`}${COMMON.words}`,
+    `## Words and principles\n\n${ofWave(job.activity) ? `${WAVE}\n\n` : ""}${COMMON.words}`,
     role === "author" ? `## How to produce\n\n${COMMON.produce}` : `## How to verify\n\n${COMMON.verify}`,
     ...GUIDE[job.activity],
-    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${ofRun(job.activity) ? FORM_OF[job.activity] : formOf(job.activity)}`,
+    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${ofWave(job.activity) ? formOf(job.activity) : FORM_OF[job.activity]}`,
     jobText(job),
   ].join("\n\n");
 }
-
-const ofRun = (activity: Activity): activity is OfRun => activity in FORM_OF;
 
 const ROLE: Record<Activity, "author" | "validator"> = {
   findings: "author",
@@ -124,7 +120,7 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
     "## This launch",
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
     `**The project** is the current folder. The work starts from ${from}.`,
-    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\`${ofRun(activity) ? " and are known to work" : "; they were not tried yet"}.`,
+    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\`${ofWave(activity) ? "; they were not tried yet" : " and are known to work"}.`,
     `**Files that you may change:** ${activity === "light-work" ? "those named by the needs, below; another one only if the work is impossible without it, and you say so" : "none"}.`,
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]

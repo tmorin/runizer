@@ -6,7 +6,7 @@ import { write } from "../files/index.ts";
 
 export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN, setsUp } from "../adapter/index.ts";
 export { briefOf, type Job } from "./brief.ts";
-export { changeText, needsText } from "./inputs.ts";
+export { changeText, needsText, stepText } from "./inputs.ts";
 
 /** `kept`: the folder where the brief and all that came out stay, to understand the launch later (AG-06). */
 export async function launch(harness: string, order: LaunchOrder, kept: string): Promise<Launched> {

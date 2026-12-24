@@ -373,7 +373,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 ```jsonl
 {"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":1,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
 {"n":2,"at":"2026-12-22T10:00:00.010Z","kind":"worker-started","pid":4121,"boot":"9c1e","runizer":"0.3.1","harness_version":"2.1.357","for":null}
-{"n":3,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":null,"to":"analysing","step":1,"why":"launch-accepted"}
+{"n":3,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
 {"n":4,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
 {"at":"2026-12-22T10:01:00.000Z","kind":"asked","token":"a91c","worker":"9c1e-4121","by":"assistant","command":"pause","options":{"now":false}}
 {"n":5,"at":"2026-12-22T10:01:00.050Z","kind":"answered","token":"a91c","outcome":"accepted"}
@@ -393,7 +393,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `asked`, `announced` | a command and how it came; up to which line a `start` has said everything | written by commands |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |
 | `decided` | for a direction, its `subject` (CG-53); `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
-| `state` | wave, run or task: from, to, why; the step or the phase. For a run that waits: the `subject` | the tables of states |
+| `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave `closed`: its `result` | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, version of the harness, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `set_up`, the files left that steer Runizer or a harness (CG-24), ignored or not; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |

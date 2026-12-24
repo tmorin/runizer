@@ -30,7 +30,7 @@ const good: Seen = {
   under_way: null,
 };
 const start = (seen: Partial<Seen>, need = "Fix the total", title: string | null = null) =>
-  acceptStart({ need, title }, { ...good, ...seen }, TODAY, "91bd");
+  acceptStart({ what: "run", need, title }, { ...good, ...seen }, TODAY, "91bd");
 const named = (harness: string) => (good.settings ? { settings: { ...good.settings, harness } } : {});
 
 test("WV-02 a start with all it needs gives the first line of the journal", () => {

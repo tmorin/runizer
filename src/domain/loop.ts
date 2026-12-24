@@ -1,0 +1,158 @@
+// What a run and a wave do alike: launch an agent, look at what it did, judge what it gave back.
+import type { Activity, Line, LineContent, LineOf } from "./line.ts";
+
+/** A launch whose result is not accepted yet. */
+export interface Launch {
+  readonly started: Line & LineOf<"launch-started">;
+  readonly ended: LineOf<"launch-ended"> | null;
+  readonly changed: LineOf<"changed"> | null;
+  readonly judged: LineOf<"judged"> | null;
+}
+
+/** The part of the state that a run and a wave have in common. */
+export interface Common {
+  readonly created: LineOf<"created">;
+  readonly state: LineOf<"state">["to"];
+  /** Why it stopped before its end, in words. */
+  readonly reason: string | null;
+  /** The working process that writes, until it says that it ends. */
+  readonly worker: LineOf<"worker-started"> | null;
+  /** How many launches there were: it gives the name of the next one. */
+  readonly launches: number;
+  readonly launch: Launch | null;
+  /** The launch that this one does once more: it gave no result, or a wrong form (CG-15). */
+  readonly refused: Launch | null;
+  /** The launch whose result was accepted, by activity, with the hash of the result. */
+  readonly accepted: Readonly<Partial<Record<Activity, LineOf<"accepted">>>>;
+}
+export const newly = (created: LineOf<"created">): Common => ({
+  ...{ created, state: "not-started", reason: null, worker: null },
+  ...{ launches: 0, launch: null, refused: null, accepted: {} },
+});
+
+const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
+export const isOver = ({ state }: Common): boolean => OVER.includes(state);
+
+const LAUNCH = ["launch-started", "launch-ended", "changed", "judged", "accepted"] as const;
+const KINDS = ["worker-started", "worker-ended", ...LAUNCH] as const;
+type LoopLine = Extract<Line, { kind: (typeof KINDS)[number] }>;
+export const isOfLoop = (line: Line): line is LoopLine => KINDS.some((kind) => kind === line.kind);
+
+/** What the state is after one of these lines. One that it cannot take is a damaged journal (DR-03). */
+export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
+  const { launch } = state;
+  const mine = (named: string) => launch !== null && launch.started.launch === named;
+  switch (line.kind) {
+    case "worker-started":
+      return { ...state, worker: line };
+    case "worker-ended":
+      if (!state.worker) throw impossible(state, line);
+      return { ...state, worker: null };
+    case "launch-started":
+      if (line.launch !== `L${state.launches + 1}` || !mayStart(state, line)) throw impossible(state, line);
+      return {
+        ...state,
+        launches: state.launches + 1,
+        refused: launch,
+        launch: { started: line, ended: null, changed: null, judged: null },
+      };
+    case "launch-ended":
+      if (!launch || !mine(line.launch) || launch.ended) throw impossible(state, line);
+      return { ...state, launch: { ...launch, ended: line } };
+    case "changed":
+      if (!launch?.ended || !mine(line.launch) || launch.changed) throw impossible(state, line);
+      return { ...state, launch: { ...launch, changed: line } };
+    case "judged":
+      if (launch?.ended?.ended !== "answered" || launch.judged) throw impossible(state, line);
+      return { ...state, launch: { ...launch, judged: line } };
+    case "accepted":
+      if (!mine(line.launch) || !launch?.judged?.passed) throw impossible(state, line);
+      return {
+        ...state,
+        launch: null,
+        refused: null,
+        accepted: { ...state.accepted, [line.activity]: line },
+      };
+  }
+}
+
+/** A launch follows another only to do it once more, and once only. */
+function mayStart({ launch, refused }: Common, { why, activity }: LineOf<"launch-started">): boolean {
+  if (!launch) return why === "first";
+  return why === "malformed" && !refused && activity === launch.started.activity;
+}
+
+export const impossible = ({ created, state }: Common, line: Line): Error =>
+  new Error(`line ${line.n}: ${line.kind} is impossible while the ${created.what} is ${state}`);
+
+export type LoopAction =
+  | { readonly do: "write"; readonly line: LineContent }
+  | {
+      readonly do: "launch";
+      readonly launch: string;
+      readonly activity: Activity;
+      readonly why: LineOf<"launch-started">["why"];
+    }
+  /** Finds the files that a launch changed. */
+  | {
+      readonly do: "compare";
+      readonly launch: string;
+      readonly since: string;
+      readonly restore: string;
+      readonly undo: boolean;
+    }
+  /** Reads what a launch gave back, then writes if it is accepted. */
+  | { readonly do: "judge"; readonly launch: string; readonly activity: Activity };
+
+export const write = (line: LineContent): LoopAction => ({ do: "write", line });
+
+export const launch = (
+  { launches }: Common,
+  activity: Activity,
+  why: LineOf<"launch-started">["why"] = "first",
+): LoopAction => ({ do: "launch", launch: `L${launches + 1}`, activity, why });
+
+/** Ends the run or the wave there: `why` in one word, then what the human reads. */
+export type Stop = (why: string, subject: string) => LoopAction;
+
+/** A wrong form is asked once more (CG-15). No diagnosis: another failure stops all, and says why. */
+export function afterLaunch(
+  state: Common,
+  { started, ended, changed, judged }: Launch,
+  stop: Stop,
+): LoopAction {
+  const { launch: name, activity, restore, may_change } = started;
+  if (!ended) throw cut(name);
+  // Whatever the launch says of itself, the files are looked at first.
+  if (!changed) {
+    const since = (state.refused ?? { started }).started.at;
+    return { do: "compare", launch: name, since, restore, undo: !may_change };
+  }
+  if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
+  // Before any other launch, where they would take effect (CG-14, CG-24).
+  if (changed.set_up.length > 0)
+    return stop("settings-changed", `no agent may change ${changed.set_up.join(", ")}`);
+  if (ended.ended === "unavailable")
+    return stop("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
+  const onceMore = (why: string, gave: string) =>
+    state.refused
+      ? stop(why, `${activity}, asked twice, gave ${gave}`)
+      : launch(state, activity, "malformed");
+  if (ended.ended === "no-result")
+    return rightMissing(ended, stop) ?? onceMore("no-result", `no result: ${ended.words ?? ""}`);
+  if (!judged) return { do: "judge", launch: name, activity };
+  if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
+  const instead = `${activity}: ${judged.instead ?? ""}`;
+  return rightMissing(ended, stop, `; ${instead}`) ?? stop("handed-back", instead);
+}
+
+/** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
+function rightMissing({ tools_refused, words }: LineOf<"launch-ended">, stop: Stop, more = "") {
+  const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
+  if (what.length === 0) return null;
+  const allow = words ?? "allow it in its settings";
+  return stop("right-missing", `the harness does not let an agent ${what.join(", ")}: ${allow}${more}`);
+}
+
+export const cut = (name: string): Error =>
+  new Error(`${name} was cut: to go on after a stop is not delivered yet`);

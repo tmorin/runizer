@@ -1,17 +1,24 @@
-// The measures of a run (spec-06, section 4): figures, and no word of anybody (CG-73).
-import type { Line, LineOf, Run, Verdict } from "../domain/index.ts";
+// The measures of a run alone or of a wave (spec-06, section 4): figures, and no word of anybody (CG-73).
+import type { Line, LineOf, State, Verdict } from "../domain/index.ts";
 
 /** Committed with the work, they cannot say how the run ends, which comes after. */
 export function measuresOf(
   lines: readonly Line[],
-  run: Run,
+  state: State,
   verdict: Verdict | undefined,
   harness_version: string | null,
 ): string {
-  const { created } = run;
+  const { created } = state;
+  const run = state.what === "run" ? state : null;
   const same = {
-    ...{ wave: created.id, run: created.id, repository: "main", runner: "unnamed", runizer: created.runizer },
-    ...{ profile: created.settings.profile, run_form: "light" },
+    ...{
+      wave: created.id,
+      ...(run ? { run: created.id } : {}),
+      repository: "main",
+      runner: "unnamed",
+      runizer: created.runizer,
+    },
+    ...{ profile: created.settings.profile, ...(run ? { run_form: "light" } : {}) },
   };
   const started = new Map<string, Line & (LineOf<"launch-started"> | LineOf<"tests-started">)>();
   const rows: object[] = [{ kind: "file", form: 1, of: created.id }];
@@ -41,7 +48,12 @@ export function measuresOf(
       rows.push({ kind: "verdict", at: line.at, launches: line.launches, by: line.by, passed: line.passed });
     else if (line.kind === "accepted" && line.activity === "verification" && verdict)
       rows.push({
-        ...{ kind: "verdict", at: line.at, launches: [run.accepted["light-work"]?.launch], by: line.launch },
+        ...{
+          kind: "verdict",
+          at: line.at,
+          launches: [state.accepted["light-work"]?.launch],
+          by: line.launch,
+        },
         passed: verdict.passed,
         serious: verdict.findings.filter((one) => one.severity === "serious").length,
         noted: verdict.findings.filter((one) => one.severity === "noted").length,
@@ -50,8 +62,8 @@ export function measuresOf(
     else if (line.kind === "state")
       rows.push({
         ...{ kind: "state", at: line.at, of: line.of, name: created.id, from: line.from, to: line.to },
-        ...{ phase: line.phase, why: line.why },
-        ...(line.phase === "closing" ? { files_changed: run.changed?.count ?? 0 } : {}),
+        ...{ phase: line.phase, step: line.step, why: line.why },
+        ...(line.phase === "closing" ? { files_changed: run?.changed?.count ?? 0 } : {}),
       });
   }
   return rows.map((row) => `${JSON.stringify(row)}\n`).join("");

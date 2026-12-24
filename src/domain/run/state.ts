@@ -1,32 +1,14 @@
 // The state of a run, computed from the lines alone (CG-01).
-import type { Activity, Line, LineOf, PHASES } from "../line.ts";
+import type { Line, LineOf, PHASES } from "../line.ts";
+import { type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 
 export type Phase = (typeof PHASES)[number];
-type StateLine = LineOf<"state">;
 type TestsStarted = LineOf<"tests-started">;
 type TestsEnded = LineOf<"tests-ended">;
 
-/** A launch whose result is not accepted yet. */
-export interface Launch {
-  readonly started: Line & LineOf<"launch-started">;
-  readonly ended: LineOf<"launch-ended"> | null;
-  readonly changed: LineOf<"changed"> | null;
-  readonly judged: LineOf<"judged"> | null;
-}
-
-export interface Run {
-  readonly created: LineOf<"created">;
-  readonly state: StateLine["to"];
+export interface Run extends Common {
+  readonly what: "run";
   readonly phase: Phase | null;
-  /** Why it is `given-up`. */
-  readonly reason: string | null;
-  /** The working process that writes, until it says that it ends. */
-  readonly worker: LineOf<"worker-started"> | null;
-  /** How many launches there were: it gives the name of the next one. */
-  readonly launches: number;
-  readonly launch: Launch | null;
-  /** The launch that this one does once more: it gave no result, or a wrong form (CG-15). */
-  readonly refused: Launch | null;
   /** How many passes of tests there were. */
   readonly passes: number;
   readonly tests: { readonly started: TestsStarted; readonly ended: TestsEnded | null } | null;
@@ -40,61 +22,28 @@ export interface Run {
   readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
   /** What they answered before the code. */
   readonly before: Run["checks"];
-  /** The launch whose result was accepted, by activity, with the hash of the result. */
-  readonly accepted: Readonly<Partial<Record<Activity, LineOf<"accepted">>>>;
 }
 
-export const isOver = (run: Run): boolean => run.state === "done" || run.state === "given-up";
+export const newRun = (created: LineOf<"created">): Run => ({
+  ...newly(created),
+  ...{ what: "run", phase: null, changed: null, committed: null },
+  ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
+});
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
-export function evolve(run: Run | null, line: Line): Run {
-  if (line.kind === "created") {
-    if (run) throw impossible(run, line);
-    return {
-      ...{ created: line, state: "not-started", phase: null, reason: null, worker: null },
-      ...{ launches: 0, launch: null, refused: null, changed: null, committed: null, accepted: {} },
-      ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
-    };
+export function evolve(run: Run, line: Line): Run {
+  if (isOfLoop(line)) {
+    if (line.kind === "launch-started" && run.state !== "running") throw impossible(run, line);
+    return withFiles(run, evolveLoop(run, line), line);
   }
-  if (!run) throw new Error(`line ${line.n}: ${line.kind} before the journal is created`);
   switch (line.kind) {
-    case "worker-started":
-      return { ...run, worker: line };
-    case "worker-ended":
-      if (!run.worker) throw impossible(run, line);
-      return { ...run, worker: null };
+    case "created":
+      throw impossible(run, line);
     case "state":
-      return moved(run, line, line);
+      return moved(run, line);
     case "foreign-change":
     case "noted":
       return run;
-    case "launch-started":
-      if (run.state !== "running" || line.launch !== `L${run.launches + 1}` || !mayStart(run, line))
-        throw impossible(run, line);
-      return {
-        ...run,
-        launches: run.launches + 1,
-        refused: run.launch,
-        launch: { started: line, ended: null, changed: null, judged: null },
-      };
-    case "launch-ended":
-      if (run.launch?.started.launch !== line.launch || run.launch.ended) throw impossible(run, line);
-      return { ...run, launch: { ...run.launch, ended: line } };
-    case "changed":
-      if (run.launch?.started.launch !== line.launch || !run.launch.ended || run.launch.changed)
-        throw impossible(run, line);
-      return {
-        ...{ ...run, launch: { ...run.launch, changed: line } },
-        // Whatever comes of this launch, the human must know the files that it leaves.
-        changed: run.launch.started.activity === "light-work" ? line : run.changed,
-      };
-    case "judged":
-      if (run.launch?.ended?.ended !== "answered" || run.launch.judged) throw impossible(run, line);
-      return { ...run, launch: { ...run.launch, judged: line } };
-    case "accepted":
-      if (run.launch?.started.launch !== line.launch || !run.launch.judged?.passed)
-        throw impossible(run, line);
-      return accepted(run, line);
     case "tests-started":
       if (run.tests || run.launch || run.state !== "running" || line.tests !== `T${run.passes + 1}`)
         throw impossible(run, line);
@@ -109,17 +58,14 @@ export function evolve(run: Run | null, line: Line): Run {
   }
 }
 
-/** A launch follows another only to do it once more, and once only. */
-function mayStart({ launch, refused }: Run, { why, activity }: LineOf<"launch-started">): boolean {
-  if (!launch) return why === "first";
-  return why === "malformed" && !refused && activity === launch.started.activity;
-}
-
-/** Once the code is written, what the tests said before says nothing any more. */
-function accepted(run: Run, line: LineOf<"accepted">): Run {
-  const now = { ...run, launch: null, refused: null, accepted: { ...run.accepted, [line.activity]: line } };
-  if (line.activity !== "light-work") return now;
-  return { ...now, complete: null, checks: {}, before: run.checks };
+/** What a launch says of the files, beyond what it does in a wave too. */
+function withFiles(before: Run, run: Run, line: Line): Run {
+  const code = before.launch?.started.activity === "light-work";
+  // Whatever comes of this launch, the human must know the files that it leaves.
+  if (code && line.kind === "changed") return { ...run, changed: line };
+  // Once the code is written, what the tests said before says nothing any more.
+  if (code && line.kind === "accepted") return { ...run, complete: null, checks: {}, before: run.checks };
+  return run;
 }
 
 /** The pass of a check waits for the line that says what it answers. */
@@ -131,17 +77,8 @@ function testsEnded(run: Run, line: TestsEnded & Line): Run {
   return { ...run, tests: { ...run.tests, ended: line } };
 }
 
-export function stateAfter(lines: readonly Line[]): Run | null {
-  return lines.reduce<Run | null>((run, line) => evolve(run, line), null);
+function moved(run: Run, line: LineOf<"state"> & Line): Run {
+  if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
+  const reason = line.to === "given-up" ? (line.subject ?? "") : null;
+  return { ...run, state: line.to, phase: line.phase ?? run.phase, reason };
 }
-
-function moved(run: Run, change: StateLine, line: Line): Run {
-  if (change.from !== run.state || isOver(run)) throw impossible(run, line);
-  const reason = change.to === "given-up" ? (change.subject ?? "") : null;
-  return { ...run, state: change.to, phase: change.phase ?? run.phase, reason };
-}
-
-const impossible = (run: Run, line: Line): Error =>
-  new Error(
-    `line ${line.n}: ${line.kind} is impossible while the run is ${run.state}, ${run.phase ?? "no phase"}`,
-  );

@@ -1,6 +1,7 @@
 // What the steps of a wave return, from the need to the roadmap, and what their readers return (spec-02, sections 3
 // and 4). Their form only: what they say of each other is not looked at here.
 import { z } from "zod";
+import type { WaveActivity } from "../line.ts";
 import { type Instead, type Result, readAnswer, wrongFields } from "../result.ts";
 import { otherNeeds } from "../run/needs.ts";
 import { namesRefused } from "../run/tests.ts";
@@ -58,10 +59,9 @@ const FORMS = {
   "review-analysis": review,
   "review-roadmap": review,
 } as const satisfies Record<
-  string,
+  WaveActivity,
   { outcomes: readonly Result["outcome"][]; kinds: readonly Kind[]; fields: z.ZodType }
 >;
-export type WaveActivity = keyof typeof FORMS;
 
 /** What one of them returns, once read. */
 export interface Step<A extends WaveActivity> {
