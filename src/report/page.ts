@@ -377,8 +377,9 @@ export function afterwards(run: Run): string[] {
   const names = left.map(typed).join(" ");
   const stage = [
     ...(left.length > 0 ? [`git --literal-pathspecs add -A -- ${names}`] : []),
-    // Its commit holds them, and what came after changed them.
-    ...(run.committed ? [`git add -u -- ${WAVES}/${id}`] : []),
+    // Its commit holds them, unless the project ignores them, and what came after changed them. A recent git refuses to
+    // `add` a folder where it knows nothing.
+    ...(run.committed ? [`git ls-files -m -z -- ${WAVES}/${id} | git update-index --remove -z --stdin`] : []),
   ];
   const aside = stage.map((one) => `${one} && `).join("");
   return [
