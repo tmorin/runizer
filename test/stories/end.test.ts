@@ -1,22 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { chmodSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
-
-const page = (project: Project) => project.read(`${project.runs().at(-1)}/run.md`);
-const status = (project: Project) => project.git("status", "--porcelain");
-/** The lines that the human copies from the page: they start with four spaces. */
-const toType = (project: Project) =>
-  [...page(project).matchAll(/^ {4}(?!- )(.+)$/gm)].map((one) => one[1] ?? "");
-const type = (project: Project, line = "false") =>
-  execFileSync("sh", ["-c", line], { cwd: project.top, env: project.env, stdio: "pipe" });
-const hook = (project: Project, name: string, text: string) => {
-  project.write(`.git/hooks/${name}`, `#!/bin/sh\n${text}\n`);
-  chmodSync(join(project.top, ".git/hooks", name), 0o755);
-};
+import { ALL_WELL, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
 
 test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else", (t) => {
   const project = new Project(t);
@@ -32,7 +20,7 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
   project.agentsAnswer(...ALL_WELL);
   const run = project.runizer("start", "--run", "The total shows 0.30000000000000004");
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /Done\.\nOne commit: \w{7}\.\nThe page: .*run\.md/);
+  assert.match(run.stdout, /Done\.\nOne commit, on the branch runizer\/\S+\.\nThe page: .*run\.md/);
   assert.equal(project.launches().length, 3);
 
   const id = project.runs()[0]?.split("/").at(-1) ?? "";
@@ -41,43 +29,18 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
     `fix: round the total\n\nRefs: ABC-1\nRunizer: ${id} run`,
   );
   assert.equal(project.git("log", "-1", "--format=%(trailers:key=Runizer,valueonly)"), `${id} run`);
-  const files = [`.runizer/metrics/${id}.jsonl`, "src/total.js", "test/total.test.js"];
+  const files = [
+    `.runizer/waves/${id}/journal.jsonl`,
+    `.runizer/waves/${id}/run.md`,
+    "src/total.js",
+    "test/total.test.js",
+  ];
   assert.deepEqual(project.git("diff", "--name-only", "main", "HEAD").split("\n"), files);
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
   assert.equal(status(project), "?? notes.txt");
   // Nothing is left to go back to, nor to wait for (CG-85).
   assert.deepEqual(readdirSync(join(project.top, ".runizer/local")), ["waves"]);
   assert.equal(project.git("show", "HEAD:src/total.js"), FILES["src/total.js"].trim());
-});
-
-test("CG-70 CG-72 CG-73 the measures hold the launches, the tests, the end, and no word of anybody", (t) => {
-  const project = new Project(t);
-  project.agentsAnswer(...ALL_WELL);
-  project.runizer("start", "--run", "A secret need");
-  const id = project.runs()[0]?.split("/").at(-1);
-  const text = project.read(`.runizer/metrics/${id}.jsonl`);
-  const rows = text
-    .trim()
-    .split("\n")
-    .map((line) => JSON.parse(line));
-  assert.deepEqual(rows[0], { kind: "file", form: 1, of: id });
-  const launches = rows.filter((one) => one.kind === "launch" && one.harness);
-  assert.deepEqual(
-    launches.map((one) => one.activity),
-    ["needs", "light-work", "verification"],
-  );
-  assert.deepEqual(launches[0].tokens, {
-    "claude-sonnet-5": { input: 120, output: 340, cache_read: 800, cache_write: 90 },
-  });
-  assert.equal(launches[0].harness_version, "2.1.357");
-  assert.equal(rows.filter((one) => one.activity === "tests").length, 2);
-  const { at, ...read } = rows.findLast((one) => one.kind === "verdict");
-  assert.ok(at);
-  const none = { serious: 0, noted: 0, open: 0 };
-  assert.deepEqual(read, { kind: "verdict", launches: ["L2"], by: "L3", passed: true, ...none });
-  // It goes with the commit, so it cannot say how the run ends.
-  assert.deepEqual([rows.at(-1).phase, rows.at(-1).files_changed], ["closing", 2]);
-  assert.doesNotMatch(text, /A secret need|total has two decimals|A Tester|rounded/);
 });
 
 test("RN-70 the page says what was asked, done, proven and chosen; its lines keep the work", (t) => {
@@ -150,33 +113,6 @@ test("RN-71 everything was already true: verified, no commit, done", (t) => {
   assert.equal(project.git("branch", "--show-current"), "main");
 });
 
-test("RN-72 a hook of the project that refuses is not passed by: no commit, its words are said", (t) => {
-  const project = new Project(t);
-  hook(project, "pre-commit", "echo the lint is red; exit 1");
-  project.agentsAnswer(...ALL_WELL);
-  const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /refuses the commit: the lint is red\nNothing is committed/);
-  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
-  assert.deepEqual(status(project).split("\n").sort(), ["M src/total.js", " M test/total.test.js"].sort());
-});
-
-test("RN-72 a hook that changes the commit after the verification: it is said, and the run is not done", (t) => {
-  const project = new Project(t);
-  hook(
-    project,
-    "pre-commit",
-    "echo '// added' >> src/total.js; echo > beside.txt; git add src/total.js beside.txt",
-  );
-  project.agentsAnswer(...ALL_WELL);
-  const run = project.runizer("start", "--run", "x");
-  assert.match(
-    run.stdout,
-    /Given up: a hook changed the commit, or its files, after they were verified: src\/total\.js, beside\.txt\nOne commit/,
-  );
-  type(project, toType(project).at(-1));
-  assert.equal(project.git("branch", "--list", "runizer/*"), "");
-});
-
 test("CG-8B what changes after it was verified is not committed; what others change is left alone", (t) => {
   for (const [path, said] of [
     ["src/total.js", /changed after they were verified: src\/total\.js/],
@@ -210,7 +146,7 @@ test("CG-8A CG-88 a file of the human that the tests write over is copied, and i
   project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
   project.runizer("start", "--run", "x");
   assert.match(page(project), /or by the tests; left alone: `notes\.txt`\. What they held before: `(.*)`/);
-  assert.equal(project.read(`${project.runs()[0]}/saved/P3/notes.txt`), "mine");
+  assert.equal(project.read(`${project.local()}/saved/P3/notes.txt`), "mine");
 });
 
 test("CG-85 the lines that drop the work give back the files of the human, and keep the copies", (t) => {
@@ -226,7 +162,7 @@ test("CG-85 the lines that drop the work give back the files of the human, and k
     for (const line of toType(project)) type(project, line);
     assert.equal(project.read("notes.txt"), text === null ? "mine, and more" : "mine");
     assert.equal(project.read("in/it's.txt"), "mine too");
-    assert.equal(project.read(`${project.runs().at(-1)}/saved/L2/notes.txt`), "mine");
+    assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
     assert.equal(status(project), "?? in/\n?? notes.txt");
   }
 });
@@ -286,24 +222,6 @@ test("CG-84 a hook that takes away the last line of the message is said", (t) =>
   );
 });
 
-test("CG-07 CG-70 the measures of a run without a commit wait for the next one", (t) => {
-  const project = new Project(t);
-  const reading = { result: needs({ statements: [N, K, READ] }) };
-  const answers = [{ check: "K2", answer: "cannot-tell", place: "src/total.js:1" }];
-  const refuses = { result: verdict({ outcome: "rework", fields: { answers } }) };
-  project.agentsAnswer(reading, { result: work(), files: FILES }, refuses, { result: task() }, refuses);
-  project.runizer("start", "--run", "x");
-  const first = project.runs()[0]?.split("/").at(-1);
-  assert.match(page(project), /\*\*no\*\*, judged by an agent \(L5\)/);
-  const waiting = project.read(`.runizer/local/metrics/${first}.jsonl`);
-  assert.match(waiting, /"by":"L3","passed":false[\s\S]*"by":"L5","passed":false[\s\S]*"to":"given-up"/);
-  type(project, toType(project).at(-1));
-  project.agentsAnswer(...ALL_WELL);
-  project.runizer("start", "--run", "x");
-  assert.equal(project.git("show", `HEAD:.runizer/metrics/${first}.jsonl`), waiting.trim());
-  assert.equal(status(project), "");
-});
-
 test("CG-B8 a name that cannot be typed is not in a line to type; CG-84 a subject is kept whatever git cleans", (t) => {
   const project = new Project(t);
   project.agentsAnswer(
@@ -324,33 +242,6 @@ test("CG-B8 a name that cannot be typed is not in a line to type; CG-84 a subjec
   other.agentsAnswer({ result: needs() }, work42, { result: verdict() });
   assert.match(other.runizer("start", "--run", "x").stdout, /Done\./);
   assert.equal(other.git("log", "-1", "--format=%s"), "#42 round  the total");
-});
-
-test("CG-07 what an agent puts where the measures wait is not committed", (t) => {
-  const project = new Project(t);
-  project.write("secret.txt", "mine");
-  const link = "mkdir -p .runizer/local/metrics && cd .runizer/local/metrics && echo > strange.jsonl";
-  const runs = ["sh", "-c", `${link} && ln -s ../../../secret.txt 20261223-a-link.jsonl`];
-  project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs }, { result: verdict() });
-  assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
-  assert.equal(project.git("diff", "--name-only", "main", "HEAD", "--", ".runizer").split("\n").length, 1);
-});
-
-test("RN-72 a hook that changes a file and leaves it so: it is said, and the line to type works", (t) => {
-  const project = new Project(t);
-  hook(
-    project,
-    "pre-commit",
-    "echo '// formatted' >> src/total.js; rm test/total.test.js; echo > beside.txt",
-  );
-  project.agentsAnswer(...ALL_WELL);
-  assert.match(
-    project.runizer("start", "--run", "x").stdout,
-    /left alone: beside\.txt[\s\S]*Given up: a hook changed .*: src\/total\.js, test\/total\.test\.js\n/,
-  );
-  type(project, toType(project)[0]);
-  assert.equal(project.git("branch", "--list", "runizer/*"), "");
-  assert.equal(status(project), "?? beside.txt");
 });
 
 test("CG-C2 a check that was true and is not any more is said so", (t) => {

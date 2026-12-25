@@ -1,5 +1,5 @@
 // The conditions to start a wave or a run alone (WV-02, CG-B6): all the problems at once, or the first line of its journal.
-import { JOURNAL_FORM, type LineOf, type SettingsRead } from "../line.ts";
+import { JOURNAL_FORM, type LineOf, LOCAL, type SettingsRead } from "../line.ts";
 import type { Size } from "../model.ts";
 import { type Problem, Refusal } from "../refusal.ts";
 import { VERSION } from "../version.ts";
@@ -69,8 +69,8 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
     throw new Refusal("CG-05", [
       ...problems,
       {
-        found: ".runizer/local is a link or a file, or is followed by git",
-        type_this: "git rm -r --cached .runizer/local, then remove it",
+        found: ".runizer/waves or .runizer/local is a link or a file, or git follows .runizer/local",
+        type_this: "Remove the link or the file; git rm -r --cached .runizer/local if git follows it",
       },
     ]);
   if (seen.under_way) throw new Refusal("CG-06", [...problems, underWay(seen.under_way)]);
@@ -117,6 +117,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
     need: asked.need,
     settings: seen.settings,
     harness: harness.name,
+    harness_version: harness.version,
     models: { ...harness.models, ...seen.settings.models[harness.name] },
     repositories: {
       main: {
@@ -140,7 +141,7 @@ function underWay({ id, where, moves }: NonNullable<Seen["under_way"]>): Problem
     };
   return {
     found: `${id} is not over in this folder: ${where}. To go on after a stop or a failure is not delivered yet`,
-    type_this: `To drop it: git switch <your branch>, then rm .runizer/local/waves/${id}/journal.jsonl`,
+    type_this: `To drop it: git switch <your branch>, then rm ${LOCAL}/lock`,
   };
 }
 

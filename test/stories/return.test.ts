@@ -48,9 +48,9 @@ test("RN-51 a file outside the plan is given to the reader as such; one that nob
   );
   assert.match(page(project), /named by nobody, and put back: `left\.log`, `package\.json`; a copy is in/);
   assert.equal(project.read("package.json"), '{"type":"module"}\n');
-  assert.equal(project.read(`${project.runs()[0]}/saved/L2/left.log`), "x");
+  assert.equal(project.read(`${project.local()}/saved/L2/left.log`), "x");
   assert.doesNotMatch(project.git("show", "--name-only", "--format=", "HEAD"), /left|package/);
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
 });
 
 test("RN-51 CG-15 what a wrong form left stays, for the reader", (t) => {

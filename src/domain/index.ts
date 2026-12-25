@@ -3,13 +3,12 @@ export { doubts } from "./evidence.ts";
 export { failedIn, fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
-  byCommand,
-  type CommandLine,
   documentOf,
   JOURNAL_FORM,
   type Line,
   type LineContent,
   type LineOf,
+  LOCAL,
   mayChange,
   ofPart,
   ofWave,
@@ -23,6 +22,7 @@ export {
   type Tokens,
   TRIES_IN,
   UnknownKind,
+  WAVES,
   type WaveActivity,
 } from "./line.ts";
 export { type Common, isOver, stopped } from "./loop.ts";
@@ -36,8 +36,8 @@ export {
   type Result,
 } from "./result.ts";
 export { filesSaid, type Work } from "./run/code.ts";
-export type { Action } from "./run/decide.ts";
-export { type Answered, type Given, readAnswered, readGiven } from "./run/exchange.ts";
+export { type Action, DONE } from "./run/decide.ts";
+export { type Answered, type Given, type Held, readAnswered, readGiven, readHeld } from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";
 export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
@@ -57,6 +57,6 @@ export {
 } from "./statements.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
-export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
+export { type Judged, judge, type Results, readAgain } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
 export { judgeStep, type Step, SUBJECTS } from "./wave/steps.ts";

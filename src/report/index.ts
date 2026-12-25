@@ -3,17 +3,18 @@ import {
   type Line,
   type LineContent,
   type LineOf,
+  LOCAL,
   modelFor,
   nameOf,
   type Problem,
   STEPS,
   type State,
+  WAVES,
 } from "../domain/index.ts";
 import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
 import { endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
-export { measuresOf } from "./measures.ts";
 export { commitMessage, pageOf, runMark } from "./page.ts";
 export { pageOfWave } from "./wave.ts";
 
@@ -34,12 +35,12 @@ export function willDo({
       ? [
           `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
           "  commits     one, at the end; nothing is pushed",
-          "  written     .runizer/metrics/, with the commit; .runizer/local/, never committed",
+          `  written     ${WAVES}/, with the commit; ${LOCAL}/, never committed`,
         ]
       : [
           `  looks at    ${shown(main.origin)} at ${main.commit.slice(0, 7)}, as far as the roadmap: its runs are not done yet`,
           "  commits     none, and no branch",
-          "  written     .runizer/local/, never committed; its measures go with the next commit of a run",
+          `  written     ${WAVES}/, that goes with the next commit of a run; ${LOCAL}/, never committed`,
         ]),
     `  tests       ${shown(settings.test.run)}${settings.test.in === "." ? "" : `, in ${shown(settings.test.in)}`}`,
     `  one test    ${shown(settings.test.one)}, seen in ${shown(settings.test.report)}`,
@@ -73,8 +74,6 @@ function sayContent(line: LineContent): string | null {
       return shown(line.text);
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
-    case "committed":
-      return `  committed: ${line.commit.slice(0, 7)}, ${line.files.length} files`;
     case "changed":
       return saidChanged(line);
     case "tests-started":
@@ -128,10 +127,12 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
 export function ending(run: State, defect: string | null): string {
   const { id } = run.created;
   if (run.what === "wave")
-    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: .runizer/local/waves/${id}/wave.md${words(defect)}`;
-  const said = run.committed ? `One commit: ${run.committed.commit.slice(0, 7)}.` : "Nothing is committed.";
+    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: ${WAVES}/${id}/wave.md${words(defect)}`;
+  const said = run.committed
+    ? `One commit, on the branch ${run.created.repositories.main.branch}.`
+    : "Nothing is committed.";
   const lines = afterwards(run).filter((row) => row !== "");
-  const page = `The page: .runizer/local/waves/${id}/run.md`;
+  const page = `The page: ${WAVES}/${id}/run.md`;
   return (
     [`${stateOf(run)} ${shown(run.reason ?? "")}`.trim(), said, page, ...lines].join("\n") + words(defect)
   );

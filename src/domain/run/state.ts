@@ -25,7 +25,8 @@ export interface Run extends Common {
   readonly began: (Line & LineOf<"launch-started">) | null;
   /** The files that the code changed, all its tasks together. */
   readonly changed: LineOf<"changed"> | null;
-  readonly committed: LineOf<"committed"> | null;
+  /** Its commit holds the journal, so it is made just after the line that ends the run (CG-03). */
+  readonly committed: boolean;
   /** The complete pass made before the code. */
   readonly departure: string | null;
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
@@ -47,7 +48,7 @@ export interface Task {
 
 export const newRun = (created: LineOf<"created">): Run => ({
   ...newly(created),
-  ...{ what: "run", phase: null, full: false, changed: null, committed: null },
+  ...{ what: "run", phase: null, full: false, changed: null, committed: false },
   ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
   ...{ task: null, tasks: {}, added: [], began: null, departure: null },
 });
@@ -78,9 +79,6 @@ export function evolve(run: Run, line: Line): Run {
       if (run.phase !== "verification" || run.launch || run.tests || run.state !== "running")
         throw impossible(run, line);
       return { ...run, added: [...run.added, line.statement] };
-    case "committed":
-      if (run.phase !== "closing" || run.committed || run.state !== "running") throw impossible(run, line);
-      return { ...run, committed: line };
   }
 }
 
@@ -124,6 +122,9 @@ function testsEnded(run: Run, line: TestsEnded & Line): Run {
 
 function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (line.of === "task") return movedTask(run, line);
+  // The project refused the commit, or changed it.
+  if (line.of === "run" && run.committed && line.from === "done" && line.to === "given-up")
+    return { ...run, state: line.to, reason: line.subject ?? "", committed: line.why === "commit-changed" };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
   const back = PLAN.find(
     (one, index) => one === line.phase && PLAN.slice(index).some((now) => now === run.phase),
@@ -135,7 +136,9 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   }
   const full = run.full || line.phase === "design";
   const reason = line.to === "given-up" ? (line.subject ?? "") : null;
-  const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason };
+  // Nothing to change: no commit (RN-71).
+  const committed = line.to === "done" && (run.changed?.count ?? 0) > 0;
+  const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason, committed };
   if (line.phase === "code" && run.phase === "verification") {
     const { verification: _, ...accepted } = run.accepted;
     return { ...now, accepted };

@@ -194,7 +194,7 @@ In this order:
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
 3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. For a criterion that is false, or a test newly red (CG-A9), the validator of point 2 names the finished run at fault, the one that declared the criterion or, for a test, from the commits, or says that none is. If a run can still be added for it (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).
-5. **S** makes the page, copies the measures, and the files of the wave if the settings say so, commits, then pushes if the settings say so. The commit is made in the project; a document corrected in another repository is committed there.
+5. **S** makes the page, writes the last line, commits with the folder of the wave (CG-07), then pushes if the settings say so. The commit is made in the project; a document corrected in another repository is committed there.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -202,7 +202,7 @@ In this order:
 | WV-91 | S | **Nothing blocks a closing.** A loop that stops there calls no diagnosis: its result is dropped and noted. An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
-| WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, measures, and the files of the wave if the settings say so. Without any change there is none |
+| WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, and the folder of the wave (CG-07). A wave that changed nothing else makes none: its folder waits for the next one |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 

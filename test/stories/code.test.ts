@@ -19,7 +19,7 @@ test("CG-85 RN-90 FM-31 the change is on the branch of the run, its tests seen, 
   assert.equal(project.git("rev-parse", "main"), main);
   assert.equal(project.git("rev-parse", "HEAD"), main);
   assert.deepEqual(
-    project.git("status", "--porcelain").split("\n").sort(),
+    project.status().split("\n").sort(),
     [" M test/total.test.js", "?? notes.txt", "M src/total.js"].sort(),
   );
   assert.equal(project.read("notes.txt"), "mine");
@@ -39,9 +39,9 @@ test("CG-14 CG-8A what the needs change is put back, with a copy", (t) => {
     run.stdout,
     /L1: 3 files changed, and put back: new\.txt, notes\.txt, src\/total\.js; a copy is in/,
   );
-  assert.equal(project.git("status", "--porcelain"), "?? notes.txt");
+  assert.equal(project.status(), "?? notes.txt");
   assert.equal(project.read("notes.txt"), "mine");
-  assert.equal(project.read(`${project.runs()[0]}/saved/L1/src/total.js`), "broken");
+  assert.equal(project.read(`${project.local()}/saved/L1/src/total.js`), "broken");
 });
 
 test("CG-15 a wrong form is asked once more, with its errors, and the run goes to its commit", (t) => {
@@ -87,7 +87,7 @@ test("CG-15 CG-88 a file of the human changed by the first try is not forgotten 
   project.agentsAnswer({ result: needs() }, first, { result: work() });
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /notes\.txt; as they were in/);
-  assert.equal(project.read(`${project.runs()[0]}/saved/L3/notes.txt`), "mine");
+  assert.equal(project.read(`${project.local()}/saved/L3/notes.txt`), "mine");
 });
 
 const wrong = { ...FILES, "src/total.js": "export const total = () => 0;\n" };
@@ -136,8 +136,7 @@ for (const [what, answer, said] of ENDS)
     project.agentsAnswer({ result: needs() }, answer, answer);
     const run = project.runizer("start", "--run", "x");
     assert.match(run.stdout, said);
-    if (what.startsWith("CG-88"))
-      assert.equal(project.read(`${project.runs()[0]}/saved/L2/notes.txt`), "mine");
+    if (what.startsWith("CG-88")) assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
     assert.equal(project.git("log", "--format=%an", "main"), "A Tester");
     assert.equal(project.runizer("start", "--run", "x").status, 2);
   });
@@ -233,7 +232,7 @@ test("CG-88 a file that the human makes during the run is theirs too", (t) => {
   );
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /held your work, not committed, changed: late\.txt/);
-  assert.equal(project.read(`${project.runs()[0]}/saved/L2/late.txt`), "mine\n");
+  assert.equal(project.read(`${project.local()}/saved/L2/late.txt`), "mine\n");
 });
 
 test("CG-14 what an agent stages is not staged any more", (t) => {
@@ -241,5 +240,5 @@ test("CG-14 what an agent stages is not staged any more", (t) => {
   const files = { "src/total.js": "broken", "new.txt": "x" };
   project.agentsAnswer({ result: needs(), files, runs: ["git", "add", "-A"] });
   project.runizer("start", "--run", "x");
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
 });

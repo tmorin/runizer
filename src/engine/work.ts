@@ -30,6 +30,7 @@ import {
   isDelicate,
   isReadAlone,
   judge,
+  LOCAL,
   mayChange,
   modelFor,
   namesTaken,
@@ -47,24 +48,24 @@ import {
   stateAfter,
   stopped,
   TRIES_IN,
-  VERSION,
+  WAVES,
   type WorkKind,
   whyNotGreen,
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
 import { makeFolder, readInside } from "../files/index.ts";
-import { type Journal, LONGEST_LINE } from "../journal/index.ts";
-import { myself, stopwatch } from "../process/index.ts";
+import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
+import { stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
-import { between, LOCAL, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
+import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
 import { type Begun, branchOf, doCompare, doOthers, firstOf, setUpChanged, YOURS } from "./compare.ts";
 import { doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
 
 export async function work(begun: Begun): Promise<void> {
-  const { journal, harness_version } = begun;
-  journal.add({ kind: "worker-started", ...myself(), runizer: VERSION, harness_version });
+  const { journal } = begun;
   for (;;) {
+    keepLock(begun.top, begun.held);
     const state = stateAfter(journal.read().lines);
     if (!state) throw new Error("the journal is empty");
     const results = resultsOf(state);
@@ -78,7 +79,7 @@ export async function work(begun: Begun): Promise<void> {
         stopped(
           state,
           "set-up-changed",
-          `set-up files changed since the start: ${names.join(", ")}. Put them back before another start`,
+          `set-up files changed since the start: ${names.join(", ")}. Put them back, and remove those that are new, before another start`,
         ),
       );
       continue;
@@ -86,7 +87,6 @@ export async function work(begun: Begun): Promise<void> {
     await act(begun, state, results, action);
   }
   finish(begun, resultsOf);
-  journal.add({ kind: "worker-ended", why: "over" });
 }
 
 /** One action is one call to a piece that acts, then its lines. */
@@ -112,7 +112,7 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
     case "branch":
       return doBranch(begun, asRun(state), action);
     case "commit":
-      return doCommit(begun, asRun(state), results);
+      return doCommit(begun, asRun(state), resultsOf);
   }
 }
 
@@ -374,7 +374,7 @@ function doJudge(
   const judged = judge(activity, journal.raw(name), before, {
     need,
     // What Runizer wrote there holds the need and every result: any words would be found.
-    textOf: (path) => journal.clean(readInside(top, path, LOCAL)),
+    textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];

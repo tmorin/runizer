@@ -51,8 +51,8 @@ flowchart TB
     mcp["<b>MCP server</b><br/>runizer mcp: same CLI commands,<br/>as long as the harness lives"]
     dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
-    local[("<b>.runizer/local/</b><br/>journal, lock,<br/>restore points, pages")]
-    kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
+    local[("<b>.runizer/local/</b><br/>lock, what is asked,<br/>restore points, raw answers")]
+    kept[("<b>Committed files</b><br/>settings, journals and<br/>pages, needs, knowledge")]
     account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs<br/>and of technical analyses")]
   end
   agent["<b>Harness of an agent</b><br/>one process per launch"]
@@ -66,7 +66,7 @@ flowchart TB
   door -->|"reads"| kept
   door -->|"start: starts it"| work
   door -->|"adds what is asked,<br/>reads the outcome"| local
-  work -->|"follows the journal,<br/>adds what was done"| local
+  work -->|"adds what was done"| kept
   work --> kept
   work --> account
   work -->|"starts, watches, stops"| agent
@@ -82,7 +82,7 @@ flowchart TB
 ```
 
 - **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer or a `resume` is missing; it stays, asleep, during a pause for the quota.
-- **A command adds a line to the journal,** "asked: pause". The working process sees it, decides, acts, and adds the line of what was done; the command reads the outcome there. The journal stays the only source of state. If there is no working process, the command starts one, which does the same. The mechanism is in `dev-05-interfaces.md`, section 1.
+- **A command adds a line to `local/asked.jsonl`,** "asked: pause". The working process sees it, decides, acts, and adds to the journal, where nobody else writes, the line of what was done; the command reads the outcome there. The journal stays the only source of state. If there is no working process, the command starts one, which does the same. The mechanism is in `dev-05-interfaces.md`, section 1.
 - **One exception, `start` with a need:** there is no journal yet. `start` gives the need to the working process, which checks the conditions to start, then creates the journal; a refusal comes back to `start` directly, and nothing is written (CG-21, WV-02).
 - **What was asked to a working process that died before reading it,** if it is a `give-up`, a `close`, a `resume` or a yes to what cannot be undone, is dropped and named, never applied late (S-99, CG-B5).
 - **How the assistant knows that it is awaited:** `start` ends, and the harness tells the assistant (`dev-05-interfaces.md`, section 5).
@@ -160,7 +160,6 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 **Who does what is not obvious:**
 
 - `agents` writes what a launch receives (CG-10), and hands on what the adapter knows: protected files, quota.
-- `engine` gathers the measures and copies them at a commit (CG-07); `report` only gives them their form.
 - A door says a fact, "typed in a terminal" or "from inside a launch"; `accept` judges it (CG-67, CG-96).
 - `domain` judges the result of an agent (form, links between statements, what is refused); `agents` only brings it back.
 - **The engine must not become the place where everything goes.** One action is one call to one piece that acts. The engine has no condition on the state: a sequence is several `decide`. The conditions to start are actions like the others.
@@ -168,7 +167,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
-| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add the line `asked`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds the line `announced`: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. While a work moves, they leave a line `asked` like the others, so that the change is not taken for that of an agent | adds `asked` and `announced`; `confirm`, `remove`: one item |
+| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add `asked` to `local/asked.jsonl`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds `announced` there: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. While a work moves, they leave a line `asked` like the others, so that the change is not taken for that of an agent | adds `asked` and `announced`; `confirm`, `remove`: one item |
 | **queries** | what only shows: journal, state, `report` | reads only |
 | **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |

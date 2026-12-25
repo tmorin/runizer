@@ -23,8 +23,6 @@ export interface Common {
   readonly state: LineOf<"state">["to"];
   /** Why it stopped before its end, in words. */
   readonly reason: string | null;
-  /** The working process that writes, until it says that it ends. */
-  readonly worker: LineOf<"worker-started"> | null;
   /** How many launches there were: it gives the name of the next one. */
   readonly launches: number;
   readonly launch: Launch | null;
@@ -40,7 +38,7 @@ export interface Common {
   readonly replaced: readonly LineOf<"accepted">[];
 }
 export const newly = (created: LineOf<"created">): Common => ({
-  ...{ created, state: "not-started", reason: null, worker: null },
+  ...{ created, state: "not-started", reason: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
   ...{ readings: 0, earlier: {}, replaced: [] },
 });
@@ -48,8 +46,7 @@ export const newly = (created: LineOf<"created">): Common => ({
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
 export const isOver = ({ state }: Common): boolean => OVER.includes(state);
 
-const LAUNCH = ["launch-started", "launch-ended", "changed", "judged", "accepted"] as const;
-const KINDS = ["worker-started", "worker-ended", ...LAUNCH] as const;
+const KINDS = ["launch-started", "launch-ended", "changed", "judged", "accepted"] as const;
 type LoopLine = Extract<Line, { kind: (typeof KINDS)[number] }>;
 export const isOfLoop = (line: Line): line is LoopLine => KINDS.some((kind) => kind === line.kind);
 
@@ -58,11 +55,6 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
   const { launch } = state;
   const mine = (named: string) => launch !== null && launch.started.launch === named;
   switch (line.kind) {
-    case "worker-started":
-      return { ...state, worker: line };
-    case "worker-ended":
-      if (!state.worker) throw impossible(state, line);
-      return { ...state, worker: null };
     case "launch-started":
       if (line.launch !== `L${state.launches + 1}` || !mayStart(state, line)) throw impossible(state, line);
       return {

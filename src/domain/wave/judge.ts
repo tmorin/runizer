@@ -1,5 +1,4 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
-import { z } from "zod";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
 import type { Seen } from "../evidence.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
@@ -42,12 +41,3 @@ export function readAgain(activity: Activity, value: unknown, before: Results): 
   const judged = judgeStep(activity, value);
   return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
 }
-
-/** What a reading said, whatever it read: for the measures. */
-export const readingOf = (result: unknown) =>
-  z
-    .object({
-      outcome: z.string(),
-      statements: z.array(z.object({ severity: z.string(), status: z.string().default("open") })),
-    })
-    .parse(result);

@@ -1,6 +1,7 @@
 // Restore points (CG-85): all the files of the project, as they are on disk, kept in `.runizer/local/restore/`.
 // Git stores them there, apart from the project: no branch, no reference, no object of the project changes.
 import { join, relative } from "node:path";
+import { LOCAL, WAVES } from "../domain/index.ts";
 import {
   copy,
   isFolder,
@@ -19,8 +20,9 @@ import {
 } from "../files/index.ts";
 import { git, said, words } from "./git.ts";
 
-/** Where Runizer keeps what is never committed, from the top of the project. */
-export const LOCAL = ".runizer/local";
+/** Ours: no work of anybody, so in no restore point. An older wave that changes is seen by CG-24. */
+export const isOurs = (path: string): boolean =>
+  [LOCAL, WAVES].some((folder) => path.startsWith(`${folder}/`));
 
 /**
  * The name of a restore point, a tree of git that holds: `files`; `ignores`, the files `.gitignore`; `rights`, those
@@ -122,7 +124,7 @@ interface Found {
 }
 const found = (top: string, listed: readonly string[]): Found[] =>
   [...new Set(listed)].flatMap((path) => {
-    const kind = path.startsWith(`${LOCAL}/`) ? null : kindIn(top, path);
+    const kind = isOurs(path) ? null : kindIn(top, path);
     return kind ? [{ path, kind }] : [];
   });
 

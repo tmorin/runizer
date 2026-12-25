@@ -16,7 +16,7 @@ async function main(): Promise<void> {
     return null;
   });
   if (!begun) return endWith(1);
-  answer({ outcome: "accepted", folder: begun.journal.folder });
+  answer({ outcome: "accepted", top: begun.top, held: begun.held });
   try {
     await work(begun);
   } catch (error) {

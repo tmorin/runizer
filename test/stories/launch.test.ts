@@ -44,7 +44,7 @@ test("CG-70 FM-42 a launch gives back its result, its time and its tokens, and a
   assert.match(figures, /"duration_ms":\d+/);
   const tokens = '{"claude-sonnet-5":{"input":120,"output":340,"cache_read":800,"cache_write":90}}';
   assert.ok(figures.includes(`"tokens":${tokens}`), figures);
-  const [folder] = project.runs();
+  const folder = project.local();
   assert.deepEqual(lines(project, "accepted")[0]?.["result"], NEEDS);
   assert.equal(project.read(`${folder}/raw/L1/brief.md`), project.launches()[0]?.brief);
   assert.match(project.read(`${folder}/raw/L1/output.jsonl`), /"subtype":"init"/);

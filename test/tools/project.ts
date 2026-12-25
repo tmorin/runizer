@@ -100,6 +100,11 @@ export class Project {
       stdio: "pipe",
     }).trim();
   }
+  /** But what is kept of a work without a commit, that waits for the next one (CG-07). */
+  status(): string {
+    const rows = this.git("status", "--porcelain").split("\n");
+    return rows.filter((one) => !one.endsWith(" .runizer/waves/")).join("\n");
+  }
   commit(): void {
     this.git("add", "-A");
     this.git("commit", "-qm", "First commit");
@@ -133,10 +138,19 @@ export class Project {
 
   /** The folders of the runs, the oldest first. */
   runs(): string[] {
-    const folder = ".runizer/local/waves";
+    const folder = ".runizer/waves";
     return existsSync(join(this.top, folder))
       ? readdirSync(join(this.top, folder)).map((id) => `${folder}/${id}`)
       : [];
+  }
+  /** What stays on the machine of the last run: raw answers, copies. */
+  local(): string {
+    return this.runs().at(-1)?.replace(".runizer/", ".runizer/local/") ?? "";
+  }
+  /** The lock: a work that moves, or that did not end well. */
+  held(): { wave: string; pid: number } | null {
+    const lock = ".runizer/local/lock";
+    return existsSync(join(this.top, lock)) ? JSON.parse(this.read(lock)) : null;
   }
   /** The lines of the journal of the last run. */
   journal(): { readonly kind: string; readonly [key: string]: unknown }[] {

@@ -28,7 +28,7 @@ test("CG-B7 a start says at once what will be done, then how it ends", (t) => {
     assert.match(run.stdout, said);
   assert.match(run.stdout, /\nGiven up: verification, asked twice, gave no result/);
   assert.equal(kinds(project)[0], "created");
-  assert.deepEqual(kinds(project).slice(-2), ["worker-ended", "announced"]);
+  assert.equal(kinds(project).at(-1), "state");
 });
 
 test("a text of the project cannot rewrite the screen", (t) => {
@@ -55,15 +55,32 @@ test("CG-06 a run that was cut keeps the folder: the next start says where it st
   const project = new Project(t);
   project.runizer("start", "--run", "one");
   const [folder] = project.runs();
-  const [created, worker, state] = project.journal();
-  project.write(
-    `${folder}/journal.jsonl`,
-    [created, worker, state].map((line) => JSON.stringify(line)).join("\n"),
-  );
+  const [created, state] = project.journal();
+  project.write(`${folder}/journal.jsonl`, [created, state].map((line) => JSON.stringify(line)).join("\n"));
+  // As its process left it: killed.
+  const id = folder?.split("/").at(-1);
+  project.write(".runizer/local/lock", JSON.stringify({ wave: id, pid: 1, boot: "before" }));
   const second = project.runizer("start", "--run", "two");
   assert.equal(second.status, 2);
   assert.match(second.stdout, /one-\w{4} is not over in this folder: its journal ends at .*running, needs/);
   assert.equal(project.runs().length, 1);
+});
+
+test("CG-06 a lock without a journal, or that cannot be read, is never taken over: the line to type is said", (t) => {
+  const project = new Project(t);
+  const wave = "20261222-x-91bd";
+  for (const [text, said] of [
+    [
+      JSON.stringify({ wave, pid: 1, boot: "before" }),
+      /it has no journal yet[\s\S]*rm \.runizer\/local\/lock/,
+    ],
+    ["", /cannot be read[\s\S]*rm \.runizer\/local\/lock/],
+  ] as const) {
+    project.write(".runizer/local/lock", text);
+    const run = project.runizer("start", "--run", "one");
+    assert.equal(run.status, 2);
+    assert.match(run.stdout, said);
+  }
 });
 
 test("CG-B0 an unknown option is refused", (t) => {
@@ -79,8 +96,9 @@ test("CG-B2 `start` is cut, and the work ends all the same", async (t) => {
   // As the terminal does: to all that this command started.
   process.kill(-(start.pid ?? 0), "SIGINT");
   await once(start, "exit");
-  for (let tries = 0; tries < 200 && kinds(project).at(-1) !== "worker-ended"; tries += 1) await wait(20);
-  assert.equal(kinds(project).at(-1), "worker-ended");
+  for (let tries = 0; tries < 200 && project.held(); tries += 1) await wait(20);
+  assert.equal(project.held(), null);
+  assert.match(project.read(`${project.runs()[0]}/run.md`), /Given up:/);
 });
 
 test("DR-08 a defect of the working process is shown, not waited for", (t) => {
@@ -88,11 +106,13 @@ test("DR-08 a defect of the working process is shown, not waited for", (t) => {
   project.runizer("start", "--run", "one");
   project.write(
     `${project.runs()[0]}/journal.jsonl`,
-    '{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"worker-ended","why":"x"}\n',
+    '{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"noted","what":"submodules","text":"x"}\n',
   );
+  const wave = project.runs()[0]?.split("/").at(-1);
+  project.write(".runizer/local/lock", JSON.stringify({ wave, pid: 1, boot: "before" }));
   const run = project.runizer("start", "--run", "two");
   assert.equal(run.status, 1);
-  assert.match(run.stdout, /A defect of Runizer:[\s\S]*worker-ended before the journal is created/);
+  assert.match(run.stdout, /A defect of Runizer:[\s\S]*noted before the journal is created/);
 });
 
 test("DR-08 a defect once the work has begun is shown too, and `start` does not wait", (t) => {
@@ -124,7 +144,7 @@ test("CG-B2 a working process that is killed: `start` says that the work stopped
   const second = project.runizer("start", "--run", "y");
   assert.match(second.stdout, /works now in this folder[\s\S]*git worktree/);
   assert.doesNotMatch(second.stdout, /remove/);
-  process.kill(Number(project.journal().find((one) => one.kind === "worker-started")?.["pid"]), "SIGKILL");
+  process.kill(project.held()?.pid ?? 0, "SIGKILL");
   const [exit] = await once(start, "exit");
   assert.equal(exit, 4);
   assert.match(said, /stopped in needs/);

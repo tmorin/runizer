@@ -5,6 +5,8 @@ import {
   type Action,
   beforeCode,
   filesSaid,
+  type Held,
+  LOCAL,
   listOfTexts,
   plannedFiles,
   type Results,
@@ -18,7 +20,6 @@ import {
   between,
   type Change,
   changedSince,
-  LOCAL,
   look,
   namesFollowed,
   type Point,
@@ -29,26 +30,26 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { METRICS } from "./end.ts";
 
 export interface Begun {
   /** The top of the project. */
   readonly top: string;
   readonly journal: Journal;
-  readonly harness_version: string | null;
+  readonly held: Held;
   /** The files that set up Runizer and the harnesses, as they were at the start. */
   readonly set_up: ReadonlyMap<string, string>;
 }
 
-export const setUpOf = (top: string): Begun["set_up"] =>
-  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, METRICS, ...SET_UP.but]);
+/** The journals and pages of the works before are among them; those of this one change all the time. */
+export const setUpOf = (top: string, { kept }: Journal): Begun["set_up"] =>
+  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, relative(top, kept), ...SET_UP.but]);
 
 /**
  * They would take effect at the next launch: whoever changed them, an agent, the tests or somebody else, nothing goes
  * on with them (CG-24).
  */
-export function setUpChanged({ top, set_up }: Begun): string[] {
-  const now = setUpOf(top);
+export function setUpChanged({ top, journal, set_up }: Begun): string[] {
+  const now = setUpOf(top, journal);
   return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
 }
 
@@ -194,7 +195,7 @@ export async function doCompare(
     moved:
       moved ??
       (now.local_not_ours
-        ? ".runizer/local is not a folder of ours any more"
+        ? ".runizer/waves or .runizer/local is not a folder of ours any more"
         : inside
           ? `nothing here can be seen nor put back: ${inside}`
           : shown

@@ -22,7 +22,7 @@ cost more than a medium one that passes at once: only the attempt and the result
 
 ## 2. What is recorded
 
-One file per run, and one for the steps of the wave, where lines are only added (section 4). Four kinds of line, all written by a script:
+Computed from the journals (S-173). Four kinds of line:
 
 | Line | Written | Fields |
 | --- | --- | --- |
@@ -56,22 +56,16 @@ indication, not a proof. Comparing profiles waits until several have really been
 
 ## 4. Where it is kept, and seen
 
-**Kept in the project, and committed (S-34).** What follows is proposed, to make that work:
+**Kept in the journals, that the project holds (S-173),** those of the runs given up included (CG-07): otherwise the waste would be the part nobody sees.
 
-- **One small file per run,** `.runizer/metrics/<run>.jsonl`, and one per wave for its own steps. Two machines or two branches never write in the same file: no
-  conflict when they are merged.
-- **Committed with the run,** by its closing; in a second commit, in the project, when the run changed another repository (CG-8I). What comes after that commit goes with the next one, at the latest with the closing of the wave.
-- **Failures are kept too.** The measures of a run blocked, given up or split go with the next commit (CG-07): otherwise the waste would be
-  the part nobody sees.
 - **The runner is a label,** chosen by the one who launches ("laptop", "ci"), "unnamed" otherwise. Never the name of the user or of the machine taken by
   itself: in a public project, everybody reads it.
-- **If the project wants no commit at all,** the files stay in the folder and Runizer says that they are not shared.
 
 **Seen in two places:**
 
 
 - **The final page** of a run and of a wave: duration, waiting, tokens per model, share redone.
-- **A command** of Runizer: the same figures across waves, by phase, model, profile, runner or period, from all the files. The file itself can be read by any other tool.
+- **A command** of Runizer: the same figures across waves, by phase, model, profile, runner or period, from all the journals.
 
 ## 5. Questions for the operator
 

@@ -83,8 +83,8 @@ test("CG-13 only a text of the folder is read inside it: nothing outside, no fol
   symlinkSync("a/b.txt", join(top, "in"));
   write(join(top, "own/x"), "x");
   symlinkSync("own", join(top, "way"));
-  assert.equal(readInside(top, "a/b.txt", "own"), "b");
-  assert.equal(readInside(top, "in", "own"), "b");
+  assert.equal(readInside(top, "a/b.txt", ["own"]), "b");
+  assert.equal(readInside(top, "in", ["own"]), "b");
   const nothing = [
     "out",
     `../${outside.split("/").slice(-2).join("/")}`,
@@ -101,5 +101,5 @@ test("CG-13 only a text of the folder is read inside it: nothing outside, no fol
     `../${top.split("/").at(-1)}/own/x`,
     "way/x",
   ];
-  for (const path of nothing) assert.equal(readInside(top, path, "own"), undefined, path);
+  for (const path of nothing) assert.equal(readInside(top, path, ["own"]), undefined, path);
 });

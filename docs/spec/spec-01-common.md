@@ -48,35 +48,36 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
 ```
 .runizer/
   settings.yaml                 written by the human only, committed
-  metrics/<run>.jsonl           committed; <wave>.jsonl for the steps of the wave
   needs/<need>.md               committed; one file per need found on the way
-  waves/<wave>/                 the same files as below, copied at a commit, only with include_run_files
+  waves/<wave>/                 committed (S-173)
+    journal.jsonl               what happened, in order, and the accepted results: the only source
+    wave.md                     the wave, readable, made by the script
+    runs/<run>/run.md           the run, readable, made by the script
+    page.md                     the final page
   local/                        never committed
-    lock
+    lock                        who works here
+    asked.jsonl                 what the commands ask, and what `start` has announced
     restore/                    restore points, apart from the history of the project
     waves/<wave>/
-      journal.jsonl             what happened, in order, and the accepted results: the only source
-      wave.md                   the wave, readable, made by the script
       status.md                 where it is, what is awaited; rewritten at each change
       raw/<launch>/             inputs and raw outputs
-      runs/<run>/run.md         the run, readable, made by the script
-      page.md                   the final page
+      saved/<launch>/           copies of what was put back
 docs/knowledge/                 see the specification of knowledge
 ```
 
 The copies of the runs done in parallel are not here: tools that search the folder of the project (a linter, a test runner) would find them. They are in the folder of the operator's account kept for Runizer, `copies/<wave>/<run>/`.
 
-A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
+A run alone has no `wave.md`: its page is beside its journal, `waves/<run>/run.md`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-01 | S | The state of a wave, a run or a task is computed from the journal alone. No agent writes in the journal. One process, the working process, decides, acts and writes what was done, for all the runs and tasks moving; a command only adds what is asked, and `start` what it has announced (S-99) |
-| CG-02 | S | The readable files are made from the journal. An edit by hand has no effect, and is reported |
-| CG-03 | S | A line of the journal is written after the effect it reports. Each effect can be recognised if the line is missing, so that a resumed wave neither loses it nor does it twice |
+| CG-01 | S | The state of a wave, a run or a task is computed from the journal alone. No agent writes in the journal. One process, the working process, decides, acts and writes what was done, for all the runs and tasks moving: nobody else writes there. What a command asks, and what `start` has announced, wait in `local/asked.jsonl` (S-99) |
+| CG-02 | S | The readable files are made from the journal. The working process keeps in memory what it wrote: if the journal differs, it is put back, and the work stops, naming it (FM-53). A page edited by hand has no effect |
+| CG-03 | S | A line of the journal is written after the effect it reports. Each effect can be recognised if the line is missing, so that a resumed wave neither loses it nor does it twice. **One exception, a commit:** it holds the journal, so the line that ends the run comes just before it, and the commit is looked for in git (CG-84). If the project refuses it, a line says so; otherwise nothing is written after the last commit |
 | CG-04 | S | A line cut or unreadable is ignored, wherever it is, and named; the action it was reporting is looked for on disk. Each line is one single write at the end of the file, with a line end before and after it |
 | CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project. The file is the one git names (`git rev-parse --git-path info/exclude`), shared by the worktrees of a project; the line is added once |
-| CG-06 | S | One wave, or one run alone, at a time in a working folder; two worktrees of the same project may each have their own (S-97). A lock names its process; the lock of a dead process is taken over, by one process only. Seen from another container, where its process cannot be looked for, it counts as dead after five minutes without a sign. A second start with a need is refused in the same folder, and says that an urgent fix can be made in another working folder of the project (a worktree, for instance), on the origin, from where the wave takes it in |
-| CG-07 | S | The measures are gathered in `local/`, then copied to `metrics/` just before a commit. Those of a run given up go with the next commit |
+| CG-06 | S | One wave, or one run alone, at a time in a working folder; two worktrees of the same project may each have their own (S-97). A lock names its process; the lock of a dead process is taken over, by one process only. Seen from another container, where its process cannot be looked for, it counts as dead after five minutes without a sign. The lock is removed when the work ends and leaves nothing to look at; otherwise it stays, and the human removes it to drop the work. Taken away or changed during the work, it is put back. A second start with a need is refused in the same folder, and says that an urgent fix can be made in another working folder of the project (a worktree, for instance), on the origin, from where the wave takes it in |
+| CG-07 | S | **The project keeps what a wave, or a run alone, produced** (S-173): its folder in `.runizer/waves/`, written there from the start, never copied, goes in each of its commits. What a run given up, or a wave without a commit, leaves there waits for the next commit of Runizer in this project, or for the human. Only the names of section 2 are taken. A project that ignores `.runizer/waves/` in its `.gitignore` keeps nothing in its commits. This folder is no work of anybody: no restore point holds it, it does not stop a start (CG-83), and only the folder of the work under way may change (CG-24) |
 | CG-09 | S | "Filed as a need" means: a file in `needs/` with what is wanted, why, and the run or wave it comes from, listed on the final page. The human launches a wave from it, or deletes it. Runizer never starts one by itself |
 
 ## 3. Identifiers
@@ -182,7 +183,7 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 | CG-21 | S | An unknown key, an unknown value or a combination that makes no sense is refused before anything is written, naming the key and what is allowed |
 | CG-22 | S | The launch may only choose the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter |
 | CG-23 | S | The settings are read once, at the start, and copied in the journal. A resumed wave keeps them |
-| CG-24 | S | A run whose change touches the set-up files, those of `.runizer/`, measures excepted, or of a harness, does not pass its verification (S-69). They would take effect at the next launch: the script compares them with those of the start after each launch and each pass of tests, before anything goes on, those that git ignores included, whoever changed them (an agent, the tests, somebody else). If one differs, the work stops there, with its name, and the next start is refused until the human has dropped this work. A link is followed inside the project only. Each adapter gives the list of its files, with the folders of skills (S-128), and without the instruction files for agents (S-57). The lists of all the known harnesses apply together. The change wished for is filed as a need |
+| CG-24 | S | A run whose change touches the set-up files, those of `.runizer/`, the folder of the work under way excepted, or of a harness, does not pass its verification (S-69). They would take effect at the next launch: the script compares them with those of the start after each launch and each pass of tests, before anything goes on, those that git ignores included, whoever changed them (an agent, the tests, somebody else). If one differs, the work stops there, with its name, and the next start is refused until the human has dropped this work. A link is followed inside the project only. Each adapter gives the list of its files, with the folders of skills (S-128), and without the instruction files for agents (S-57). The lists of all the known harnesses apply together. The change wished for is filed as a need |
 | CG-25 | S | Settings different from the defaults are shown at the start |
 | CG-26 | S | The harness is the one named, otherwise the one Runizer is launched from, otherwise the only known one installed, which is said (S-118). With several, or none, the start is refused, with their names |
 | CG-27 | S | A value of a setting that this version uses, or a command, whose requirement is marked [later], or is not in the version delivered (`docs/roadmap.md`, section 6), is refused as "not delivered yet". A key of the settings that this version does not use is refused as any unknown key (CG-21), whatever its value |
@@ -294,16 +295,16 @@ what goes on meanwhile.
 
 ## 9. Measures
 
-What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34).
+What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-70 | S | The four kinds of line, launch, verdict, change of state and miss, hold all the fields listed there. A launch writes its line even when it fails or is stopped; the events of the harness are read as they come, and what was seen is kept as "partial". The cost given by a harness is not recorded: money is computed from the tokens |
 | CG-71 | S | A verdict line names the launch judged and the launch that judges. Waiting for the human and pauses are counted apart |
 | CG-72 | S | A figure the harness does not give is "unknown", never zero |
-| CG-73 | S | No prompt, answer, code, name of user or name of machine is written in the measures; the label of the runner stands for the machine |
+| CG-73 | S | No prompt, answer, code, name of user or name of machine is in the measures that a command shows (CG-76); the label of the runner stands for the machine |
 | CG-74 | S | The measures stop nothing, unless a limit was given |
-| CG-76 | S | A command shows the figures of the final page from one wave to the next, from the committed files (`docs/ana/ana-20261222-metrics.md`, section 4) |
+| CG-76 | S | A command shows the figures of the final page from one wave to the next, computed from the journals (`docs/ana/ana-20261222-metrics.md`, section 4) |
 | CG-75 | S | When a cost or a duration limit was given, it is compared before each launch. Reached, the wave pauses and asks one question, of kind `limit`: raise it for this wave, or close. A launch already moving may go beyond, and the page says by how much. Unknown figures are shown with the comparison. After the answer "close", limits are no longer compared. What the launches still moving have already spent counts |
 
 ## 10. Files of the project and git
@@ -314,7 +315,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 | CG-81 | S | It never merges a pull request, rewrites a commit already made, rebases, or forces a push |
 | CG-82 | S | A push or a pull request needs an explicit setting |
 | CG-83 | S | At the start, changes not committed of files that git knows stop the launch, with their list. New files not ignored do not (S-116): they are listed, and are foreign changes there from the start (CG-88, CG-89), so the wave asks before a plan, a join, the origin or an operation of knowledge touches one. If a launch changes one all the same, its first content is copied to `local/` and kept (CG-8A), and the wave asks before it goes into a commit. A copy for parallel runs does not have them, and the page says so if there are any. A run alone with `commit: never` is not stopped by changes not committed: it leaves them alone and names them on its page |
-| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing, measures), so that it is recognised after a crash |
+| CG-84 | S | Every commit made by Runizer ends with a line naming its run or its wave, and its kind (run, knowledge, merge, closing), so that it is recognised after a crash |
 
 **Restore points**
 
@@ -326,7 +327,7 @@ What is recorded is in `docs/ana/ana-20261222-metrics.md`, section 2 (S-28, S-34
 
 **Several repositories (S-36, S-58)**
 
-The project holds `.runizer/`, knowledge, the measures and the journal, for all the repositories. The others hold only their changes.
+The project holds `.runizer/`, with the journals, and knowledge, for all the repositories. The others hold only their changes.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -336,7 +337,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-8F | S | A file is named `<repository>:<path>`; without a name, it is in the project |
 | CG-8G | S | The branch of the wave has the same name everywhere. In a repository other than the project, it is created just before the first run that changes it |
 | CG-8H | S | Origin, foreign changes, restore points, test command, clock and list of tests to repair are kept for each repository. The clock of each counts every launch of the wave once the wave has changed any repository, as a change in one may break another. The complete pass before an action that cannot be undone covers every repository declared |
-| CG-8I | S | When a run changed another repository than the project, its knowledge and its measures go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
+| CG-8I | S | When a run changed another repository than the project, its knowledge and its folder of `waves/` go in a second commit, in the project, of kind `knowledge`, made just after its own. After a crash between the two, the second is made on resuming |
 
 **Foreign changes (S-39)**
 
@@ -356,7 +357,7 @@ The project holds `.runizer/`, knowledge, the measures and the journal, for all 
 | CG-92 | S | **When the harness is unavailable** (quota reached, nobody logged in, server of the model busy or refusing), the wave is paused with the words of the harness. It tries again by itself at the time given by the harness; without a time, every 30 minutes. The human is told, and nothing is asked. If only they can repair it (login), `start` ends as for a question (CG-B1). When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82), once the threshold is chosen |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
 | CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The options reserved by CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
-| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, the accepted results and the measures, committed or still in `local/`, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
+| CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |
 | CG-96 | S | A command given from inside the launch of an agent, by the command line or by MCP, is refused when it concerns the wave or the run that agent works for, or a folder that wave uses (project, repositories declared, copies), except to read the state: an agent does not drive the run it works for. Elsewhere it is accepted: the tests of Runizer start Runizer. A convention, as in CG-67 |
 | CG-97 | S | `pause --now` also stops every launch moving, agents and tests, in every lane, as in CG-16. Their work goes on at the `resume` (CG-90), and this does not count as an interruption (CG-46). A join under way is put back (WV-72). A commit, or an action that cannot be undone, finishes first (CG-65). It is accepted on a wave already paused. A plain `pause` names the launches still moving (S-100) |
 
@@ -385,7 +386,7 @@ Every command accepts `--json`, which gives the same answer for a program.
 | CG-B2 | S | The work is a process apart. If `start` is cut, by its harness, by the keyboard or with its terminal, the work goes on. Without a need, `start` follows the work again: it first shows the open questions, and ends at once if something was never announced by the end of a `start` (a question, a pause that still holds, the end of the work), or if nothing can move without an answer or a `resume`; otherwise it ends as in CG-B1. When there is nothing to go on with nor to announce, it is refused by name |
 | CG-B3 | S | Every command says which commands make sense now: after an accepted `answer` or `resume`, `start`, so that the assistant is told again |
 | CG-B4 | S | `pause`, `resume`, `give-up` and `close` are recorded with how they came: typed, or asked by an assistant (by MCP, or without an interactive terminal, as in CG-67). An assistant must name the run or the wave; if several runs would end, it is refused once with their list, then accepted with their number, `--runs <n>` (S-101) |
-| CG-B5 | S | A line "asked" names the working process that held the lock, or none. A new working process drops, and names, a `give-up`, a `close`, a `resume` or a yes to what cannot be undone that was addressed to another process: it must be asked again. Addressed to none, it is applied by the process that the same command launched. Any other thing asked is applied (S-99) |
+| CG-B5 | S | A line of `asked.jsonl` names the working process that held the lock, or none. A new working process drops, and names, a `give-up`, a `close`, a `resume` or a yes to what cannot be undone that was addressed to another process: it must be asked again. Addressed to none, it is applied by the process that the same command launched. Any other thing asked is applied (S-99) |
 | CG-B6 | S | **Conditions to start** (S-113). Also checked: the version of Node; the project is on a branch, otherwise the refusal gives the line that creates one; git can name the author of a commit, unless the run commits nothing (`commit: never`). All the problems are shown at once, each with what was found and what to type, then "nothing written, no agent launched" |
 | CG-B7 | S | **Every `start` with a need says at once what will be done** (S-114), from the settings and the case: identifier, harness, profile; branch and where it comes from, commits, whether it pushes; what is written in the project; limit of cost, or "no limit"; what is known of the tests; the files not known to git. It asks nothing. It gives no forecast of the cost, but the range measured in this project, once there is one |
 | CG-B8 | S | **At the end, how to keep the work and how to drop it** (S-114): the lines to type, only when they work as they are. Otherwise the page says what to do. Runizer types neither |
@@ -438,7 +439,7 @@ Not settled before, open to correction:
 - The identifiers carry four random characters, so that two machines never give the same one.
 - One branch per run is [later]: it is useful mostly with pull requests.
 - A run changes a single repository (CG-8E): the change of a contract between two repositories is cut into runs that each leave both working. Accepted (S-59).
-- Knowledge and measures of all the repositories are in the project (CG-8I).
+- Knowledge and the folders of the waves of all the repositories are in the project (CG-8I).
 - What authorises, loosens or raises is typed in an interactive terminal (CG-67).
 - The list of the set-up files of a harness belongs to its adapter (CG-24).
 - A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection. The same for the packages that a technical analysis tries: its copy is not a sandbox.

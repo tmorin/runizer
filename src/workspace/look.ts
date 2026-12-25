@@ -1,9 +1,10 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
+import { LOCAL, WAVES } from "../domain/index.ts";
 import { append, changedAfter, isNoFolder, isReadable, kindOf, makePrivate, read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, said } from "./git.ts";
-import { LOCAL, namesIn, type Point } from "./point.ts";
+import { isOurs, namesIn, type Point } from "./point.ts";
 
 /** What a project is before a start. Nothing is changed by looking. */
 export interface Project {
@@ -51,9 +52,7 @@ export async function look(place: string): Promise<Project> {
     ),
     author: author.exit === 0,
     local_not_ours:
-      [".runizer", ".runizer/metrics", LOCAL, `${LOCAL}/waves`, `${LOCAL}/metrics`].some((folder) =>
-        isNoFolder(join(top, folder)),
-      ) ||
+      [".runizer", WAVES, LOCAL, `${LOCAL}/waves`].some((folder) => isNoFolder(join(top, folder))) ||
       (await said(top, "ls-files", "--", LOCAL)) !== "" ||
       // Another project of git put at this place (a submodule).
       /^160000 /m.test(await said(top, "ls-files", "--stage", "--", ".runizer")),
@@ -67,7 +66,7 @@ const closed = (path: string): boolean => {
 };
 
 /** What Runizer writes there while an agent works. Anything else is of nobody: a test could hide in it. */
-const OURS = ["waves", "metrics", "restore", "try"];
+const OURS = [WAVES, ...["waves", "restore", "try"].map((name) => `${LOCAL}/${name}`)];
 
 /** The files written after this time that the restore point does not hold (CG-85). */
 export interface Unseen {
@@ -83,7 +82,7 @@ export async function unseenSince(top: string, time: string, point: Point): Prom
   const known = new Set(await namesIn(top, point));
   const recent = (await list()).filter(
     (path) =>
-      !OURS.some((one) => path.startsWith(`${LOCAL}/${one}/`)) &&
+      !OURS.some((one) => path.startsWith(`${one}/`)) &&
       (hidden.has(path) || !known.has(path)) &&
       changedAfter(join(top, path), time),
   );
@@ -101,11 +100,18 @@ export async function uncommitted(top: string): Promise<string[]> {
   return [...changed, ...unknown];
 }
 
+/** The journals and pages that no commit holds yet: those of this work, and of those before it that made no commit. */
+export async function kept(top: string): Promise<string[]> {
+  const list = await said(top, "ls-files", "-z", "--others", "--exclude-standard", "--", WAVES);
+  return list.split("\0").filter((path) => KEPT.test(path) && kindOf(join(top, path)) === "file");
+}
+const KEPT = new RegExp(`^${WAVES}/\\d{8}-[\\w-]+/(journal\\.jsonl|(wave|run)\\.md)$`);
+
 /** Git follows this file: it is a part of the project. */
 export const follows = async (top: string, path: string): Promise<boolean> =>
   (await said(top, "ls-files", "--", path)) !== "";
 
-/** Reads `git status --porcelain=v2 -z`: a file moved takes two places, the second one is its old name. */
+/** But ours. Reads `git status --porcelain=v2 -z`: a file moved takes two places, the second one is its old name. */
 export function files(status: string): Pick<Project, "changed" | "unknown"> {
   const changed: string[] = [];
   const unknown: string[] = [];
@@ -121,7 +127,8 @@ export function files(status: string): Pick<Project, "changed" | "unknown"> {
       index += 1;
     }
   }
-  return { changed, unknown };
+  const theirs = (path: string) => !isOurs(path);
+  return { changed: changed.filter(theirs), unknown: unknown.filter(theirs) };
 }
 
 /** Our folder is closed to others, and hidden from git, once, without touching a file of the project (CG-05). */

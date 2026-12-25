@@ -181,7 +181,7 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | --- | --- | --- |
 | 1 | Both repositories are checked, clean, and locked | CG-8C, CG-8D |
 | 2 | Roadmap: r01 in `api` accepts both forms; r02 in `web` uses the new one; r03 in `api` removes the old one. r04, in `web`, is apart, in the lane of r02 | WV-33, CG-8E |
-| 3 | r01: a commit in `api`, on a branch of the same name, then one in `web` for knowledge and measures | CG-8G, CG-8I |
+| 3 | r01: a commit in `api`, on a branch of the same name, then one in `web` for knowledge and what is kept of the run | CG-8G, CG-8I |
 | 4 | One copy is made, prepared, and a test passes there: the lane may start. r02 and r04 work at the same time, each in its copy | WV-70, WV-76 |
 | 5 | An agent of r02 changes a file of `api`: put back, and its work counts as failed | CG-8E |
 | 6 | The verification of r04 passes first, r02 having lost a try: r04 joins; r02 then no longer fits: a task "make it fit", one return, its verification again, and it joins | WV-71, WV-72 |

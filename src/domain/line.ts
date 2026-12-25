@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 4;
+export const JOURNAL_FORM = 5;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -79,8 +79,12 @@ export const isReader = (one: Activity): one is Reader => documentOf(one)?.reade
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
 /** Only these may change the files (AG-20). */
+/** Where Runizer keeps what is never committed, from the top of the project. */
+export const LOCAL = ".runizer/local";
+/** What the project keeps of each wave, or run alone: the journal, and the pages made from it (S-173). */
+export const WAVES = ".runizer/waves";
 /** Where any agent may try something, and write its logs: made for each launch, and removed after it (AG-14). */
-export const TRIES_IN = ".runizer/local/try";
+export const TRIES_IN = `${LOCAL}/try`;
 export const mayChange = (one: Activity): boolean => one === "task" || one === "light-work";
 
 /** Tokens by kind; `null` is "unknown", never zero (CG-72). */
@@ -120,6 +124,7 @@ const contents = [
     need: z.string().min(1),
     settings: settingsRead,
     harness: z.string(),
+    harness_version: z.string().nullable(),
     /** The model of each size, for all the launches. */
     models: z.record(size, z.string()),
     /** The start: its branch, its commit, the files unknown to git (CG-83). */
@@ -136,14 +141,6 @@ const contents = [
       }),
     }),
   }),
-  z.strictObject({
-    kind: z.literal("worker-started"),
-    pid: z.int(),
-    boot: z.string(),
-    runizer: z.string(),
-    harness_version: z.string().nullable(),
-  }),
-  z.strictObject({ kind: z.literal("worker-ended"), why: z.string() }),
   state,
   z.strictObject({
     kind: z.literal("launch-started"),
@@ -238,7 +235,6 @@ const contents = [
   }),
   /** A task made by the script, for what the verification of the whole refused (RN-55). */
   z.strictObject({ kind: z.literal("statement-written"), statement: taskOfScript }),
-  z.strictObject({ kind: z.literal("committed"), commit: z.string(), files: z.array(z.string()) }),
   /** Changed by others during the work (CG-88), or by the tests (EN-39). */
   z.strictObject({
     kind: z.literal("foreign-change"),
@@ -261,26 +257,17 @@ export type LineOf<K extends LineContent["kind"]> = Extract<LineContent, { kind:
 /** A line of the working process: `n` follows `n`. */
 export type Line = LineContent & { readonly n: number; readonly at: string };
 
-const announced = z.strictObject({
-  at: time,
-  kind: z.literal("announced"),
-  token: z.string(),
-  /** The last line that a `start` has said (CG-B1). */
-  up_to: count,
-});
-/** A line written by a command: no `n`. */
-export type CommandLine = z.infer<typeof announced>;
-
 const place = { n: z.int().positive(), at: time };
-const known = z.discriminatedUnion("kind", [
-  ...contents.map((one) => one.extend(place)),
-  announced,
-] as unknown as [typeof announced, ...(typeof announced)[]]) as unknown as z.ZodType<Line | CommandLine>;
+const [first, ...others] = contents;
+const known: z.ZodType<Line> = z.discriminatedUnion("kind", [
+  first.extend(place),
+  ...others.map((one) => one.extend(place)),
+] as unknown as [typeof first, ...(typeof first)[]]) as unknown as z.ZodType<Line>;
 
-const KINDS: readonly string[] = [...contents.map((one) => one.shape.kind.value), "announced"];
+const KINDS: readonly string[] = contents.map((one) => one.shape.kind.value);
 
 /** Reads one line; the message of the error says the key, what was found and what is allowed. */
-export function readLine(value: unknown): Line | CommandLine {
+export function readLine(value: unknown): Line {
   const kind = z.object({ kind: z.string() }).safeParse(value).data?.kind;
   if (kind !== undefined && !KINDS.includes(kind)) throw new UnknownKind(kind);
   const read = known.safeParse(value);
@@ -289,5 +276,3 @@ export function readLine(value: unknown): Line | CommandLine {
 }
 
 export class UnknownKind extends Error {}
-
-export const byCommand = (line: Line | CommandLine): line is CommandLine => line.kind === "announced";

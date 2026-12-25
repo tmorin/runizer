@@ -17,7 +17,7 @@ test("RN-11 each check is looked for in the tests that passed at the start, and 
   assert.deepEqual(answers(project), ["K1 not-yet", "K2 already-true"]);
   assert.match(run.stdout, /P1: 2 passed, 0 failed/);
   assert.equal(project.journal().filter((line) => line.kind === "tests-started").length, 2);
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
 });
 
 const ENDS: [string, (project: Project) => void, RegExp][] = [

@@ -144,17 +144,16 @@ It never changes the verdict. **The script gives:** the failures and rounds, the
 By the script alone, in this order:
 
 1. every check has its verdict, and the files have not changed since, those changed by the retrospective left out;
-2. the page of the run is made; the measures, and the files of the run if the settings say so, are copied;
-3. one commit: the change, knowledge and measures (a second one in the project if the run changed another repository, CG-8I). Its message: the subject of the planning, what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
-4. push, if the settings say so (WV-81);
-5. the state `done`.
+2. the line `done` is written, as the commit holds the journal (CG-03), then the page of the run is made;
+3. one commit: the change, knowledge, and the folder of `waves/` (CG-07) (a second one in the project if the run changed another repository, CG-8I). Its message: the subject of the planning, what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
+4. push, if the settings say so (WV-81). If the project refuses the commit, a line says so after `done` (RN-72).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum, and the direction taken; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were. |
-| RN-71 | S | Without change nor knowledge, no commit is made: the measures wait for the next one (CG-07), and the run is `done` |
+| RN-71 | S | Without change nor knowledge, no commit is made: what is kept waits for the next one (CG-07), and the run is `done` |
 | RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other goes to the diagnosis, with its message (S-168). So does a hook that changes files again at the second commit |
-| RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). Its measures are kept in `local/` and go with the next commit of the wave; a run alone makes a commit of them |
+| RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). What is kept of it goes with the next commit (CG-07) |
 
 ## 9. Split
 
@@ -187,7 +186,7 @@ By the script alone, in this order:
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
 | RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
 | RN-A4 | S | `waiting`: its work stays in the folder, since nothing else runs. The answers are to go on or to give up |
-| RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, measures, even if the run is given up. The page says so. The origin is not taken in |
+| RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, the folder of `waves/`, even if the run is given up. The page says so. The origin is not taken in |
 
 ## 12. Stories to test
 

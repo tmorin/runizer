@@ -30,13 +30,14 @@ Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is 
 ```mermaid
 sequenceDiagram
   participant C as Command
+  participant A as asked.jsonl
   participant J as Journal
   participant W as Working process
-  C->>J: asked: pause
+  C->>A: asked: pause
   opt no working process
     C->>W: starts it
   end
-  W->>J: sees the line, decides, acts
+  W->>A: sees the line, decides, acts
   W->>J: outcome: accepted, or refused
   J-->>C: outcome
   Note over C: after a few seconds without outcome: "asked, not seen yet"

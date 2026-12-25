@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 4,
+    form: 5,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -19,6 +19,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       models: {},
     },
     harness: "claude-code",
+    harness_version: "2.1.357",
     models: { small: "haiku", medium: "sonnet", large: "opus" },
     repositories: {
       main: {
@@ -31,14 +32,6 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       },
     },
   },
-  "worker-started": {
-    kind: "worker-started",
-    pid: 4121,
-    boot: "9c1e",
-    runizer: "0.0.1",
-    harness_version: null,
-  },
-  "worker-ended": { kind: "worker-ended", why: "over" },
   state: {
     kind: "state",
     of: "run",
@@ -114,7 +107,6 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       check: { read: "the whole change", why: "all is verified again" },
     },
   },
-  committed: { kind: "committed", commit: "3f2a9c1", files: ["src/total.js"] },
   "foreign-change": { kind: "foreign-change", put_back: false, files: ["a.txt"], saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
 };

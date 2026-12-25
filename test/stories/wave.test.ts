@@ -29,11 +29,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   const project = new Project(t);
   project.write("notes.txt", "mine");
   project.agentsAnswer(...all);
-  const before = [
-    project.git("rev-parse", "HEAD"),
-    project.git("status", "--porcelain"),
-    project.git("branch"),
-  ];
+  const before = [project.git("rev-parse", "HEAD"), project.status(), project.git("branch")];
   const wave = project.wave();
   assert.match(wave.stdout, /^Wave \d{8}-let-users-export/);
   assert.match(wave.stdout, /commits +none, and no branch/);
@@ -85,13 +81,8 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(page, /^- X1\. The PDF: another need, put aside$/m);
   assert.match(page, /^\*\*The roadmap is ready\.\*\* None of its runs is done/m);
   assert.match(page, /tokens read, [\d,]+ written\.$/m);
-  assert.deepEqual(
-    [project.git("rev-parse", "HEAD"), project.git("status", "--porcelain"), project.git("branch")],
-    before,
-  );
-  const measures = project.read(`.runizer/local/metrics/${folder?.split("/").at(-1)}.jsonl`);
-  assert.match(measures, /"activity":"roadmap"/);
-  assert.doesNotMatch(measures, /"run":|"run_form":/);
+  assert.deepEqual([project.git("rev-parse", "HEAD"), project.status(), project.git("branch")], before);
+  assert.equal(project.held(), null);
 });
 
 test("CG-85 what a step leaves is said: its own commit, and files that git ignores", (t) => {
@@ -128,7 +119,7 @@ test("CG-14 CG-15 a step asked twice closes the wave, and what it wrote is put b
   const badly = { result: { ...cause, statements: [], outcome: "ok" }, files: { "src/total.js": "broken" } };
   project.agentsAnswer({ result: findings }, badly, badly);
   assert.match(project.wave().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
   assert.deepEqual(moves(project).slice(-2), ["closing malformed", "closed closed"]);
   assert.match(
     project.read(`${project.runs()[0]}/wave.md`),
@@ -189,14 +180,6 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   assert.equal(left[8]?.match(/^- /gm)?.length, 1);
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /Found by another agent who read all this, and left\n\n- noted: A word is missing/);
-  const verdicts = project
-    .read(`.runizer/local/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`)
-    .match(/.*"by":"L\d+","passed".*/g);
-  assert.match(
-    verdicts?.[0] ?? "",
-    /"launches":\["L1","L2","L3","L4"\],"by":"L5","passed":false,"serious":2,"noted":1,"open":3/,
-  );
-  assert.match(verdicts?.[1] ?? "", /"launches":\["L1","L2","L6","L7"\],"by":"L8","passed":true/);
 });
 
 test("CG-40 S-166 the maximum: read three times and still refused, the wave closes and says why", (t) => {
@@ -309,6 +292,8 @@ test("CG-08 CG-30 CG-40 in HIGH: the larger model; three rounds, and a name take
   assert.match(launches[8]?.brief ?? "", /given in the rounds before[^\n]*\bC9\b/);
   assert.match(launches[9]?.brief ?? "", /C9: this name was given to something else in a round before/);
   assert.deepEqual(launches[0]?.args.slice(-4), ["--model", "opus", "--effort", "medium"]);
-  const measures = project.read(`.runizer/local/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`);
-  assert.match(measures, /"size_wanted":"large","size":"large","effort":"medium","model_asked":"opus"/);
+  assert.match(
+    project.read(`${project.runs()[0]}/journal.jsonl`),
+    /"size_wanted":"large","size":"large","effort":"medium","model_asked":"opus"/,
+  );
 });

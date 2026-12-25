@@ -3,6 +3,7 @@ import {
   beforeCode,
   type Line,
   type LineOf,
+  LOCAL,
   leadsTo,
   type Named,
   type Needs,
@@ -12,6 +13,7 @@ import {
   type Run,
   type Statement,
   type Statements,
+  WAVES,
   type Work,
   workOf,
 } from "../domain/index.ts";
@@ -66,7 +68,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
       ...(files.length > 0 ? files : ["No file."]),
       ...(committed
-        ? ["", `One commit: ${committed.commit}`]
+        ? ["", `One commit, on the branch ${code(main.branch)}; its last line is \`${runMark(created)}\`.`]
         : files.length > 0
           ? ["", "Nothing is committed."]
           : []),
@@ -317,9 +319,8 @@ export const tokensSaid = (count: number | null | undefined): string =>
 export function afterwards(run: Run): string[] {
   const { id, repositories } = run.created;
   const { origin, branch } = repositories.main;
-  // Without its journal, a run is over for the next start; its page and its copies stay (CG-85).
-  const folder = `.runizer/local/waves/${id}`;
-  const journal = `rm ${typed(`${folder}/journal.jsonl`)}`;
+  // Without its lock, a run is over for the next start; its journal, its page and its copies stay (CG-85).
+  const free = `rm ${LOCAL}/lock`;
   const go = `git switch ${typed(origin)}`;
   if (run.state === "done" && !run.committed)
     return [
@@ -351,11 +352,16 @@ export function afterwards(run: Run): string[] {
     ];
   // By the index: given names, `stash` stumbles on a file that is new, or that is not there any more.
   const names = left.map(typed).join(" ");
-  const aside = `git --literal-pathspecs add -A -- ${names} && git stash push --staged && `;
+  const stage = [
+    ...(left.length > 0 ? [`git --literal-pathspecs add -A -- ${names}`] : []),
+    // Its commit holds them, and what came after changed them.
+    ...(run.committed ? [`git add -u -- ${WAVES}/${id}`] : []),
+  ];
+  const aside = stage.map((one) => `${one} && `).join("");
   return [
     `The project is on the branch ${code(branch)}, with what the run left there. No other run starts in this folder before it is dropped. This line drops it; what is not committed, it leaves aside in git (\`git stash list\`):`,
     "",
-    `    ${left.length > 0 ? aside : ""}${drop} && ${journal}`,
+    `    ${aside}${aside ? "git stash push --staged && " : ""}${drop} && ${free}`,
     ...(saved
       ? [
           "",

@@ -46,7 +46,6 @@ repos:
   api:
     path: ../api
     test: {run: npm test, in: .}
-include_run_files: false
 commit_trailer: "Refs: ABC-1"
 limits:
   cost: 20
@@ -83,7 +82,6 @@ models:
 | `.test.report` | a result file in the form JUnit XML | found; without it, CG-AE |
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
 | `.prepare.run` | the command that makes a copy ready | found |
-| `include_run_files` | `true`, `false` | `false` |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
 | `limits.cost` | US dollars | none |
 | `limits.duration` | a duration, waiting left out | none |
@@ -127,10 +125,9 @@ Seen in `src/export.js`, function `toCsv`.
 
 ## 4. Measures
 
-`.runizer/metrics/<run>.jsonl` or `<wave>.jsonl`, committed. One object per line, only added. The first line gives the form.
+What `measures --json` gives (CG-76), computed from the journals of `.runizer/waves/` each time, kept nowhere (S-173). One object per line.
 
 ```jsonl
-{"kind":"file","form":1,"of":"20261222-export-csv-91bd-r02"}
 {"kind":"launch","at":"2026-12-22T10:05:00.000Z","launch":"L17","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"task","task":"T2","why":"rework","attempt":2,"runner":"laptop","harness":"claude-code","harness_version":"2.1.357","runizer":"0.3.1","profile":"LOW","run_form":"full","work":"hard","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"partial":false,"duration_ms":182000,"knowledge":["operational/integration-tests-need-redis"],"knowledge_bytes":2100,"skills_listed":6,"lane":null,"inputs_bytes":14000,"refusals":0,"ended":"answered"}
 {"kind":"launch","at":"2026-12-22T10:09:00.000Z","launch":"L18","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"tests","scope":"partial","why":"first","runner":"laptop","runizer":"0.3.1","tests":212,"red":0,"unstable":1,"not_run":0,"duration_ms":41000,"ended":"answered"}
 {"kind":"verdict","at":"2026-12-22T10:10:00.000Z","launches":["L17"],"by":"L18","passed":true,"serious":0,"noted":0,"open":0}
@@ -151,7 +148,7 @@ Seen in `src/export.js`, function `toCsv`.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| FM-20 | S | On the change of state of a run to an end state, the line also holds `work`, `tasks` and `files_changed`. For a run alone, the file goes with the commit, so its last line is the one that begins the closing: it holds `files_changed`, as a light run has neither `work` nor `tasks`, and does not say `done`, as a hook may still refuse the commit. The waiting is computed from the lines `state` of a wave, whose marks are written there too: `paused` with its reason, `waiting` |
+| FM-20 | S | On the change of state of a run to an end state, the line also holds `work`, `tasks` and `files_changed`. A light run has neither `work` nor `tasks`. The waiting is computed from the lines `state` of a wave, whose marks are written there too: `paused` with its reason, `waiting` |
 | FM-21 | S | The cost is not written: it is computed when shown (CG-70) |
 
 ## 5. Knowledge
@@ -204,7 +201,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| FM-30 | S | `kind` is `run`, `knowledge`, `merge`, `closing` or `measures` (RN-73). Both last lines are in the form of the trailers of git, in one block, so that `git log` finds them |
+| FM-30 | S | `kind` is `run`, `knowledge`, `merge` or `closing`. Both last lines are in the form of the trailers of git, in one block, so that `git log` finds them |
 | FM-31 | S | If a branch with this name exists and is not that of this wave, the start is refused, with its name |
 
 ## 7. What Runizer answers
@@ -369,34 +366,30 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 ## 9. The journal
 
-`journal.jsonl`, one object per line, only added (CG-01 to CG-04). Two envelopes:
+`journal.jsonl`, one object per line, only added (CG-01 to CG-04):
 
 ```jsonl
-{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":4,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
-{"n":2,"at":"2026-12-22T10:00:00.010Z","kind":"worker-started","pid":4121,"boot":"9c1e","runizer":"0.3.1","harness_version":"2.1.357","for":null}
-{"n":3,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
-{"n":4,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
-{"at":"2026-12-22T10:01:00.000Z","kind":"asked","token":"a91c","worker":"9c1e-4121","by":"assistant","command":"pause","options":{"now":false}}
-{"n":5,"at":"2026-12-22T10:01:00.050Z","kind":"answered","token":"a91c","outcome":"accepted"}
-{"n":6,"at":"2026-12-22T10:01:00.060Z","kind":"paused","reason":"human","token":"a91c"}
-{"n":7,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000}}
-{"n":8,"at":"2026-12-22T10:03:10.100Z","kind":"judged","launches":["L1"],"by":"script","passed":true}
-{"n":9,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","result":{"outcome":"done","reason":"","statements":[],"fields":{},"question":null}}
-{"n":10,"at":"2026-12-22T10:03:10.300Z","kind":"decided","uses":["L1"],"lines":[{"kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"},{"kind":"noted","what":"submodules","text":"The inside of the submodule `lib` is not covered."}]}
+{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":5,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","harness_version":"2.1.357","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
+{"n":2,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
+{"n":3,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
+{"n":4,"at":"2026-12-22T10:01:00.050Z","kind":"answered","token":"a91c","outcome":"accepted"}
+{"n":5,"at":"2026-12-22T10:01:00.060Z","kind":"paused","reason":"human","token":"a91c"}
+{"n":6,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000}}
+{"n":7,"at":"2026-12-22T10:03:10.100Z","kind":"judged","launches":["L1"],"by":"script","passed":true}
+{"n":8,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","result":{"outcome":"done","reason":"","statements":[],"fields":{},"question":null}}
+{"n":9,"at":"2026-12-22T10:03:10.300Z","kind":"decided","uses":["L1"],"lines":[{"kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"},{"kind":"noted","what":"submodules","text":"The inside of the submodule `lib` is not covered."}]}
 ```
 
-**Written by the working process:** `n` follows `n`, without a hole. **Written by a command:** no `n`; a `token` made at random, and the working process it speaks to (CG-B5). Every line may name `run`, `task`, `launch` and `repository`.
+`n` follows `n`, without a hole. Every line may name `run`, `task`, `launch` and `repository`.
 
 | Kind | Holds | Changes |
 | --- | --- | --- |
-| `created` | the form, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
-| `worker-started`, `worker-ended` | process, start of the machine, versions of Runizer and of the harness, the token it was started for; why it ended | who may write |
-| `asked`, `announced` | a command and how it came; up to which line a `start` has said everything | written by commands |
+| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |
 | `decided` | for a direction, its `subject` (CG-53); `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
 | `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave `closed`: its `result` | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
-| `launch-ended` | how, version of the harness, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
+| `launch-ended` | how, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `taken_out`, what nobody named and was put back (RN-51); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
@@ -412,24 +405,30 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run, the branch, the commit | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
-| `committed`, `pushed` | repository, commit, kind; branch, refused or not | git |
+| `pushed` | repository, branch, refused or not | git |
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `edited-by-hand` (CG-02), `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-50 | S | The list of kinds is closed. A kind of line that this version does not know makes the journal unreadable for it: refused, as in CG-90 |
 | FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
 | FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. What misses its line of end follows section 4 of `spec-07-engine.md`; the script first writes that line, `lost`, with the figures seen |
-| FM-53 | S | A journal that is not as the working process wrote it stops the work, which says so and writes nothing more: nobody edits it (CG-02) |
+| FM-53 | S | A journal that is not, byte for byte, what the working process wrote stops the work: it is put back as it was, `start` says so, and nothing goes on (CG-02, EN-38). The same holds for a file put beside it, which is taken out |
 | FM-56 | S | The diagnosis has no line of its own: its direction is in its accepted result, with the subject that the script computed in `decided`, and CG-53 counts these |
-| FM-54 | S | The lines of measures (section 4) are made from the journal, never kept apart |
+| FM-54 | S | The measures (section 4) are computed from the journal, never kept apart |
 | FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each pass, and read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines). Lost, it is made again by a complete pass (CG-A3) |
 
-**The other files of `local/`:** `lock` and the lock of a repository hold `pid`, `boot`, `at`, `wave`; `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A; `try/`, at the top, the tries of the launch under way (AG-14); `run.md` the page of a run alone; `defect.txt` the message of a working process that failed.
+**What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, `boot`; `asked.jsonl` holds what the commands ask, each with a `token` made at random and the working process it speaks to (CG-B5), and `announced`, up to which line a `start` has said everything:
+
+```jsonl
+{"at":"2026-12-22T10:01:00.000Z","kind":"asked","token":"a91c","worker":"9c1e-4121","by":"assistant","command":"pause","options":{"now":false}}
+```
+
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A; `try/`, at the top, the tries of the launch under way (AG-14); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

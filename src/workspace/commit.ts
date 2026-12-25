@@ -13,7 +13,7 @@ export type Committed =
   /** A hook changed what goes in the commit: it is made, and is not what was verified. */
   | { readonly commit: string; readonly other: string[] };
 
-/** `verified`: the files must still be as they were then, but those `apart`; `message`: a file; `mark`: its last line, by which
+/** `verified`: the files must still be as they were then, but those `apart`, ours; `message`: a file; `mark`: its last line, by which
  * the commit is found again (CG-84). Hooks are never bypassed. */
 export async function commit(
   top: string,
@@ -57,10 +57,17 @@ export async function commit(
   const after = (await changedSince(top, verified)).map((one) => one.path);
   const other = [
     ...after.filter((path) => paths.includes(path) && !apart.includes(path)),
-    ...paths.filter((path) => made.get(path) !== wanted.get(path)),
+    // A page may be put in the form of the project; the journal, never.
+    ...paths.filter(
+      (path) => made.get(path) !== wanted.get(path) && !(apart.includes(path) && path.endsWith(".md")),
+    ),
     ...touched.filter((path) => path !== "" && !paths.includes(path)),
     ...(trailers.split("\n").includes(mark) ? [] : ["the last line of its message"]),
   ];
+  // A hook may have changed our files and left them so: they are here as the commit holds them.
+  const held = apart.filter((path) => made.has(path));
+  await unstage(top, named);
+  await done(top, ["checkout-index", "--force", "-z", "--stdin"], held.map((path) => `${path}\0`).join(""));
   return other.length > 0 ? { commit: now, other: [...new Set(other)] } : { commit: now };
 }
 

@@ -20,7 +20,7 @@ The tables of states are in `spec-02-wave.md`, section 2, and `spec-03-run.md`, 
 | EN-03 | S | **A result is used once.** An accepted result, a refusal, an answer or a join waits until a line names it in `uses`. It is not looked at again afterwards |
 | EN-04 | S | What does not wait for anything else is started in the same turn. The engine then sleeps until something ends, something is asked, or a time comes (section 5) |
 | EN-05 | S | When there is nothing to do, nothing moves, no question is open, there is no pause and the wave is not closed, it is a defect: the work stops with the state in its message. It never waits in silence |
-| EN-06 | S | What is asked by a command is treated before any new launch. A `close` or a `give-up` comes before everything else; a run whose commit is already made is first written `done` |
+| EN-06 | S | What is asked by a command is treated before any new launch. A `close` or a `give-up` comes before everything else; a run whose commit is already made is `done` |
 
 ## 2. Order
 
@@ -56,14 +56,14 @@ A **stop** is a kill, a crash or a machine switched off. Before anything new:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-35 | S | **A commit is looked for in git,** by its last lines (CG-84). Found: its line is written. Not found: it is made again |
+| EN-35 | S | **A commit is looked for in git,** by its last lines (CG-84): the journal ends on the line that ends the run, and the lock is still there. Found: the folder is freed. Not found: it is made again |
 | EN-36 | S | **An action that cannot be undone is never guessed:** the human is asked, with the output already seen (CG-65) |
 | EN-37 | S | **Everything else is done again.** A launch goes on with the work begun (CG-90); a result already given is judged again; tests, a push, a file, a message to the human are simply done once more. What moves the files of the project by itself (join, origin taken in, work set aside or taken again, commit with the hooks of the project) takes a restore point first, and starts again from it |
 | EN-32 | S | With or without stops, even while these rules are applied, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
 | EN-33 | S | **Three stops in a row while the same thing moved:** the work is paused, reason `defect`, and the human is told. Otherwise a launch that fills the memory of the machine, for instance, would start again without end |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
-| EN-38 | S | **An agent never writes the state.** The journal and the results are in the folder of the project, so an agent could write there: they are compared around each launch and each pass of tests. If they differ, what Runizer wrote is put back first, then the wave is paused, reason `defect`, with what changed: otherwise the next `start` would believe the wrong lines |
+| EN-38 | S | **An agent never writes the state.** The journal is in the folder of the project, so an agent could write there: it is compared before each action with what the working process wrote. If it differs, it is put back first, then the work stops, reason `defect` (FM-53): otherwise the next `start` would believe the wrong lines |
 | EN-39 | S | **Nothing is left behind.** When a launch or a pass of tests ends, even well, what still bears its mark is killed, then the files are compared. A file that git follows and that the tests changed is put back, saved first (CG-8A) and named on the page: it is neither work nor a foreign change. This holds before the code too. The other files that the tests changed may be of the human: they are copied, said, and left (CG-88) |
 
 ## 5. Times
@@ -117,7 +117,7 @@ Three rules proved their use. The verification caught a check held as proved bef
 | Story | Expected |
 | --- | --- |
 | Killed before and after each line, and while the rules of section 4 are applied | EN-32 |
-| Killed between the commit of a run and its line | one commit |
+| Killed between the line that ends a run and its commit | one commit |
 | Killed during an action that cannot be undone, dead or still moving | never done again without a yes; asked with its output |
 | An agent cut in the middle of a task | another one goes on with the files as they are; what it may not change is put back at the end |
 | The human changes a file while the work is stopped | nothing undone; the file is named on the page |

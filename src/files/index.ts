@@ -9,6 +9,7 @@ import {
   cpSync,
   existsSync,
   fsyncSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -32,13 +33,14 @@ export function read(path: string): string | undefined {
 
 /** Larger, a file is not a text that somebody quotes. */
 const LONGEST_TEXT = 2_000_000;
-/** The text of a file of this folder, links included, or nothing: never what is outside, nor in the folder `but`. */
-export function readInside(top: string, path: string, but: string): string | undefined {
+/** The text of a file of this folder, links included, or nothing: never what is outside, nor in the folders `but`. */
+export function readInside(top: string, path: string, but: readonly string[]): string | undefined {
   const whole = join(top, path);
   if (!existsSync(whole)) return undefined;
   const real = realpathSync(whole);
   const inside = realpathSync(top) + sep;
-  if (!real.startsWith(inside) || real.startsWith(join(inside, but) + sep)) return undefined;
+  if (!real.startsWith(inside) || but.some((one) => real.startsWith(join(inside, one) + sep)))
+    return undefined;
   const { size } = statSync(real);
   return statSync(real).isFile() && size <= LONGEST_TEXT && isReadable(real)
     ? readFileSync(real, "utf8")
@@ -89,6 +91,22 @@ export function write(path: string, text: string): void {
     throw error;
   }
   keepFolder(dirname(path));
+}
+
+/** Writes a new file, or says that it is there already: of two at the same moment, one only makes it. */
+export function create(path: string, text: string): boolean {
+  const beside = `${path}.${randomBytes(4).toString("hex")}`;
+  write(beside, text);
+  try {
+    // Whole as soon as it is there, and never over another one.
+    linkSync(beside, path);
+    return true;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
+    throw error;
+  } finally {
+    remove(beside);
+  }
 }
 
 /** Adds at the end of a file in one single write, safe on disk when it returns (CG-04). */

@@ -56,7 +56,6 @@ function evolveWave(wave: Wave, line: Line): Wave {
     case "tests-started":
     case "tests-ended":
     case "checked":
-    case "committed":
     case "statement-written":
       throw impossible(wave, line);
   }

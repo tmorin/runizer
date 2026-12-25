@@ -31,10 +31,10 @@ const CODE = ["task 1", "task 1", "verification 1"];
 
 test("RN-02 RN-40 a run that is not light is planned, read, then done task by task, with one commit", (t) => {
   const { project, said } = start(t, ...all, ...code);
-  assert.match(said, /Done\.\nOne commit: /);
+  assert.match(said, /Done\.\nOne commit, on the branch /);
   assert.deepEqual(launched(project), [...FIRST, ...CODE]);
   assert.equal(project.git("log", "--format=%s", "-1"), "feat(export): give the invoices as CSV");
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
   assert.match(
     said,
     /T1: begins[\s\S]*K1: yes[\s\S]*T1: passed[\s\S]*T2: begins[\s\S]*K2: yes[\s\S]*T2: passed\n.*verification/,
@@ -63,11 +63,12 @@ test("RN-02 RN-40 a run that is not light is planned, read, then done task by ta
   );
   assert.doesNotMatch(page(project), /## Not proven/);
   assert.match(page(project), /\| T2, task \|[\s\S]*^- T1: \d.* s; [\d,]+ tokens read[\s\S]*^- T2: /m);
-  const measures = project.read(`.runizer/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`);
-  assert.match(measures, /"run_form":"full"/);
-  assert.match(measures, /"launches":\["L1","L2","L3"\],"by":"L4","passed":true/);
-  assert.match(measures, /"activity":"task","task":"T2","work":"mechanical",.*"size":"small"/);
-  assert.match(measures, /"of":"task","name":"[^"]*\/T2","from":"running","to":"passed"/);
+  const journal = project.read(`${project.runs()[0]}/journal.jsonl`);
+  assert.match(
+    journal,
+    /"activity":"task",.*"size":"small".*"task":"T2","work":"mechanical"|"activity":"task","task":"T2","work":"mechanical",.*"size":"small"/,
+  );
+  assert.match(journal, /"of":"task","task":"T2","from":"running","to":"passed"/);
 });
 
 const [T1, T2] = PLAN_EXAMPLES.planning.statements;
@@ -107,7 +108,7 @@ test("RN-42 a task refused twice: the run ends, says which one and why, and its 
   assert.match(said, /Given up: T1, done 2 times, is still refused: K1 \(.*total has two decimals\): no/);
   assert.match(said, /Nothing is committed/);
   assert.match(page(project), /^- T1, \*\*not done\*\*/m);
-  assert.match(project.git("status", "--porcelain"), /src\/other\.js/);
+  assert.match(project.status(), /src\/other\.js/);
 });
 
 test("RN-43 CG-42 a sensitive task is read at once; its finding is a round, that the reader closes", (t) => {
@@ -209,7 +210,7 @@ test("CG-C1 CG-15 a design that cites nothing known is asked once more, and what
   const wrong = { result: { ...PLAN_OF_RUN.design, statements: [{ ...choice, from: ["K9"] }] } };
   const { project, said } = start(t, asked, { ...wrong, files: { "src/total.js": "broken" } }, wrong);
   assert.match(said, /Given up: design, asked twice, gave a wrong result: D2: from: K9 does not exist/);
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
 });
 
 test("CG-02 a rework cut short: the page says which part is the one that was refused", (t) => {
@@ -260,7 +261,7 @@ test("EN-39 CG-8B what the tests write between two tasks is no part of the chang
     );
   const { project, said } = run({ "docs/help.md": "How" });
   assert.match(said, /left alone: out\.txt[\s\S]*Done\.\nOne commit/);
-  assert.equal(project.git("status", "--porcelain"), "?? out.txt");
+  assert.equal(project.status(), "?? out.txt");
   assert.doesNotMatch(project.launches()[6]?.brief ?? "", /"out\.txt"/);
   const other = run({ "out.txt": "by the task" }).project;
   assert.equal(other.git("status", "--porcelain"), "");

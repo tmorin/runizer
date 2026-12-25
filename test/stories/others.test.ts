@@ -24,8 +24,8 @@ test("EN-39 CG-8A what the tests change before the code: put back if git follows
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /changed by the tests, and put back: snapshot\.txt[\s\S]*Done\./);
   assert.equal(project.read("snapshot.txt"), "as committed");
-  assert.equal(project.git("status", "--porcelain"), "?? notes.txt");
-  const folder = project.runs()[0];
+  assert.equal(project.status(), "?? notes.txt");
+  const folder = project.local();
   assert.equal(project.read(`${folder}/saved/P1/notes.txt`), "mine");
   assert.equal(project.read(`${folder}/saved/P1-written/snapshot.txt`), "of the tests\n");
   assert.match(
@@ -54,7 +54,7 @@ test("CG-14 the human goes to another branch during the needs: none of its files
   });
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /Given up: needs: the project is now on feature/);
-  assert.equal(project.git("status", "--porcelain"), "A  staged");
+  assert.equal(project.status(), "A  staged");
   assert.equal(project.read("only-there.txt"), "x");
 });
 
@@ -69,7 +69,7 @@ test("EN-39 the human goes to another branch while the tests run: none of its fi
     project.runizer("start", "--run", "x").stdout,
     /Given up: needs: the project is now on feature/,
   );
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
   assert.equal(project.read("snapshot.txt"), "of the feature");
 });
 
@@ -88,7 +88,7 @@ test("CG-85 an agent forces git to follow an ignored file: it stays where it is,
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
   assert.equal(project.read(".env"), "secret");
   assert.equal(project.git("log", "--all", "--format=%h", "--", ".env"), "");
-  assert.equal(project.git("status", "--porcelain"), "");
+  assert.equal(project.status(), "");
 });
 
 test("CG-85 the tests force git to follow an ignored file: it stays where it is, and goes in no commit", (t) => {
@@ -134,13 +134,6 @@ test("CG-85 the work changes what git ignores: a file of the human is neither it
     [".gitignore", "src/total.js", "test/total.test.js"],
   );
   assert.deepEqual([project.read(".env"), project.read("dist.js")], ["secret", "mine"]);
-});
-
-test("DR-08 a defect at the very end is shown too, though the run is over", (t) => {
-  const project = withTests(t, "mkdir -p .runizer/local; echo x > .runizer/local/metrics; exit 1");
-  const run = project.runizer("start", "--run", "x");
-  assert.equal(run.status, 1);
-  assert.match(run.stdout, /Given up: [\s\S]*A defect of Runizer:/);
 });
 
 test("nobody else on the machine looks in our folder", (t) => {

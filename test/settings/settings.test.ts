@@ -71,7 +71,6 @@ test("CG-27 a key that is not used is unknown, at its usual value too", () => {
     assert.equal(problems(text), `.runizer/settings.yaml: ${key} is unknown | Allowed here: ${allowed}`);
   const top = {
     parallel: "{runs: false}",
-    include_run_files: "false",
     limits: "{cost: 20}",
     actions: "{never: [{target: x}]}",
     tools: "[a]",

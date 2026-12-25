@@ -22,7 +22,7 @@ export type Action =
   | { readonly do: "look-up"; readonly check: Check; readonly tests: string }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
-  /** Writes the measures, commits what was verified, then writes the line. */
+  /** Writes the line that ends the run and the page, then commits them with what was verified. */
   | { readonly do: "commit" };
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
@@ -43,8 +43,7 @@ export function decide(run: Run, results: Results): Action | null {
     return seen ?? (verdict ? afterVerdict(run, needs, results, verdict) : launch(run, "verification"));
   }
   // Nothing to change: no commit (RN-71).
-  if (run.changed?.count && !run.committed) return { do: "commit" };
-  return write({ kind: "state", of: "run", from: "running", to: "done", why: "verified" });
+  return run.changed?.count ? { do: "commit" } : write(DONE);
 }
 
 /** The tests are green, and one can be run alone: seen before any token is spent. */
@@ -244,6 +243,11 @@ const checked = (check: string, answer: LineOf<"checked">["answer"], test: strin
   answer,
   proof: `test: ${test}`,
 });
+
+/** The end of a run that is verified. */
+export const DONE: LineContent = {
+  ...{ kind: "state", of: "run", from: "running", to: "done", why: "verified" },
+};
 
 type State = LineOf<"state">["to"];
 const taskMoves = (task: string, from: State, to: State, why: string): LineContent => ({

@@ -1,19 +1,23 @@
 // The journal of a wave or of a run alone: the only source of the state (CG-01).
 import { join } from "node:path";
 import {
-  byCommand,
-  type CommandLine,
   fromJson,
   fromJsonOrNothing,
   JOURNAL_FORM,
   type Line,
   type LineContent,
+  LOCAL,
   Refusal,
   readLine,
   UnknownKind,
+  WAVES,
 } from "../domain/index.ts";
-import { append, names, read, write } from "../files/index.ts";
+import { append, isNoFolder, names, read, removeFolder, write } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
+
+export { freeLock, keepLock, lockOf, takeLock } from "./lock.ts";
+
+const JOURNAL = "journal.jsonl";
 
 /** What is longer goes in a file of `raw/`, by the care of the one who writes the line (FM-51). */
 export const LONGEST_LINE = 512 * 1024;
@@ -25,21 +29,26 @@ export interface Read {
 }
 
 export class Journal {
+  /** `.runizer/waves/<id>`: what the project keeps. */
+  readonly kept: string;
+  /** `.runizer/local/waves/<id>`: what stays on this machine. */
   readonly folder: string;
   readonly #path: string;
   readonly #now: () => string;
   readonly #top: string;
   /** The number of the last line, once this process has written one. */
   #last: number | undefined;
-  /** What this process wrote, or found when it began to write: nobody else changes it (FM-53). */
-  #mine: string[] | undefined;
+  /** What the file holds, once this process has written: nobody else changes it (FM-53). */
+  #held: string | undefined;
+  /** The files that this process wrote beside it: there is nothing else in this folder. */
+  readonly #pages = new Set([JOURNAL]);
 
-  /** `folder` is the one of the wave, `.runizer/local/waves/<id>`. */
-  constructor(folder: string, now: () => string) {
-    this.folder = folder;
-    this.#path = join(folder, "journal.jsonl");
+  constructor(top: string, id: string, now: () => string) {
+    this.kept = join(top, WAVES, id);
+    this.folder = join(top, LOCAL, "waves", id);
+    this.#path = join(this.kept, JOURNAL);
     this.#now = now;
-    this.#top = folder.slice(0, Math.max(0, folder.lastIndexOf("/.runizer/"))) || folder;
+    this.#top = top;
   }
 
   /** Only the working process adds lines, one after the other. */
@@ -48,16 +57,16 @@ export class Journal {
     const content =
       said.kind === "created" ? { ...this.clean(said), settings: said.settings } : this.clean(said);
     this.#last ??= this.read().lines.at(-1)?.n ?? 0;
-    this.#mine ??= rowsOf(this.#text());
+    this.#held ??= read(this.#path) ?? "";
     const line: Line = { n: this.#last + 1, at: this.#now(), ...content };
-    this.#write(line);
+    readLine(line);
+    const row = JSON.stringify(line);
+    if (Buffer.byteLength(row) > LONGEST_LINE)
+      throw new Error(`a line of ${line.kind} is too long for the journal`);
+    append(this.#path, `\n${row}\n`);
     this.#last = line.n;
-    this.#mine.push(JSON.stringify(line));
+    this.#held += `\n${row}\n`;
     return line;
-  }
-
-  addByCommand(line: Omit<CommandLine, "at">): void {
-    this.#write({ at: this.#now(), ...line });
   }
 
   /** What the journal and the accepted results may hold (FM-09). What is judged is cleaned first: it is what is kept. */
@@ -65,25 +74,31 @@ export class Journal {
     return withoutPlaces(value, this.#top);
   }
 
-  #write(line: Line | CommandLine): void {
-    readLine(line);
-    const text = JSON.stringify(line);
-    if (Buffer.byteLength(text) > LONGEST_LINE)
-      throw new Error(`a line of ${line.kind} is too long for the journal`);
-    append(this.#path, `\n${text}\n`);
-  }
-
+  /** Stops if somebody else wrote in it: an agent, the tests, or a git that went back (FM-53). */
   read(): Read {
-    const text = this.#text();
-    if (this.#mine) {
-      const rows = new Set(rowsOf(text));
-      if (this.#mine.some((row) => !rows.has(row)))
-        throw new Error(`${this.#path} was changed by something else than Runizer`);
-    }
+    const wrong = this.putBack();
+    if (wrong) throw new Error(`${wrong} was changed by something else than Runizer; it is as it was again`);
+    const text = read(this.#path) ?? "";
     return readJournal(text, this.#path);
   }
-  #text(): string {
-    return read(this.#path) ?? "";
+
+  /** What was not as this process left it, if anything: it is again. */
+  putBack(): string | null {
+    const held = this.#held;
+    if (held === undefined) return null;
+    const moved = isNoFolder(this.kept);
+    const strange = moved ? [] : names(this.kept).filter((name) => !this.#pages.has(name));
+    if (!moved && strange.length === 0 && read(this.#path) === held) return null;
+    if (moved) removeFolder(this.kept);
+    for (const name of strange) removeFolder(join(this.kept, name));
+    write(this.#path, held);
+    return strange.length > 0 ? `${this.kept}, where ${strange.join(", ")} was put,` : this.#path;
+  }
+
+  /** A page made from the journal, beside it. */
+  keepPage(name: string, text: string): void {
+    this.#pages.add(name);
+    write(join(this.kept, name), text);
   }
 
   /** What a launch received and gave back. */
@@ -106,12 +121,6 @@ export class Journal {
   }
 }
 
-const rowsOf = (text: string): string[] => text.split("\n").filter((row) => row !== "");
-
-/** The journals kept in this folder, the oldest first. */
-export const journalsIn = (folder: string, now: () => string): Journal[] =>
-  names(folder).map((id) => new Journal(join(folder, id), now));
-
 export function readJournal(text: string, path: string): Read {
   const lines: Line[] = [];
   const unreadable: string[] = [];
@@ -126,7 +135,6 @@ export function readJournal(text: string, path: string): Read {
       continue;
     }
     const line = known(value, `${path}, line ${index + 1}`);
-    if (byCommand(line)) continue;
     const before = lines.at(-1)?.n ?? 0;
     if (line.n !== before + 1 && !(line.n > before && hole))
       throw new Error(`${path}, line ${index + 1}: number ${line.n} after ${before}`);
@@ -136,7 +144,7 @@ export function readJournal(text: string, path: string): Read {
   return { lines, unreadable };
 }
 
-function known(value: unknown, place: string): Line | CommandLine {
+function known(value: unknown, place: string): Line {
   refuseOtherForm(value, place);
   try {
     return readLine(value);
@@ -159,6 +167,6 @@ const otherVersion = (what: string): Refusal =>
   new Refusal("CG-90", [
     {
       found: `${what}: this version of Runizer cannot read this journal`,
-      type_this: `Go on with the version that wrote it, or drop the work: git switch <your branch>, then rm ${what.split(", line ")[0]}`,
+      type_this: `Go on with the version that wrote it, or drop the work: git switch <your branch>, then rm ${LOCAL}/lock`,
     },
   ]);
