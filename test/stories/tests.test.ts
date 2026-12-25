@@ -9,13 +9,14 @@ const answers = (project: Project) =>
     .filter((line) => line.kind === "checked")
     .map((line) => `${line["check"]} ${line["answer"]}`);
 
-test("RN-11 each check is tried on the project as it is: not yet, or already true", (t) => {
+test("RN-11 each check is looked for in the tests that passed at the start, and none is run for it: not yet, or already true", (t) => {
   const project = new Project(t);
   const already = { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } };
   project.agentsAnswer({ result: needs({ statements: [N, K, already] }) });
   const run = project.runizer("start", "--run", "x");
   assert.deepEqual(answers(project), ["K1 not-yet", "K2 already-true"]);
   assert.match(run.stdout, /T1: 2 passed, 0 failed/);
+  assert.equal(project.journal().filter((line) => line.kind === "tests-started").length, 2);
   assert.equal(project.git("status", "--porcelain"), "");
 });
 

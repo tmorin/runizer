@@ -9,7 +9,7 @@ import {
   type Statement,
   type Wave,
 } from "../domain/index.ts";
-import { figures, meanwhile, section } from "./page.ts";
+import { figures, leftBy, meanwhile, section } from "./page.ts";
 import { code, told } from "./words.ts";
 
 export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results): string {
@@ -25,10 +25,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
       ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
       : [],
   );
-  const found = (["review-analysis", "review-roadmap"] as const)
-    .flatMap((name) => all[name]?.statements.F ?? [])
-    .filter((one) => one.status === "open")
-    .map((one) => `- ${one.severity}: ${told(one.text)} (${told(one.place)})`);
+  const found = [...leftBy(all["review-analysis"]), ...leftBy(all["review-roadmap"])];
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
   const others = STEPS.flatMap((step) => all[step]?.fields.other_needs ?? []);

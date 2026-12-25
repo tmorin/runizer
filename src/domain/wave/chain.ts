@@ -1,16 +1,7 @@
 // What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1), and
 // what it only shows to that reader (CG-C3).
 import { STEPS, type WaveActivity } from "../line.ts";
-import {
-  brokenLinks,
-  everyOne,
-  leadsTo,
-  type Named,
-  NO_DEMAND,
-  namesTwice,
-  nobodyAsked,
-  type Statement,
-} from "../statements.ts";
+import { everyOne, leadsTo, type Named, NO_DEMAND, nobodyAsked, type Statement } from "../statements.ts";
 import type { Results } from "./judge.ts";
 import type { Step } from "./steps.ts";
 
@@ -76,29 +67,12 @@ const REFUSED: {
 
 export function refusedBy<A extends WaveActivity>(
   activity: A,
-  step: Step<A>,
+  { [activity]: step }: { readonly [B in WaveActivity]?: Step<B> },
   before: Results,
   seen: Quoted,
 ): string[] {
   const refused = REFUSED[activity];
-  if (!refused) return [];
-  const mine = everyOne(step.statements);
-  const all = [...accepted(before), ...mine];
-  const taken = namesTaken(activity, before);
-  return [
-    ...namesTwice(all),
-    ...mine
-      .filter(({ id }) => taken.includes(id))
-      .map(({ id }) => `${id}: this name was given to something else in a round before`),
-    ...brokenLinks(mine, new Set(all.map((one) => one.id))),
-    ...refused(step, before, seen),
-  ];
-}
-
-/** In a rework: the names given in the rounds before, but for those that this step still holds (CG-08). */
-export function namesTaken(activity: WaveActivity, { earlier, used = [] }: Results): string[] {
-  const own = everyOne(earlier?.[activity]?.statements).map((one) => one.id);
-  return [...new Set(used)].filter((name) => !own.includes(name));
+  return refused && step ? refused(step, before, seen) : [];
 }
 
 const accepted = (results: Results): Named[] => STEPS.flatMap((step) => everyOne(results[step]?.statements));

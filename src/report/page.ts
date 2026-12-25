@@ -1,22 +1,32 @@
 // The page of a run (RN-70), the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
+  beforeCode,
   checksByReading,
   type Line,
   type LineOf,
   type Needs,
   nameOf,
-  type Returned,
+  type Results,
   type Run,
+  type Statement,
+  type Statements,
   type Work,
 } from "../domain/index.ts";
 import { code, seconds, shown, told } from "./words.ts";
 
-export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict }: Returned): string {
+export function pageOf(lines: readonly Line[], run: Run, results: Results): string {
+  // What a rework had not done again yet is shown as it was.
+  const { needs, design, planning, work, verdict, ...all }: Results = { ...results.earlier, ...results };
   const { created, changed, committed, reason } = run;
   const { main } = created.repositories;
   const files =
     changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
-  const choices = [...(needs?.statements.D ?? []), ...(work?.statements.D ?? [])];
+  const old = (part: "needs" | "design" | "planning" | "review-plan") =>
+    results.earlier?.[part] && !results[part]
+      ? ["Of the round before: the plan was refused, and this was not done again.", ""]
+      : [];
+  const authors = [needs, design, planning, work];
+  const choices = authors.flatMap((one) => one?.statements.D ?? []);
   const { noted, undone } = meanwhile(lines);
   const { foreign, foreign_count } = main;
   const theirs =
@@ -27,14 +37,13 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
       : [];
   const found =
     verdict?.findings.map((one) => `- ${one.severity}: ${told(one.text)} (${code(one.place)})`) ?? [];
-  const other =
-    [...(needs?.fields.other_needs ?? []), ...(work?.fields.other_needs ?? [])].map(
-      (one) => `- ${told(one.title)}: ${told(one.text)}`,
-    ) ?? [];
+  const other = authors
+    .flatMap((one) => one?.fields.other_needs ?? [])
+    .map((one) => `- ${told(one.title)}: ${told(one.text)}`);
   return [
     `# ${told(created.title)}`,
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
-    `Run \`${created.id}\`, light form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
+    `Run \`${created.id}\`, ${run.full ? "full" : "light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...section("What was asked", [`> ${told(created.need)}`]),
     ...section("What changed", [
       ...(work ? [`The author says: ${told(work.fields.did)}`, ""] : []),
@@ -45,7 +54,16 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
           ? ["", "Nothing is committed."]
           : []),
     ]),
-    ...section("Checks", needs ? checksOf(lines, run, needs) : ["None was written."]),
+    ...section("Checks", needs ? [...old("needs"), ...checksOf(lines, run, needs)] : ["None was written."]),
+    ...section("How it would be built", [
+      ...old("design"),
+      ...(design ? [told(design.fields.approach)] : []),
+    ]),
+    ...section("The tasks, in order", [...old("planning"), ...(planning?.statements.T ?? []).map(taskOf)]),
+    ...section("Found by another agent who read the plan, and still open", [
+      ...old("review-plan"),
+      ...leftBy(all["review-plan"]),
+    ]),
     ...section("Found by the reader", found),
     ...section(
       "Chosen without you, not confirmed",
@@ -56,13 +74,28 @@ export function pageOf(lines: readonly Line[], run: Run, { needs, work, verdict 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective, no knowledge, no second try after a failure, but one when an agent gives no result, or a wrong form. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "No retrospective, no knowledge, no second try of the code after a failure. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
       afterwards(run),
     ),
   ].join("\n");
+}
+
+function taskOf({ id, text, check, files, after }: Statement<"T">): string {
+  const own =
+    "test" in check
+      ? `a test of its own, ${code(check.test)}`
+      : "read" in check
+        ? `reading ${code(check.read)}`
+        : told(check.join(", "));
+  return [
+    `- ${id}. ${told(text)}`,
+    `seen by: ${own}`,
+    `files: ${files.map(code).join(", ")}`,
+    ...(after.length > 0 ? [`after ${told(after.join(", "))}`] : []),
+  ].join("\n  - ");
 }
 
 /** What happened during the work, beside it: the human must know what is left. */
@@ -199,7 +232,7 @@ export function afterwards(run: Run): string[] {
       `    ${drop}`,
     ];
   // Before the code there is no branch, and nothing to drop.
-  if (run.phase === "needs") return [];
+  if (beforeCode(run)) return [];
   const { files = [], count = 0, saved = null, yours = [] } = run.changed ?? {};
   // A line to type must work: git refuses a file that is nowhere, and a name must be one that can be typed.
   const left = files
@@ -246,3 +279,9 @@ export function commitMessage(created: LineOf<"created">, needs: Needs, work: Wo
     ),
   ].join("\n\n");
 }
+
+/** What a reader found and nobody has closed. */
+export const leftBy = (review: { readonly statements: Statements } | undefined): string[] =>
+  (review?.statements.F ?? [])
+    .filter((one) => one.status === "open")
+    .map((one) => `- ${one.severity}: ${told(one.text)} (${told(one.place)})`);

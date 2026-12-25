@@ -2,12 +2,9 @@
 import { z } from "zod";
 import { type Result, wrongFields } from "../result.ts";
 import {
-  brokenLinks,
-  everyOne,
   leadsTo,
   type Named,
   NO_DEMAND,
-  namesTwice,
   nobodyAsked,
   type Statements,
   statementsOf,
@@ -48,21 +45,15 @@ export function readNeeds(result: Result): Needs | { errors: string[] } {
   const { errors: wrong, ...statements } = statementsOf(result, KINDS);
   const read = fields.safeParse(result.fields);
   const errors = [...wrong, ...wrongFields(read.error)];
-  if (errors.length > 0 || !read.success) return { errors };
-  const needs = { statements, fields: read.data };
-  const broken = chain(needs);
-  return broken.length > 0 ? { errors: broken } : needs;
+  return errors.length > 0 || !read.success ? { errors } : { statements, fields: read.data };
 }
 
 /** The chain from the need to the proof, for a run alone (CG-C1). */
-function chain({ statements }: Needs): string[] {
+export function unanswered({ statements }: Needs): string[] {
   const { N, FR, NFR, K, X, D } = statements;
-  const all = everyOne(statements);
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
   return [
-    ...namesTwice(all),
-    ...brokenLinks(all, new Set(all.map((one) => one.id))),
     ...[...required, ...K]
       .filter((one) => !leadsTo(one, [...N, ...D], [...required, ...K]))
       .map((one) => nobodyAsked(one)),

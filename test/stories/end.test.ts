@@ -249,7 +249,7 @@ test("CG-8A CG-88 a file of the human that the tests write over is copied, and i
   project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
   project.runizer("start", "--run", "x");
   assert.match(page(project), /or by the tests; left alone: `notes\.txt`\. What they held before: `(.*)`/);
-  assert.equal(project.read(`${project.runs()[0]}/saved/T4/notes.txt`), "mine");
+  assert.equal(project.read(`${project.runs()[0]}/saved/T3/notes.txt`), "mine");
 });
 
 test("CG-85 the lines that drop the work give back the files of the human, and keep the copies", (t) => {

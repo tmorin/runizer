@@ -192,12 +192,11 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 
 ## 6. Profile and needs
 
-A profile answers one question: is this work worth the large model and one more round? (S-23, S-164)
+A profile answers one question: is this work worth the large model, and one more try of the code? (S-23, S-164)
 
 | | LOW (default) | HIGH |
 | --- | --- | --- |
-| Reviews of the steps of a wave (S-166) | 3 | 3 |
-| Reviews of any other document | 2 | 3 |
+| Reviews of a document (S-166, S-167) | 3 | 3 |
 | Checks of a task | 2 | 3 |
 | Returns from the verification to the code | 1 | 2 |
 | Where a large model is needed | medium | large |

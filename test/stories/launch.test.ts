@@ -53,21 +53,10 @@ test("CG-70 FM-42 a launch gives back its result, its time and its tokens, and a
   assert.match(project.read(`${folder}/raw/L1/output.jsonl`), /"subtype":"init"/);
 });
 
-test("AG-21 RN-14 handed back, or not light: the run ends, and says why", (t) => {
-  for (const [answer, said] of [
-    [
-      { ...NEEDS, outcome: "handed-back", reason: "it is already so" },
-      /needs: handed back: it is already so/,
-    ],
-    [
-      needs({ fields: { run_form: "full", not_light: "a contract changes", files: [] } }),
-      /full form.*a contract/,
-    ],
-  ] as const) {
-    const project = new Project(t);
-    project.agentsAnswer({ result: answer });
-    assert.match(project.runizer("start", "--run", "x").stdout, said);
-  }
+test("AG-21 handed back: the run ends, and says why", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer({ result: { ...NEEDS, outcome: "handed-back", reason: "it is already so" } });
+  assert.match(project.runizer("start", "--run", "x").stdout, /needs: handed back: it is already so/);
 });
 
 const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [

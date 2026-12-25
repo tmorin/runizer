@@ -1,10 +1,15 @@
 // Accepted results, put in words for the next launch.
 
-import type { LineOf, Needs, Run, Statements, Step, WaveActivity, Work } from "../domain/index.ts";
+import type { LineOf, Needs, Run, Statements, Work } from "../domain/index.ts";
 import { quoted } from "./quoted.ts";
 
-/** What a step of a wave returned: the next ones cite its statements by their names (WV-20). */
-export function stepText({ statements, fields }: Step<WaveActivity>): string {
+/** A part of a document, once accepted. */
+interface Accepted {
+  readonly statements: Statements;
+  readonly fields: object;
+}
+/** What it holds: the next ones cite its statements by their names (WV-20, RN-02). */
+export function stepText({ statements, fields }: Accepted): string {
   return [
     lines(Object.values(statements).flat()),
     ...Object.entries(fields).map(([name, value]) => `- \`${name}\`: ${JSON.stringify(value)}`),
@@ -23,11 +28,7 @@ export const leftText = (findings: Statements["F"]): string =>
   `They refused nothing, and ask for no run of their own. The line of a run says what it does of each one that it meets.\n\n${lines(findings.map(({ severity, on, text }) => ({ severity, on, text })))}`;
 
 /** What an author receives to do its work again: it repairs what exists (CG-32). */
-export const reworkText = (
-  mine: Step<WaveActivity>,
-  findings: Statements["F"],
-  taken: readonly string[],
-): string =>
+export const reworkText = (mine: Accepted, findings: Statements["F"], taken: readonly string[]): string =>
   [
     "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is. What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
     `**What was found:**\n\n${lines(findings)}`,
@@ -38,7 +39,7 @@ export const reworkText = (
 /** What a reader receives the second time (CG-42). */
 export const readAgainText = (findings: Statements["F"], changed: readonly string[]): string =>
   [
-    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step. Then read what changed. New findings are numbered after the last one.",
+    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step or its phase. Then read what changed. New findings are numbered after the last one.",
     `**Found before:**\n\n${lines(findings)}`,
     `**Statements changed since, added or taken out:** ${changed.join(", ") || "none"}`,
   ].join("\n\n");
@@ -46,8 +47,8 @@ export const readAgainText = (findings: Statements["F"], changed: readonly strin
 const lines = (all: readonly object[]): string =>
   all.map((one) => `- ${JSON.stringify(one)}`).join("\n") || "none";
 
-/** The needs, and what each check answers today: frozen, the code is made for them (RN-91). */
-export function needsText({ statements, fields }: Needs, checks: Run["checks"]): string {
+/** The needs, and what each check answers today. Frozen in a light run, whose code is made for them (RN-91). */
+export function needsText({ statements, fields }: Needs, checks: Run["checks"], full: boolean): string {
   const { N, E, U, FR, NFR, K, X, D } = statements;
   const all = [...N, ...E, ...U, ...FR, ...NFR, ...D, ...X].map((one) => `- ${JSON.stringify(one)}`);
   const asked = K.map((one) => {
@@ -55,9 +56,9 @@ export function needsText({ statements, fields }: Needs, checks: Run["checks"]):
     return `- ${JSON.stringify(one)}${today ? `. Today: ${today.replace("-", " ")}` : ""}`;
   });
   return [
-    ...["They were accepted by the script, and do not change any more.", all.join("\n")],
+    ...[`They were accepted by the script${full ? "" : ", and do not change any more"}.`, all.join("\n")],
     ...["**Checks: what must be true at the end**", asked.join("\n")],
-    `**Files named:** ${fields.files.map((one) => `\`${one}\``).join(", ") || "none"}`,
+    ...(full ? [] : [`**Files named:** ${fields.files.map((one) => `\`${one}\``).join(", ") || "none"}`]),
     ...(fields.changed_on_purpose?.length
       ? [`**Today's behaviours that change on purpose:** ${fields.changed_on_purpose.join("; ")}`]
       : []),

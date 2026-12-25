@@ -4,6 +4,7 @@ import {
   briefOf,
   changeText,
   doubtsText,
+  type Job,
   launch,
   leftText,
   needsText,
@@ -15,7 +16,7 @@ import {
 import {
   type Action,
   type Activity,
-  changedSinceRound,
+  beforeCode,
   decide,
   doubts,
   everyOne,
@@ -23,19 +24,18 @@ import {
   listOfTexts,
   mayChange,
   modelFor,
-  namesTaken,
-  ofWave,
+  ofPart,
+  type Part,
   passedIn,
   type Results,
   type Run,
   readAgain,
-  reads,
+  roundBefore,
   STEPS,
   type State,
   sampleOf,
   stateAfter,
   stopped,
-  type TestsSeen,
   VERSION,
   whyNotGreen,
   whyNotSeen,
@@ -126,6 +126,12 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
       return doJudge(begun, state.created.need, results, action);
     case "test":
       return doTests(begun, asRun(state), action);
+    case "look-up": {
+      const { check, tests } = action;
+      const answer = passedIn(begun.journal.raw(tests)).includes(check.name) ? "already-true" : "not-yet";
+      begun.journal.add({ kind: "checked", check: check.id, answer, proof: `test: ${check.test}` });
+      return;
+    }
     case "branch":
       return doBranch(begun, asRun(state), action);
     case "commit":
@@ -169,11 +175,7 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name) => seen.passed.includes(name)),
     ...(scope === "complete" ? { sample: sampleOf(seen.passed) } : {}),
-    problem:
-      (scope === "complete"
-        ? whyNotGreen(seen)
-        : (whyNotSeen(seen) ?? hidden(journal, run, names, seen))
-      )?.slice(0, LONGEST_WORDS) ?? null,
+    problem: (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null,
   });
 }
 
@@ -216,10 +218,9 @@ async function doOthers(
   );
 }
 
-/** The branch of a run is made just before its code. */
 function branchOf(state: State): string {
   const { origin, branch } = state.created.repositories.main;
-  return state.what === "wave" || state.phase === "needs" ? origin : branch;
+  return state.what === "wave" || beforeCode(state) ? origin : branch;
 }
 
 /** Where the project went, if it is not any more where this work is. */
@@ -229,21 +230,6 @@ async function movedTo(top: string, state: State): Promise<string | null> {
   return now.branch === branchOf(state) && now.commit === commit
     ? null
     : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
-}
-
-/** A test that passes among all the others, and that the command for one test does not show, is not "not yet". */
-function hidden(
-  journal: Journal,
-  { complete }: Run,
-  names: readonly string[],
-  seen: TestsSeen,
-): string | null {
-  if (!complete) return null;
-  const known = passedIn(journal.raw(complete.tests));
-  const missing = names.find(
-    (name) => known.includes(name) && ![...seen.passed, ...seen.failed].includes(name),
-  );
-  return missing === undefined ? null : `test.one does not show the test it is asked for: ${missing}`;
 }
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
@@ -340,7 +326,10 @@ async function doLaunch(
     need,
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
-    inputs: state.what === "wave" ? stepsOf(activity, results, state.created.need) : inputsOf(state, results),
+    inputs: [
+      ...(state.what === "wave" ? stepsOf(activity, results, need) : inputsOf(state, results)),
+      ...roundOf(activity, results),
+    ],
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
@@ -364,37 +353,38 @@ async function doLaunch(
   });
 }
 
-/** All the steps made before this one (WV-20), then what the round before left. */
-function stepsOf(activity: Activity, results: Results, need: string) {
-  if (!ofWave(activity)) throw new Error(`${activity} is not of a wave`);
-  const steps = STEPS.flatMap((step) => {
-    const found = results[step];
-    return found ? [{ title: `Accepted: ${step}`, text: stepText(found) }] : [];
-  });
+/** All the steps made before this one (WV-20). */
+function stepsOf(activity: Activity, results: Results, need: string): Input[] {
+  const steps = STEPS.flatMap((step) => accepted(step, results));
   if (activity === "review-analysis")
     steps.push({ title: "Seen by the script, for you to judge", text: doubtsText(doubts(results, need)) });
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
   if (left.length > 0) steps.push({ title: "Left open by the reader of the analysis", text: leftText(left) });
-  const { earlier } = results;
-  const mine = earlier?.[activity];
-  if (!earlier || !mine) return steps;
-  const found = (earlier["review-analysis"] ?? earlier["review-roadmap"])?.statements.F ?? [];
-  const text = reads(activity)
-    ? readAgainText(found, changedSinceRound(results))
-    : reworkText(
-        mine,
-        found.filter((one) => one.status === "open"),
-        namesTaken(activity, results),
-      );
-  return [...steps, { title: "The round before", text }];
+  return steps;
 }
 
-function inputsOf({ checks, changed, created }: Run, { needs, work }: Results) {
+function inputsOf({ checks, changed, created, full }: Run, results: Results): Input[] {
+  const { needs, work } = results;
   if (!needs) return [];
-  const asked = { title: "The needs", text: needsText(needs, checks) };
-  if (!work || !changed) return [asked];
+  const asked = { title: "The needs", text: needsText(needs, checks, full) };
+  if (!work || !changed) return [asked, ...accepted("design", results), ...accepted("planning", results)];
   const { commit } = created.repositories.main;
   return [asked, { title: "The change", text: changeText(work, needs, changed, commit) }];
+}
+
+type Input = Job["inputs"][number];
+const accepted = (part: Part, { [part]: found }: Results): Input[] =>
+  found ? [{ title: `Accepted: ${part}`, text: stepText(found) }] : [];
+
+/** In a rework: what the round before left for this launch. */
+function roundOf(activity: Activity, results: Results): Input[] {
+  const round = roundBefore(activity, results);
+  if (!round) return [];
+  const { mine, findings } = round;
+  const text = round.changed
+    ? readAgainText(findings, round.changed)
+    : reworkText(mine, findings, round.taken);
+  return [{ title: "The round before", text }];
 }
 
 function doJudge(
@@ -426,12 +416,10 @@ function doJudge(
 /** The results accepted so far, read again from their files: the state is nowhere else (CG-01). */
 function resultsOf(journal: Journal, state: State): Results {
   const now = readAll(journal, state.accepted);
-  if (state.what === "run") return now;
-  const used = STEPS.flatMap((step) =>
-    state.replaced
-      .filter((one) => one.activity === step)
-      .flatMap((one) => everyOne(readAll(journal, { [step]: one })[step]?.statements)),
-  );
+  const used = state.replaced.flatMap((one) => {
+    const { activity } = one;
+    return ofPart(activity) ? everyOne(readAll(journal, { [activity]: one })[activity]?.statements) : [];
+  });
   return { ...now, earlier: readAll(journal, state.earlier), used: used.map((one) => one.id) };
 }
 function readAll(journal: Journal, accepted: State["accepted"]): Results {

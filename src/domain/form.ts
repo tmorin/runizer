@@ -65,3 +65,9 @@ export function disagreement(
     ? ["outcome: rework, without a serious finding open, nor a check answered no"]
     : [];
 }
+
+/** Only a finding of a reading before can be closed: otherwise a defect could pass by its status (CG-29, CG-42). */
+export const closedAtOnce = (findings: Statements["F"], earlier: Statements["F"] = []): string[] =>
+  findings
+    .filter((one) => one.status === "closed" && !earlier.some((old) => old.id === one.id))
+    .map((one) => `${one.id}: status: closed, though no reading before has found it`);

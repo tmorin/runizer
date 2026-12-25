@@ -1,4 +1,5 @@
 // Results of agents, right by default.
+import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 
 /** For what looks for no quote. */
@@ -58,6 +59,17 @@ export const verdict = (other: object = {}) => ({
 });
 /** The three answers of a run that goes well. */
 export const ALL_WELL = [{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }];
+
+/** The plan of a run that is not light, and the reader who has nothing against it. */
+export const PLAN_OF_RUN = {
+  needs: needs({
+    statements: [N, K, { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } }],
+    fields: { run_form: "full", not_light: "a contract changes", files: [] },
+  }),
+  design: PLAN_EXAMPLES.design,
+  planning: PLAN_EXAMPLES.planning,
+  "review-plan": { ...PLAN_EXAMPLES["review-plan"], outcome: "pass", statements: [] as object[] },
+};
 
 export const NEED = "let users export their invoices";
 const { findings, cause, objective, solution, roadmap } = EXAMPLES;

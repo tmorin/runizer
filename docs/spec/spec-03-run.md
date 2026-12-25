@@ -18,8 +18,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | From | Event | To | What is done |
 | --- | --- | --- | --- |
 | `not-started` | it can start (WV-40), or a run alone is launched | needs | origin taken in (WV-47), commit of departure recorded |
-| needs | result accepted, checks tried | design | RN-10 to RN-14 |
-| needs | light run: result accepted, checks tried | code | no design phase of its own (RN-90, RN-91) |
+| needs | result accepted, checks known | design | RN-10 to RN-14 |
+| needs | light run: result accepted, checks known | code | no design phase of its own (RN-90, RN-91) |
 | needs | every check is already true | verification | nothing to do is a valid result |
 | needs, design, planning | result refused by the script for its form, its links or its quotes | the same | once more (CG-15) |
 | needs, design, planning, code | loop stopped, or handed back (AG-21), a light run that is not light after all included (RN-94) | diagnosis | |
@@ -69,10 +69,10 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-10 | S | Every criterion declared by the run in the roadmap is served by at least one requirement or check, and every requirement by a check (CG-C1) |
-| RN-11 | S | Each check that is a test named through the test command is run at once if the test command comes from the settings or is already accepted; any other command, once the review of the planning has passed (CG-1A); twice if it fails: **not yet** (expected), **already true** (kept: it must not break), or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. If the author names a test or a file that does not exist yet, and the script sees that it is absent, the check is **not yet** |
+| RN-11 | S | Each check that is a named test is looked for in the complete pass made on the same files, as soon as there is one: **already true** if this name passed (kept: it must not break), **not yet** otherwise (expected). No test is run for it: until the code, what a launch or the tests change in the files that git follows is put back (CG-14, EN-39). Any other command is run once the review of the planning has passed (CG-1A), twice if it fails: **not yet**, **already true**, or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. A file that the author names and that is absent makes the check **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if more than five files are named (RN-92), if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A; until 0.2 such a check is refused in any run). "All the tests pass" is not a check: the script always sees to it (CG-A2) |
+| RN-14 | S | A run is not light if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if more than five files are named (RN-92), if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A; until 0.2 such a check is refused in any run). A run whose plan was read once stays full: what was refused is read again (CG-45). "All the tests pass" is not a check: the script always sees to it (CG-A2) |
 
 ## 3. Design
 
@@ -172,8 +172,8 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-90 | S | Two calls of an author. The first gives the needs; the script tries the checks. The second gives design and planning in short, and the code, with one task |
-| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once the checks are tried. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). A direction that leads to the needs or the design goes on there in the full form |
+| RN-90 | S | Two calls of an author. The first gives the needs; the script sees what the checks say today (RN-11). The second gives design and planning in short, and the code, with one task |
+| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once it is known what they say today. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). A direction that leads to the needs or the design goes on there in the full form |
 | RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and hands back, with the choice (AG-21) |
 | RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test counts as handed back |

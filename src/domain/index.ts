@@ -1,15 +1,18 @@
+export { roundBefore } from "./document.ts";
 export { fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
-  ANALYSIS,
   byCommand,
   type CommandLine,
+  documentOf,
   JOURNAL_FORM,
   type Line,
   type LineContent,
   type LineOf,
   mayChange,
+  ofPart,
   ofWave,
+  type Part,
   type RunActivity,
   readLine,
   reads,
@@ -37,13 +40,13 @@ export type { Returned } from "./run/judge.ts";
 export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
-export type { Run } from "./run/state.ts";
+export { beforeCode, type Run } from "./run/state.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { everyOne, type Named, reached, type Statement, type Statements } from "./statements.ts";
 export { VERSION } from "./version.ts";
-export { doubts, namesTaken } from "./wave/chain.ts";
+export { doubts } from "./wave/chain.ts";
 export { decide } from "./wave/decide.ts";
-export { changedSinceRound, type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
+export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
 export { judgeStep, type Step, SUBJECTS } from "./wave/steps.ts";

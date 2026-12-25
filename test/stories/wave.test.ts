@@ -243,7 +243,7 @@ test("CG-13 CG-42 a reader that does not say what to do again, or makes light of
   );
   assert.match(project.wave().stdout, /The roadmap is ready/);
   const briefs = project.launches().map((one) => one.brief);
-  assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or of its step/);
+  assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or one of: findings, cause/);
   assert.match(briefs[8] ?? "", /F1: severity: it was serious[\s\S]*F2: a finding of the reading before/);
   assert.deepEqual(activities(project).slice(4, 9), [
     ...["review-analysis 1", "review-analysis 1", "solution 2", "review-analysis 2", "review-analysis 2"],
@@ -262,8 +262,8 @@ test("CG-40 CG-42 still refused on a statement that the rework took out: the wav
     .launches()
     .slice(-2)
     .map((one) => one.brief);
-  assert.match(told, /if the statement it is on was taken out, `on` names its step/);
-  assert.match(again, /F1: on: C9; the name of a statement read, or of its step/);
+  assert.match(told, /if the statement it is on was taken out, `on` names its step or its phase/);
+  assert.match(again, /F1: on: C9; the name of a statement read, or one of: findings, cause/);
 });
 
 test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid, and shows the rest to the reader", (t) => {

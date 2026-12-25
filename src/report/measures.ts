@@ -1,7 +1,7 @@
 // The measures of a run alone or of a wave (spec-06, section 4): figures, and no word of anybody (CG-73).
 import {
   type Activity,
-  ANALYSIS,
+  documentOf,
   type Line,
   type LineOf,
   type readingOf,
@@ -11,11 +11,7 @@ import {
 /** What each reader said, by its launch. */
 export type Readings = ReadonlyMap<string, ReturnType<typeof readingOf>>;
 /** What each reader judges. */
-const JUDGED: Partial<Record<Activity, readonly Activity[]>> = {
-  verification: ["light-work"],
-  "review-analysis": ANALYSIS,
-  "review-roadmap": ["roadmap"],
-};
+const judgedBy = (reader: Activity): readonly Activity[] => documentOf(reader)?.parts ?? ["light-work"];
 
 /** Committed with the work, they cannot say how the run ends, which comes after. */
 export function measuresOf(
@@ -34,7 +30,7 @@ export function measuresOf(
       runner: "unnamed",
       runizer: created.runizer,
     },
-    ...{ profile: created.settings.profile, ...(run ? { run_form: "light" } : {}) },
+    ...{ profile: created.settings.profile, ...(run ? { run_form: run.full ? "full" : "light" } : {}) },
   };
   const started = new Map<string, Line & (LineOf<"launch-started"> | LineOf<"tests-started">)>();
   const accepted = new Map<Activity, string>();
@@ -71,7 +67,7 @@ export function measuresOf(
       const of = (severity: string) => read.statements.filter((one) => one.severity === severity).length;
       rows.push({
         ...{ kind: "verdict", at: line.at },
-        launches: JUDGED[line.activity]?.map((one) => accepted.get(one)),
+        launches: judgedBy(line.activity).map((one) => accepted.get(one)),
         by: line.launch,
         ...{ passed: read.outcome === "pass", serious: of("serious"), noted: of("noted") },
         open: read.statements.filter((one) => one.status === "open").length,

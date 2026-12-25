@@ -2,9 +2,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
-import { judge, type PlanActivity } from "../../src/domain/index.ts";
-import { NOWHERE } from "../tools/results.ts";
+import { judge, type PlanActivity, type Results } from "../../src/domain/index.ts";
+import { K, N, NOWHERE } from "../tools/results.ts";
 
+/** What the examples of the design and of the planning cite. */
+const cited = {
+  needs: {
+    statements: [N, K, { ...K, id: "K2" }],
+    fields: { run_form: "full", not_light: "a contract", files: [] },
+  },
+  design: PLAN_EXAMPLES.design,
+};
+const before = (activity: PlanActivity): Results => {
+  if (activity === "task" || activity === "read-task") return {};
+  const parts = activity === "design" ? (["needs"] as const) : (["needs", "design"] as const);
+  return parts.reduce<Results>((all, part) => {
+    const judged = judge(part, { ...PLAN_EXAMPLES.design, ...cited[part] }, all, NOWHERE);
+    assert.ok("returned" in judged, JSON.stringify(judged));
+    return Object.assign(all, judged.returned);
+  }, {});
+};
 const said = (activity: PlanActivity, fields: object, statement: object = {}): string => {
   const example = PLAN_EXAMPLES[activity];
   const [first, ...others] = example.statements;
@@ -13,7 +30,7 @@ const said = (activity: PlanActivity, fields: object, statement: object = {}): s
     statements: [{ ...first, ...statement }, ...others],
     fields: { ...example.fields, ...fields },
   };
-  const judged = judge(activity, changed, {}, NOWHERE);
+  const judged = judge(activity, changed, before(activity), NOWHERE);
   return "errors" in judged ? judged.errors.join("; ") : "";
 };
 
@@ -43,6 +60,15 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
   ["a task that does not say its tests", "task", { tests_written: undefined }, {}, /fields\.tests_written/],
   ["a reader who refuses for nothing", "read-task", {}, { severity: "noted" }, /outcome: rework, without/],
   ["a reader of the plan who repairs", "review-plan", {}, { type: "T", id: "T9" }, /type T; allowed here: F/],
+  ["a link to nothing", "design", {}, { from: ["K9"] }, /D2: from: K9 does not exist/],
+  ["a name of the needs given again", "design", {}, { id: "K1", type: "D" }, /K1: id: D and a number/],
+  [
+    "a finding that says no phase",
+    "review-plan",
+    {},
+    { on: "code" },
+    /F1: on: code; .*needs, design, planning/,
+  ],
 ];
 for (const [what, activity, fields, statement, expected] of REFUSED)
   test(`FM-40 ${what} is refused`, () => assert.match(said(activity, fields, statement), expected));

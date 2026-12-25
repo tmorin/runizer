@@ -1,5 +1,13 @@
 // What a run and a wave do alike: launch an agent, look at what it did, judge what it gave back.
-import type { Activity, Line, LineContent, LineOf } from "./line.ts";
+import {
+  type Activity,
+  documentOf,
+  isReader,
+  type Line,
+  type LineContent,
+  type LineOf,
+  type Part,
+} from "./line.ts";
 
 /** A launch whose result is not accepted yet. */
 export interface Launch {
@@ -24,10 +32,17 @@ export interface Common {
   readonly refused: Launch | null;
   /** The launch whose result was accepted, by activity, with the hash of the result. */
   readonly accepted: Readonly<Partial<Record<Activity, LineOf<"accepted">>>>;
+  /** How many times the document that is being made was read, whatever the number of its parts (CG-47). */
+  readonly readings: number;
+  /** In a rework: what was accepted in the round before, for what is done again. */
+  readonly earlier: Common["accepted"];
+  /** All that the reworks have put aside since the start. */
+  readonly replaced: readonly LineOf<"accepted">[];
 }
 export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null, worker: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
+  ...{ readings: 0, earlier: {}, replaced: [] },
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
@@ -72,8 +87,22 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
         launch: null,
         refused: null,
         accepted: { ...state.accepted, [line.activity]: line },
+        readings: state.readings + (isReader(line.activity) ? 1 : 0),
       };
   }
+}
+
+/** Back to a part of a document: it is done again with those after it and read again, and what they were is kept. */
+export function backTo<S extends Common>(state: S, part: Part): S {
+  const { parts, reader } = documentOf(part);
+  const again: readonly string[] = [...parts.slice(parts.indexOf(part)), reader];
+  const those = (aside: boolean): Common["accepted"] =>
+    Object.fromEntries(Object.entries(state.accepted).filter(([name]) => again.includes(name) === aside));
+  const earlier = those(true);
+  return {
+    ...state,
+    ...{ accepted: those(false), earlier, replaced: [...state.replaced, ...Object.values(earlier)] },
+  };
 }
 
 /** A launch follows another only to do it once more, and once only. */

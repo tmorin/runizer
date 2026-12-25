@@ -1,9 +1,9 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
-import { isAgainst } from "../form.ts";
-import { ANALYSIS, type LineContent, type LineOf, STEPS } from "../line.ts";
+import { afterReading } from "../document.ts";
+import { type LineContent, type LineOf, STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
-import { type Results, stepHolding } from "./judge.ts";
+import type { Results } from "./judge.ts";
 import { awaited, reviewOf, type State, stepOf, type Wave } from "./state.ts";
 
 /** The next action, or nothing: all is over. `results` holds those accepted so far. */
@@ -21,7 +21,7 @@ function decideWave(wave: Wave, results: Results): LoopAction | null {
   const step = stepOf(wave);
   if (!step) return write(moves(wave, { to: "analysing", step: 1, why: "launch-accepted" }));
   return (
-    afterReading(wave, results) ??
+    refused(wave, results) ??
     (wave.step === STEPS.length
       ? write(stopped(wave, "not-delivered", NOT_DELIVERED))
       : write(moves(wave, { to: "analysing", step: wave.step + 1, why: "result-accepted" })))
@@ -31,25 +31,13 @@ function decideWave(wave: Wave, results: Results): LoopAction | null {
 const NOT_DELIVERED =
   "None of its runs is done: this version of Runizer stops here. To change something, say it in the need and start again.";
 
-/** How many times the steps of a wave are read, whatever the profile (spec-01, section 6). */
-const READINGS = 3;
-
-/** Only a serious finding still open causes a rework (CG-43), up to the maximum (CG-40). */
-function afterReading(wave: Wave, results: Results): LoopAction | null {
-  const review = reviewOf(wave);
-  const findings = review && results[review]?.statements.F;
-  const against = findings?.filter(isAgainst) ?? [];
-  if (against.length === 0) return null;
-  if (wave.readings >= READINGS) {
-    const said = against.map((one) => `${one.id}: ${one.text} (${one.place})`).join("; ");
-    return write(stopped(wave, "not-verified", `read ${wave.readings} times, and still refused: ${said}`));
-  }
-  // One review reads four steps: the earliest one concerned is done again, and those after it (spec-02, section 2).
-  const concerned = against.map((one) => stepHolding(one.on, results));
-  const step =
-    review === "review-analysis"
-      ? ANALYSIS.findIndex((_, index) => concerned.includes(index + 1)) + 1
-      : wave.step;
+/** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
+function refused(wave: Wave, results: Results): LoopAction | null {
+  const reader = reviewOf(wave);
+  const said = reader && afterReading(wave, results, reader);
+  if (!said) return null;
+  if ("refused" in said) return write(stopped(wave, "not-verified", said.refused));
+  const step = STEPS.indexOf(said.again as (typeof STEPS)[number]) + 1;
   return write(moves(wave, { to: "analysing", step, why: "rework" }));
 }
 

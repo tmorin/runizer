@@ -1,36 +1,41 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
+import { afterReading, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import type { LineContent, LineOf } from "../line.ts";
-import { afterLaunch, cut, isOver, type LoopAction, launch, write } from "../loop.ts";
+import { type LineContent, type LineOf, PLAN } from "../line.ts";
+import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
+type Results = Returned & Rounds<Returned>;
 type Scope = LineOf<"tests-started">["scope"];
 
 export type Action =
   | LoopAction
   | { readonly do: "test"; readonly tests: string; readonly scope: Scope; readonly names: readonly string[] }
+  /** Says if the test of a check was among those that passed before the code: none is run for it (RN-11). */
+  | { readonly do: "look-up"; readonly check: Check; readonly tests: string }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
   /** Writes the measures, commits what was verified, then writes the line. */
   | { readonly do: "commit" };
 
-/** The next action, or nothing: the run is over. `returned` holds the results accepted so far. */
-export function decide(run: Run, { needs, work, verdict }: Returned): Action | null {
+/** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
+export function decide(run: Run, results: Results): Action | null {
+  const { needs, work, verdict } = results;
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
   if (run.launch) return afterLaunch(run, run.launch);
-  if (run.phase === "needs")
-    return beforeWork(run) ?? (needs ? beforeCode(run, needs) : launch(run, "needs"));
+  const planned = PLAN.find((one) => one === run.phase);
+  if (planned) return beforeWork(run) ?? plan(run, planned, results);
   if (!work) return launch(run, "light-work");
   if (run.phase === "code") return afterCode(run, work);
   if (!needs) throw new Error("the code is written, and the needs are not known");
   if (run.phase === "verification")
     return (
-      seenByTests(run, needs) ?? (verdict ? afterReading(run, needs, verdict) : launch(run, "verification"))
+      seenByTests(run, needs) ?? (verdict ? afterVerdict(run, needs, verdict) : launch(run, "verification"))
     );
   // Nothing to change: no commit (RN-71).
   if (run.changed?.count && !run.committed) return { do: "commit" };
@@ -48,30 +53,33 @@ function beforeWork({ complete, sample, passes }: Run): Action | null {
   return givenUp("one-test-not-seen", tried);
 }
 
-/** The checks tried on the project as it is (RN-90, RN-11), then the branch. */
-function beforeCode(run: Run, needs: Needs): Action {
-  const notLight = whyNotLight(needs);
-  if (notLight) return givenUp("not-light", `a run in the full form is not delivered yet: ${notLight}`);
-  const next = checksByTest(needs).find((one) => !run.checks[one.id]);
-  return next ? tried(run, next) : { do: "branch", line: begins("running", "code", "checks-tried") };
-}
-
-function tried({ tests: pass, passes }: Run, { id, test, name }: Check): Action {
-  if (!pass) return tests(passes, "check", [name]);
-  if (!pass.ended) throw cut(pass.started.tests);
-  if (pass.ended.problem) return givenUp("check-cannot-run", `${id}: ${pass.ended.problem}`);
-  const already = pass.ended.exit === 0 && pass.ended.seen.includes(name);
-  return write(checked(id, already ? "already-true" : "not-yet", test));
+/** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
+function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action {
+  const { needs } = results;
+  if (!results[phase]) return launch(run, phase, run.readings + 1);
+  if (phase === "needs" && needs) {
+    const next = checksByTest(needs).find((one) => !run.checks[one.id]);
+    if (next && run.complete) return { do: "look-up", check: next, tests: run.complete.tests };
+    return run.full || whyNotLight(needs)
+      ? write(begins("running", "design", "checks-known"))
+      : { do: "branch", line: begins("running", "code", "checks-known") };
+  }
+  if (phase === "design") return write(begins("running", "planning", "result-accepted"));
+  if (!results["review-plan"]) return launch(run, "review-plan", run.readings + 1);
+  const said = afterReading(run, results, "review-plan");
+  if (!said) return givenUp("not-delivered", "the plan is ready; its code is not delivered yet");
+  if ("refused" in said) return givenUp("not-verified", `the plan was ${said.refused}`);
+  return write(begins("running", said.again as Phase, "rework"));
 }
 
 /** What the script sees of the change, before anybody reads it (RN-94). */
 function afterCode({ changed }: Run, work: Work): Action {
   const notLight = work.fields.not_light;
-  if (notLight) return givenUp("not-light", `the full form is not delivered yet: ${notLight}`);
+  if (notLight) return givenUp("not-light", `the work is not light after all: ${notLight}`);
   if (!changed) throw new Error("nobody has looked at what the code changed");
   if (changed.count > MOST_FILES) {
     const most = `${changed.count} files are changed, ${MOST_FILES} at most in a light run`;
-    return givenUp("not-light", `the full form is not delivered yet: ${most}`);
+    return givenUp("not-light", `the work is not light after all: ${most}`);
   }
   // What follows reads the names: none may be missing.
   if (changed.files.length < changed.count)
@@ -113,8 +121,8 @@ function seenByTests({ complete, passes, checks, before, changed }: Run, needs: 
   return givenUp("check-not-seen", `no test that passes has the name of these checks: ${names}`);
 }
 
-/** The answers of the reader, then its verdict: without a "yes" everywhere, no commit (RN-53, RN-54). */
-function afterReading({ checks }: Run, needs: Needs, { passed, answers, findings }: Verdict): Action {
+/** The answers of the reader of the change, then its verdict: without a "yes" everywhere, no commit (RN-53, RN-54). */
+function afterVerdict({ checks }: Run, needs: Needs, { passed, answers, findings }: Verdict): Action {
   const next = checksByReading(needs).find((one) => !checks[one.id]);
   const answer = answers.find((one) => one.check === next?.id);
   if (next && answer) {

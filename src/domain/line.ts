@@ -26,15 +26,17 @@ export const settingsRead = z.strictObject({
 });
 export type SettingsRead = z.infer<typeof settingsRead>;
 
-export const PHASES = ["needs", "code", "verification", "closing"] as const;
+/** The phases of a run that make its plan, before any code. */
+export const PLAN = ["needs", "design", "planning"] as const;
+export const PHASES = [...PLAN, "code", "verification", "closing"] as const;
 const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, then of a wave. */
 const anyState = z.enum(["not-started", "running", "given-up", "done", "analysing", "closing", "closed"]);
 
+/** The steps of a wave that one reader reads together. */
+export const ANALYSIS = ["findings", "cause", "objective", "solution"] as const;
 /** The steps of a wave that an agent makes, in order. */
-export const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
-/** The steps that one reader reads together: `review-analysis`. */
-export const ANALYSIS = STEPS.slice(0, 4);
+export const STEPS = [...ANALYSIS, "roadmap"] as const;
 const OF_WAVE = [...STEPS, "review-analysis", "review-roadmap"] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
 const OF_RUN = [
@@ -45,6 +47,26 @@ export type RunActivity = (typeof OF_RUN)[number];
 const activity = z.enum([...OF_WAVE, ...OF_RUN]);
 export type Activity = z.infer<typeof activity>;
 export const ofWave = (one: Activity): one is WaveActivity => OF_WAVE.some((name) => name === one);
+/** What one reader reads whole: the parts, in the order in which they are made. */
+const DOCUMENTS: readonly Document[] = [
+  { parts: ANALYSIS, reader: "review-analysis" },
+  { parts: ["roadmap"], reader: "review-roadmap" },
+  { parts: PLAN, reader: "review-plan" },
+];
+export type Reader = "review-analysis" | "review-roadmap" | "review-plan";
+export type Part = (typeof STEPS)[number] | (typeof PLAN)[number];
+interface Document {
+  readonly parts: readonly [Part, ...Part[]];
+  readonly reader: Reader;
+}
+export function documentOf(activity: Part | Reader): Document;
+export function documentOf(activity: Activity): Document | undefined;
+export function documentOf(activity: Activity): Document | undefined {
+  return DOCUMENTS.find(({ parts, reader }) => [...parts, reader].some((one) => one === activity));
+}
+export const ofPart = (activity: Activity): activity is Part =>
+  [...STEPS, ...PLAN].some((one) => one === activity);
+export const isReader = (one: Activity): one is Reader => documentOf(one)?.reader === one;
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
 /** Only these may change the files (AG-20). */

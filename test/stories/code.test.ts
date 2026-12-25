@@ -243,14 +243,3 @@ test("CG-14 what an agent stages is not staged any more", (t) => {
   project.runizer("start", "--run", "x");
   assert.equal(project.git("status", "--porcelain"), "");
 });
-
-test('CG-A0 a test known to pass, that the command for one test does not show, is not said "not yet"', (t) => {
-  const project = new Project(t);
-  const more = 'import { test } from "node:test";\ntest("a+b", () => {});\n';
-  project.write("test/more.test.js", more);
-  project.commit();
-  project.agentsAnswer({
-    result: needs({ statements: [N, { ...K, see: { test: "test/more.test.js › a+b" } }] }),
-  });
-  assert.match(project.runizer("start", "--run", "x").stdout, /does not show the test it is asked for: a\+b/);
-});

@@ -40,7 +40,7 @@ Runizer was just installed. The project has a clean folder, on `main`, and a fil
 | 2 | Checks: system, Node, branch, author of commits, harness, lock, restore point. All is right | CG-B6, CG-26, CG-87 |
 | 3 | It says what it will do: identifier, harness found, LOW, a branch of the run from the origin, one commit, no push, what is written in the project, no limit of cost, test command unknown, `notes.txt` left alone | CG-B7, CG-83, RN-A0 |
 | 4 | Needs: demands, facts, cause, checks, and the test command found in the automatic build. It is a full run, as this command is not accepted yet | RN-14, CG-A0 |
-| 5 | Design, planning, then one review of all three, with the facts and the cause. It judges the test command harmless; the script tries it, makes one complete pass of the tests, as no duration is known, then tries the checks: "not yet" | RN-32, RN-A2, CG-1A, CG-A3, RN-11 |
+| 5 | Design, planning, then one review of all three, with the facts and the cause. It judges the test command harmless; the script tries it, makes one complete pass of the tests, as no duration is known, then looks for the checks in it: "not yet" | RN-32, RN-A2, CG-1A, CG-A3, RN-11 |
 | 6 | One task: the change and its test. The script sees the test pass by its name | RN-41, RN-42, CG-A0 |
 | 7 | The verification passes; then the origin is taken in, and nothing had moved | RN-50 to RN-54, RN-A3 |
 | 8 | The retrospective finds nothing more to keep; the script writes the test command in knowledge | RN-62, KN-27 |
@@ -57,7 +57,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 | # | What happens | Rules |
 | --- | --- | --- |
 | 1 | First call: needs, with four checks that are tests to write, three files named. Light | RN-90, RN-92 |
-| 2 | The script tries the checks: the names are absent, "not yet" | RN-11 |
+| 2 | The script looks for the checks in the tests that passed at the start: the names are absent, "not yet" | RN-11 |
 | 3 | Second call: design and planning in short, the change, the tests | RN-90 |
 | 4 | The script sees each test pass by its name, then runs the partial tests | RN-42, CG-A3 |
 | 5 | A fresh agent reads everything: do the checks say what was asked? does the change hold more? | RN-91, RN-52 |
