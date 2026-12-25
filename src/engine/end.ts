@@ -64,7 +64,7 @@ export async function doCommit(
   );
   const measures = [...waiting, `${created.id}.jsonl`].map((name) => `${METRICS}/${name}`);
   const message = join(journal.folder, "commit.txt");
-  write(message, commitMessage(created, needs, work));
+  write(message, commitMessage(run, needs, work));
   const made = await commit(top, [...paths, ...measures], {
     verified: changed.after,
     apart: measures,

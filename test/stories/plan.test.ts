@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { Project } from "../tools/project.ts";
-import { FILES, K, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
+import { FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
 
 const all = Object.values(PLAN_OF_RUN).map((result) => ({ result }));
 const [asked, design, planning, pass] = all;
@@ -55,11 +55,14 @@ test("RN-02 RN-40 a run that is not light is planned, read, then done task by ta
   assert.match(briefs[1] ?? "", /"id":"K1".*Today: not yet\n.*"id":"K2".*Today: already true/);
   assert.doesNotMatch(briefs[1] ?? "", /do not change any more|Files named/);
   assert.match(page(project), /, full form, /);
-  assert.match(page(project), /^## How it would be built\n\n.*src\/export\.js/m);
+  assert.match(page(project), /^## The approach\n\n.*src\/export\.js/m);
+  assert.match(page(project), /^- T1, \*\*done\*\*\. .*\n- T2, \*\*done\*\*\. .*\n {2}- after T1$/m);
   assert.match(
     page(project),
-    /^- T1, \*\*done\*\*\. .*\n {2}- seen by: K1\n {2}- files: .*\n- T2, \*\*done\*\*\. .*\n(.*\n)* {2}- after T1$/m,
+    /^- \*\*N1\. .*\n {2}- K1\. .* \*\*yes\*\*, the script saw .* \(T1\)\n {2}- K2\. .* \(T2\)$/m,
   );
+  assert.doesNotMatch(page(project), /## Not proven/);
+  assert.match(page(project), /\| T2, task \|[\s\S]*^- T1: \d.* s; [\d,]+ tokens read[\s\S]*^- T2: /m);
   const measures = project.read(`.runizer/metrics/${project.runs()[0]?.split("/").at(-1)}.jsonl`);
   assert.match(measures, /"run_form":"full"/);
   assert.match(measures, /"launches":\["L1","L2","L3"\],"by":"L4","passed":true/);
@@ -212,7 +215,7 @@ test("CG-C1 CG-15 a design that cites nothing known is asked once more, and what
 test("CG-02 a rework cut short: the page says which part is the one that was refused", (t) => {
   const back = { result: { ...PLAN_OF_RUN.planning, outcome: "handed-back", reason: "it cannot be cut" } };
   const { project } = start(t, ...all.slice(0, 3), refused({ on: "design" }), design, back);
-  assert.match(page(project), /## How it would be built\n\n`src/);
+  assert.match(page(project), /## The approach\n\n`src/);
   assert.match(page(project), /## The tasks, in order\n\nOf the round before/);
   assert.match(page(project), /still open\n\nOf the round before.*\n\n- serious/);
 });
@@ -284,4 +287,34 @@ test("CG-08 a task knows the names that the rounds of another one have used", (t
     ...code.slice(1),
   );
   assert.match(project.launches()[6]?.brief ?? "", /never to be given to something new:\*\* D3, D4\n/);
+});
+
+test("RN-70 CG-C1 the page goes from each demand to its proof, and says first what is not proven", (t) => {
+  const { statements, ...rest } = PLAN_OF_RUN.needs;
+  const more = [
+    ...[N, { ...N, id: "N2", text: "An empty bill is said to be empty" }],
+    { type: "FR", id: "FR1", text: "The total is rounded once", from: ["N1"] },
+    { type: "X", id: "X1", text: "Other currencies", from: ["N1"], why: "nobody has any" },
+    { type: "D", id: "D1", text: "Euros", from: [], principle: 2, set_aside: ["cents"] },
+    { type: "FR", id: "FR2", text: "Cents are not written", from: ["D1"] },
+    { ...K, from: ["FR1"] },
+    { ...K, id: "K3", from: ["FR2"] },
+    { ...K, id: "K2", from: ["N1", "N2"], see: { read: "src/total.js", why: "a text" } },
+  ];
+  const fields = PLAN_EXAMPLES.design.fields as { answers: object[] };
+  const each = [...fields.answers, { ...fields.answers[0], check: "K3" }];
+  const answers = { result: { ...PLAN_EXAMPLES.design, fields: { ...fields, answers: each } } };
+  const plan = planned({ check: ["K1", "K3"] });
+  const no = { check: "K2", answer: "no", place: "src/total.js:1" };
+  const refuses = { result: verdict({ outcome: "rework", fields: { answers: [no] } }) };
+  const asks = { result: { ...rest, statements: more } };
+  const { project } = start(t, asks, answers, plan, pass, ...code.slice(0, 2), refuses, code[1], refuses);
+  const said = page(project);
+  assert.match(said, /^## Not proven\n\n- K2 is not true: .*\n\n## Each demand/m);
+  assert.match(
+    said,
+    /N1\. .*\n {2}- FR1, required: .*\n {4}- K1\. .*\(T1\)\n {2}- K2\. .*\*\*no\*\*.*\n {2}- X1, \*\*left out\*\*: .*\n- \*\*N2\. .*\n {2}- K2, above$/m,
+  );
+  assert.match(said, /no demand\*\*\n {2}- FR2, required: .*\n {4}- K3\. /);
+  assert.match(said, /not confirmed\n\n- D1. Euros\n {2}- set aside: cents/);
 });

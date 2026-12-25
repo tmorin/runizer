@@ -9,7 +9,8 @@ import { ALL_WELL, FILES, K, N, needs, READ, task, verdict, work } from "../tool
 const page = (project: Project) => project.read(`${project.runs().at(-1)}/run.md`);
 const status = (project: Project) => project.git("status", "--porcelain");
 /** The lines that the human copies from the page: they start with four spaces. */
-const toType = (project: Project) => [...page(project).matchAll(/^ {4}(.+)$/gm)].map((one) => one[1] ?? "");
+const toType = (project: Project) =>
+  [...page(project).matchAll(/^ {4}(?!- )(.+)$/gm)].map((one) => one[1] ?? "");
 const type = (project: Project, line = "false") =>
   execFileSync("sh", ["-c", line], { cwd: project.top, env: project.env, stdio: "pipe" });
 const hook = (project: Project, name: string, text: string) => {
@@ -97,9 +98,9 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
     /^> Two decimals$/m,
     /- `extra\.js`, added, outside the plan/,
     /- `src\/total\.js`, changed$/m,
-    /K1\. .*\n {2}\*\*yes\*\*, the script saw a test pass that has this name: `total has two decimals`/,
-    /K2\. .*\n {2}\*\*yes\*\*, judged by an agent \(L3\), who read `src\/total\.js:1`/,
-    /not confirmed\n\n- Rounded at the end only/,
+    /K1\. .* \*\*yes\*\*, the script saw a test pass that has this name: `total has two decimals`/,
+    /K2\. .* \*\*yes\*\*, judged by an agent \(L3\), who read `src\/total\.js:1`/,
+    /not confirmed\n\n- D1. Rounded at the end only/,
     /- Taxes: They are not counted/,
     /\| L1 \| needs \| 0\.\d s \| 1,010 \| 340 \|/,
     /No retrospective/,
@@ -271,8 +272,8 @@ test("RN-70 the words of an agent stay words on the page, and are said to be its
     { result: verdict() },
   );
   project.runizer("start", "--run", "x");
-  assert.match(page(project), /^The author says: \\<!-- `x` \\# Title$/m);
-  assert.match(page(project), /^- K1\. Is it so\? \\\*\\\*yes/m);
+  assert.match(page(project), /words of its authors:\n\n- \\<!-- `x`\n- \\# Title$/m);
+  assert.match(page(project), /^ {2}- K1\. Is it so\? \\\*\\\*yes/m);
 });
 
 test("CG-84 a hook that takes away the last line of the message is said", (t) => {

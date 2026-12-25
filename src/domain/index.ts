@@ -47,6 +47,7 @@ export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export {
   everyOne,
+  leadsTo,
   type Named,
   reached,
   type Statement,

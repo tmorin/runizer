@@ -1,9 +1,10 @@
 // The page of a run (RN-70), the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
   beforeCode,
-  checksByReading,
   type Line,
   type LineOf,
+  leadsTo,
+  type Named,
   type Needs,
   nameOf,
   plannedFiles,
@@ -21,6 +22,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
   const all: Results = { ...results.earlier, ...results };
   const { needs, design, planning, verdict } = all;
   const work = workOf(all);
+  const tasks = [...(planning?.statements.T ?? []), ...run.added];
   const { created, changed, committed, reason } = run;
   const { main } = created.repositories;
   const files =
@@ -52,8 +54,16 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     `Run \`${created.id}\`, ${run.full ? "full" : "light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...section("What was asked", [`> ${told(created.need)}`]),
+    ...section(
+      "Not proven",
+      unproven(run, needs).map((one) => `- ${told(one)}`),
+    ),
+    ...section(
+      "Each demand, and its proof",
+      needs ? [...old("needs"), ...demandsOf(lines, run, needs, tasks)] : ["No check was written."],
+    ),
     ...section("What changed", [
-      ...(work ? [`The author says: ${told(work.fields.did)}`, ""] : []),
+      ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
       ...(files.length > 0 ? files : ["No file."]),
       ...(committed
         ? ["", `One commit: ${committed.commit}`]
@@ -61,15 +71,8 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
           ? ["", "Nothing is committed."]
           : []),
     ]),
-    ...section("Checks", needs ? [...old("needs"), ...checksOf(lines, run, needs)] : ["None was written."]),
-    ...section("How it would be built", [
-      ...old("design"),
-      ...(design ? [told(design.fields.approach)] : []),
-    ]),
-    ...section("The tasks, in order", [
-      ...old("planning"),
-      ...[...(planning?.statements.T ?? []), ...run.added].map((one) => taskOf(one, run)),
-    ]),
+    ...section("The approach", [...old("design"), ...(design ? [told(design.fields.approach)] : [])]),
+    ...section("The tasks, in order", [...old("planning"), ...tasks.map((one) => taskOf(one, run))]),
     ...section("Found by another agent who read the plan, and still open", [
       ...old("review-plan"),
       ...leftBy(all["review-plan"]),
@@ -77,7 +80,10 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
     ...section("Found by the reader", found),
     ...section(
       "Chosen without you, not confirmed",
-      choices.map((one) => `- ${told(one.text)}`),
+      choices.map(
+        ({ id, text, set_aside }) =>
+          `- ${id}. ${told(text)}${set_aside.length > 0 ? `\n  - set aside: ${set_aside.map(told).join("; ")}` : ""}`,
+      ),
     ),
     ...section("Met on the way, not done", other),
     ...section("Put back after an agent that had to change nothing", undone),
@@ -93,17 +99,13 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
   ].join("\n");
 }
 
-function taskOf({ id, text, check, files, after }: Statement<"T">, { tasks }: Run): string {
+/** The checks say which task makes them, and the files are above: only its own way to be seen is left to say. */
+function taskOf({ id, text, check, after }: Statement<"T">, { tasks }: Run): string {
   const own =
-    "test" in check
-      ? `a test of its own, ${code(check.test)}`
-      : "read" in check
-        ? `reading ${code(check.read)}`
-        : told(check.join(", "));
+    "test" in check ? `a test of its own, ${code(check.test)}` : "read" in check ? "a reading" : null;
   return [
     `- ${id}, ${tasks[id] ? "**done**" : "**not done**"}. ${told(text)}`,
-    `seen by: ${own}`,
-    `files: ${files.map(code).join(", ")}`,
+    ...(own ? [`seen by ${own}`] : []),
     ...(after.length > 0 ? [`after ${told(after.join(", "))}`] : []),
   ].join("\n  - ");
 }
@@ -140,6 +142,9 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
   return { noted, undone };
 }
 
+const saidBy = ({ fields }: Work) =>
+  fields.did.split("\n").flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
+
 export const section = (title: string, rows: readonly string[]): string[] =>
   rows.length === 0 ? [] : ["", `## ${title}`, "", ...rows];
 
@@ -148,60 +153,147 @@ export function stateOf({ state, committed }: Run): string {
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
 
-/** Each check, its last answer, and what proves it (CG-C2). */
-function checksOf(lines: readonly Line[], run: Run, { statements }: Needs): string[] {
-  const last = new Map<string, LineOf<"checked">>();
-  for (const line of lines) if (line.kind === "checked") last.set(line.check, line);
-  return statements.K.map(({ id, text, see }) => {
-    const answered = run.checks[id];
-    const line = last.get(id);
-    if (!answered || !line) return `- ${id}. ${told(text)}\n  **Not answered**`;
-    const answer = `**${answered.replace("-", " ")}**${run.before[id] === "already-true" ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
-    // The script knows the name of a test, not its file nor what it is worth.
-    const how =
-      "test" in see
-        ? `the script ${answered === "yes" || answered === "already-true" ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
-        : `judged by an agent (${run.accepted.verification?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
-    return `- ${id}. ${told(text)}\n  ${answer}, ${how}`;
+const isTrue = (answer: string | undefined) => answer === "yes" || answer === "already-true";
+
+/** What no test has shown (RN-70): the page says it first, and the commit repeats it. */
+function unproven({ checks }: Run, needs: Needs | undefined): string[] {
+  return (needs?.statements.K ?? []).flatMap(({ id, see, text }) => {
+    if (!isTrue(checks[id])) return [`${id} ${checks[id] ? "is not true" : "was not answered"}: ${text}`];
+    return "test" in see ? [] : [`${id} is read by an agent, not by a test: ${text}`];
   });
 }
 
+/** From each demand to its proof: its requirements, its checks, the tasks that made them (CG-C1, CG-C2). */
+function demandsOf(
+  lines: readonly Line[],
+  run: Run,
+  { statements }: Needs,
+  tasks: readonly Statement<"T">[],
+): string[] {
+  const { N, FR, NFR, X, D, K } = statements;
+  const last = new Map<string, LineOf<"checked">>();
+  for (const line of lines) if (line.kind === "checked") last.set(line.check, line);
+  const told_once = new Set<string>();
+  /** A statement under all that asks for it, and written in full once. */
+  const row = (
+    one: Named,
+    before: string,
+    text: () => string,
+    under: () => string[] = () => [],
+  ): string[] => {
+    if (told_once.has(one.id)) return [`${before}- ${one.id}, above`];
+    told_once.add(one.id);
+    return [`${before}- ${text()}`, ...under()];
+  };
+  const checks = (which: readonly Statement<"K">[], before: string) =>
+    which.flatMap((one) =>
+      row(one, before, () => {
+        const by = tasks.filter(({ check }) => "length" in check && check.includes(one.id));
+        const task = by.length > 0 ? ` (${by.map(({ id }) => id).join(", ")})` : "";
+        return `${one.id}. ${told(one.text)} ${proofOf(one, run, last.get(one.id))}${task}`;
+      }),
+    );
+  const requires = (which: readonly Statement<"FR" | "NFR">[]) =>
+    which.flatMap((one) =>
+      row(
+        one,
+        "  ",
+        () => `${one.id}, required: ${told(one.text)}`,
+        () =>
+          checks(
+            K.filter(({ from }) => from.includes(one.id)),
+            "    ",
+          ),
+      ),
+    );
+  const excluded = (which: readonly Statement<"X">[]) =>
+    which.flatMap((one) =>
+      row(one, "  ", () => `${one.id}, **left out**: ${told(one.text)} (${told(one.why)})`),
+    );
+  const required = [...FR, ...NFR];
+  const demands = N.flatMap(({ id, text }) => {
+    const asks = (one: Named) => leadsTo(one, [{ id, from: [] }], [...required, ...D, ...K]);
+    const mine = required.filter(asks);
+    const straight = K.filter((one) => asks(one) && !mine.some((other) => one.from.includes(other.id)));
+    return [
+      `- **${id}. ${told(text)}**`,
+      ...requires(mine),
+      ...checks(straight, "  "),
+      ...excluded(X.filter(asks)),
+    ];
+  });
+  const left = <T extends Named>(which: readonly T[]) => which.filter((one) => !told_once.has(one.id));
+  const others = [...requires(left(required)), ...checks(left(K), "  "), ...excluded(left(X))];
+  return [...demands, ...(others.length > 0 ? ["- **Tied to no demand**", ...others] : [])];
+}
+
+function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> | undefined): string {
+  const answered = run.checks[id];
+  if (!answered || !line) return "**Not answered**";
+  const answer = `**${answered.replace("-", " ")}**${run.before[id] === "already-true" ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
+  // The script knows the name of a test, not its file nor what it is worth.
+  const how =
+    "test" in see
+      ? `the script ${isTrue(answered) ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
+      : `judged by an agent (${run.accepted.verification?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
+  return `${answer}, ${how}`;
+}
+
+const SCOPES = { complete: "all the tests", sample: "one test, to try", check: "the tests of its checks" };
+/** Of all that was launched, what each task took: its author, its reader, its tests. */
 export function figures(lines: readonly Line[]): string[] {
   const activity = new Map(
     lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
   );
   const read: (number | null)[] = [];
   const written: (number | null)[] = [];
+  const byTask = new Map<string, { ms: number; read: (number | null)[]; written: (number | null)[] }>();
+  let task: string | null = null;
+  let all = 0;
+  const scopes = new Map<string, LineOf<"tests-started">["scope"]>();
   const rows = lines.flatMap((line) => {
-    if (line.kind === "tests-ended")
+    if (line.kind === "state" && line.task) task = line.to === "running" ? line.task : null;
+    const mine = task ? (byTask.get(task) ?? { ms: 0, read: [], written: [] }) : null;
+    if (task && mine) byTask.set(task, mine);
+    const who = task ? `${task}, ` : "";
+    if (line.kind === "tests-started") scopes.set(line.tests, line.scope);
+    if (line.kind === "tests-ended") {
+      all += line.duration_ms;
+      if (mine) mine.ms += line.duration_ms;
       return [
-        `| ${line.tests} | tests: ${line.passed} passed, ${line.failed} failed | ${seconds(line.duration_ms)} | | |`,
+        `| ${line.tests} | ${who}${SCOPES[scopes.get(line.tests) ?? "complete"]}: ${line.passed} passed, ${line.failed} failed | ${seconds(line.duration_ms)} | | |`,
       ];
+    }
     if (line.kind !== "launch-ended") return [];
     const { duration_ms, tokens } = line.figures;
+    all += duration_ms;
     const each = Object.values(tokens);
     const got = total(each.flatMap((one) => [one.input, one.cache_read, one.cache_write]));
     const given = total(each.map((one) => one.output));
-    read.push(got);
-    written.push(given);
+    for (const one of [{ read, written }, ...(mine ? [mine] : [])]) {
+      one.read.push(got);
+      one.written.push(given);
+    }
+    if (mine) mine.ms += duration_ms;
     return [
-      `| ${line.launch} | ${activity.get(line.launch)} | ${seconds(duration_ms)} | ${tokensSaid(got)} | ${tokensSaid(given)} |`,
+      `| ${line.launch} | ${who}${activity.get(line.launch)} | ${seconds(duration_ms)} | ${tokensSaid(got)} | ${tokensSaid(given)} |`,
     ];
   });
   if (rows.length === 0) return ["No agent, no test."];
-  const each = lines.map((one) => {
-    if (one.kind === "tests-ended") return one.duration_ms;
-    return one.kind === "launch-ended" ? one.figures.duration_ms : 0;
-  });
-  const all = each.reduce((sum, one) => sum + one, 0);
-  const spent =
-    read.length > 0 ? `; ${tokensSaid(total(read))} tokens read, ${tokensSaid(total(written))} written` : "";
+  const said = (one: { read: (number | null)[]; written: (number | null)[] }) =>
+    one.read.length > 0
+      ? `; ${tokensSaid(total(one.read))} tokens read, ${tokensSaid(total(one.written))} written`
+      : "";
   return [
+    "L: an agent. P: tests, run by the script.",
+    "",
     "| | What | Time | Tokens read | Tokens written |",
     "| --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    `In all: ${seconds(all)}${spent}.`,
+    ...[...byTask].map(([id, one]) => `- ${id}: ${seconds(one.ms)}${said(one)}`),
+    ...(byTask.size > 0 ? [""] : []),
+    `In all: ${seconds(all)}${said({ read, written })}.`,
   ];
 }
 /** Unknown is never zero (CG-72). */
@@ -252,7 +344,7 @@ export function afterwards(run: Run): string[] {
   const names = left.map(typed).join(" ");
   const aside = `git --literal-pathspecs add -A -- ${names} && git stash push --staged && `;
   return [
-    `The project is on the branch ${code(branch)}, with what the run left there. No other run starts in this folder before it is dropped. What is not committed, git keeps aside (\`git stash list\`):`,
+    `The project is on the branch ${code(branch)}, with what the run left there. No other run starts in this folder before it is dropped. This line drops it; what is not committed, it leaves aside in git (\`git stash list\`):`,
     "",
     `    ${left.length > 0 ? aside : ""}${drop} && ${journal}`,
     ...(saved
@@ -273,10 +365,9 @@ const typed = (text: string): string =>
 export const runMark = ({ id }: LineOf<"created">): string => `Runizer: ${id} run`;
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
-export function commitMessage(created: LineOf<"created">, needs: Needs, work: Work): string {
-  const read = checksByReading(needs).map(
-    (one) => `${one.id} is read by an agent, not by a test: ${shown(one.text)}`,
-  );
+export function commitMessage(run: Run, needs: Needs, work: Work): string {
+  const { created } = run;
+  const read = unproven(run, needs).map(shown);
   return [
     shown(work.fields.subject),
     ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),
