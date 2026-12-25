@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { append, hashOf, imprint, names, read, readInside, write } from "../../src/files/index.ts";
+import { append, imprint, names, read, readInside, write } from "../../src/files/index.ts";
 
 function folder(t: TestContext): string {
   const made = mkdtempSync(join(tmpdir(), "runizer-"));
@@ -50,9 +50,6 @@ test("what does not exist is nothing, not an error", (t) => {
   writeFileSync(join(top, "a"), "");
   assert.deepEqual(names(top), ["a", "b"]);
 });
-
-test("a hash is the one that `sha256sum` gives", () =>
-  assert.equal(hashOf("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
 
 test("CG-24 the imprint of files ends, whatever the links, and says what changed", (t) => {
   const top = folder(t);

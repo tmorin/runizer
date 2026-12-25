@@ -55,8 +55,8 @@ test("FM-51 a line too long is a defect, and nothing is written", (t) => {
   const { journal, path } = made(t);
   journal.add(ended);
   const before = readFileSync(path, "utf8");
-  assert.throws(() => journal.add({ kind: "worker-ended", why: "x".repeat(70_000) }), /too long/);
-  assert.throws(() => journal.add({ kind: "worker-ended", why: "é".repeat(40_000) }), /too long/);
+  assert.throws(() => journal.add({ kind: "worker-ended", why: "x".repeat(600_000) }), /too long/);
+  assert.throws(() => journal.add({ kind: "worker-ended", why: "é".repeat(300_000) }), /too long/);
   assert.equal(readFileSync(path, "utf8"), before);
   assert.equal(journal.add(ended).n, 2);
 });
@@ -90,10 +90,11 @@ test("FM-06 every form is strict: a key more, anywhere, is refused, by the one w
       assert.throws(() => journal.add(value as LineContent), /one_more/, place);
     }
 });
-/** The figures by model have free names. */
+/** The figures by model have free names; a result has its own form, that of its activity, checked when it is read. */
 function* withOneKeyMore(value: object, path = ""): Generator<[string, object]> {
   if (path !== "/figures/tokens") yield [path, { ...value, one_more: 1 }];
   for (const [key, inner] of Object.entries(value)) {
+    if (path === "" && key === "result") continue;
     const first = Array.isArray(inner) ? inner[0] : inner;
     if (typeof first !== "object" || first === null) continue;
     for (const [where, one] of withOneKeyMore(first, `${path}/${key}`))
@@ -114,12 +115,15 @@ test("spec-06 §9 numbers follow each other: a hole or two writers are seen", ()
   assert.throws(() => readJournal(`${damaged}${text(line(2))}`, "j"), /number 2 after 3/);
 });
 
-test("FM-42 FM-53 an accepted result edited by hand stops the work, with its name", (t) => {
-  const { journal, folder } = made(t);
-  const sha256 = journal.keepResult("L1", "needs", { outcome: "done" });
-  assert.deepEqual(journal.result("L1", sha256), { outcome: "done" });
-  assert.throws(() => journal.keepResult("L1", "needs", { outcome: "pass" }), /already accepted/);
-  writeFileSync(join(folder, "results/L1.json"), '{"outcome":"pass"}');
-  assert.throws(() => journal.result("L1", sha256), /L1\.json was changed/);
-  assert.throws(() => journal.result("L2", sha256), /L2\.json is missing/);
+test("FM-53 CG-02 a line changed or taken out by somebody else stops the one who writes", (t) => {
+  const { journal, path, open } = made(t);
+  journal.add(ended);
+  journal.add(ended);
+  open().addByCommand({ kind: "announced", token: "a91c", up_to: 2 });
+  assert.equal(journal.read().lines.length, 2);
+  const whole = readFileSync(path, "utf8");
+  for (const text of [whole.replace("second line", "another"), whole.slice(whole.indexOf("\n", 1) + 1), ""]) {
+    writeFileSync(path, text);
+    assert.throws(() => journal.read(), /changed by something else than Runizer/);
+  }
 });

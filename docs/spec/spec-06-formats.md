@@ -23,7 +23,7 @@ What each file, message and result looks like. What they mean is in the other sp
 | FM-06 | S | **Read strictly or not.** A key unknown is refused in the settings, the results of agents and the journal. In the committed files made by Runizer, it is kept, and ignored: a newer version may have written it |
 | FM-07 | S | A committed form of an older version is always read, and written again in its new form only when the file changes for another reason. A journal is read if its number is known (CG-90) |
 | FM-08 | S | A name of statement is short inside its wave or its run (`C1`), whole in a file read outside it (`20261222-export-csv-91bd-r02/K3`), and `r02/K3` in the text of a commit or of a page that names the wave. In a run, a short name is first that of the run: when the wave has the same one (`D1`), that of the wave is written whole. The number of a launch is short: a wave never resets it |
-| FM-09 | S | **What is committed is public.** No committed form has a place for a credential, a name of user or of machine. The text of a command and its output are kept in `local/` only, except the evidence of knowledge. Nothing enters the journal, nor an accepted result, before the script has replaced the folders of this machine: the top of the project is `.`, the folder that holds it `..`, the home folder `~`. The settings are kept as they are: they are run, and already in the project. A quote is looked for in a file read in the same way. A key written in a text is not recognised. An action refused by the harness leaves there its tool, with its program for a command, and the name alone of a file outside the project |
+| FM-09 | S | **What is committed is public.** No committed form has a place for a credential, a name of user or of machine. The text of a command and its output are kept in `local/` only, except the evidence of knowledge. Nothing enters the journal, nor an accepted result, before the script has replaced the folders of this machine: the top of the project is `.`, the folder that holds it `..`, the home folder `~`; a folder at the very top of the machine (`/app`) says nothing of anybody, and is left. The settings are kept as they are: they are run, and already in the project. A quote is looked for in a file read in the same way. A key written in a text is not recognised. An action refused by the harness leaves there its tool, with its program for a command, and the name alone of a file outside the project |
 
 ## 2. Settings
 
@@ -365,14 +365,14 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | --- | --- | --- |
 | FM-40 | S | A result is read in two times: the outer form, then the form of its activity. An error of either is malformed, and names the key, what was found and what is allowed. The "once more" of CG-15 is a new launch, which receives the wrong result and the errors |
 | FM-41 | S | An agent may not say `confirmed: true`, `replaces` nor an exception of CG-C5: refused by name. The script gives the whole names. **When a result of the same step or phase returns a statement whose name was already accepted, with another content, the script gives it a new number, writes `replaces`, and corrects the links of the same result** (CG-C7) |
-| FM-42 | S | The accepted result is kept in `results/<launch>.json`: the outer form, plus `form`, `launch` and `activity`. It is never changed; a correction is another result |
+| FM-42 | S | The accepted result is kept whole in its line `accepted` of the journal (S-173), once the script has cleaned it (FM-09). It is never changed; a correction is another result |
 
 ## 9. The journal
 
 `journal.jsonl`, one object per line, only added (CG-01 to CG-04). Two envelopes:
 
 ```jsonl
-{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":3,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
+{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":4,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
 {"n":2,"at":"2026-12-22T10:00:00.010Z","kind":"worker-started","pid":4121,"boot":"9c1e","runizer":"0.3.1","harness_version":"2.1.357","for":null}
 {"n":3,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
 {"n":4,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
@@ -381,7 +381,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 {"n":6,"at":"2026-12-22T10:01:00.060Z","kind":"paused","reason":"human","token":"a91c"}
 {"n":7,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000}}
 {"n":8,"at":"2026-12-22T10:03:10.100Z","kind":"judged","launches":["L1"],"by":"script","passed":true}
-{"n":9,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","sha256":"5d41402a"}
+{"n":9,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","result":{"outcome":"done","reason":"","statements":[],"fields":{},"question":null}}
 {"n":10,"at":"2026-12-22T10:03:10.300Z","kind":"decided","uses":["L1"],"lines":[{"kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"},{"kind":"noted","what":"submodules","text":"The inside of the submodule `lib` is not covered."}]}
 ```
 
@@ -399,7 +399,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `launch-ended` | how, version of the harness, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `taken_out`, what nobody named and was put back (RN-51); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
-| `accepted` | the launch, its activity, the hash of its result | the chain of statements |
+| `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` when it stands for another one; until 0.3, only a task (RN-55) | the chain, the tasks |
 | `tests-started`, `tests-ended` | repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; tests by result, or the file that lists them | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
@@ -422,9 +422,9 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-50 | S | The list of kinds is closed. A kind of line that this version does not know makes the journal unreadable for it: refused, as in CG-90 |
-| FM-51 | S | A line is at most 64 KB. What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
+| FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
 | FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. What misses its line of end follows section 4 of `spec-07-engine.md`; the script first writes that line, `lost`, with the figures seen |
-| FM-53 | S | A result whose hash is not the one of its line `accepted` stops the work, with its name: nobody edits it (CG-02) |
+| FM-53 | S | A journal that is not as the working process wrote it stops the work, which says so and writes nothing more: nobody edits it (CG-02) |
 | FM-56 | S | The diagnosis has no line of its own: its direction is in its accepted result, with the subject that the script computed in `decided`, and CG-53 counts these |
 | FM-54 | S | The lines of measures (section 4) are made from the journal, never kept apart |
 | FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each pass, and read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines). Lost, it is made again by a complete pass (CG-A3) |
@@ -442,7 +442,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | A result with a key too many | malformed: once more, with the key |
 | An agent writes `confirmed: true` | refused, by name |
 | A name of test that holds quotes, accents, a line end | the same in the journal, on the page and in the command |
-| A result edited by hand | the work stops, with the name of the file |
+| A journal edited by hand | the work stops, and says so |
 | `--json` on each command | one object, nothing else on the standard output; for `start`, one per line |
 | A review of the four steps of a wave | one line `judged` that names four launches |
 | The program is killed during a join | the folder is put back, the join done again; nothing is taken for a foreign change |
@@ -456,5 +456,5 @@ Not settled before, open to correction:
 - The places on the machine: those that Linux recommends (XDG).
 - The state of the tests stays on the machine (FM-55): a new worktree or another machine starts with a complete pass.
 - One outer form for all the agents (section 8): the harness no longer checks the inside. Tried (`spikes/trials/result_form.py`), 24 launches of a middle and a small model, on `needs` and `retrospective`: 12 right out of 12 with the form in the brief, 12 out of 12 with the form imposed, and 10 to 17 % fewer tokens with the middle model. The other activities, and long results, were not tried.
-- 64 KB for a line.
+- 512 KB for a line.
 - The table of settings comes here from the analysis, which keeps the reasons and what goes together.

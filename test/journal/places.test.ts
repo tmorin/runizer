@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { test } from "node:test";
 import { withoutPlaces } from "../../src/journal/places.ts";
 
+const HOME = homedir();
 const TOP = "/srv/customer/shop";
 
 for (const [what, said, expected] of [
@@ -10,7 +11,13 @@ for (const [what, said, expected] of [
   ["between quotes", `cd "${TOP}" && ls`, 'cd "." && ls'],
   ["a folder beside it", "see /srv/customer/other/x", "see ../other/x"],
   ["another one that begins in the same way", "/srv/customer/shop2/x", "../shop2/x"],
-  ["the home folder", `${homedir()}/.cache/x`, "~/.cache/x"],
+  ["after an option", `cc -I${TOP}/include`, "cc -I./include"],
+  ["after a long option", `x --prefix${TOP} -isystem${TOP}/a`, "x --prefix. -isystem./a"],
+  ["after a colour written in a text", `\\x1b[1m${TOP}/a.js`, "\\x1b[1m./a.js"],
+  ["after a colour", `\u001b[31m${TOP}/a.js\u001b[0m`, "\u001b[31m./a.js\u001b[0m"],
+  ["after a line end written in a text", `a\\n${TOP}/a.js`, "a\\n./a.js"],
+  ["in an address of a file", `file://${TOP}/a.js`, "file://./a.js"],
+  ["the home folder", `${HOME}/.cache/x`, HOME.lastIndexOf("/") > 0 ? "~/.cache/x" : `${HOME}/.cache/x`],
 ] as const)
   test(`FM-09 no folder of the machine is kept: ${what}`, () =>
     assert.equal(withoutPlaces(said, TOP), expected));
@@ -25,7 +32,12 @@ for (const said of [
   test(`FM-09 what is not a folder of this machine is left: ${said}`, () =>
     assert.equal(withoutPlaces(said, TOP), said));
 
+test("FM-09 a project at the top of the machine does not take the pages of a site for its files", () => {
+  assert.equal(withoutPlaces("GET /app/users", "/app"), "GET /app/users");
+  assert.equal(withoutPlaces("in /tmp/other", "/tmp/shop"), "in /tmp/other");
+});
+
 test("FM-09 every text is looked at, however deep, and the rest is left as it is", () => {
-  const value = { n: 1, on: null, files: [{ path: `${TOP}/a` }], ok: true };
-  assert.deepEqual(withoutPlaces(value, TOP), { n: 1, on: null, files: [{ path: "./a" }], ok: true });
+  const value = { n: 1, on: null, files: [{ path: `${TOP}/a` }], [`${TOP}/b`]: true };
+  assert.deepEqual(withoutPlaces(value, TOP), { n: 1, on: null, files: [{ path: "./a" }], "./b": true });
 });

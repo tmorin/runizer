@@ -14,7 +14,6 @@ import {
   workOf,
 } from "../domain/index.ts";
 import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
-import type { Journal } from "../journal/index.ts";
 import { commitMessage, measuresOf, pageOf, pageOfWave, runMark } from "../report/index.ts";
 import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
@@ -58,10 +57,7 @@ export async function doCommit(
   // Those of the runs that made no commit go with this one (CG-07).
   const waiting = waitingIn(top);
   for (const name of waiting) write(join(top, METRICS, name), read(join(top, WAITING, name)) ?? "");
-  write(
-    join(top, METRICS, `${created.id}.jsonl`),
-    measuresOf(lines, run, readings(journal, lines), harness_version),
-  );
+  write(join(top, METRICS, `${created.id}.jsonl`), measuresOf(lines, run, readings(lines), harness_version));
   const measures = [...waiting, `${created.id}.jsonl`].map((name) => `${METRICS}/${name}`);
   const message = join(journal.folder, "commit.txt");
   write(message, commitMessage(run, needs, work));
@@ -115,12 +111,10 @@ export const givenUp = (why: string, subject: string): LineContent => ({
 export const LONGEST_WORDS = 1000;
 
 /** What each reader said, those of the rounds before included. */
-const readings = (journal: Journal, lines: readonly Line[]) =>
+const readings = (lines: readonly Line[]) =>
   new Map(
     lines.flatMap((one) =>
-      one.kind === "accepted" && reads(one.activity)
-        ? [[one.launch, readingOf(journal.result(one.launch, one.sha256))]]
-        : [],
+      one.kind === "accepted" && reads(one.activity) ? [[one.launch, readingOf(one.result)]] : [],
     ),
   );
 
@@ -135,7 +129,7 @@ export function finish({ top, journal, harness_version }: Begun, resultsOf: (sta
   if (state.what === "wave" || !state.committed)
     write(
       join(top, WAITING, `${state.created.id}.jsonl`),
-      measuresOf(lines, state, readings(journal, lines), harness_version),
+      measuresOf(lines, state, readings(lines), harness_version),
     );
   removeFolder(join(top, LOCAL, "restore"));
 }

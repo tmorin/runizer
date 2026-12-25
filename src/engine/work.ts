@@ -54,7 +54,7 @@ import {
   workOf,
 } from "../domain/index.ts";
 import { makeFolder, readInside } from "../files/index.ts";
-import type { Journal } from "../journal/index.ts";
+import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import { myself, stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
 import { between, LOCAL, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
@@ -67,7 +67,7 @@ export async function work(begun: Begun): Promise<void> {
   for (;;) {
     const state = stateAfter(journal.read().lines);
     if (!state) throw new Error("the journal is empty");
-    const results = resultsOf(journal, state);
+    const results = resultsOf(state);
     const action = decide(state, results);
     if (!action) break;
     // Not before what a launch wrote is put back, nor once the end is decided.
@@ -85,7 +85,7 @@ export async function work(begun: Begun): Promise<void> {
     }
     await act(begun, state, results, action);
   }
-  finish(begun, (state) => resultsOf(journal, state));
+  finish(begun, resultsOf);
   journal.add({ kind: "worker-ended", why: "over" });
 }
 
@@ -129,14 +129,13 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
   const before = run.changed?.after ?? (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
-  const seen = journal.clean(
-    await runTests(
-      top,
-      run.created.settings.test,
-      scope === "complete" ? null : (names[0] ?? ""),
-      `${run.created.id}/${tests}`,
-    ),
+  const ran = await runTests(
+    top,
+    run.created.settings.test,
+    scope === "complete" ? null : (names[0] ?? ""),
+    `${run.created.id}/${tests}`,
   );
+  const seen = journal.clean(ran);
   const duration_ms = elapsed();
   await doOthers(begun, run, { tests, before });
   journal.keepRaw(tests, seen);
@@ -144,7 +143,9 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
     ...{ kind: "tests-ended", tests, duration_ms, exit: seen.exit },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name) => seen.passed.includes(name)),
-    ...(scope === "complete" ? { sample: sampleOf(seen.passed) } : {}),
+    ...(scope === "complete"
+      ? { sample: sampleOf(seen.passed.filter((one) => ran.passed.includes(one))) }
+      : {}),
     problem: (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null,
   });
 }
@@ -377,6 +378,9 @@ function doJudge(
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
+  // Room is left for the rest of its line (FM-51).
+  const bytes = Buffer.byteLength(JSON.stringify(journal.raw(name)));
+  if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
   journal.add({
     kind: "judged",
@@ -386,32 +390,31 @@ function doJudge(
     errors,
     ...instead,
   });
-  if (!("returned" in judged)) return;
-  const sha256 = journal.keepResult(name, activity, judged.result);
-  journal.add({ kind: "accepted", launch: name, activity, sha256 });
+  if (!("returned" in judged) || errors.length > 0) return;
+  journal.add({ kind: "accepted", launch: name, activity, result: judged.result });
 }
 
-/** The results accepted so far, read again from their files: the state is nowhere else (CG-01). */
-function resultsOf(journal: Journal, state: State): Results {
-  const now = readAll(journal, state.accepted);
+/** The results accepted so far, read again from their lines: the state is nowhere else (CG-01). */
+function resultsOf(state: State): Results {
+  const now = readAll(state.accepted);
   const used = state.replaced.flatMap((one) => {
     const { activity } = one;
-    return ofPart(activity) ? everyOne(readAll(journal, { [activity]: one })[activity]?.statements) : [];
+    return ofPart(activity) ? everyOne(readAll({ [activity]: one })[activity]?.statements) : [];
   });
   const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
-    const { task } = readAll(journal, { task: one });
+    const { task } = readAll({ task: one });
     return task ? [[id, task] as const] : [];
   });
   return {
     ...now,
-    ...{ earlier: readAll(journal, state.earlier), used: used.map((one) => one.id) },
+    ...{ earlier: readAll(state.earlier), used: used.map((one) => one.id) },
     tasks: Object.fromEntries(done),
   };
 }
-function readAll(journal: Journal, accepted: State["accepted"]): Results {
+function readAll(accepted: State["accepted"]): Results {
   let all: Results = {};
-  for (const { launch: name, activity, sha256 } of Object.values(accepted)) {
-    const read = readAgain(activity, journal.result(name, sha256), all);
+  for (const { launch: name, activity, result } of Object.values(accepted)) {
+    const read = readAgain(activity, result, all);
     if (!("returned" in read)) throw new Error(`the result of ${name} was accepted, and is not any more`);
     all = { ...all, ...read.returned };
   }

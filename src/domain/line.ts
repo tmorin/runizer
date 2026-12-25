@@ -8,13 +8,12 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 3;
+export const JOURNAL_FORM = 4;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
-const hash = z.string().regex(/^[0-9a-f]{64}$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
 
@@ -207,7 +206,8 @@ const contents = [
     /** In the right form, but not what was awaited: handed back, or a question. */
     instead: z.string().optional(),
   }),
-  z.strictObject({ kind: z.literal("accepted"), launch: launchName, activity, sha256: hash }),
+  /** With the whole result: the journal is enough to know what was decided (S-173). */
+  z.strictObject({ kind: z.literal("accepted"), launch: launchName, activity, result: z.looseObject({}) }),
   z.strictObject({
     kind: z.literal("tests-started"),
     tests: testsName,

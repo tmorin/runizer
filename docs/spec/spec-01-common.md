@@ -55,10 +55,9 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
     lock
     restore/                    restore points, apart from the history of the project
     waves/<wave>/
-      journal.jsonl             what happened, in order: the only source of the state
+      journal.jsonl             what happened, in order, and the accepted results: the only source
       wave.md                   the wave, readable, made by the script
       status.md                 where it is, what is awaited; rewritten at each change
-      results/<launch>.json     accepted results of the agents
       raw/<launch>/             inputs and raw outputs
       runs/<run>/run.md         the run, readable, made by the script
       page.md                   the final page
@@ -72,7 +71,7 @@ A run alone has the same layout, with one run: `waves/<run>/runs/<run>/`.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | CG-01 | S | The state of a wave, a run or a task is computed from the journal alone. No agent writes in the journal. One process, the working process, decides, acts and writes what was done, for all the runs and tasks moving; a command only adds what is asked, and `start` what it has announced (S-99) |
-| CG-02 | S | The readable files are made from the journal and the accepted results. An edit by hand has no effect, and is reported |
+| CG-02 | S | The readable files are made from the journal. An edit by hand has no effect, and is reported |
 | CG-03 | S | A line of the journal is written after the effect it reports. Each effect can be recognised if the line is missing, so that a resumed wave neither loses it nor does it twice |
 | CG-04 | S | A line cut or unreadable is ignored, wherever it is, and named; the action it was reporting is looked for on disk. Each line is one single write at the end of the file, with a line end before and after it |
 | CG-05 | S | `.runizer/local/` is hidden from git by its local exclusion file, never by changing the `.gitignore` of the project. The file is the one git names (`git rev-parse --git-path info/exclude`), shared by the worktrees of a project; the line is added once |

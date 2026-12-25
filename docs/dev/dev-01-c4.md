@@ -51,7 +51,7 @@ flowchart TB
     mcp["<b>MCP server</b><br/>runizer mcp: same CLI commands,<br/>as long as the harness lives"]
     dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
-    local[("<b>.runizer/local/</b><br/>journal, results, lock,<br/>restore points, pages")]
+    local[("<b>.runizer/local/</b><br/>journal, lock,<br/>restore points, pages")]
     kept[("<b>Committed files</b><br/>settings, measures,<br/>needs, knowledge")]
     account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs<br/>and of technical analyses")]
   end
@@ -112,7 +112,7 @@ flowchart TB
     report["<b>report</b><br/>state to page, status, measures"]
     domain["<b>domain</b><br/>accept, evolve, decide<br/>wave, run, loop, question, tests,<br/>statement, knowledge, profile, changes"]
   end
-  journal["<b>journal</b><br/>lines, results, locks"]
+  journal["<b>journal</b><br/>lines, locks"]
   adapter["<b>adapter</b><br/>the only one that knows a harness"]
 
   cli --> commands
@@ -175,14 +175,14 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | **report** | from a state to a page, a status, measures, a message | **no** |
 | **agents**, **workspace**, **shell**, **knowledge** | a launch and its result; git, restore points, copies; the shell commands: tests of the project, checks, criteria, `prepare`, plan actions, the message to the human (CG-6A); the files of knowledge | yes |
 | **adapter** | shell command, models, events, quota, protected files of one harness | yes |
-| **journal**, **settings**, **files**, **process** | the base: lines, results, locks; settings; writing safely (DR-07); the only one that knows Linux, the clock and the timers (DR-0C) | yes |
+| **journal**, **settings**, **files**, **process** | the base: lines, locks; settings; writing safely (DR-07); the only one that knows Linux, the clock and the timers (DR-0C) | yes |
 
 **The domain is three functions, without any effect:**
 
 | Function | Question | Used by |
 | --- | --- | --- |
 | `accept(state, command)` | Is this command possible now? Yes, or a refusal with the id of its requirement | `commands`, to refuse at once; `decide`, whose answer counts |
-| `evolve(state, line)` | What is the state after this line? `journal` gives each line with the accepted result it names, so that nothing is read here | all who need the state |
+| `evolve(state, line)` | What is the state after this line? The accepted results are in their lines, so that nothing is read here | all who need the state |
 | `decide(state, now)` | What is to be done now? A list of actions; one of them is only "add this line". `now` holds the time, and which working process asks (CG-B5) | `engine` |
 
 **A launch leaves two lines,** `launch-started` and `launch-ended`: between them it moves, and `pause --now` knows what to stop. `accept` is only a shortcut that refuses at once, without starting a process; `decide` has the last word.

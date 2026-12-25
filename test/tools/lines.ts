@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 3,
+    form: 4,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -87,7 +87,12 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     passed: false,
     errors: ["fields.files: missing"],
   },
-  accepted: { kind: "accepted", launch: "L1", activity: "needs", sha256: "a".repeat(64) },
+  accepted: {
+    kind: "accepted",
+    launch: "L1",
+    activity: "needs",
+    result: { outcome: "done", statements: [{ id: "N1" }] },
+  },
   "tests-started": { kind: "tests-started", tests: "P1", scope: "complete", names: ["two decimals"] },
   "tests-ended": {
     ...{ kind: "tests-ended", tests: "P1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },

@@ -186,8 +186,6 @@ function keepFolder(folder: string): void {
   }
 }
 
-export const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
-
 /**
  * What these files and folders hold, by the path of each file; `but` is left out. A link says where it goes, and is
  * followed inside `top` only: outside, others may write at any time. What cannot be read is said so.

@@ -45,10 +45,7 @@ test("CG-70 FM-42 a launch gives back its result, its time and its tokens, and a
   const tokens = '{"claude-sonnet-5":{"input":120,"output":340,"cache_read":800,"cache_write":90}}';
   assert.ok(figures.includes(`"tokens":${tokens}`), figures);
   const [folder] = project.runs();
-  assert.deepEqual(JSON.parse(project.read(`${folder}/results/L1.json`)), {
-    ...{ form: 1, launch: "L1", activity: "needs" },
-    ...NEEDS,
-  });
+  assert.deepEqual(lines(project, "accepted")[0]?.["result"], NEEDS);
   assert.equal(project.read(`${folder}/raw/L1/brief.md`), project.launches()[0]?.brief);
   assert.match(project.read(`${folder}/raw/L1/output.jsonl`), /"subtype":"init"/);
 });
@@ -119,5 +116,15 @@ test("FM-09 a true quote that names a folder of the machine is found, and the jo
   const [created, ...others] = project.journal();
   assert.ok(created?.["need"] === "as in .");
   assert.ok(!JSON.stringify(others).includes(top));
-  assert.match(project.read(`${project.runs()[0]}/results/L1.json`), /installed in \.\/bin/);
+  assert.match(JSON.stringify(others), /installed in \.\/bin/);
+});
+
+test("FM-51 CG-15 a result too long for the journal is asked once more", (t) => {
+  const project = new Project(t);
+  const long = needs({
+    fields: { ...NEEDS.fields, files: ["src/total.js"], advice_kept: ["x".repeat(600_000)] },
+  });
+  project.agentsAnswer({ result: long }, ...ALL_WELL);
+  assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
+  assert.match(project.launches()[1]?.brief ?? "", /too long: \d+ bytes, 523264 at most/);
 });

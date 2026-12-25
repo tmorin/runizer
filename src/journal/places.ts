@@ -11,17 +11,27 @@ export function withoutPlaces(value: unknown, top: string): unknown {
     [dirname(top), ".."],
     [HOME, "~"],
   ];
-  const places = known.filter(([path]) => path.length > 1).sort(([a], [b]) => b.length - a.length);
+  // `/app`, `/tmp` or `/root` are nobody's, and may be the address of a page.
+  const places = known.filter(([path]) => path.lastIndexOf("/") > 0).sort(([a], [b]) => b.length - a.length);
   const inAll = (one: unknown): unknown => {
     if (typeof one === "string")
       return places.reduce((said, [path, name]) => said.replace(whole(path), () => name), one);
     if (Array.isArray(one)) return one.map(inAll);
     if (typeof one !== "object" || one === null) return one;
-    return Object.fromEntries(Object.entries(one).map(([key, held]) => [key, inAll(held)]));
+    return Object.fromEntries(Object.entries(one).map(([key, held]) => [inAll(key), inAll(held)]));
   };
   return inAll(value);
 }
 
-/** Not `/a/shop` in `/a/shop2`, nor in `/b/a/shop`. */
+/** What may touch a path without being a part of it: an option (`-I/a/shop`), a colour or a line end, true or written. */
+const STUCK = [
+  "(?:^|\\s)-{1,2}[\\w-]+",
+  "(?:\\u001b|\\\\(?:u001b|x1b|033|e))\\[[\\d;]*[A-Za-z]",
+  "\\\\[nrt]",
+];
+/** Not `/a/shop` in `/a/shop2`, nor in `b/a/shop`. */
 const whole = (path: string): RegExp =>
-  new RegExp(`(?<![\\w.~-])${path.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w-]|\\.\\w)`, "g");
+  new RegExp(
+    `(?:(?<![\\w.~-])|(?<=${STUCK.join("|")}))${path.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w-]|\\.\\w)`,
+    "g",
+  );

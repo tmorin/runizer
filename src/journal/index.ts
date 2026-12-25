@@ -1,8 +1,6 @@
 // The journal of a wave or of a run alone: the only source of the state (CG-01).
 import { join } from "node:path";
-import { z } from "zod";
 import {
-  type Activity,
   byCommand,
   type CommandLine,
   fromJson,
@@ -14,13 +12,11 @@ import {
   readLine,
   UnknownKind,
 } from "../domain/index.ts";
-import { append, hashOf, names, read, write } from "../files/index.ts";
+import { append, names, read, write } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
 /** What is longer goes in a file of `raw/`, by the care of the one who writes the line (FM-51). */
-const LONGEST_LINE = 64 * 1024;
-
-const keptResult = z.looseObject({ form: z.literal(1), launch: z.string(), activity: z.string() });
+export const LONGEST_LINE = 512 * 1024;
 
 export interface Read {
   readonly lines: readonly Line[];
@@ -35,6 +31,8 @@ export class Journal {
   readonly #top: string;
   /** The number of the last line, once this process has written one. */
   #last: number | undefined;
+  /** What this process wrote, or found when it began to write: nobody else changes it (FM-53). */
+  #mine: string[] | undefined;
 
   /** `folder` is the one of the wave, `.runizer/local/waves/<id>`. */
   constructor(folder: string, now: () => string) {
@@ -50,9 +48,11 @@ export class Journal {
     const content =
       said.kind === "created" ? { ...this.clean(said), settings: said.settings } : this.clean(said);
     this.#last ??= this.read().lines.at(-1)?.n ?? 0;
+    this.#mine ??= rowsOf(this.#text());
     const line: Line = { n: this.#last + 1, at: this.#now(), ...content };
     this.#write(line);
     this.#last = line.n;
+    this.#mine.push(JSON.stringify(line));
     return line;
   }
 
@@ -74,30 +74,19 @@ export class Journal {
   }
 
   read(): Read {
-    return readJournal(read(this.#path) ?? "", this.#path);
+    const text = this.#text();
+    if (this.#mine) {
+      const rows = new Set(rowsOf(text));
+      if (this.#mine.some((row) => !rows.has(row)))
+        throw new Error(`${this.#path} was changed by something else than Runizer`);
+    }
+    return readJournal(text, this.#path);
+  }
+  #text(): string {
+    return read(this.#path) ?? "";
   }
 
-  /** An accepted result is kept as it is, and never changes (FM-42). Returns its hash, for the line `accepted`. */
-  keepResult(launch: string, activity: Activity, result: object): string {
-    const text = `${JSON.stringify({ ...result, form: 1, launch, activity }, null, 1)}\n`;
-    const before = read(this.#resultPath(launch));
-    if (before !== undefined && before !== text)
-      throw new Error(`the result of ${launch} was already accepted`);
-    write(this.#resultPath(launch), text);
-    return hashOf(text);
-  }
-
-  /** The result that a line `accepted` names, if nobody edited it (FM-53). */
-  result(launch: string, sha256: string): object {
-    const path = this.#resultPath(launch);
-    const text = read(path);
-    if (text === undefined) throw new Error(`${path} is missing`);
-    if (hashOf(text) !== sha256) throw new Error(`${path} was changed after it was accepted`);
-    const { form: _form, launch: _launch, activity: _activity, ...result } = keptResult.parse(fromJson(text));
-    return result;
-  }
-
-  /** What a launch received and gave back, as it came. */
+  /** What a launch received and gave back. */
   rawFolder(launch: string): string {
     return join(this.folder, "raw", launch);
   }
@@ -115,11 +104,9 @@ export class Journal {
   get defect(): string | undefined {
     return read(join(this.folder, "defect.txt"));
   }
-
-  #resultPath(launch: string): string {
-    return join(this.folder, "results", `${launch}.json`);
-  }
 }
+
+const rowsOf = (text: string): string[] => text.split("\n").filter((row) => row !== "");
 
 /** The journals kept in this folder, the oldest first. */
 export const journalsIn = (folder: string, now: () => string): Journal[] =>

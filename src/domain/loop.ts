@@ -30,7 +30,7 @@ export interface Common {
   readonly launch: Launch | null;
   /** The launch that this one does once more: it gave no result, or a wrong form (CG-15). */
   readonly refused: Launch | null;
-  /** The launch whose result was accepted, by activity, with the hash of the result. */
+  /** The launch whose result was accepted, by activity, with the result. */
   readonly accepted: Readonly<Partial<Record<Activity, LineOf<"accepted">>>>;
   /** How many times the document that is being made was read, whatever the number of its parts (CG-47). */
   readonly readings: number;
