@@ -23,7 +23,6 @@ export {
   type Tokens,
   UnknownKind,
   type WaveActivity,
-  type WorkKind,
 } from "./line.ts";
 export { type Common, isOver, stopped } from "./loop.ts";
 export { isDelicate, modelFor, SIZES, type Size } from "./model.ts";
@@ -46,7 +45,14 @@ export { beforeCode, type Run } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
-export { everyOne, type Named, reached, type Statement, type Statements } from "./statements.ts";
+export {
+  everyOne,
+  type Named,
+  reached,
+  type Statement,
+  type Statements,
+  type WorkKind,
+} from "./statements.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";

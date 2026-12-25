@@ -1,6 +1,5 @@
 // The statements that agents write (spec-06, section 8): one form for each type.
 import { z } from "zod";
-import { WORKS } from "./line.ts";
 import type { Result } from "./result.ts";
 
 /** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
@@ -31,6 +30,21 @@ const byReading = z.strictObject({ read: text, why: text });
 const see = z.union([byTest, byReading], { error: 'one of {"test"}, {"read", "why"}; no command' });
 export type See = z.infer<typeof see>;
 
+/** The kinds of work that an agent names; the script draws the rest from them (CG-30). */
+export const WORKS = ["mechanical", "hard", "sensitive", "other"] as const;
+export type WorkKind = (typeof WORKS)[number];
+
+export const taskForm = z.strictObject({
+  ...base("T"),
+  files: z.array(path).min(1),
+  /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
+  check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
+  after: texts.default([]),
+  work: z.enum(WORKS),
+  /** Read once knowledge and skills are given (0.5, 0.6). */
+  items: z.unknown().optional(),
+  skills: z.unknown().optional(),
+});
 const forms = {
   N: z.strictObject({ ...base("N"), sources, for_whom: text.nullable(), what_for: text.nullable() }),
   E: z.strictObject({ ...base("E"), sources }),
@@ -48,17 +62,7 @@ const forms = {
   NFR: z.strictObject(base("NFR")),
   K: z.strictObject({ ...base("K"), see }),
   C: z.strictObject({ ...base("C"), see, today: text }),
-  T: z.strictObject({
-    ...base("T"),
-    files: z.array(path).min(1),
-    /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
-    check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
-    after: texts.default([]),
-    work: z.enum(WORKS),
-    /** Read once knowledge and skills are given (0.5, 0.6). */
-    items: z.unknown().optional(),
-    skills: z.unknown().optional(),
-  }),
+  T: taskForm,
   O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),
   r: z.strictObject({
     ...base("r"),

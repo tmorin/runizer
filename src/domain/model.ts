@@ -1,5 +1,6 @@
 // The model and the effort of a launch: from the activity and the profile, never from an agent (CG-30).
-import { type Activity, ofWave, type SettingsRead, type WorkKind } from "./line.ts";
+import { type Activity, ofWave, type SettingsRead } from "./line.ts";
+import type { WorkKind } from "./statements.ts";
 
 export const SIZES = ["small", "medium", "large"] as const;
 export type Size = (typeof SIZES)[number];

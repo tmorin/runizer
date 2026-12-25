@@ -268,8 +268,9 @@ test("CG-C2 the test of a task, taken out by a later one, is missed at the verif
   const own = planned({ check: { test: "test/total.test.js › total of one price" } });
   const without = FILES["test/total.test.js"].replace(/^test\("total of one price.*\n/m, "");
   const second = { result: task(), files: { "test/total.test.js": without } };
-  const { said } = start(t, asked, design, own, pass, code[0], second);
-  assert.match(said, /Given up: no test that passes has the name of these checks: T1 \(/);
+  const { project, said } = start(t, asked, design, own, pass, code[0], second, code[0], code[2]);
+  assert.match(said, /T3, made .*no test that passes has the name of these checks: T1 \([\s\S]*Done\./);
+  assert.match(project.launches().at(-1)?.brief ?? "", /never to be weakened/);
 });
 
 test("CG-08 a task knows the names that the rounds of another one have used", (t) => {

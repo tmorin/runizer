@@ -94,6 +94,21 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     ...{ seen: ["two decimals"], sample: "pages", problem: null },
   },
   checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },
+  "statement-written": {
+    kind: "statement-written",
+    statement: {
+      ...{
+        type: "T",
+        id: "T1",
+        text: "Settle it",
+        from: [],
+        files: ["src/total.js"],
+        after: [],
+        work: "other",
+      },
+      check: { read: "the whole change", why: "all is verified again" },
+    },
+  },
   committed: { kind: "committed", commit: "3f2a9c1", files: ["src/total.js"] },
   "foreign-change": { kind: "foreign-change", put_back: false, files: ["a.txt"], saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },

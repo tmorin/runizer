@@ -8,6 +8,7 @@ import {
   type Job,
   launch,
   leftText,
+  NOTHING_CHANGED,
   needsText,
   readAgainText,
   readingsText,
@@ -328,11 +329,12 @@ async function doCompare(
 const YOURS = "yours.json";
 
 async function doLaunch(
-  { top, journal }: Begun,
+  begun: Begun,
   state: State,
   results: Results,
   { launch: name, activity, why, attempt }: Of<"launch">,
 ) {
+  const { top, journal } = begun;
   const { id, harness, need, settings, repositories, models } = state.created;
   const { origin, commit } = repositories.main;
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
@@ -350,17 +352,15 @@ async function doLaunch(
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
-      ...(run ? await inputsOf(top, run, activity, results) : stepsOf(activity, results, need)),
-      ...(run?.task && activity === "task"
-        ? taskAgain(journal, run.task, results)
-        : roundOf(activity, results)),
+      ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, need)),
+      ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
     },
   });
-  const task = run?.task ? taskNamed(run.task.id, results) : null;
+  const task = run?.task ? taskNamed(run.task.id, run, results) : null;
   const work = task?.work ?? hardest(run, results);
   const asked = modelFor(activity, settings.profile, work);
   const model = models[asked.size];
@@ -391,7 +391,12 @@ function stepsOf(activity: Activity, results: Results, need: string): Input[] {
   return steps;
 }
 
-async function inputsOf(top: string, run: Run, activity: Activity, results: Results): Promise<Input[]> {
+async function inputsOf(
+  { top, journal }: Begun,
+  run: Run,
+  activity: Activity,
+  results: Results,
+): Promise<Input[]> {
   const { created, full, changed, task, began } = run;
   const { needs } = results;
   if (!needs) return [];
@@ -404,29 +409,47 @@ async function inputsOf(top: string, run: Run, activity: Activity, results: Resu
     ...accepted("design", results),
   ];
   const { commit: start } = created.repositories.main;
+  const must_stay = results.planning?.fields.protected_tests ?? [];
   if (task) {
-    const mine = taskNamed(task.id, results);
+    const mine = taskNamed(task.id, run, results);
     const left = results["review-plan"]?.statements.F.filter((one) => one.status === "open") ?? [];
     const inputs = [
       ...asked,
-      { title: "The task", text: taskText(mine, results, left, namesTaken("task", results)) },
+      { title: "The task", text: taskText(mine, results, left, namesTaken("task", results), run.added) },
     ];
     if (activity === "task" || !results.task || !changed || !began) return inputs;
     // Of this task alone, whatever the number of times that it was done.
     const whole = changed.files.map((one) => one.path);
     const moved = await between(top, task.found ?? began.restore, changed.after);
     const files = moved.filter((one) => whole.includes(one.path));
-    const seen = { ...changed, files, planned: mine.files, start, tests: checksOfTask(mine, needs).length };
+    const seen = {
+      ...changed,
+      files,
+      planned: mine.files,
+      start,
+      tests: checksOfTask(mine, needs).length,
+      missing: [],
+      must_stay,
+    };
     return [...inputs, { title: "The change", text: changeText(results.task, seen) }];
   }
+  if (run.phase === "verification" && !began)
+    return [...asked, { title: "The change", text: NOTHING_CHANGED }];
   const work = workOf(results);
   if (!work || !changed)
     return [
       ...[...asked, ...accepted("planning", results)],
       ...(results.planning ? [doubtful(results, created.need)] : []),
     ];
-  const seen = { ...changed, planned: plannedFiles(results), start, tests: null };
-  const unread = T.filter((one) => "read" in one.check && !isDelicate(one.work));
+  const seen = {
+    ...changed,
+    planned: plannedFiles(results),
+    start,
+    tests: null,
+    must_stay,
+    missing: noLonger(journal, run),
+  };
+  const unread = [...T.filter((one) => "read" in one.check && !isDelicate(one.work)), ...run.added];
   return [
     ...asked,
     { title: "The change", text: changeText(work, seen) },
@@ -436,8 +459,16 @@ async function inputsOf(top: string, run: Run, activity: Activity, results: Resu
   ];
 }
 
-function taskNamed(id: string, { planning }: Results) {
-  const task = planning?.statements.T.find((one) => one.id === id);
+/** By their names: removed, renamed, ignored, or not reached any more. */
+function noLonger(journal: Journal, { departure, complete }: Run): string[] {
+  if (!departure || !complete) return [];
+  const now = new Set(passedIn(journal.raw(complete.tests)));
+  return [...new Set(passedIn(journal.raw(departure)))].filter((name) => !now.has(name));
+}
+
+function taskNamed(id: string, { added }: Run, { planning }: Results) {
+  const all = [...(planning?.statements.T ?? []), ...added];
+  const task = all.find((one) => one.id === id);
   if (!task) throw new Error(`the task ${id} is not in the plan`);
   return task;
 }
@@ -449,11 +480,12 @@ const hardest = (run: Run | null, { planning }: Results): WorkKind | undefined =
     : undefined;
 
 /** Refused by the script or by its reader: what it gave, and why that was not enough. */
-function taskAgain(journal: Journal, { id, failed }: NonNullable<Run["task"]>, results: Results): Input[] {
+function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
   const round = roundBefore("task", results);
   const { needs } = results;
-  if (!round || !needs || round.changed) return [];
-  const checks = checksOfTask(taskNamed(id, results), needs);
+  if (!run.task || !round || !needs || round.changed) return [];
+  const { id, failed } = run.task;
+  const checks = checksOfTask(taskNamed(id, run, results), needs);
   const failures = failed.map(
     ({ check, tests }): Failure => ({
       ...{ check, name: checks.find((one) => one.id === check)?.name ?? "" },

@@ -15,14 +15,20 @@ export function checksOfTask({ id, check }: Statement<"T">, needs: Needs): Check
   return "test" in check ? [{ id, test: check.test, name: nameOf(check.test) }] : [];
 }
 
-/** What the authors of the code gave: of a light run, one result; otherwise, one for each task. */
+/** How many times the verification of the whole may send back to the code (spec-01, section 6). */
+export const RETURNS: Record<Profile, number> = { LOW: 1, HIGH: 2 };
+
+/** What the authors of the code gave: a light run has one, then one for each task. */
 export function workOf({ work, design, planning, tasks = {}, task }: Returned): Work | undefined {
-  const [first, ...others] = [
+  const done = [
     ...Object.entries(tasks).map(([id, one]) => ({ ...one, name: `${id}: ` })),
     ...(task ? [{ ...task, name: "The task under way: " }] : []),
   ];
-  if (work || !first || !design || !planning) return work;
-  const all = [first, ...others];
+  const all = [...(work ? [{ ...work, name: "" }] : []), ...done];
+  const [first] = all;
+  const design_said = work?.fields.design ?? design?.fields.approach;
+  const subject = work?.fields.subject ?? planning?.fields.subject;
+  if (!first || design_said === undefined || subject === undefined) return undefined;
   return {
     statements: {
       ...first.statements,
@@ -30,12 +36,12 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
       E: all.flatMap((one) => one.statements.E),
     },
     fields: {
+      ...work?.fields,
       did: all.map((one) => one.name + one.fields.did).join("\n"),
       tests_written: all.flatMap((one) => one.fields.tests_written),
       files_added: all.flatMap((one) => one.fields.files_added),
       other_needs: all.flatMap((one) => one.fields.other_needs ?? []),
-      design: design.fields.approach,
-      subject: planning.fields.subject,
+      ...{ design: design_said, subject },
     },
   };
 }

@@ -41,8 +41,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before "a check is no" |
 | verification | a test or a criterion broken by an earlier run | diagnosis | CG-A9, WV-66 |
 | verification | light run, or run that came straight from its needs: the checks do not say what was asked | diagnosis | RN-52, RN-91 |
-| verification | a check is no, and the run came straight from its needs | design | RN-56 |
-| verification | a check is no, or a test is red because of the run | code | the tasks concerned are reopened (RN-55) |
+| verification | a check is no, and the run came straight from its needs | diagnosis | RN-56 |
+| verification | a check is no, or a test is red because of the run | code | one task more, for all that was refused (RN-55) |
 | verification | returns used up, or no progress | diagnosis | |
 | retrospective | accepted, or dropped | closing | |
 | closing | everything is there, commit done | `done` | |
@@ -101,7 +101,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 ## 5. Code
 
-**States of a task:** `pending`, `running`, `passed`, `failed` (with the diagnosis, 0.3: until then the run is `given-up`). A reopened task is `pending` again.
+**States of a task:** `pending`, `running`, `passed`, `failed` (with the diagnosis, 0.3: until then the run is `given-up`).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -117,12 +117,12 @@ command and target of what cannot be undone; the tests that must not be weakened
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-50 | S | Runs, without stopping at the first failure: every check that is a command, the criteria (CG-A2), the tests, partial or complete (CG-A3) |
-| RN-51 | S | Lists: files changed outside the plan; tests touched, removed, ignored or no longer run; protected tests changed; whether `.runizer/settings.yaml` or a set-up file of a harness was changed (CG-24). A test that proved a check and no longer runs is on it |
+| RN-51 | S | Lists: files changed outside the plan; tests that passed before the code and that no pass shows now, whether removed, renamed or ignored; the tests that the plan protects. A test that proved a check and no longer runs is on it. What a changed test is still worth, only the reader can say |
 | RN-52 | V | One fresh agent reads the change not read yet, answers the checks by reading, and judges the list. For a light run, or one that comes straight from its needs, also: do the checks say what the roadmap, or the human, asked for? For every run: does the change hold something that no check and no task asks for? Does it write again what the project already has? Pieces that look alike but follow different rules stay separate. For a test changed: was the code or the test wrong, and is its intention kept? For a test renamed, gives its new name: the script checks that it exists and passes, and the proof follows it |
 | RN-53 | V | Answers `yes`, `no` or `cannot tell`, with the place that shows it. `cannot tell` counts as no |
 | RN-54 | S | Each check gets a verdict: "proven by a command" or "judged by an agent", with its evidence: the names of the tests that the script saw pass, the command, or the reading and its place (CG-C2). The verdict is tied to the state of the files (CG-8B), knowledge left out (CG-A4) |
-| RN-55 | S | On a failure, each problem is given to the task that owns the file or the check. A problem without a task gives a new one, limited to the files the run planned or changed. Then the whole verification is done again |
-| RN-56 | S | A run with nothing to change is verified in the same way. If a check is no, it goes on at the design |
+| RN-55 | S | All that the verification refuses makes **one task more**, written by the script, whatever the form of the run: what was refused, and the files that the run planned or changed. It is asked once; then the whole verification is done again, and its reader receives that task (S-170). A light run stays one: over five files changed, the repair stops it as its first code would (RN-14) |
+| RN-56 | S | A run with nothing to change is verified in the same way. Its reader looks at the checks and at what their tests do, as nobody else has. Refused, the diagnosis says where to go on (S-170) |
 
 ## 7. Retrospective
 
@@ -173,7 +173,7 @@ By the script alone, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-90 | S | Two calls of an author. The first gives the needs; the script sees what the checks say today (RN-11). The second gives design and planning in short, and the code, with one task |
-| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once it is known what they say today. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). A direction that leads to the needs or the design goes on there in the full form |
+| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once it is known what they say today. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). Until 0.3, this makes one task more, like the rest (RN-55), and its author hands back if a check itself is wrong. A direction that leads to the needs or the design goes on there in the full form |
 | RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and hands back, with the choice (AG-21) |
 | RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test counts as handed back |

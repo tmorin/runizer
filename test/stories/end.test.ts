@@ -4,7 +4,7 @@ import { chmodSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
 
 const page = (project: Project) => project.read(`${project.runs().at(-1)}/run.md`);
 const status = (project: Project) => project.git("status", "--porcelain");
@@ -135,56 +135,16 @@ test("CG-B8 the lines of the page drop the work: done, or given up with its file
   }
 });
 
-const F = {
-  ...{ type: "F", id: "F1", text: "A negative price is wrong", from: [], place: "src/total.js:1" },
-  ...{ severity: "serious", status: "open" },
-};
-test("RN-52 RN-53 the reader refuses: no commit, and the finding is said", (t) => {
-  const project = new Project(t);
-  const rework = verdict({ outcome: "rework", statements: [F] });
-  project.agentsAnswer(...ALL_WELL.slice(0, 2), {
-    result: rework,
-    files: { "src/total.js": "repaired by the reader" },
-  });
-  const run = project.runizer("start", "--run", "x");
-  assert.match(
-    run.stdout,
-    /refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\nNothing is committed/,
-  );
-  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
-  // What the reader wrote is put back: it may repair nothing (AG-20).
-  assert.equal(project.read("src/total.js"), FILES["src/total.js"]);
-  const brief = project.launches()[2]?.brief ?? "";
-  assert.match(brief, /"src\/total\.js", changed\n/);
-});
-
-test("RN-51 a file outside the plan is given to the reader as such", (t) => {
-  const project = new Project(t);
-  const added = [{ file: "said.js", reason: "used twice" }];
-  const files = { ...FILES, "said.js": "", "hidden.js": "" };
-  project.agentsAnswer(
-    { result: needs() },
-    { result: work({ files_added: added }), files },
-    { result: verdict() },
-  );
-  project.runizer("start", "--run", "x");
-  const brief = project.launches()[2]?.brief ?? "";
-  assert.match(brief, /"said\.js", added; \*\*outside the plan\*\*, the author says: "used twice"/);
-  assert.match(brief, /"hidden\.js", added; \*\*outside the plan\*\*, and the author does not say why/);
-});
-
 test("RN-71 everything was already true: verified, no commit, done", (t) => {
   const project = new Project(t);
   const already = { ...K, see: { test: "test/total.test.js › total of nothing" } };
-  project.agentsAnswer(
-    { result: needs({ statements: [N, already] }) },
-    { result: work() },
-    { result: verdict() },
-  );
+  project.agentsAnswer({ result: needs({ statements: [N, already] }) }, { result: verdict() });
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /Done: nothing had to change\.\nNothing is committed/);
   assert.equal(status(project), "");
-  assert.match(page(project), /\*\*yes\*\*, and it was before the change/);
+  assert.match(page(project), /\*\*already true\*\*, the script saw a test pass/);
+  assert.match(project.launches()[1]?.brief ?? "", /### The change\n\nNone\. Before any code/);
+  assert.equal(project.launches().length, 2);
   type(project, toType(project)[0]);
   assert.equal(project.git("branch", "--show-current"), "main");
 });
@@ -330,12 +290,12 @@ test("CG-07 CG-70 the measures of a run without a commit wait for the next one",
   const reading = { result: needs({ statements: [N, K, READ] }) };
   const answers = [{ check: "K2", answer: "cannot-tell", place: "src/total.js:1" }];
   const refuses = { result: verdict({ outcome: "rework", fields: { answers } }) };
-  project.agentsAnswer(reading, { result: work(), files: FILES }, refuses);
+  project.agentsAnswer(reading, { result: work(), files: FILES }, refuses, { result: task() }, refuses);
   project.runizer("start", "--run", "x");
   const first = project.runs()[0]?.split("/").at(-1);
-  assert.match(page(project), /\*\*no\*\*, judged by an agent \(L3\)/);
+  assert.match(page(project), /\*\*no\*\*, judged by an agent \(L5\)/);
   const waiting = project.read(`.runizer/local/metrics/${first}.jsonl`);
-  assert.match(waiting, /"by":"L3","passed":false[\s\S]*"to":"given-up"/);
+  assert.match(waiting, /"by":"L3","passed":false[\s\S]*"by":"L5","passed":false[\s\S]*"to":"given-up"/);
   type(project, toType(project).at(-1));
   project.agentsAnswer(...ALL_WELL);
   project.runizer("start", "--run", "x");
@@ -399,10 +359,13 @@ test("CG-C2 a check that was true and is not any more is said so", (t) => {
     ...FILES,
     "test/total.test.js": FILES["test/total.test.js"].replace("total of nothing", "renamed"),
   };
-  project.agentsAnswer({ result: needs({ statements: [N, already] }) }, { result: work(), files });
+  project.agentsAnswer(
+    { result: needs({ statements: [N, K, { ...already, id: "K2" }] }) },
+    { result: work(), files },
+  );
   assert.match(
     project.runizer("start", "--run", "x").stdout,
-    /K1: no, looked for by the name of its test, "total of nothing"/,
+    /K2: no, looked for by the name of its test, "total of nothing"/,
   );
   assert.match(page(project), /\*\*no\*\*, but it was before the change, the script did not see/);
 });

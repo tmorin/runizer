@@ -400,7 +400,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, the hash of its result | the chain of statements |
-| `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` | the chain, the tasks |
+| `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` when it stands for another one; until 0.3, only a task (RN-55) | the chain, the tasks |
 | `tests-started`, `tests-ended` | repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; tests by result, or the file that lists them | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |

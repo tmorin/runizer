@@ -1,6 +1,7 @@
 // The state of a run, computed from the lines alone (CG-01).
 import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
+import type { Statement } from "../statements.ts";
 
 export type Phase = (typeof PHASES)[number];
 type TestsStarted = LineOf<"tests-started">;
@@ -18,11 +19,15 @@ export interface Run extends Common {
   readonly task: Task | null;
   /** What each task that has passed gave. */
   readonly tasks: Readonly<Record<string, LineOf<"accepted">>>;
+  /** The tasks made by the script, after the verification of the whole. */
+  readonly added: readonly Statement<"T">[];
   /** The launch that began the code: what the run changes is what changed since. */
   readonly began: (Line & LineOf<"launch-started">) | null;
   /** The files that the code changed, all its tasks together. */
   readonly changed: LineOf<"changed"> | null;
   readonly committed: LineOf<"committed"> | null;
+  /** The complete pass made before the code. */
+  readonly departure: string | null;
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
   readonly sample: { readonly name: string; readonly ended: TestsEnded } | null;
@@ -44,7 +49,7 @@ export const newRun = (created: LineOf<"created">): Run => ({
   ...newly(created),
   ...{ what: "run", phase: null, full: false, changed: null, committed: null },
   ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
-  ...{ task: null, tasks: {}, began: null },
+  ...{ task: null, tasks: {}, added: [], began: null, departure: null },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -69,6 +74,10 @@ export function evolve(run: Run, line: Line): Run {
       return testsEnded(run, line);
     case "checked":
       return checked(run, line);
+    case "statement-written":
+      if (run.phase !== "verification" || run.launch || run.tests || run.state !== "running")
+        throw impossible(run, line);
+      return { ...run, added: [...run.added, line.statement] };
     case "committed":
       if (run.phase !== "closing" || run.committed || run.state !== "running") throw impossible(run, line);
       return { ...run, committed: line };
@@ -102,7 +111,8 @@ function checked(run: Run, { check, answer }: LineOf<"checked">): Run {
 function testsEnded(run: Run, line: TestsEnded & Line): Run {
   if (run.tests?.started.tests !== line.tests || run.tests.ended) throw impossible(run, line);
   const { scope, names } = run.tests.started;
-  if (scope === "complete") return { ...run, tests: null, complete: line };
+  if (scope === "complete")
+    return { ...run, tests: null, complete: line, departure: run.departure ?? line.tests };
   if (scope === "sample") return { ...run, tests: null, sample: { name: names[0] ?? "", ended: line } };
   return { ...run, tests: { ...run.tests, ended: line } };
 }
@@ -121,17 +131,20 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   const full = run.full || line.phase === "design";
   const reason = line.to === "given-up" ? (line.subject ?? "") : null;
   const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason };
+  if (line.phase === "code" && run.phase === "verification") {
+    const { verification: _, ...accepted } = run.accepted;
+    return { ...now, accepted };
+  }
   if (line.phase === "code") return { ...now, before: run.checks };
-  // What was seen task by task is seen again on the whole.
-  return line.phase === "verification" ? { ...now, checks: {} } : now;
+  // What was seen task by task is seen again on the whole; without any code, what was seen at the start holds.
+  return line.phase === "verification" && run.began ? { ...now, checks: {} } : now;
 }
 
 /** One task at a time: begun, done again after a failure, passed (spec-03, section 5). */
 function movedTask(run: Run, line: LineOf<"state"> & Line): Run {
   const { task, tasks, accepted, launch, tests } = run;
   const { from, to, task: id } = line;
-  if (run.phase !== "code" || !run.full || run.state !== "running" || launch || tests || !id)
-    throw impossible(run, line);
+  if (run.phase !== "code" || run.state !== "running" || launch || tests || !id) throw impossible(run, line);
   if (from === "pending" && to === "running" && !task && !tasks[id]) {
     const found = run.changed?.after ?? null;
     return { ...run, ...{ readings: 0, earlier: {} }, task: { id, attempt: 1, failed: [], found } };

@@ -4,12 +4,12 @@ import { isAgainst } from "../form.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
 import { isDelicate } from "../model.ts";
-import type { Statements } from "../statements.ts";
+import type { Statement, Statements } from "../statements.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
-import { checksOfTask, TRIES } from "./tasks.ts";
+import { checksOfTask, plannedFiles, RETURNS, TRIES } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
@@ -33,15 +33,15 @@ export function decide(run: Run, results: Results): Action | null {
   if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase && ofPhase(run.phase)) return beforeWork(run) ?? plan(run, run.phase, results);
   if (run.phase === "code") {
-    if (run.full) return tasks(run, results);
+    if (run.full || run.added.length > 0) return tasks(run, results);
     return work ? afterCode(run, work) : launch(run, "light-work");
   }
   if (!needs) throw new Error("the code is written, and the needs are not known");
-  if (run.phase === "verification")
-    return (
-      seenByTests(run, needs, results) ??
-      (verdict ? afterVerdict(run, needs, verdict) : launch(run, "verification"))
-    );
+  if (run.phase === "verification") {
+    if (repair(run)) return write(begins("running", "code", "returned"));
+    const seen = seenByTests(run, needs, results);
+    return seen ?? (verdict ? afterVerdict(run, needs, results, verdict) : launch(run, "verification"));
+  }
   // Nothing to change: no commit (RN-71).
   if (run.changed?.count && !run.committed) return { do: "commit" };
   return write({ kind: "state", of: "run", from: "running", to: "done", why: "verified" });
@@ -65,6 +65,8 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
   if (phase === "needs" && needs) {
     const next = checksByTest(needs).find((one) => !run.checks[one.id]);
     if (next && run.complete) return { do: "look-up", check: next, tests: run.complete.tests };
+    if (needs.statements.K.every((one) => run.checks[one.id] === "already-true"))
+      return { do: "branch", line: begins("running", "verification", "nothing-to-change") };
     return run.full || whyNotLight(needs)
       ? write(begins("running", "design", "checks-known"))
       : { do: "branch", line: begins("running", "code", "checks-known") };
@@ -79,16 +81,19 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
 
 /** The first task that has not passed: its work, its check by the script, its reader if it is delicate (RN-40 to RN-43). */
 function tasks(run: Run, { needs, planning, task, "read-task": read }: Results): Action {
-  if (!needs || !planning) throw new Error("the code of a plan that is not known");
+  if (!needs) throw new Error("the code of needs that are not known");
   // Each waits only for tasks listed before it (RN-30): their order is enough.
-  const next = planning.statements.T.find((one) => !run.tasks[one.id]);
+  const next = planning?.statements.T.find((one) => !run.tasks[one.id]) ?? repair(run);
   if (!next) return write(begins("running", "verification", "tasks-passed"));
   const { id, work } = next;
+  const added = run.added.some((one) => one.id === id);
   if (!run.task) return write(taskMoves(id, "pending", "running", "next"));
   const { attempt } = run.task;
-  if (!task) return launch(run, "task", attempt);
+  if (!task) return added ? launch(run, "task", 1, "returned") : launch(run, "task", attempt);
   const stopped = afterFiles(run);
   if (stopped) return stopped;
+  // Asked once, and seen by all the tests and the reader of the whole (CG-44).
+  if (added) return write(taskMoves(id, "running", "passed", "to-verify"));
   const asked = checksOfTask(next, needs);
   const check = asked.find((one) => !run.checks[one.id]);
   if (check) return seenAlone(run, check);
@@ -101,6 +106,36 @@ function tasks(run: Run, { needs, planning, task, "read-task": read }: Results):
   return givenUp("task-failed", `${id}, done ${attempt} times, is still refused: ${against.join("; ")}`);
 }
 
+const repair = ({ added, tasks: done }: Run): Statement<"T"> | undefined =>
+  added.find((one) => !done[one.id]);
+
+/**
+ * All that the verification refuses makes one task more, for a run of any form: its author sees the whole (RN-55). Then
+ * all is verified again. Its returns used up, the run stops.
+ */
+function returned(run: Run, results: Results, why: string, refused: readonly string[]): Action {
+  const { added, changed, created } = run;
+  const said = refused.join("; ");
+  const again = added.length > 0 ? `verified ${added.length + 1} times, and still refused: ` : "";
+  const files = [...new Set([...plannedFiles(results), ...(changed?.files.map((one) => one.path) ?? [])])];
+  // Without any code nor any file named, nothing says what a repair may touch.
+  if (!changed || files.length === 0 || added.length >= RETURNS[created.settings.profile])
+    return givenUp(why, again + said);
+  const taken = [...(results.used ?? []), ...(results.planning?.statements.T ?? []).map((one) => one.id)];
+  let number = 1;
+  while ([...taken, ...added.map((one) => one.id)].includes(`T${number}`)) number += 1;
+  return write({
+    kind: "statement-written",
+    statement: {
+      ...{ type: "T", id: `T${number}` },
+      text: `Settle what the verification of the whole change refused, and nothing else:\n${refused.map((one) => `- ${one}`).join("\n")}`,
+      files,
+      ...{ from: [], after: [], work: "other" },
+      check: { read: "the whole change", why: "all is verified again after it" },
+    },
+  });
+}
+
 /** The test of one check, run alone; then what it answers. */
 function seenAlone({ tests: now, passes }: Run, { id, test, name }: Check): Action {
   if (!now?.ended) return tests(passes, "check", [name]);
@@ -109,19 +144,18 @@ function seenAlone({ tests: now, passes }: Run, { id, test, name }: Check): Acti
 }
 
 /** What the script sees of the change, before anybody reads it (RN-94). */
-function afterCode({ changed }: Run, work: Work): Action {
+function afterCode(run: Run, work: Work): Action {
   const notLight = work.fields.not_light;
   if (notLight) return givenUp("not-light", `the work is not light after all: ${notLight}`);
+  return afterFiles(run) ?? write(begins("running", "verification", "code-written"));
+}
+
+function afterFiles({ changed, full }: Run): Action | null {
   if (!changed) throw new Error("nobody has looked at what the code changed");
-  if (changed.count > MOST_FILES) {
+  if (!full && changed.count > MOST_FILES) {
     const most = `${changed.count} files are changed, ${MOST_FILES} at most in a light run`;
     return givenUp("not-light", `the work is not light after all: ${most}`);
   }
-  return afterFiles({ changed }) ?? write(begins("running", "verification", "code-written"));
-}
-
-function afterFiles({ changed }: Pick<Run, "changed">): Action | null {
-  if (!changed) throw new Error("nobody has looked at what the code changed");
   // What follows reads the names: none may be missing.
   if (changed.files.length < changed.count)
     return givenUp("too-many-files", "the names of the files changed are too long to be listed");
@@ -135,11 +169,9 @@ function afterFiles({ changed }: Pick<Run, "changed">): Action | null {
 }
 
 /** All the tests on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
-function seenByTests(
-  { complete, passes, checks, before, changed }: Run,
-  needs: Needs,
-  { planning }: Results,
-): Action | null {
+function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
+  const { complete, passes, checks, before, changed } = run;
+  const { planning } = results;
   const own = planning?.statements.T.filter((one) => !("length" in one.check)) ?? [];
   const asked = [...checksByTest(needs), ...own.flatMap((one) => checksOfTask(one, needs))];
   if (!complete)
@@ -148,7 +180,8 @@ function seenByTests(
       "complete",
       asked.map((one) => one.name),
     );
-  if (complete.problem) return givenUp("tests-not-green", `after the change, ${complete.problem}`);
+  if (complete.problem)
+    return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`]);
   const next = asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, complete.seen.includes(next.name) ? "yes" : "no", next.test));
   const missing = asked.filter((one) => checks[one.id] === "no");
@@ -162,11 +195,19 @@ function seenByTests(
     );
   }
   const names = missing.map((one) => `${one.id} (${one.test})`).join(", ");
-  return givenUp("check-not-seen", `no test that passes has the name of these checks: ${names}`);
+  return returned(run, results, "check-not-seen", [
+    `no test that passes has the name of these checks: ${names}`,
+  ]);
 }
 
 /** The answers of the reader of the change, then its verdict: without a "yes" everywhere, no commit (RN-53, RN-54). */
-function afterVerdict({ checks }: Run, needs: Needs, { passed, answers, findings }: Verdict): Action {
+function afterVerdict(
+  run: Run,
+  needs: Needs,
+  results: Results,
+  { passed, answers, findings }: Verdict,
+): Action {
+  const { checks } = run;
   const next = checksByReading(needs).find((one) => !checks[one.id]);
   const answer = answers.find((one) => one.check === next?.id);
   if (next && answer) {
@@ -180,7 +221,12 @@ function afterVerdict({ checks }: Run, needs: Needs, { passed, answers, findings
       .map((one) => `${one.check}: ${one.answer}, ${one.place}`),
     ...findings.filter(isAgainst).map(foundIn),
   ];
-  return givenUp("not-verified", `the reader of the change refuses it: ${against.join("; ")}`);
+  return returned(
+    run,
+    results,
+    "not-verified",
+    against.map((one) => `the reader of the change refuses it: ${one}`),
+  );
 }
 
 const foundIn = ({ id, text, place }: Statements["F"][number]): string => `${id}: ${text} (${place})`;

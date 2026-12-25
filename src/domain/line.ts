@@ -2,6 +2,10 @@
 // the journal unreadable for it (FM-50). A key that is not here is refused (FM-06).
 import { z } from "zod";
 import { EFFORTS, SIZES } from "./model.ts";
+import { taskForm, WORKS } from "./statements.ts";
+
+/** Its files are names that git gave, kept as they are. */
+const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
 export const JOURNAL_FORM = 2;
@@ -102,10 +106,6 @@ const state = z.strictObject({
   subject: z.string().optional(),
 });
 
-/** The kinds of work that an agent names; the script draws the rest from them (CG-30). */
-export const WORKS = ["mechanical", "hard", "sensitive", "other"] as const;
-export type WorkKind = (typeof WORKS)[number];
-
 /** What a line of the working process may hold, without `n` nor `at`. */
 const contents = [
   z.strictObject({
@@ -150,8 +150,9 @@ const contents = [
     activity,
     task: taskName.optional(),
     work: z.enum(WORKS).optional(),
-    /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader. */
-    why: z.enum(["first", "malformed", "rework"]),
+    /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader.
+     * `returned`: by the verification of the whole (RN-55). */
+    why: z.enum(["first", "malformed", "rework", "returned"]),
     attempt: z.int().positive(),
     /** What the activity needs, then what the profile gives (CG-31). */
     size_wanted: size,
@@ -231,6 +232,8 @@ const contents = [
     answer: z.enum(["not-yet", "already-true", "yes", "no"]),
     proof: z.string(),
   }),
+  /** A task made by the script, for what the verification of the whole refused (RN-55). */
+  z.strictObject({ kind: z.literal("statement-written"), statement: taskOfScript }),
   z.strictObject({ kind: z.literal("committed"), commit: z.string(), files: z.array(z.string()) }),
   /** Changed by others during the work (CG-88), or by the tests (EN-39). */
   z.strictObject({

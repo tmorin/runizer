@@ -11,6 +11,7 @@ export {
   doubtsText,
   type Failure,
   leftText,
+  NOTHING_CHANGED,
   needsText,
   readAgainText,
   readingsText,

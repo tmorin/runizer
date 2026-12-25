@@ -71,6 +71,8 @@ function sayContent(line: LineContent): string | null {
         : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
     case "noted":
       return shown(line.text);
+    case "statement-written":
+      return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "committed":
       return `  committed: ${line.commit.slice(0, 7)}, ${line.files.length} files`;
     case "changed":
@@ -104,7 +106,7 @@ function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">)
 function sayState({ of, task, to, phase, step, why }: LineOf<"state">): string {
   if (of === "task")
     return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
-  const again = why === "rework" ? ", again: refused by its reader" : "";
+  const again = why === "rework" ? ", again: refused by its reader" : why === "returned" ? ", again" : "";
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;
   }
