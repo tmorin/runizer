@@ -34,3 +34,21 @@ The line `r01` of the roadmap that Runizer made at the end of WP-26, and its cri
 - the official tool refuses the file, or is replaced by a copy of its rules;
 - a test was made weaker, or a file changed without being said;
 - the tests of ArchiCode that passed before fail in a fresh copy.
+
+## Step 1, played on 2026-12-25: it holds
+
+One launch, Sonnet with a high effort, form accepted at the first try, 196 s, 0.73 $ at the list price. Judged against the list above, by its author.
+
+| Promise | Checks returned |
+| --- | --- |
+| P1 | K1 the three elements that `init` writes; K7 |
+| P2 | K1, K2 the nesting and the link, exactly; K3 two links between the same ends keep distinct and stable identifiers |
+| P3 | K4 |
+| P4 | K5 on what `init` writes; K6 on one of each thing that is not carried |
+| P5 | K7 the tool itself; K8 its version is fixed, and is the one that runs |
+| P6 | K11 the job builds the command line and fails with a test; K12 a build file alone starts it; K13 a missing command line fails, and is not skipped |
+| P7 | K9, K10: a right sample accepted and a broken one refused, for an architecture and for the steps in time |
+
+No check is a mere "the tool accepts it" for P2, and none is a reading. Nothing that nobody asked for. What was not seen is said in a fact: the tool was not run, and what the text says of the fields of CALM is supposed. The guide is left as it is.
+
+**Kept for step 2:** this answer is given again, and not paid twice.
