@@ -2,12 +2,16 @@
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 
-/** For what looks for no quote. */
-export const NOWHERE = { need: "", textOf: () => undefined };
+/** A project of one line: `N`, below, quotes it. */
+export const NOWHERE = {
+  need: "",
+  textOf: (path: string) => (path === "src/total.js" ? "export const total" : undefined),
+  closed: () => false,
+};
 export const N = {
   ...{ type: "N", id: "N1", text: "The total has two decimals", from: [] },
   ...{
-    sources: [{ resource: "human", quote: "The total shows 0.30000000000000004" }],
+    sources: [{ resource: "repo:src/total.js", quote: "export const total" }],
     for_whom: null,
     what_for: null,
   },

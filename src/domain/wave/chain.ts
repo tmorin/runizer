@@ -1,30 +1,20 @@
-// What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1), and
-// what it only shows to that reader (CG-C3).
-import { STEPS, type WaveActivity } from "../line.ts";
-import { everyOne, leadsTo, type Named, NO_DEMAND, nobodyAsked, type Statement } from "../statements.ts";
+// What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1).
+import { type Seen, withoutEvidence } from "../evidence.ts";
+import type { WaveActivity } from "../line.ts";
+import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
 import type { Results } from "./judge.ts";
 import type { Step } from "./steps.ts";
 
-/** Where the words quoted are looked for. */
-export interface Quoted {
-  readonly need: string;
-  /** The text of a file of the project, or nothing. */
-  readonly textOf: (path: string) => string | undefined;
-}
-
 const REFUSED: {
-  readonly [A in WaveActivity]?: (mine: Step<A>, before: Results, seen: Quoted) => string[];
+  readonly [A in WaveActivity]?: (mine: Step<A>, before: Results, seen: Seen) => string[];
 } = {
   findings: ({ statements: { N, E } }, _, seen) => [
     ...none(N, NO_DEMAND),
-    ...N.filter(({ sources }) => sources.every(({ resource }) => resource.startsWith("command:"))).map(
-      ({ id }) => `${id}: sources: a demand comes from human, or from a file: no command asks for anything`,
-    ),
-    ...[...N, ...E].flatMap((one) => unseen(one, seen)),
+    ...withoutEvidence({ N, E }, seen),
   ],
   cause: ({ statements: { U, E } }, _, seen) => [
     ...none(U, "no cause (U)"),
-    ...E.flatMap((one) => unseen(one, seen)),
+    ...withoutEvidence({ N: [], E }, seen),
   ],
   objective: ({ statements: { C, X, D }, fields }, { findings }) => {
     const N = findings?.statements.N ?? [];
@@ -69,52 +59,10 @@ export function refusedBy<A extends WaveActivity>(
   activity: A,
   { [activity]: step }: { readonly [B in WaveActivity]?: Step<B> },
   before: Results,
-  seen: Quoted,
+  seen: Seen,
 ): string[] {
   const refused = REFUSED[activity];
   return refused && step ? refused(step, before, seen) : [];
 }
 
-const accepted = (results: Results): Named[] => STEPS.flatMap((step) => everyOne(results[step]?.statements));
 const none = (all: readonly Named[], said: string): string[] => (all.length === 0 ? [said] : []);
-
-/** A quote is looked for whole, whatever its spaces and its lines. A command is not run again here (S-162). */
-function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf }: Quoted): string[] {
-  return sources.flatMap(({ resource, quote = "" }) => {
-    const isIn = (text: string) => flat(text).includes(flat(quote));
-    if (flat(quote) === "" && !resource.startsWith("command:"))
-      return [`${id}: sources: quote is missing for ${resource}`];
-    const missing = (where: string) => [`${id}: sources: these words are not in ${where}: ${quote}`];
-    if (resource === "human") return isIn(need) ? [] : missing("the need");
-    if (resource.startsWith("command:")) return [];
-    if (!resource.startsWith("repo:"))
-      return [`${id}: sources: resource: human, repo:<path> or command:<command>; found: ${resource}`];
-    const path = resource.slice("repo:".length);
-    const text = textOf(path);
-    if (text === undefined)
-      return [`${id}: sources: ${path} is not a text of the project; give the path of one file, alone`];
-    return isIn(text) ? [] : missing(path);
-  });
-}
-const flat = (text: string) => text.replace(/\s+/g, " ").trim();
-
-/** Not refused: the reader judges it (CG-C3). */
-export function doubts(results: Results, need: string): string[] {
-  const all = STEPS.flatMap((step) => {
-    const { U = [], O = [], D = [] } = results[step]?.statements ?? {};
-    return [...U, ...O, ...D];
-  });
-  const { N = [], E = [] } = results.findings?.statements ?? {};
-  const facts = [...E, ...(results.cause?.statements.E ?? [])];
-  const cited = accepted(results).flatMap((one) => one.from);
-  const quotes = N.flatMap((one) => one.sources.map(({ quote }) => flat(quote ?? "")));
-  return [
-    ...all.filter((one) => one.from.length === 0).map((one) => `${one.id}: from is empty`),
-    ...facts.filter((one) => !cited.includes(one.id)).map((one) => `${one.id} is used by nothing`),
-    ...need
-      .split(/(?<=[.!?])\s+|\n+/)
-      .map(flat)
-      .filter((one) => one && !quotes.some((quote) => quote && (quote.includes(one) || one.includes(quote))))
-      .map((one) => `no demand quotes: "${one}"`),
-  ];
-}

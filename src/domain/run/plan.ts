@@ -2,7 +2,7 @@
 // design, the planning, the reader of both and of the needs, each task and its reader.
 import { z } from "zod";
 import { AUTHOR, type Form, REVIEW, type Read } from "../form.ts";
-import { text, texts } from "../statements.ts";
+import { path, text, texts } from "../statements.ts";
 import { did, subject } from "./code.ts";
 import { otherNeeds } from "./needs.ts";
 
@@ -17,7 +17,7 @@ export const PLAN_FORMS = {
       approach: text,
       answers: z.array(z.strictObject({ check: text, how: text })),
       rejected: z.array(z.strictObject({ way: text, why: text })),
-      architecture_document: text.nullable(),
+      architecture_document: path.nullable(),
       other_needs: otherNeeds,
       ...later("items_false"),
     }),

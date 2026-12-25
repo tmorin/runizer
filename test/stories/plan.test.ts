@@ -132,3 +132,21 @@ test("RN-14 the script says that a run is not light, whatever its author says", 
   const { project } = start(t, { result: many }, { result: work() });
   assert.deepEqual(launched(project).slice(0, 2), ["needs 1", "design 1"]);
 });
+
+test("RN-30 CG-C3 a task may not touch what sets up a harness, whatever the way it is written; the rest is shown to the reader", (t) => {
+  const [T1, T2] = PLAN_EXAMPLES.planning.statements;
+  const plan = (one: object) => ({
+    result: { ...PLAN_OF_RUN.planning, statements: [{ ...T1, ...one }, T2] },
+  });
+  const wrong = plan({ files: ["./.runizer/settings.yaml", "docs/knowledge/a.md"] });
+  const without = plan({ check: { read: "src/export.js", why: "a preparation" } });
+  const { project, said } = start(t, asked, design, wrong, without, pass);
+  assert.match(said, /the plan is ready/);
+  const briefs = project.launches().map((one) => one.brief);
+  const refusals = briefs[3]?.match(/^- "T1: files: .*$/gm);
+  assert.equal(refusals?.length, 2);
+  assert.match(
+    briefs[4] ?? "",
+    /for you to judge\n\n- K1: no task makes this check true\n- no demand quotes: "The total is wrong"/,
+  );
+});

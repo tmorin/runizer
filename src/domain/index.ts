@@ -1,4 +1,5 @@
 export { roundBefore } from "./document.ts";
+export { doubts } from "./evidence.ts";
 export { fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
@@ -45,7 +46,6 @@ export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { everyOne, type Named, reached, type Statement, type Statements } from "./statements.ts";
 export { VERSION } from "./version.ts";
-export { doubts } from "./wave/chain.ts";
 export { decide } from "./wave/decide.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";

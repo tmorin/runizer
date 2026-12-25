@@ -129,7 +129,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 | Version | Requirements |
 | --- | --- |
-| 0.2 | CG-1A, CG-A0 |
+| 0.2 | CG-1A, CG-A0, RN-12 |
 | 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-34, RN-80 to RN-86, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |

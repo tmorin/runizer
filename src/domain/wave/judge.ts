@@ -1,12 +1,13 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
 import { z } from "zod";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
+import type { Seen } from "../evidence.ts";
 import { type Activity, isReader, ofPart, ofWave, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
+import { refusedInPlan } from "../run/chain.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
-import { unanswered } from "../run/needs.ts";
 import { everyOne } from "../statements.ts";
-import { type Quoted, refusedBy } from "./chain.ts";
+import { refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";
 
 /** What each activity returned, once read: those of a run, those of a wave. */
@@ -16,7 +17,7 @@ export type Judged =
   { readonly errors: string[] } | Instead | { readonly result: Result; readonly returned: Results };
 
 /** `before`: the results accepted before this one, which it must agree with. */
-export function judge(activity: Activity, value: unknown, before: Results, seen: Quoted): Judged {
+export function judge(activity: Activity, value: unknown, before: Results, seen: Seen): Judged {
   const judged = readAgain(activity, value, before);
   if (!("returned" in judged)) return judged;
   const errors = disagrees(activity, judged.returned, before, seen);
@@ -24,14 +25,15 @@ export function judge(activity: Activity, value: unknown, before: Results, seen:
 }
 
 /** What is wrong once compared with the results before it: all at once, as it is asked once more only (CG-15). */
-function disagrees(activity: Activity, returned: Results, before: Results, seen: Quoted): string[] {
+function disagrees(activity: Activity, returned: Results, before: Results, seen: Seen): string[] {
   if (isReader(activity)) return wrongFindings(activity, returned[activity]?.statements.F ?? [], before);
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];
   return [
     ...wrongNames(activity, everyOne(mine.statements), before),
-    ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
-    ...(returned.needs ? unanswered(returned.needs) : []),
+    ...(ofWave(activity)
+      ? refusedBy(activity, returned, before, seen)
+      : refusedInPlan(activity, returned, before, seen)),
   ];
 }
 

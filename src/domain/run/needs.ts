@@ -1,23 +1,8 @@
 // What the first call of a run returns: what must be true at the end, and how it is seen (spec-03, section 2).
 import { z } from "zod";
 import { type Result, wrongFields } from "../result.ts";
-import {
-  leadsTo,
-  type Named,
-  NO_DEMAND,
-  nobodyAsked,
-  type Statements,
-  statementsOf,
-  text,
-  texts,
-} from "../statements.ts";
-import { nameOf, namesRefused } from "./tests.ts";
-
-/** In the project, and nowhere else. */
-const path = text.refine(
-  (one) => !one.startsWith("/") && !one.split("/").includes(".."),
-  "a file of the project",
-);
+import { path, type Statements, statementsOf, text, texts } from "../statements.ts";
+import { nameOf } from "./tests.ts";
 
 /** What an author met on the way. */
 export const otherNeeds = z.array(z.strictObject({ title: text, text })).optional();
@@ -46,27 +31,6 @@ export function readNeeds(result: Result): Needs | { errors: string[] } {
   const read = fields.safeParse(result.fields);
   const errors = [...wrong, ...wrongFields(read.error)];
   return errors.length > 0 || !read.success ? { errors } : { statements, fields: read.data };
-}
-
-/** The chain from the need to the proof, for a run alone (CG-C1). */
-export function unanswered({ statements }: Needs): string[] {
-  const { N, FR, NFR, K, X, D } = statements;
-  const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
-  const required = [...FR, ...NFR];
-  return [
-    ...[...required, ...K]
-      .filter((one) => !leadsTo(one, [...N, ...D], [...required, ...K]))
-      .map((one) => nobodyAsked(one)),
-    ...(N.length === 0 ? [NO_DEMAND] : []),
-    ...namesRefused(K),
-    ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
-    ...N.filter((one) => !cites([...required, ...K, ...X], one.id)).map(
-      (one) => `${one.id}: no requirement, check nor exclusion answers this demand`,
-    ),
-    ...required
-      .filter((one) => !cites(K, one.id))
-      .map((one) => `${one.id}: no check answers this requirement`),
-  ];
 }
 
 /** A check that a test answers, with the name that the runner knows. */

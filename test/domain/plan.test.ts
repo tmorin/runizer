@@ -5,6 +5,7 @@ import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { judge, type PlanActivity, type Results } from "../../src/domain/index.ts";
 import { K, N, NOWHERE } from "../tools/results.ts";
 
+const seen = { ...NOWHERE, closed: (path: string) => path.startsWith(".claude") };
 /** What the examples of the design and of the planning cite. */
 const cited = {
   needs: {
@@ -30,7 +31,7 @@ const said = (activity: PlanActivity, fields: object, statement: object = {}): s
     statements: [{ ...first, ...statement }, ...others],
     fields: { ...example.fields, ...fields },
   };
-  const judged = judge(activity, changed, before(activity), NOWHERE);
+  const judged = judge(activity, changed, before(activity), seen);
   return "errors" in judged ? judged.errors.join("; ") : "";
 };
 
@@ -60,6 +61,49 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
   ["a task that does not say its tests", "task", { tests_written: undefined }, {}, /fields\.tests_written/],
   ["a reader who refuses for nothing", "read-task", {}, { severity: "noted" }, /outcome: rework, without/],
   ["a reader of the plan who repairs", "review-plan", {}, { type: "T", id: "T9" }, /type T; allowed here: F/],
+  [
+    "a check that the design does not answer",
+    "design",
+    { answers: [] },
+    {},
+    /answers: K1 must be .*K2 must be/,
+  ],
+  [
+    "an answer to a check that does not exist",
+    "design",
+    { answers: ["K1", "K2", "K9"].map((check) => ({ check, how: "so" })) },
+    {},
+    /^fields\.answers: K9 is not a check of the needs; those are: K1, K2$/,
+  ],
+  [
+    "a task that waits for a later one",
+    "planning",
+    {},
+    { after: ["T2"] },
+    /T1: after: T2 is not a task listed before/,
+  ],
+  ["a task that waits for itself", "planning", {}, { after: ["T1"] }, /T1: after: T1 is not/],
+  [
+    "a task for a check that does not exist",
+    "planning",
+    {},
+    { check: ["K9"] },
+    /T1: check: K9 is not a check/,
+  ],
+  [
+    "a task that changes a harness",
+    "planning",
+    {},
+    { files: [".claude/x"] },
+    /T1: files: \.claude\/x sets up/,
+  ],
+  ...["../x", " ../x", "src/.. ", "/etc/x", " /x"].map((file): (typeof REFUSED)[number] => [
+    `a task outside the project (${file})`,
+    "planning",
+    {},
+    { files: [file] },
+    /T1: files\.0: a file of the project/,
+  ]),
   ["a link to nothing", "design", {}, { from: ["K9"] }, /D2: from: K9 does not exist/],
   ["a name of the needs given again", "design", {}, { id: "K1", type: "D" }, /K1: id: D and a number/],
   [
@@ -78,4 +122,43 @@ test("FM-40 a task may have its own way to be seen, and what a later version rea
     assert.equal(said("planning", { partial: ["a"], effect: "known" }, { check }), "");
   assert.equal(said("planning", {}, { items: ["operational/audit"], skills: [] }), "");
   assert.equal(said("design", { items_false: [] }), "");
+});
+
+const [first, ...others] = PLAN_EXAMPLES.planning.statements;
+const judged = (activity: "design" | "planning", value: object, results: Results): string => {
+  const result = judge(activity, value, results, seen);
+  return "errors" in result ? result.errors.join() : "";
+};
+
+test("CG-C1 a fact of the design whose words are nowhere is refused", () => {
+  const E = (quote: string) => ({
+    ...{ type: "E", id: "E1", text: "it is", from: [] },
+    sources: [{ resource: "repo:src/total.js", quote }],
+  });
+  const design = (quote: string) =>
+    judged("design", { ...PLAN_EXAMPLES.design, statements: [E(quote)] }, before("design"));
+  assert.match(design("no such words"), /^E1: .*not in src\/total\.js/);
+  assert.equal(design("export const total"), "");
+});
+
+test("RN-25 the architecture document that the design names exists, and is changed by a task", () => {
+  const { needs, design } = before("planning");
+  assert.ok(design);
+  const named = (architecture_document: string) =>
+    judged(
+      "design",
+      { ...PLAN_EXAMPLES.design, fields: { ...design.fields, architecture_document } },
+      before("design"),
+    );
+  for (const wrong of ["none", "docs/no.md", ".claude/a.md", "src/total.js, section Total"])
+    assert.match(named(wrong), /^fields\.architecture_document: .*or null$/, wrong);
+  assert.equal(named("./src//total.js"), "");
+  const fields = { ...design.fields, architecture_document: "src/total.js" };
+  const plan = (files: string[]) =>
+    judged("planning", { ...PLAN_EXAMPLES.planning, statements: [{ ...first, files }, ...others] }, {
+      needs,
+      design: { ...design, fields },
+    } as Results);
+  assert.match(plan(["a.js"]), /^no task changes src\/total\.js, which the design says to change$/);
+  assert.equal(plan(["a.js", "./src/./total.js"]), "");
 });

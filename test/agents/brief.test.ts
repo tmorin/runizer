@@ -14,6 +14,13 @@ const REVIEWS = ["review-analysis", "review-roadmap"] as const;
 const PLAN = ["design", "planning", "review-plan", "task", "read-task"] as const;
 const ALL = ["needs", "light-work", "verification", ...PLAN, ...STEPS, ...REVIEWS] as const;
 
+/** What the examples quote. */
+const ANYWHERE = {
+  ...NOWHERE,
+  need: "let users export their invoices",
+  textOf: () => 'const pages = ["list", "detail"]; titles[user.language]',
+};
+
 const job = (activity: Job["activity"]): Job => ({
   activity,
   need: "The total is wrong\nsince Monday",
@@ -110,7 +117,7 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
     ["verification", EXAMPLE_OF_VERIFICATION],
   ] as const) {
     assert.ok(briefOf(job(activity)).includes(JSON.stringify(example, null, 1)), activity);
-    const judged = judge(activity, example, before, NOWHERE);
+    const judged = judge(activity, example, before, ANYWHERE);
     assert.ok("returned" in judged, JSON.stringify(judged));
     before = { ...before, ...judged.returned };
   }

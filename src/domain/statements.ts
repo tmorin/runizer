@@ -5,6 +5,11 @@ import type { Result } from "./result.ts";
 /** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
 export const text = z.string().regex(/[\p{L}\p{N}]/u, "it says nothing: a letter or a figure at least");
 export const texts = z.array(text);
+/** In the project, and nowhere else; written in one way only, to be compared. */
+export const path = text
+  .transform((one) => one.trim())
+  .refine((one) => !one.startsWith("/") && !one.split("/").includes(".."), "a file of the project")
+  .transform((one) => one.replace(/^(\.?\/)+|(?<=\/)(\.?\/)+/g, ""));
 const all = { text, from: texts.default([]) };
 const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);
 const base = <T extends string>(type: T) => ({ type: z.literal(type), id: id(type), ...all });
@@ -44,7 +49,7 @@ const forms = {
   C: z.strictObject({ ...base("C"), see, today: text }),
   T: z.strictObject({
     ...base("T"),
-    files: texts.min(1),
+    files: z.array(path).min(1),
     /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
     check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
     after: texts.default([]),

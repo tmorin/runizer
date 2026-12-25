@@ -1,0 +1,99 @@
+// What the script sees by itself in the plan of a run, before a reader is paid (spec-03, sections 2 to 4; CG-C1).
+import { type Seen, withoutEvidence } from "../evidence.ts";
+import type { PLAN } from "../line.ts";
+import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
+import type { Returned } from "./judge.ts";
+import type { Needs } from "./needs.ts";
+import type { Planned } from "./plan.ts";
+import { namesRefused } from "./tests.ts";
+
+export function refusedInPlan(
+  activity: (typeof PLAN)[number],
+  { needs, design, planning }: Returned,
+  before: Returned,
+  seen: Seen,
+): string[] {
+  if (activity === "needs") return needs ? inNeeds(needs, seen) : [];
+  if (!before.needs) throw new Error(`a ${activity} without the needs`);
+  if (activity === "design") return design ? inDesign(design, before.needs, seen) : [];
+  return planning ? inPlanning(planning, before.needs, before.design, seen) : [];
+}
+
+/** From the need to the proof, for a run alone. */
+function inNeeds({ statements }: Needs, seen: Seen): string[] {
+  const { N, FR, NFR, K, X, D } = statements;
+  const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
+  const required = [...FR, ...NFR];
+  return [
+    ...(N.length === 0 ? [NO_DEMAND] : []),
+    ...withoutEvidence(statements, seen),
+    ...[...required, ...K]
+      .filter((one) => !leadsTo(one, [...N, ...D], [...required, ...K]))
+      .map((one) => nobodyAsked(one)),
+    ...namesRefused(K),
+    ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
+    ...N.filter((one) => !cites([...required, ...K, ...X], one.id)).map(
+      (one) => `${one.id}: no requirement, check nor exclusion answers this demand`,
+    ),
+    ...required
+      .filter((one) => !cites(K, one.id))
+      .map((one) => `${one.id}: no check answers this requirement`),
+  ];
+}
+
+/** Every check is answered by the approach (RN-20). */
+function inDesign(
+  { statements, fields: { answers, architecture_document: document } }: Planned<"design">,
+  { statements: { K } }: Needs,
+  seen: Seen,
+): string[] {
+  return [
+    ...withoutEvidence(statements, seen),
+    ...K.filter(({ id }) => answers.filter((one) => one.check === id).length !== 1).map(
+      ({ id }) => `fields.answers: ${id} must be answered, once`,
+    ),
+    ...unknownChecks(
+      answers.map((one) => one.check),
+      K,
+    ).map((one) => `fields.answers: ${one}`),
+    // Seen here: the planning could not correct it.
+    ...(document && (seen.closed(document) || seen.textOf(document) === undefined)
+      ? [
+          `fields.architecture_document: ${document}: one text of the project, by its path alone and outside the knowledge, or null`,
+        ]
+      : []),
+  ];
+}
+
+/** Tasks in an order that can be followed, which touch nothing that is closed to them (RN-25, RN-30). */
+function inPlanning(
+  { statements: { T } }: Planned<"planning">,
+  { statements: { K } }: Needs,
+  design: Returned["design"],
+  seen: Seen,
+): string[] {
+  const document = design?.fields.architecture_document;
+  return [
+    ...(T.length === 0 ? ["no task (T)"] : []),
+    ...T.flatMap(({ id, after, check, files }, place) => [
+      ...after
+        .filter((name) => !T.slice(0, place).some((one) => one.id === name))
+        .map((name) => `${id}: after: ${name} is not a task listed before it`),
+      ...("length" in check ? unknownChecks(check, K).map((one) => `${id}: check: ${one}`) : []),
+      ...files
+        .filter(seen.closed)
+        .map(
+          (path) =>
+            `${id}: files: ${path} sets up Runizer or a harness, or is knowledge: no task may touch it`,
+        ),
+    ]),
+    ...(document && !T.some(({ files }) => files.includes(document))
+      ? [`no task changes ${document}, which the design says to change`]
+      : []),
+  ];
+}
+
+const unknownChecks = (names: readonly string[], K: readonly Named[]): string[] =>
+  names
+    .filter((name) => !K.some((one) => one.id === name))
+    .map((name) => `${name} is not a check of the needs; those are: ${K.map((one) => one.id).join(", ")}`);

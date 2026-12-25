@@ -35,7 +35,7 @@ test("RN-14 RN-92 what a light run is, and what it is not", () => {
 
 test("CG-C1 a requirement or a check leads to a demand or a choice, by links that exist", () => {
   const X = { type: "X", id: "X1", text: "all", from: ["N1"], why: "no" };
-  const E = { type: "E", id: "E1", text: "it is", from: [], sources: [{ resource: "human" }] };
+  const E = { type: "E", id: "E1", text: "it is", from: [], sources: N.sources };
   const D = { type: "D", id: "D1", text: "so", from: ["E1"], principle: 5 };
   const FR = (from: string[]) => ({ type: "FR", id: "FR1", text: "must", from });
   const wrong = (...statements: object[]) => {

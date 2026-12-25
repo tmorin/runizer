@@ -1,6 +1,6 @@
 // What each activity returns, shown by an example that the script itself accepts (a test checks it).
 import type { PlanActivity, RunActivity } from "../domain/index.ts";
-import { asForm, OTHER } from "./example.ts";
+import { asForm, OTHER, SOURCES } from "./example.ts";
 
 export const EXAMPLE_OF_NEEDS = {
   outcome: "done",
@@ -70,6 +70,7 @@ export const EXAMPLE_OF_NEEDS = {
 };
 
 const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other (\`NFR\` as \`FR\`).
+${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
 - **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
 - **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.

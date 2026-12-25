@@ -83,7 +83,7 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 | RN-20 | S | Every check is answered by the approach. The items named exist |
 | RN-21 | A | If an intention is missing: chooses by the principles (CG-6D) and marks it "not confirmed"; asks for an escalation if a wrong choice is costly (S-32) |
 | RN-24 | A, V | One document, whose parts are there only if the change touches them (S-142). When several components change, data must move or it is hard to come back, it also says today's state, the ways compared, and how to pass to the new state and back: it is then an RFC. The review says if a part is missing, or too many |
-| RN-25 | S | The architecture document named by the design, outside `docs/knowledge/`, is changed by a task of the planning (one round if none names it), in the commit of the run: it says what is, never what is planned |
+| RN-25 | S | The architecture document named by the design, outside `docs/knowledge/`, is changed by a task of the planning (refused by the script if none names it, as a design that names a document that does not exist), in the commit of the run: it says what is, never what is planned |
 
 ## 4. Planning
 
@@ -92,7 +92,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. Dependencies exist and form no cycle. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness |
+| RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. A task waits only for tasks listed before it: so they exist, and form no cycle. No file is off limits. No task names `docs/knowledge/`, `.runizer/` or a set-up file of a harness; what is really changed in the last two is seen after each launch (CG-24) |
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human was asked or accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan` or an answer of the human changes them, never weaker, and the new list is reviewed |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. When it goes on in its code, the tasks already passed stay in place. The numbers of tasks go on |

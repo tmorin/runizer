@@ -8,6 +8,7 @@ type Name = keyof typeof STEPS_OF_WAVE;
 const seen = {
   need: `Hello.\n${NEED.replace(" ", "\n  ")}`,
   textOf: (path: string) => (path === "src/total.js" ? "export  const\n total = 1" : undefined),
+  closed: () => false,
 };
 /** The results of the steps before this one. */
 const before = (step: Name): Results =>

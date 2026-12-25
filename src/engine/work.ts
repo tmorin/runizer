@@ -1,5 +1,5 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
-import { join, relative } from "node:path";
+import { join, normalize, relative } from "node:path";
 import {
   briefOf,
   changeText,
@@ -356,8 +356,7 @@ async function doLaunch(
 /** All the steps made before this one (WV-20). */
 function stepsOf(activity: Activity, results: Results, need: string): Input[] {
   const steps = STEPS.flatMap((step) => accepted(step, results));
-  if (activity === "review-analysis")
-    steps.push({ title: "Seen by the script, for you to judge", text: doubtsText(doubts(results, need)) });
+  if (activity === "review-analysis") steps.push(doubtful(results, need));
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
   if (left.length > 0) steps.push({ title: "Left open by the reader of the analysis", text: leftText(left) });
   return steps;
@@ -367,12 +366,20 @@ function inputsOf({ checks, changed, created, full }: Run, results: Results): In
   const { needs, work } = results;
   if (!needs) return [];
   const asked = { title: "The needs", text: needsText(needs, checks, full) };
-  if (!work || !changed) return [asked, ...accepted("design", results), ...accepted("planning", results)];
+  if (!work || !changed)
+    return [
+      ...[asked, ...accepted("design", results), ...accepted("planning", results)],
+      ...(results.planning ? [doubtful(results, created.need)] : []),
+    ];
   const { commit } = created.repositories.main;
   return [asked, { title: "The change", text: changeText(work, needs, changed, commit) }];
 }
 
 type Input = Job["inputs"][number];
+const doubtful = (results: Results, need: string): Input => ({
+  title: "Seen by the script, for you to judge",
+  text: doubtsText(doubts(results, need)),
+});
 const accepted = (part: Part, { [part]: found }: Results): Input[] =>
   found ? [{ title: `Accepted: ${part}`, text: stepText(found) }] : [];
 
@@ -387,6 +394,9 @@ function roundOf(activity: Activity, results: Results): Input[] {
   return [{ title: "The round before", text }];
 }
 
+/** What no task may name (RN-30). */
+const CLOSED = ["docs/knowledge", ".runizer", ...SET_UP.files];
+
 function doJudge(
   { top, journal }: Begun,
   need: string,
@@ -397,6 +407,7 @@ function doJudge(
     need,
     // What Runizer wrote there holds the need and every result: any words would be found.
     textOf: (path) => readInside(top, path, LOCAL),
+    closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
