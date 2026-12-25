@@ -15,7 +15,7 @@ import {
 } from "../domain/index.ts";
 import { removeFolder, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
-import { commitMessage, pageOf, pageOfWave, runMark } from "../report/index.ts";
+import { commitMessage, pageOfWave, pagesOf, runMark } from "../report/index.ts";
 import { type Change, changedSince, commit, kept, position, unstage } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
 
@@ -42,7 +42,7 @@ export async function doCommit(begun: Begun, run: Run, resultsOf: (state: State)
     journal.add({ kind: "foreign-change", files: more.slice(0, 10), put_back: false, saved: null });
   // The commit holds the journal: nothing is written there afterwards, but if the project refuses it (CG-03).
   journal.add(DONE);
-  writePage(begun, resultsOf);
+  writePages(begun, resultsOf);
   const ours = await kept(top);
   const message = join(journal.folder, "commit.txt");
   write(message, commitMessage(run, results.needs, work));
@@ -57,7 +57,10 @@ export async function doCommit(begun: Begun, run: Run, resultsOf: (state: State)
   journal.putBack();
   const refused = (why: string, subject: string) => journal.add(givenUp(why, subject, "done"));
   if ("moved" in made) refused("changed-since", `changed after they were verified: ${made.moved.join(", ")}`);
-  else if ("refused" in made) refused("commit-refused", `the project refuses the commit: ${made.refused}`);
+  else if ("refused" in made) {
+    journal.leaveWords(made.refused);
+    refused("commit-refused", "the project refuses the commit");
+  }
   // A hook that stages files leaves them so, whatever the commit holds.
   else await unstage(top);
   if ("other" in made)
@@ -81,13 +84,14 @@ export const givenUp = (why: string, subject: string, from: "running" | "done" =
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
 
-function writePage({ journal }: Begun, resultsOf: (state: State) => Results): void {
+function writePages({ journal }: Begun, resultsOf: (state: State) => Results): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) return;
   const all = resultsOf(state);
-  const page = state.what === "run" ? pageOf(lines, state, all) : pageOfWave(lines, state, all);
-  journal.keepPage(`${state.what}.md`, page);
+  const pages =
+    state.what === "run" ? pagesOf(lines, state, all) : [["wave.md", pageOfWave(lines, state, all)] as const];
+  for (const [name, text] of pages) journal.keepPage(name, text);
 }
 
 /** The page, unless its commit holds it; then nothing is left to go back to (CG-85), and the folder is free (CG-06). */
@@ -96,7 +100,7 @@ export function finish(begun: Begun, resultsOf: (state: State) => Results): void
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) return;
-  if (state.what === "wave" || !state.committed || state.state !== "done") writePage(begun, resultsOf);
+  if (state.what === "wave" || !state.committed || state.state !== "done") writePages(begun, resultsOf);
   removeFolder(join(top, LOCAL, "restore"));
   if (leavesNothing(state) && !lines.some((one) => one.kind === "state" && one.why === "set-up-changed"))
     freeLock(top);

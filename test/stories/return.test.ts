@@ -4,9 +4,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, FILES, K, N, needs, task, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, FILES, K, N, NONE, needs, task, verdict, work } from "../tools/results.ts";
 
-const page = (project: Project) => project.read(`${project.runs().at(-1)}/run.md`);
+const page = (project: Project) => project.read(`${project.runs().at(-1)}/result.md`);
 const F = {
   ...{ type: "F", id: "F1", text: "A negative price is wrong", from: [], place: "src/total.js:1" },
   ...{ severity: "serious", status: "open" },
@@ -142,7 +142,7 @@ test("RN-55 what the reader of a light run refuses makes one task; all is tested
     project.git("show", "--name-only", "--format=%s", "HEAD"),
     /^fix: round the total\n[\s\S]*src\/other\.js/,
   );
-  assert.match(page(project), /T1, \*\*done\*\*/);
+  assert.match(project.read(`${project.runs().at(-1)}/plan.md`), /T1, done\./);
 });
 
 test("RN-55 CG-44 a test that is red after the change is repaired too", (t) => {
@@ -184,7 +184,7 @@ test("RN-55 RN-94 a repair keeps a light run light, and one with no file at all 
   const { stdout } = project.runizer("start", "--run", "x");
   assert.match(stdout, /Given up: the work is not light after all: 6 files/);
   const other = new Project(t);
-  const none = needs({ fields: { run_form: "light", files: [] } });
+  const none = needs({ fields: { run_form: "light", files: [], subjects: NONE } });
   other.agentsAnswer({ result: none }, { result: work() });
   assert.match(other.runizer("start", "--run", "x").stdout, /Given up: no test that passes has the name/);
 });

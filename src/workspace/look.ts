@@ -105,7 +105,7 @@ export async function kept(top: string): Promise<string[]> {
   const list = await said(top, "ls-files", "-z", "--others", "--exclude-standard", "--", WAVES);
   return list.split("\0").filter((path) => KEPT.test(path) && kindOf(join(top, path)) === "file");
 }
-const KEPT = new RegExp(`^${WAVES}/\\d{8}-[\\w-]+/(journal\\.jsonl|(wave|run)\\.md)$`);
+const KEPT = new RegExp(`^${WAVES}/\\d{8}-[\\w-]+/(journal\\.jsonl|(wave|result|needs|design|plan)\\.md)$`);
 
 /** Git follows this file: it is a part of the project. */
 export const follows = async (top: string, path: string): Promise<boolean> =>

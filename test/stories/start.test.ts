@@ -98,7 +98,7 @@ test("CG-B2 `start` is cut, and the work ends all the same", async (t) => {
   await once(start, "exit");
   for (let tries = 0; tries < 200 && project.held(); tries += 1) await wait(20);
   assert.equal(project.held(), null);
-  assert.match(project.read(`${project.runs()[0]}/run.md`), /Given up:/);
+  assert.match(project.read(`${project.runs()[0]}/result.md`), /Given up:/);
 });
 
 test("DR-08 a defect of the working process is shown, not waited for", (t) => {

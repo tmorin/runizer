@@ -45,6 +45,14 @@ export const taskForm = z.strictObject({
   items: z.unknown().optional(),
   skills: z.unknown().optional(),
 });
+export const findingForm = z.strictObject({
+  ...base("F"),
+  place: text,
+  severity: z.enum(["serious", "noted"]),
+  status: z.enum(["open", "closed"]).default("open"),
+  on: text.optional(),
+  criterion: text.optional(),
+});
 const forms = {
   N: z.strictObject({ ...base("N"), sources, for_whom: text.nullable(), what_for: text.nullable() }),
   E: z.strictObject({ ...base("E"), sources }),
@@ -74,14 +82,7 @@ const forms = {
     files: texts,
     cost: z.enum(["small", "medium", "large"]),
   }),
-  F: z.strictObject({
-    ...base("F"),
-    place: text,
-    severity: z.enum(["serious", "noted"]),
-    status: z.enum(["open", "closed"]).default("open"),
-    on: text.optional(),
-    criterion: text.optional(),
-  }),
+  F: findingForm,
 };
 export type Kind = keyof typeof forms;
 export type Statement<K extends Kind> = z.infer<(typeof forms)[K]>;

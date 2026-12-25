@@ -34,6 +34,7 @@ export const EXAMPLE_OF_NEEDS = {
       ruled_out: ["a page that exists but is hidden: the menu lists them all"],
     },
     { type: "FR", id: "FR1", text: "With no invoice, the file holds the titles only", from: ["N1"] },
+    { type: "NFR", id: "NFR1", text: "The help describes every page, as it does today", from: ["N1"] },
     {
       type: "K",
       id: "K1",
@@ -45,7 +46,7 @@ export const EXAMPLE_OF_NEEDS = {
       type: "K",
       id: "K2",
       text: "Does the help say how to export?",
-      from: ["N1"],
+      from: ["NFR1"],
       see: { read: "docs/help.md", why: "no test can say that a page is clear" },
     },
     {
@@ -63,17 +64,25 @@ export const EXAMPLE_OF_NEEDS = {
     run_form: "light",
     not_light: "",
     files: ["src/export.js", "test/export.test.js", "docs/help.md"],
+    subjects: [
+      { subject: "speed", answer: "not-concerned", by: "a few invoices for each user" },
+      { subject: "security and private data", answer: "covered", by: "src/access.js: each sees their own" },
+      { subject: "reliability", answer: "not-concerned", by: "the export can be done again" },
+      { subject: "access for all", answer: "covered", by: "src/page.html: the link is one of the menu" },
+      { subject: "maintenance", answer: "concerned", by: "NFR1" },
+      { subject: "compatibility", answer: "not-concerned", by: "nothing reads this file today" },
+    ],
     changed_on_purpose: [],
     other_needs: [{ title: "Wrong total", text: "The total is wrong when a line has no price" }],
   },
   question: null,
 };
 
-const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other (\`NFR\` as \`FR\`).
+const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other.
 ${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
 - **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`subjects\`, the six of the example, each once, \`concerned\` with its \`NFR\` in \`by\`, \`covered\` with the place that covers it, or \`not-concerned\` with the reason; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {

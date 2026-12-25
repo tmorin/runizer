@@ -93,7 +93,7 @@ test("GD-01 the first call of a run alone also receives how to find the facts an
 test("FM-40 each type of statement that an agent may return is shown in the example of its form", () => {
   const types = (example: { statements: { type: string }[] }) =>
     new Set(example.statements.map((one) => one.type));
-  assert.deepEqual([...types(EXAMPLE_OF_NEEDS)].sort(), ["D", "E", "FR", "K", "N", "U", "X"]);
+  assert.deepEqual([...types(EXAMPLE_OF_NEEDS)].sort(), ["D", "E", "FR", "K", "N", "NFR", "U", "X"]);
   assert.deepEqual([...types(EXAMPLE_OF_WORK)].sort(), ["D", "E"]);
   assert.deepEqual([...types(EXAMPLE_OF_VERIFICATION)], ["F"]);
 });
@@ -124,7 +124,14 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
   const { needs, work } = before;
   assert.ok(needs && work);
   const text = needsText(needs, { K1: "not-yet" }, { full: false, frozen: true });
-  for (const said of ['"id":"N1"', '"id":"FR1"', '"id":"X1"', "Today: not yet", "`docs/help.md`"])
+  for (const said of [
+    '"id":"N1"',
+    '"id":"FR1"',
+    '"id":"X1"',
+    "Today: not yet",
+    "`docs/help.md`",
+    '"by":"NFR1"',
+  ])
     assert.ok(text.includes(said), said);
 });
 

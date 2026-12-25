@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { judge, type PlanActivity, type Results } from "../../src/domain/index.ts";
-import { K, N, NOWHERE } from "../tools/results.ts";
+import { K, N, NONE, NOWHERE } from "../tools/results.ts";
 
 const seen = { ...NOWHERE, closed: (path: string) => path.startsWith(".claude") };
 /** What the examples of the design and of the planning cite. */
 const cited = {
   needs: {
     statements: [N, K, { ...K, id: "K2" }],
-    fields: { run_form: "full", not_light: "a contract", files: [] },
+    fields: { run_form: "full", not_light: "a contract", files: [], subjects: NONE },
   },
   design: PLAN_EXAMPLES.design,
 };

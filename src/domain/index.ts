@@ -55,8 +55,9 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
+export { SUBJECTS, type Subjects } from "./subjects.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
-export { type Judged, judge, type Results, readAgain } from "./wave/judge.ts";
+export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
-export { judgeStep, type Step, SUBJECTS } from "./wave/steps.ts";
+export { judgeStep, type Step } from "./wave/steps.ts";

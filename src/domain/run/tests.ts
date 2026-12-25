@@ -18,20 +18,18 @@ export function nameOf(test: string): string {
   return rest.length === 0 ? first : rest.join(" › ");
 }
 
-/** Why all the tests cannot be the departure of a run, or nothing. */
-export function whyNotGreen({ exit, passed, failed, reported, words }: TestsSeen): string | null {
-  if (exit === null || exit === 126 || exit === 127) return `the test command cannot run: ${words}`;
-  if (!reported) return `the test command wrote no report: ${words}`;
+/** The words of the command stay on the machine (FM-09). Why all the tests cannot be the departure of a run, or nothing. */
+export function whyNotGreen({ exit, passed, failed, reported }: TestsSeen): string | null {
+  if (exit === null || exit === 126 || exit === 127) return "the test command cannot run";
+  if (!reported) return "the test command wrote no report";
   if (failed.length > 0) return `tests are red: ${failed.slice(0, 5).join(", ")}`;
-  if (exit !== 0) return `the test command ends with ${exit}, and no test failed: ${words}`;
+  if (exit !== 0) return `the test command ends with ${exit}, and no test failed`;
   return passed.length === 0 ? "the report names no test" : null;
 }
 
 /** Why one named test could not be looked for, or nothing. That it is absent, or fails, is an answer. */
-export function whyNotSeen({ exit, words }: TestsSeen): string | null {
-  return exit === null || exit === 126 || exit === 127
-    ? `the command for one test cannot run: ${words}`
-    : null;
+export function whyNotSeen({ exit }: TestsSeen): string | null {
+  return exit === null || exit === 126 || exit === 127 ? "the command for one test cannot run" : null;
 }
 
 /**

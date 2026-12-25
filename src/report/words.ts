@@ -7,6 +7,12 @@ export const told = (text: string): string =>
     .split(/((?<!`)`[^`]+`(?!`))/)
     .map((part, index) => (index % 2 === 1 ? part : part.replace(/[\\`*_{}[\]<>#|~&]/g, "\\$&")))
     .join("");
+/** A text of several lines keeps them, each a paragraph; `before`, what stands in front of all but the first. */
+export const toldWhole = (text: string, before = ""): string =>
+  text
+    .split("\n")
+    .flatMap((one) => (one.trim() ? [told(one.trim())] : []))
+    .join(`\n\n${before}`);
 /** A name in a page: the marks around are longer than those that it holds. */
 export function code(text: string): string {
   let mark = "`";
@@ -19,3 +25,6 @@ export function seconds(duration_ms: number): string {
   const all = Number((duration_ms / 1000).toFixed(0));
   return all < 120 ? `${all} s` : `${(all - (all % 60)) / 60} min ${all % 60} s`;
 }
+
+export const section = (title: string, rows: readonly string[]): string[] =>
+  rows.length === 0 ? [] : ["", `## ${title}`, "", ...rows];

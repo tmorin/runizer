@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 5;
+export const JOURNAL_FORM = 6;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -166,8 +166,6 @@ const contents = [
     kind: z.literal("launch-ended"),
     launch: launchName,
     ended: z.enum(["answered", "no-result", "unavailable"]),
-    /** The words of the harness, when there is no answer, or its warnings. */
-    words: z.string().optional(),
     figures: z.strictObject({ duration_ms: count, tokens: z.record(z.string(), tokens) }),
     tools_refused: z.array(z.strictObject({ to: z.enum(["write", "run", "other"]), what: z.string() })),
   }),

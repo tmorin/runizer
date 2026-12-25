@@ -23,7 +23,7 @@
 > **Left out:** X1 choosing the columns: nobody asked
 > **Advice kept:** from r01, sort by date before cutting into pages. **Not kept:** none
 
-**When you receive the need itself, and no criteria** (a run alone), put first, in a few lines: each demand with its words, for whom and what for; each fact with its evidence; the cause with what was tried against it; the test command, and the one that prepares a fresh copy, if they are not known; and say if the run is **light,** with its files. Usual size: 3 to 8 checks.
+**When you receive the need itself, and no criteria** (a run alone), put first, in a few lines: each demand with its words, for whom and what for; each fact with its evidence; the cause with what was tried against it; the test command, and the one that prepares a fresh copy, if they are not known; the **six subjects** of the objective (speed, security and private data, reliability, access for all, maintenance, compatibility), each one concerned, by its `NFR`, covered, and where, or not concerned, and why; and say if the run is **light,** with its files. Usual size: 3 to 8 checks.
 
 ## Produce
 
@@ -43,6 +43,6 @@
 | Is an edge missing that a user will meet, or a change of today's behaviour not said? | a wrong result, or a loss that would pass for wanted |
 | Does a requirement say how, or what nobody asked? Can it be read two ways? | it ties the design, adds work, or gives two programs |
 | Are there several subjects? | the run is to be cut |
-| For a run alone: are the facts, the cause and the test command right? Is it light, if it says so? | no |
+| For a run alone: are the facts, the cause and the test command right? Is it light, if it says so? Is a subject "not concerned" that is? | no, or the human would be surprised |
 
 **Usual defects:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; ten checks for one behaviour.

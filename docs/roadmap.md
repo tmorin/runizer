@@ -155,4 +155,13 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 **The least tokens for the most learnt.** Before each trial, one line says which question it answers and what each answer would change; without it, no trial. Then the cheapest that can answer: the false harness (no token); one step alone, on the accepted results kept from a trial before (one launch); a small need; the whole wave, at the end of a package only.
 
+**What a trial is judged on (S-172):** a fresh agent receives a clone of the project obtained, nothing else, and answers with the place of each answer:
+
+1. Why does this line exist? For three lines of the change, down to the words of the need.
+2. Does each requirement, functional or not, have its proof, or is it said that it has none?
+3. Would each proof fail if its promise were broken?
+4. Which design was chosen, and what was set aside, and why?
+5. What did the machine decide alone, and what did its readers refuse or leave open?
+6. Can the next change start from there without asking anybody?
+
 **Always in a copy; the result is not meant to enter ArchiCode.** What a trial shows is corrected in Runizer, never by hand in the result: a good bridge obtained with our help is a failure of the trial.

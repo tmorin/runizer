@@ -153,7 +153,7 @@ test("CG-C9 a subject said concerned names a criterion", () => {
     ],
   });
   assert.equal(said("objective", statements, by("C1, with C2")), "");
-  assert.match(said("objective", statements, by("C10")), /speed: concerned: by: name its criterion/);
+  assert.match(said("objective", statements, by("C10")), /speed: concerned: by: name its criterion \(C\)/);
 });
 
 test("CG-C1 a criterion may come from a choice or from another criterion, and answers what they come from", () => {

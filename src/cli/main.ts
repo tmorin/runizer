@@ -26,7 +26,7 @@ program
       show,
     );
     if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
-    else if (outcome.outcome === "ended") say(ending(outcome.state, outcome.defect));
+    else if (outcome.outcome === "ended") say(ending(outcome.state, outcome.defect, outcome.words));
     else say(stopped(outcome.state, outcome.defect));
     if (outcome.outcome !== "refused" && outcome.defect !== null) process.exitCode = EXIT.defect;
     else process.exitCode = outcome.outcome === "ended" ? 0 : EXIT[outcome.outcome];

@@ -64,7 +64,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 ## 2. Needs
 
 **The result holds:** the requirements `FR`, `NFR`, when they say more than the criteria (CG-C0); checks `K1`..`Kn`, each a question answered by yes or no, with a command and the result expected, or what must be read; what each one serves, a requirement or a criterion; what is out of scope; the advice kept, and left out
-with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); the form, full or light.
+with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); the answers on the non-functional subjects (CG-C9); the form, full or light.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -144,13 +144,13 @@ It never changes the verdict. **The script gives:** the failures and rounds, the
 By the script alone, in this order:
 
 1. every check has its verdict, and the files have not changed since, those changed by the retrospective left out;
-2. the line `done` is written, as the commit holds the journal (CG-03), then the page of the run is made;
+2. the line `done` is written, as the commit holds the journal (CG-03), then the pages of the run are made;
 3. one commit: the change, knowledge, and the folder of `waves/` (CG-07) (a second one in the project if the run changed another repository, CG-8I). Its message: the subject of the planning, what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
 4. push, if the settings say so (WV-81). If the project refuses the commit, a line says so after `done` (RN-72).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-70 | S | The page of the run says: what changed; each check and how it was proven; the tests run, partial or complete; what is not proven; the choices "not confirmed"; form, profile, loops stopped at their maximum, and the direction taken; foreign changes met; the files changed, and the commit of departure, where their initial state is (S-96, S-104). With `commit: never`, it says that changes not committed before the start cannot be found again as they were. |
+| RN-70 | S | The pages of the run (section 2 of `spec-01-common.md`) say, `result.md` first: how it ended; what is not proven; each demand down to its proof; the command of the tests, and how many passed before and after; what changed, in the words of its authors then as the script saw it, and the commit of departure, where the initial state is (S-96, S-104); every refusal and every finding left open by a reader, on whatever it read; foreign changes met. `needs.md` and `design.md` say the choices "not confirmed", those of the tasks included, and the ways set aside; `result.md` says how many. What is of a round refused, and was not done again, is said so. With `commit: never`, it is said that changes not committed before the start cannot be found again as they were |
 | RN-71 | S | Without change nor knowledge, no commit is made: what is kept waits for the next one (CG-07), and the run is `done` |
 | RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other goes to the diagnosis, with its message (S-168). So does a hook that changes files again at the second commit |
 | RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). What is kept of it goes with the next commit (CG-07) |

@@ -14,7 +14,12 @@ const ENGINE = new URL(
 export type Outcome =
   | { readonly outcome: "refused"; readonly id: string; readonly problems: readonly Problem[] }
   /** `defect`: the work is over, but its page could not be written (DR-08). */
-  | { readonly outcome: "ended"; readonly state: State; readonly defect: string | null }
+  | {
+      readonly outcome: "ended";
+      readonly state: State;
+      readonly defect: string | null;
+      readonly words: string;
+    }
   /** The work stopped before its end: `defect`, if it could say why. */
   | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
 
@@ -28,5 +33,5 @@ export async function start(given: Given, show: (line: Line) => void): Promise<O
   const journal = new Journal(answer.top, answer.held.wave, now);
   const { state, stopped } = await follow(answer.top, journal, answer.held, show);
   if (stopped) return { outcome: "stopped", state, defect: journal.defect ?? null };
-  return { outcome: "ended", state, defect: journal.defect ?? null };
+  return { outcome: "ended", state, defect: journal.defect ?? null, words: journal.words };
 }

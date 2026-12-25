@@ -51,20 +51,24 @@ test("CG-24 what is kept of a work before is not changed by this one", (t) => {
   const project = new Project(t);
   project.runizer("start", "--run", "one");
   const before = project.runs()[0];
-  const runs = ["sh", "-c", `echo more >> ${before}/run.md`];
+  const runs = ["sh", "-c", `echo more >> ${before}/result.md`];
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs });
   assert.match(
     project.runizer("start", "--run", "x").stdout,
-    /set-up files changed since the start: .*run\.md/,
+    /set-up files changed since the start: .*result\.md/,
   );
 });
 
-test("RN-72 a hook of the project that refuses is not passed by: no commit, its words are said", (t) => {
+test("RN-72 a hook of the project that refuses is not passed by: no commit, its words are on the screen, and never in what is committed", (t) => {
   const project = new Project(t);
   hook(project, "pre-commit", "echo the lint is red; exit 1");
   project.agentsAnswer(...ALL_WELL);
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /refuses the commit: the lint is red\nNothing is committed/);
+  assert.match(
+    run.stdout,
+    /refuses the commit\nNothing is committed[\s\S]*program said:\n {2}the lint is red/,
+  );
+  assert.doesNotMatch(JSON.stringify(project.journal()) + page(project), /the lint is red/);
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   assert.deepEqual(status(project).split("\n").sort(), ["M src/total.js", " M test/total.test.js"].sort());
 });
@@ -101,7 +105,7 @@ test("CG-07 what is kept of a run without a commit waits for the next one, and g
   project.agentsAnswer(...ALL_WELL);
   project.runizer("start", "--run", "x");
   assert.equal(project.git("show", `HEAD:${first}/journal.jsonl`), waiting.trim());
-  assert.match(project.git("show", `HEAD:${first}/run.md`), /Given up/);
+  assert.match(project.git("show", `HEAD:${first}/result.md`), /Given up/);
   assert.equal(status(project), `?? ${first}/strange.txt`);
 });
 
@@ -124,7 +128,7 @@ test("CG-06 a lock that an agent takes away is put back: files left still stop t
 
 test("RN-72 a hook that puts the page in the form of the project changes nothing of what was verified", (t) => {
   const project = new Project(t);
-  hook(project, "pre-commit", "for one in .runizer/waves/*/run.md; do echo >> $one; git add $one; done");
+  hook(project, "pre-commit", "for one in .runizer/waves/*/result.md; do echo >> $one; git add $one; done");
   project.agentsAnswer(...ALL_WELL);
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
   assert.equal(status(project), "");
@@ -174,7 +178,7 @@ test("RN-72 a hook that writes in the journal: the page and the lines to type sa
 
 test("RN-72 a hook that puts the page in form and leaves it so: the project is as its commit", (t) => {
   const project = new Project(t);
-  hook(project, "pre-commit", "for one in .runizer/waves/*/run.md; do echo >> $one; done");
+  hook(project, "pre-commit", "for one in .runizer/waves/*/result.md; do echo >> $one; done");
   project.agentsAnswer(...ALL_WELL);
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
   assert.equal(status(project), "");

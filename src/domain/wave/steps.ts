@@ -5,16 +5,7 @@ import { AUTHOR, type Form, type JudgedAs, REVIEW, type Read, readAs } from "../
 import type { WaveActivity } from "../line.ts";
 import { otherNeeds } from "../run/needs.ts";
 import { text } from "../statements.ts";
-
-/** Each must be answered at the objective (CG-C9). */
-export const SUBJECTS = [
-  "speed",
-  "security and private data",
-  "reliability",
-  "access for all",
-  "maintenance",
-  "compatibility",
-] as const;
+import { subjects, unanswered } from "../subjects.ts";
 
 const FORMS = {
   findings: {
@@ -27,13 +18,7 @@ const FORMS = {
     outcomes: AUTHOR,
     kinds: ["C", "X", "D"],
     fields: z.strictObject({
-      subjects: z.array(
-        z.strictObject({
-          subject: z.enum(SUBJECTS),
-          answer: z.enum(["concerned", "covered", "not-concerned"]),
-          by: text,
-        }),
-      ),
+      subjects,
       other_needs: otherNeeds,
     }),
   },
@@ -64,10 +49,6 @@ export function judgeStep<A extends WaveActivity>(activity: A, value: unknown): 
 function wrongNames({ statements, fields: read }: Step<WaveActivity>): string[] {
   if ("chosen" in read && !statements.O.some((one) => one.id === read.chosen))
     return [`fields.chosen: ${read.chosen} is not an option; those are: ${ids(statements.O)}`];
-  if ("subjects" in read)
-    return SUBJECTS.filter((name) => read.subjects.filter((one) => one.subject === name).length !== 1).map(
-      (name) => `fields.subjects: ${name} must be answered, once`,
-    );
-  return [];
+  return "subjects" in read ? unanswered(read.subjects) : [];
 }
 const ids = (all: readonly { readonly id: string }[]) => all.map((one) => one.id).join(", ") || "none";

@@ -15,7 +15,7 @@ function withTests(t: TestContext, command: string): Project {
   project.commit();
   return project;
 }
-const page = (project: Project) => project.read(`${project.runs()[0]}/run.md`);
+const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
 
 test("EN-39 CG-8A what the tests change before the code: put back if git follows it, otherwise copied and said", (t) => {
   const project = withTests(t, "echo of the tests | tee snapshot.txt > notes.txt");

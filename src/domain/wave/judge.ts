@@ -1,11 +1,12 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
+import { z } from "zod";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
 import type { Seen } from "../evidence.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { refusedInPlan } from "../run/chain.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
-import { everyOne } from "../statements.ts";
+import { everyOne, findingForm } from "../statements.ts";
 import { refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";
 
@@ -41,3 +42,7 @@ export function readAgain(activity: Activity, value: unknown, before: Results): 
   const judged = judgeStep(activity, value);
   return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
 }
+
+/** What a reading said, whatever it read. */
+export const readingOf = (result: unknown) =>
+  z.object({ outcome: z.string(), statements: z.array(findingForm) }).parse(result);

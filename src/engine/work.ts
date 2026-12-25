@@ -139,6 +139,9 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
   const duration_ms = elapsed();
   await doOthers(begun, run, { tests, before });
   journal.keepRaw(tests, seen);
+  const problem =
+    (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null;
+  journal.leaveWords(problem === null ? "" : seen.words);
   journal.add({
     ...{ kind: "tests-ended", tests, duration_ms, exit: seen.exit },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
@@ -146,7 +149,7 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
     ...(scope === "complete"
       ? { sample: sampleOf(seen.passed.filter((one) => ran.passed.includes(one))) }
       : {}),
-    problem: (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null,
+    problem,
   });
 }
 
@@ -191,7 +194,7 @@ async function doLaunch(
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
-      errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
+      errors: again.judged?.errors ?? [`no result was returned: ${journal.words}`],
       result: journal.raw(again.started.launch),
     },
   });
@@ -210,9 +213,10 @@ async function doLaunch(
   const order = { folder: top, brief, mark: `${id}/${name}`, model, effort: asked.effort };
   const launched = await launch(harness, order, journal.rawFolder(name));
   journal.keepRaw(name, journal.clean(launched.result));
+  // Of a program that did well, nothing is a cause.
+  journal.leaveWords(launched.ended === "answered" && launched.refused.length === 0 ? "" : launched.words);
   journal.add({
     ...{ kind: "launch-ended", launch: name, ended: launched.ended },
-    ...(launched.words === "" ? {} : { words: launched.words.slice(0, LONGEST_WORDS) }),
     figures: { duration_ms: elapsed(), tokens: { ...launched.tokens } },
     tools_refused: launched.refused
       .slice(0, 20)

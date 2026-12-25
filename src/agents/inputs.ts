@@ -94,6 +94,7 @@ export function needsText(
     ...[`They were accepted by the script${frozen ? ", and do not change any more" : ""}.`, all.join("\n")],
     ...["**Checks: what must be true at the end**", asked.join("\n")],
     ...(full ? [] : [`**Files named:** ${fields.files.map((one) => `\`${one}\``).join(", ") || "none"}`]),
+    `**Non-functional subjects:**\n\n${lines(fields.subjects)}`,
     ...(fields.changed_on_purpose?.length
       ? [`**Today's behaviours that change on purpose:** ${fields.changed_on_purpose.join("; ")}`]
       : []),

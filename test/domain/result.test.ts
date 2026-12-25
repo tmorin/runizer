@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge, OUTER_FORM } from "../../src/domain/index.ts";
-import { K, N, NOWHERE, needs } from "../tools/results.ts";
+import { K, N, NONE, NOWHERE, needs } from "../tools/results.ts";
 
 const errors = (value: unknown) => {
   const judged = judge("needs", value, {}, NOWHERE);
@@ -80,10 +80,30 @@ const WRONG: [string, unknown, RegExp][] = [
     /K1: see: one of .*no command/,
   ],
   ["a name that is not its type", needs({ statements: [N, { ...K, id: "C1" }] }), /C1: id: K and a number/],
-  ["a field too many", needs({ fields: { run_form: "light", files: [], notes: "x" } }), /notes/],
+  [
+    "a field too many",
+    needs({ fields: { run_form: "light", files: [], subjects: NONE, notes: "x" } }),
+    /notes/,
+  ],
+  [
+    "a subject without its answer",
+    needs({ fields: { run_form: "light", files: [], subjects: NONE.slice(1) } }),
+    /^fields\.subjects: speed must be answered, once$/,
+  ],
+  [
+    "a subject concerned, without the requirement that it gives",
+    needs({
+      fields: {
+        run_form: "light",
+        files: [],
+        subjects: [{ ...NONE[0], answer: "concerned", by: "K1" }, ...NONE.slice(1)],
+      },
+    }),
+    /speed: concerned: by: name its requirement \(NFR\)/,
+  ],
   [
     "a file outside the project",
-    needs({ fields: { run_form: "light", files: ["../x"] } }),
+    needs({ fields: { run_form: "light", files: ["../x"], subjects: NONE } }),
     /fields\.files\.0: a file of the project/,
   ],
 ];

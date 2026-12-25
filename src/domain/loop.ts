@@ -156,29 +156,26 @@ export function afterLaunch(state: Common, { started, ended, changed, judged }: 
     return { do: "compare", launch: name, since, restore, undo: !may_change };
   }
   if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
-  if (ended.ended === "unavailable")
-    return stop("harness-unavailable", `the harness is unavailable: ${ended.words ?? ""}`);
+  if (ended.ended === "unavailable") return stop("harness-unavailable", "the harness is unavailable");
   const onceMore = (why: string, gave: string) =>
     state.refused
       ? stop(why, `${activity}, asked twice, gave ${gave}`)
       : launch(state, activity, started.attempt, "malformed");
   const missing = rightMissing(ended);
   if (ended.ended === "no-result")
-    return missing
-      ? stop("right-missing", missing)
-      : onceMore("no-result", `no result: ${ended.words ?? ""}`);
+    return missing ? stop("right-missing", missing) : onceMore("no-result", "no result");
   if (!judged) return { do: "judge", launch: name, activity };
   if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
   const instead = `${activity}: ${judged.instead ?? ""}`;
   return missing ? stop("right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
 }
 
-/** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
-function rightMissing({ launch, tools_refused, words }: LineOf<"launch-ended">): string | null {
+/** The agent did not end its work, and the harness stopped it (CG-B9). */
+function rightMissing({ launch, tools_refused }: LineOf<"launch-ended">): string | null {
   const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
   if (what.length === 0) return null;
   const whole = tools_refused.some((one) => one.to === "run") ? ` (whole in raw/${launch}/output.jsonl)` : "";
-  return `the harness does not let an agent ${what.join(", ")}${whole}: ${words ?? "allow it in its settings"}`;
+  return `the harness does not let an agent ${what.join(", ")}${whole}: allow it in its settings`;
 }
 
 export const cut = (name: string): Error =>

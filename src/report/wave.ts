@@ -9,8 +9,9 @@ import {
   type Statement,
   type Wave,
 } from "../domain/index.ts";
-import { figures, leftBy, meanwhile, section } from "./page.ts";
-import { code, told } from "./words.ts";
+import { sourcesOf, subjectsOf } from "./documents.ts";
+import { figures, leftBy, meanwhile } from "./page.ts";
+import { code, section, told } from "./words.ts";
 
 export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results): string {
   const { created } = wave;
@@ -49,9 +50,10 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
       "What must be true at the end",
       (objective?.statements.C ?? []).map((one) => {
         const seen = "test" in one.see ? `a test, ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
-        return `${row(one)}\n  - ${told(askedBy(one, all))}\n  - seen by: ${seen}\n  - today: ${told(one.today)}`;
+        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}`;
       }),
     ),
+    ...section("Subjects not to forget", subjectsOf(objective?.fields.subjects ?? [])),
     ...section("Found by another agent who read all this, and left", found),
     ...section("Chosen without you, not confirmed", choices.map(row)),
     ...section(
@@ -98,19 +100,11 @@ function runs(all: readonly Statement<"r">[]): string[] {
 /** The words that a criterion comes from: of its own demands, or else of those behind its choices, which it names. */
 function askedBy({ from }: Named, all: Results): string {
   const { N = [] } = all.findings?.statements ?? {};
-  const words = (demands: typeof N) =>
-    demands
-      .map(({ id, sources }) => {
-        const each = sources.map(({ resource, quote }) =>
-          [resource === "human" ? "" : resource, quote ? `“${quote}”` : ""].filter(Boolean).join(" "),
-        );
-        return `${id} ${each.join(", ")}`;
-      })
-      .join("; ");
+  const words = (demands: typeof N) => demands.map((one) => `${one.id} ${sourcesOf(one)}`).join("; ");
   const own = N.filter((one) => from.includes(one.id));
   if (own.length > 0) return `asked by: ${words(own)}`;
   const every = STEPS.flatMap((step) => everyOne(all[step]?.statements));
   const behind = reached(from, (name) => every.find((one) => one.id === name)?.from ?? []);
   const through = words(N.filter((one) => behind.has(one.id)));
-  return `not asked straight, but through ${from.join(", ") || "nothing"}${through ? `: ${through}` : ""}`;
+  return `not asked straight, but through ${told(from.join(", ")) || "nothing"}${through ? `: ${through}` : ""}`;
 }

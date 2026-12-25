@@ -52,8 +52,11 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
   waves/<wave>/                 committed (S-173)
     journal.jsonl               what happened, in order, and the accepted results: the only source
     wave.md                     the wave, readable, made by the script
-    runs/<run>/run.md           the run, readable, made by the script
-    page.md                     the final page
+    runs/<run>/                 the run, readable, made by the script
+      needs.md                  what it must make true: demands, requirements, checks, what is left out
+      design.md                 how, the choices, and what was set aside
+      plan.md                   its tasks, done or not, if it has any
+      result.md                 how it ended, each demand with its proof, what is not proven, how it went
   local/                        never committed
     lock                        who works here
     asked.jsonl                 what the commands ask, and what `start` has announced
@@ -61,13 +64,14 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
     waves/<wave>/
       status.md                 where it is, what is awaited; rewritten at each change
       raw/<launch>/             inputs and raw outputs
+      words.txt                 what the last program said, when it did not do well
       saved/<launch>/           copies of what was put back
 docs/knowledge/                 see the specification of knowledge
 ```
 
 The copies of the runs done in parallel are not here: tools that search the folder of the project (a linter, a test runner) would find them. They are in the folder of the operator's account kept for Runizer, `copies/<wave>/<run>/`.
 
-A run alone has no `wave.md`: its page is beside its journal, `waves/<run>/run.md`.
+The state of the wave is at the head of `wave.md`, whose last writing is the final page; that of a run, at the head of `result.md`. A run alone has no `wave.md`: its pages are beside its journal, in `waves/<run>/`. A page that would hold nothing is not made.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -167,7 +171,7 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 | CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up, nor the design and the planning of a run that was split |
 | CG-C7 | S | A statement whose review has passed, if it is corrected, takes a new number and names the one it `replaces`. What was accepted before follows it, and is not done again for the link alone. A finding may cite a statement replaced |
 | CG-C8 | S | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
-| CG-C9 | S, V | At the objective of a wave, each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
+| CG-C9 | S, V | At the objective of a wave, and at the needs of a run alone (S-174), each of these subjects is answered (S-111): speed, security and private data, reliability, access for all, maintenance, compatibility. "Concerned", with a criterion, or a requirement NFR for a run, which cites a choice "not confirmed" if nobody asked for it; "covered", with an item of knowledge; or "not concerned", with the reason. The script checks that each is answered; the validator, that the answer is right |
 | CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). When the tests cannot be named: "whole suite" (CG-AE) |
 | CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks; so does the wave it becomes when it is split (RN-86) |
 | CG-CC | S | `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
@@ -354,7 +358,7 @@ The project holds `.runizer/`, with the journals, and knowledge, for all the rep
 | --- | --- | --- |
 | CG-90 | S | After any stop, the same command goes on from the journal, if this version of Runizer knows its form: the first line gives its number. Otherwise it is refused, naming a version that does (S-117). **A launch cut by a stop is not an interruption in the sense of CG-46:** only EN-33 counts stops. **It is not undone (S-133):** a new launch receives the same work, is told that it was begun and cut, looks at the files as they are, and finishes. Its restore point stays that of the first launch, so that all the changes are compared with what is allowed (CG-14, CG-8E). A file changed after the last sign of the launch cut is named on the page, as it may come from the human: planned by the run, it is taken for the work of the agent; not planned, it is a foreign change (CG-88). If the launch was still moving when the work starts again, all is its own. The engine is in `spec-07-engine.md`, section 4 |
 | CG-91 | S | **Paused** is a mark on a wave, not a state. Its reasons: harness unavailable (quota included), foreign change, limit, defect (EN-33), the human. While it is there no new launch starts; a launch already moving finishes, and its result is accepted, except with `pause --now` (CG-97). Each reason is lifted separately |
-| CG-92 | S | **When the harness is unavailable** (quota reached, nobody logged in, server of the model busy or refusing), the wave is paused with the words of the harness. It tries again by itself at the time given by the harness; without a time, every 30 minutes. The human is told, and nothing is asked. If only they can repair it (login), `start` ends as for a question (CG-B1). When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82), once the threshold is chosen |
+| CG-92 | S | **When the harness is unavailable** (quota reached, nobody logged in, server of the model busy or refusing), the wave is paused, and the human is shown the words of the harness. It tries again by itself at the time given by the harness; without a time, every 30 minutes. The human is told, and nothing is asked. If only they can repair it (login), `start` ends as for a question (CG-B1). When the harness gives the share of the quota already used, Runizer pauses before the limit (S-82), once the threshold is chosen |
 | CG-93 | S | The human may pause and resume at any time. If the wave works on the current branch, this lets them make an urgent fix in the same folder |
 | CG-94 | S | `runizer mcp` gives an assistant the commands of the command line, with the same refusals. It answers without waiting for the work, which goes on when the server or the harness ends (S-92). The options reserved by CG-67 and the commands of KN-54 are refused there, with the command that the human must type. There, `start` does not stay open: the assistant reads `status` |
 | CG-95 | S | `runizer dashboard` shows waves, runs, tasks, rounds, questions, and the criteria with their chain (CG-CA, CG-CC), from the journals, and follows them as they change (S-93). It only reads: it has no button, writes nothing, and stopping it changes nothing. It listens on the machine itself only, and refuses a request that names another host |

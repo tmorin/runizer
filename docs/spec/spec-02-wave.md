@@ -117,7 +117,7 @@ estimated.
 | --- | --- | --- |
 | WV-40 | S | A run can start when it is `not-started`, and all its dependencies are `done` |
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; a run added (WV-66) goes first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
-| WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the steps of the wave (S-109); the advice of the finished runs, and what stopped the others. Computed again when the run resumes, or when its scope changes |
+| WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the steps of the wave (S-109), and its answers on the non-functional subjects (CG-C9); the advice of the finished runs, and what stopped the others. Computed again when the run resumes, or when its scope changes |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
 | WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a question; insists only when the wave is waiting |

@@ -23,7 +23,7 @@ What each file, message and result looks like. What they mean is in the other sp
 | FM-06 | S | **Read strictly or not.** A key unknown is refused in the settings, the results of agents and the journal. In the committed files made by Runizer, it is kept, and ignored: a newer version may have written it |
 | FM-07 | S | A committed form of an older version is always read, and written again in its new form only when the file changes for another reason. A journal is read if its number is known (CG-90) |
 | FM-08 | S | A name of statement is short inside its wave or its run (`C1`), whole in a file read outside it (`20261222-export-csv-91bd-r02/K3`), and `r02/K3` in the text of a commit or of a page that names the wave. In a run, a short name is first that of the run: when the wave has the same one (`D1`), that of the wave is written whole. The number of a launch is short: a wave never resets it |
-| FM-09 | S | **What is committed is public.** No committed form has a place for a credential, a name of user or of machine. The text of a command and its output are kept in `local/` only, except the evidence of knowledge. Nothing enters the journal, nor an accepted result, before the script has replaced the folders of this machine: the top of the project is `.`, the folder that holds it `..`, the home folder `~`; a folder at the very top of the machine (`/app`) says nothing of anybody, and is left. The settings are kept as they are: they are run, and already in the project. A quote is looked for in a file read in the same way. A key written in a text is not recognised. An action refused by the harness leaves there its tool, with its program for a command, and the name alone of a file outside the project |
+| FM-09 | S | **What is committed is public.** No committed form has a place for a credential, a name of user or of machine. The text of a command and its output are kept in `local/` only, except the evidence of knowledge: what the harness, the tests or a hook said may hold a secret. The journal says what happened; the last words are on the screen of `start`, and in `local/waves/<wave>/words.txt`. Nothing enters the journal, nor an accepted result, before the script has replaced the folders of this machine: the top of the project is `.`, the folder that holds it `..`, the home folder `~`; a folder at the very top of the machine (`/app`) says nothing of anybody, and is left. The settings are kept as they are: they are run, and already in the project. A quote is looked for in a file read in the same way. A key written in a text is not recognised. An action refused by the harness leaves there its tool, with its program for a command, and the name alone of a file outside the project |
 
 ## 2. Settings
 
@@ -330,7 +330,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
+| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `subjects`, for a run alone, as in `objective`, a requirement `NFR` in the place of the criterion; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |
 | `task`, `light-work` | `did`; `files_added`, with the reason; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
@@ -398,7 +398,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7; the answer, its date, how it came | what waits |
-| `paused`, `resumed` | the reason (CG-91), the token if it was asked; for the harness, its words and when it is tried again | the marks |
+| `paused`, `resumed` | the reason (CG-91), the token if it was asked; for the harness, when it is tried again, its words being in `local/` (FM-09) | the marks |
 | `foreign-change` | the files, what they touch; `put_back`, for files that git follows and that the tests changed (EN-39); `saved`, where the copies are: what the tests wrote if it was put back, what was there before otherwise: the tests run with the rights of Runizer, and may write over a file of the human | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
@@ -428,7 +428,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 {"at":"2026-12-22T10:01:00.000Z","kind":"asked","token":"a91c","worker":"9c1e-4121","by":"assistant","command":"pause","options":{"now":false}}
 ```
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A; `try/`, at the top, the tries of the launch under way (AG-14); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A; `try/`, at the top, the tries of the launch under way (AG-14); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

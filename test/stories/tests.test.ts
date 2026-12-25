@@ -36,7 +36,7 @@ const ENDS: [string, (project: Project) => void, RegExp][] = [
     "a command that does not exist",
     (project) =>
       project.write(".runizer/settings.yaml", SETTINGS.replace(/run: .*?, one/, "run: nowhere, one")),
-    /cannot run: .*nowhere/,
+    /cannot run\n[\s\S]*said:\n {2}.*nowhere/,
   ],
   [
     "a way to run one test that runs another thing",

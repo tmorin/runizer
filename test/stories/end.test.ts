@@ -20,7 +20,7 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
   project.agentsAnswer(...ALL_WELL);
   const run = project.runizer("start", "--run", "The total shows 0.30000000000000004");
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /Done\.\nOne commit, on the branch runizer\/\S+\.\nThe page: .*run\.md/);
+  assert.match(run.stdout, /Done\.\nOne commit, on the branch runizer\/\S+\.\nThe page: .*result\.md/);
   assert.equal(project.launches().length, 3);
 
   const id = project.runs()[0]?.split("/").at(-1) ?? "";
@@ -30,8 +30,7 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
   );
   assert.equal(project.git("log", "-1", "--format=%(trailers:key=Runizer,valueonly)"), `${id} run`);
   const files = [
-    `.runizer/waves/${id}/journal.jsonl`,
-    `.runizer/waves/${id}/run.md`,
+    ...["design.md", "journal.jsonl", "needs.md", "result.md"].map((one) => `.runizer/waves/${id}/${one}`),
     "src/total.js",
     "test/total.test.js",
   ];
@@ -58,18 +57,21 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
   project.runizer("start", "--run", "Two decimals");
   for (const said of [
     /^\*\*Done\.\*\*$/m,
-    /^> Two decimals$/m,
     /- `extra\.js`, added, outside the plan/,
     /- `src\/total\.js`, changed$/m,
     /K1\. .* \*\*yes\*\*, the script saw a test pass that has this name: `total has two decimals`/,
     /K2\. .* \*\*yes\*\*, judged by an agent \(L3\), who read `src\/total\.js:1`/,
-    /not confirmed\n\n- D1. Rounded at the end only/,
     /- Taxes: They are not counted/,
     /\| L1 \| needs \| 0\.\d s \| 1,010 \| 340 \|/,
     /No retrospective/,
     /Your files unknown to git were there at the start.*\(1\): `notes\.txt`/,
   ])
     assert.match(page(project), said);
+  assert.match(page(project, "needs"), /^> Two decimals$/m);
+  assert.match(
+    page(project, "design"),
+    /not confirmed\n\n- \*\*D1\.\*\* Rounded at the end only\n {2}- from N1/,
+  );
   assert.match(project.git("log", "-1", "--format=%B"), /Not proven: K2 is read by an agent, not by a test/);
   type(project, toType(project)[0]);
   assert.equal(project.git("branch", "--show-current"), "main");

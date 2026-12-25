@@ -2,6 +2,7 @@
 import { type Seen, withoutEvidence } from "../evidence.ts";
 import type { PLAN } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
+import { withoutName } from "../subjects.ts";
 import type { Returned } from "./judge.ts";
 import type { Needs } from "./needs.ts";
 import type { Planned } from "./plan.ts";
@@ -20,7 +21,7 @@ export function refusedInPlan(
 }
 
 /** From the need to the proof, for a run alone. */
-function inNeeds({ statements }: Needs, seen: Seen): string[] {
+function inNeeds({ statements, fields }: Needs, seen: Seen): string[] {
   const { N, FR, NFR, K, X, D } = statements;
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
@@ -38,6 +39,7 @@ function inNeeds({ statements }: Needs, seen: Seen): string[] {
     ...required
       .filter((one) => !cites(K, one.id))
       .map((one) => `${one.id}: no check answers this requirement`),
+    ...withoutName(fields.subjects, NFR, "requirement (NFR)"),
   ];
 }
 

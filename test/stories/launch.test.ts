@@ -62,8 +62,16 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
     { result: { ...NEEDS, outcome: "ok" } },
     /needs, asked twice, gave a wrong result: outcome/,
   ],
-  ["HA-20 no result", { words: "All is done!" }, /needs, asked twice, gave no result: All is done!/],
-  ["CG-92 a harness unavailable", { status: 429, words: "Limit reached" }, /unavailable: Limit reached/],
+  [
+    "HA-20 no result",
+    { words: "All is done!" },
+    /needs, asked twice, gave no result\n[\s\S]*program said:\n {2}All is done!/,
+  ],
+  [
+    "CG-92 a harness unavailable",
+    { status: 429, words: "Limit reached" },
+    /unavailable\n[\s\S]*program said:\n {2}Limit reached/,
+  ],
   [
     "CG-B9 a right missing",
     {
@@ -71,7 +79,7 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
       refused: [{ tool_name: "Bash", tool_input: { command: "KEY='a b' npm test" } }],
       errors: "not trusted",
     },
-    /does not let an agent run \(Bash npm\) \(whole in raw\/L1\/output\.jsonl\): I may not not trusted/,
+    /does not let an agent run \(Bash npm\) \(whole in raw\/L1\/output\.jsonl\): allow it in its settings\n[\s\S]*said:\n {2}I may not\n {2}not trusted/,
   ],
 ];
 test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words say what to type", (t) => {
@@ -81,10 +89,9 @@ test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words 
   const result = { ...work(), outcome: "handed-back", reason: "I may not write" };
   project.agentsAnswer({ result: needs(), errors }, { result, errors, refused });
   const { stdout } = project.runizer("start", "--run", "x");
-  assert.match(stdout, /L1: answered .*\n {2}the harness warns: This workspace has not been trusted/);
   assert.match(
     stdout,
-    /agent write \(Edit a\.js\): This workspace .* here once; light-work: handed back: I may not write/,
+    /agent write \(Edit a\.js\): allow it in its settings; light-work: handed back: I may not write\n[\s\S]*said:\n {2}This workspace has not been trusted/,
   );
 });
 

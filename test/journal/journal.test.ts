@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
@@ -58,6 +66,20 @@ test("FM-51 a line too long is a defect, and nothing is written", (t) => {
   assert.throws(() => journal.add(said("x".repeat(600_000))), /too long/);
   assert.throws(() => journal.add(said("é".repeat(300_000))), /too long/);
   assert.equal(readFileSync(path, "utf8"), before);
+  assert.equal(journal.add(ended).n, 2);
+});
+
+test("FM-53 a journal put behind a link is seen before the next line, and nothing is written elsewhere", (t) => {
+  const { folder, journal, path } = made(t);
+  journal.add(ended);
+  for (const place of [path, join(folder, ".runizer/waves/x"), join(folder, ".runizer/waves")]) {
+    const away = join(folder, "away");
+    renameSync(place, away);
+    symlinkSync(away, place);
+    assert.throws(() => journal.add(ended), /changed by something else/, place);
+    assert.deepEqual(journal.read().lines.length, 1);
+    rmSync(away, { recursive: true });
+  }
   assert.equal(journal.add(ended).n, 2);
 });
 

@@ -15,7 +15,7 @@ import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
 import { endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
-export { commitMessage, pageOf, runMark } from "./page.ts";
+export { commitMessage, pagesOf, runMark } from "./page.ts";
 export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
@@ -85,7 +85,7 @@ function sayContent(line: LineContent): string | null {
     case "launch-started":
       return `  ${line.activity}: an agent works (${line.launch})`;
     case "launch-ended":
-      return `  ${line.launch}: ${line.ended} in ${seconds(line.figures.duration_ms)}, ${tokensOut(line)}${line.ended === "answered" && line.words ? `\n  the harness warns: ${shown(line.words)}` : ""}`;
+      return `  ${line.launch}: ${line.ended} in ${seconds(line.figures.duration_ms)}, ${tokensOut(line)}`;
     default:
       return null;
   }
@@ -123,18 +123,25 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
   return all === null ? "tokens unknown" : `${tokensSaid(all)} tokens written`;
 }
 
-/** How the work ended (CG-B1). */
-export function ending(run: State, defect: string | null): string {
+/** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
+export function ending(run: State, defect: string | null, last: string): string {
   const { id } = run.created;
+  const over = run.what === "wave" ? run.ready : run.reason === null;
+  const heard =
+    over || !last.trim()
+      ? ""
+      : ["\nThe last program said:", ...last.trim().split("\n").map(shown)].join("\n  ");
   if (run.what === "wave")
-    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: ${WAVES}/${id}/wave.md${words(defect)}`;
+    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: ${WAVES}/${id}/wave.md${heard}${words(defect)}`;
   const said = run.committed
     ? `One commit, on the branch ${run.created.repositories.main.branch}.`
     : "Nothing is committed.";
   const lines = afterwards(run).filter((row) => row !== "");
-  const page = `The page: ${WAVES}/${id}/run.md`;
+  const page = `The page: ${WAVES}/${id}/result.md`;
   return (
-    [`${stateOf(run)} ${shown(run.reason ?? "")}`.trim(), said, page, ...lines].join("\n") + words(defect)
+    [`${stateOf(run)} ${shown(run.reason ?? "")}`.trim(), said, page, ...lines].join("\n") +
+    heard +
+    words(defect)
   );
 }
 

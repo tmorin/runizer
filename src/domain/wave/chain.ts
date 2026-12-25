@@ -2,6 +2,7 @@
 import { type Seen, withoutEvidence } from "../evidence.ts";
 import type { WaveActivity } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
+import { withoutName } from "../subjects.ts";
 import type { Results } from "./judge.ts";
 import type { Step } from "./steps.ts";
 
@@ -24,9 +25,7 @@ const REFUSED: {
       ...N.filter((one) => ![...C, ...X].some((other) => leadsTo(other, [one], [...C, ...D]))).map(
         (one) => `${one.id}: no criterion nor exclusion answers this demand`,
       ),
-      ...fields.subjects
-        .filter((one) => one.answer === "concerned" && !C.some(({ id }) => one.by.split(/\W+/).includes(id)))
-        .map((one) => `fields.subjects: ${one.subject}: concerned: by: name its criterion`),
+      ...withoutName(fields.subjects, C, "criterion (C)"),
     ];
   },
   solution: ({ statements: { O, D } }) => [

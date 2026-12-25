@@ -7,8 +7,8 @@ const green: TestsSeen = { exit: 0, passed: ["a"], failed: [], reported: true, w
 test("CG-A0 all the tests are green only with an exit 0, a report, a name that passed and none that failed", () => {
   assert.equal(whyNotGreen(green), null);
   for (const exit of [null, 126, 127]) {
-    assert.match(whyNotGreen({ ...green, exit }) ?? "", /cannot run: said/);
-    assert.match(whyNotSeen({ ...green, exit }) ?? "", /cannot run: said/);
+    assert.match(whyNotGreen({ ...green, exit }) ?? "", /cannot run$/);
+    assert.match(whyNotSeen({ ...green, exit }) ?? "", /cannot run$/);
   }
   assert.match(whyNotGreen({ ...green, exit: 1 }) ?? "", /ends with 1, and no test failed/);
   assert.match(whyNotGreen({ ...green, reported: false }) ?? "", /no report/);

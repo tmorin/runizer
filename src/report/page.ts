@@ -1,4 +1,4 @@
-// The page of a run (RN-70), the message of its commit, and the lines to keep or to drop it (CG-B8).
+// How a run ended (RN-70), with its other pages, the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
   beforeCode,
   type Line,
@@ -17,12 +17,32 @@ import {
   type Work,
   workOf,
 } from "../domain/index.ts";
-import { code, seconds, shown, told } from "./words.ts";
+import { documentsOf, warnings } from "./documents.ts";
+import { isTrue, readingsIn } from "./readings.ts";
+import { code, seconds, section, shown, told } from "./words.ts";
 
-export function pageOf(lines: readonly Line[], run: Run, results: Results): string {
+/** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
+export function pagesOf(lines: readonly Line[], run: Run, results: Results): Map<string, string> {
+  const pages = new Map([["result", resultOf(lines, run, results)], ...documentsOf(run, results)]);
+  const { id, title } = run.created;
+  return new Map(
+    [...pages].map(([name, rows]) => {
+      const others = [...pages.keys()].filter((one) => one !== name).map((one) => `[${one}](${one}.md)`);
+      const head = [
+        `# ${told(title)}: ${name}`,
+        "",
+        `Run \`${id}\`${others.length > 0 ? `. Also: ${others.join(", ")}` : ""}.`,
+        "",
+      ];
+      return [`${name}.md`, `${[...head, ...rows].join("\n")}\n`];
+    }),
+  );
+}
+
+function resultOf(lines: readonly Line[], run: Run, results: Results): string[] {
   // What a rework had not done again yet is shown as it was.
   const all: Results = { ...results.earlier, ...results };
-  const { needs, design, planning, verdict } = all;
+  const { needs, design, planning } = all;
   const work = workOf(all);
   const tasks = [...(planning?.statements.T ?? []), ...run.added];
   const { created, changed, committed, reason } = run;
@@ -32,12 +52,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
       (one) =>
         `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? "" : ", outside the plan"}`,
     ) ?? [];
-  const old = (part: "needs" | "design" | "planning" | "review-plan") =>
-    results.earlier?.[part] && !results[part]
-      ? ["Of the round before: the plan was refused, and this was not done again.", ""]
-      : [];
   const authors = [needs, design, planning, work];
-  const choices = authors.flatMap((one) => one?.statements.D ?? []);
   const { noted, undone } = meanwhile(lines);
   const { foreign, foreign_count } = main;
   const theirs =
@@ -46,24 +61,29 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
           `- Your files unknown to git were there at the start, and for the tests (${foreign_count}): ${foreign.map(code).join(", ")}`,
         ]
       : [];
-  const found =
-    verdict?.findings.map((one) => `- ${one.severity}: ${told(one.text)} (${code(one.place)})`) ?? [];
   const other = authors
     .flatMap((one) => one?.fields.other_needs ?? [])
     .map((one) => `- ${told(one.title)}: ${told(one.text)}`);
   return [
-    `# ${told(created.title)}`,
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
-    `Run \`${created.id}\`, ${run.full ? "full" : "light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
-    ...section("What was asked", [`> ${told(created.need)}`]),
+    "",
+    `${run.full ? "Full" : "Light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
+    ...(run.state === "given-up"
+      ? [
+          "",
+          `If a program is the cause, its words are on the machine that ran it: ${code(`${LOCAL}/waves/${created.id}/words.txt`)}.`,
+        ]
+      : []),
+    ...warnings(run, results),
     ...section(
       "Not proven",
       unproven(run, needs).map((one) => `- ${told(one)}`),
     ),
     ...section(
       "Each demand, and its proof",
-      needs ? [...old("needs"), ...demandsOf(lines, run, needs, tasks)] : ["No check was written."],
+      needs ? demandsOf(lines, run, needs, tasks) : ["No check was written."],
     ),
+    ...section("Tests", testsRun(lines, run)),
     ...section("What changed", [
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
       ...(files.length > 0 ? files : ["No file."]),
@@ -73,20 +93,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
           ? ["", "Nothing is committed."]
           : []),
     ]),
-    ...section("The approach", [...old("design"), ...(design ? [told(design.fields.approach)] : [])]),
-    ...section("The tasks, in order", [...old("planning"), ...tasks.map((one) => taskOf(one, run))]),
-    ...section("Found by another agent who read the plan, and still open", [
-      ...old("review-plan"),
-      ...leftBy(all["review-plan"]),
-    ]),
-    ...section("Found by the reader", found),
-    ...section(
-      "Chosen without you, not confirmed",
-      choices.map(
-        ({ id, text, set_aside }) =>
-          `- ${id}. ${told(text)}${set_aside.length > 0 ? `\n  - set aside: ${set_aside.map(told).join("; ")}` : ""}`,
-      ),
-    ),
+    ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
     ...section("Met on the way, not done", other),
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", [...theirs, ...noted]),
@@ -98,18 +105,19 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
       afterwards(run),
     ),
-  ].join("\n");
+  ];
 }
 
-/** The checks say which task makes them, and the files are above: only its own way to be seen is left to say. */
-function taskOf({ id, text, check, after }: Statement<"T">, { tasks }: Run): string {
-  const own =
-    "test" in check ? `a test of its own, ${code(check.test)}` : "read" in check ? "a reading" : null;
+/** A test that this command does not reach proves nothing here: the count says it. */
+function testsRun(lines: readonly Line[], { created, departure, complete }: Run): string[] {
+  const passes = lines.flatMap((one) => (one.kind === "tests-ended" ? [one] : []));
+  const first = passes.find((one) => one.tests === departure);
+  if (!first) return [];
+  const said = ({ passed, failed }: LineOf<"tests-ended">) => `${passed} passed, ${failed} failed`;
+  const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
   return [
-    `- ${id}, ${tasks[id] ? "**done**" : "**not done**"}. ${told(text)}`,
-    ...(own ? [`seen by ${own}`] : []),
-    ...(after.length > 0 ? [`after ${told(after.join(", "))}`] : []),
-  ].join("\n  - ");
+    `Before the change: ${said(first)}${last}. The command is ${code(created.settings.test.run)}: a test that it does not run was seen by nobody.`,
+  ];
 }
 
 /** What happened during the work, beside it: the human must know what is left. */
@@ -137,7 +145,7 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
           : []),
         ...(one.ignored_count > 0 && (one === last || !writers.includes(one.launch))
           ? [
-              `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
+              `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.slice(0, 3).map(code).join(", ")}${one.ignored_count > 3 ? "…" : ""}`,
             ]
           : []),
       ];
@@ -154,17 +162,12 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
 }
 
 const saidBy = ({ fields }: Work) =>
-  fields.did.split("\n").flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
-
-export const section = (title: string, rows: readonly string[]): string[] =>
-  rows.length === 0 ? [] : ["", `## ${title}`, "", ...rows];
+  fields.did.split(/\n\s*(?:[-*] )?/).flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
 
 export function stateOf({ state, committed }: Run): string {
   if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
-
-const isTrue = (answer: string | undefined) => answer === "yes" || answer === "already-true";
 
 /** What no test has shown (RN-70): the page says it first, and the commit repeats it. */
 function unproven({ checks }: Run, needs: Needs | undefined): string[] {

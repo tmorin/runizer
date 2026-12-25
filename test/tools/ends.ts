@@ -4,7 +4,8 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import type { Project } from "./project.ts";
 
-export const page = (project: Project) => project.read(`${project.runs().at(-1)}/run.md`);
+export const page = (project: Project, name = "result") =>
+  project.read(`${project.runs().at(-1)}/${name}.md`);
 export const status = (project: Project) => project.status();
 /** The lines that the human copies from the page: they start with four spaces. */
 export const toType = (project: Project) =>

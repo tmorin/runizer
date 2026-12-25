@@ -1,6 +1,7 @@
 // Results of agents, right by default.
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
+import { SUBJECTS } from "../../src/domain/index.ts";
 
 /** A project of one line: `N`, below, quotes it. */
 export const NOWHERE = {
@@ -21,6 +22,9 @@ export const K = {
   see: { test: "test/total.test.js › total has two decimals" },
 };
 const result = { outcome: "done", reason: "", statements: [] as object[], fields: {}, question: null };
+
+/** No non-functional subject is concerned. */
+export const NONE = SUBJECTS.map((subject) => ({ subject, answer: "not-concerned", by: "a sum" }));
 
 /** The change that makes the checks true, as the second agent makes it. */
 export const FILES = {
@@ -46,7 +50,7 @@ export const work = (fields: object = {}) => ({
 export const needs = (other: { statements?: object[]; fields?: object } = {}) => ({
   ...result,
   statements: [N, K],
-  fields: { run_form: "light", files: ["src/total.js", "test/total.test.js"] },
+  fields: { run_form: "light", files: ["src/total.js", "test/total.test.js"], subjects: NONE },
   ...other,
 });
 
@@ -73,7 +77,7 @@ export const task = (fields: object = {}) => ({
 export const PLAN_OF_RUN = {
   needs: needs({
     statements: [N, K, { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } }],
-    fields: { run_form: "full", not_light: "a contract changes", files: [] },
+    fields: { run_form: "full", not_light: "a contract changes", files: [], subjects: NONE },
   }),
   design: PLAN_EXAMPLES.design,
   planning: PLAN_EXAMPLES.planning,

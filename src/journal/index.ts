@@ -1,5 +1,5 @@
 // The journal of a wave or of a run alone: the only source of the state (CG-01).
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   fromJson,
   fromJsonOrNothing,
@@ -12,7 +12,7 @@ import {
   UnknownKind,
   WAVES,
 } from "../domain/index.ts";
-import { append, isNoFolder, names, read, removeFolder, write } from "../files/index.ts";
+import { append, isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
 export { freeLock, keepLock, lockOf, takeLock } from "./lock.ts";
@@ -27,6 +27,9 @@ export interface Read {
   /** Lines cut or unreadable: ignored, and named (CG-04). */
   readonly unreadable: readonly string[];
 }
+
+/** The end of it says why. */
+const LONGEST_WORDS = 1000;
 
 export class Journal {
   /** `.runizer/waves/<id>`: what the project keeps. */
@@ -56,8 +59,9 @@ export class Journal {
     // The settings are run as they are written, and are already in the project.
     const content =
       said.kind === "created" ? { ...this.clean(said), settings: said.settings } : this.clean(said);
+    this.#mustBeOurs();
     this.#last ??= this.read().lines.at(-1)?.n ?? 0;
-    this.#held ??= read(this.#path) ?? "";
+    const held = this.#held ?? read(this.#path) ?? "";
     const line: Line = { n: this.#last + 1, at: this.#now(), ...content };
     readLine(line);
     const row = JSON.stringify(line);
@@ -65,7 +69,7 @@ export class Journal {
       throw new Error(`a line of ${line.kind} is too long for the journal`);
     append(this.#path, `\n${row}\n`);
     this.#last = line.n;
-    this.#held += `\n${row}\n`;
+    this.#held = `${held}\n${row}\n`;
     return line;
   }
 
@@ -76,20 +80,27 @@ export class Journal {
 
   /** Stops if somebody else wrote in it: an agent, the tests, or a git that went back (FM-53). */
   read(): Read {
-    const wrong = this.putBack();
-    if (wrong) throw new Error(`${wrong} was changed by something else than Runizer; it is as it was again`);
+    this.#mustBeOurs();
     const text = read(this.#path) ?? "";
     return readJournal(text, this.#path);
+  }
+
+  #mustBeOurs(): void {
+    const wrong = this.putBack();
+    if (wrong) throw new Error(`${wrong} was changed by something else than Runizer; it is as it was again`);
   }
 
   /** What was not as this process left it, if anything: it is again. */
   putBack(): string | null {
     const held = this.#held;
     if (held === undefined) return null;
-    const moved = isNoFolder(this.kept);
+    // Behind a link, all would be read and written elsewhere.
+    const link = [dirname(this.kept), this.kept].find(isNoFolder);
+    const moved = link !== undefined;
     const strange = moved ? [] : names(this.kept).filter((name) => !this.#pages.has(name));
-    if (!moved && strange.length === 0 && read(this.#path) === held) return null;
-    if (moved) removeFolder(this.kept);
+    if (!moved && strange.length === 0 && kindOf(this.#path) === "file" && read(this.#path) === held)
+      return null;
+    if (moved) remove(link);
     for (const name of strange) removeFolder(join(this.kept, name));
     write(this.#path, held);
     return strange.length > 0 ? `${this.kept}, where ${strange.join(", ")} was put,` : this.#path;
@@ -110,6 +121,14 @@ export class Journal {
   }
   raw(launch: string, file = "result.json"): unknown {
     return fromJson(read(join(this.rawFolder(launch), file)) ?? "null");
+  }
+
+  /** What the last program said, the harness, the tests or a hook: it may hold a secret, and is never in the journal (FM-09). */
+  leaveWords(text: string): void {
+    write(join(this.folder, "words.txt"), text.slice(-LONGEST_WORDS));
+  }
+  get words(): string {
+    return read(join(this.folder, "words.txt")) ?? "";
   }
 
   /** The message of a working process that failed: nobody sees it otherwise (EN-34). */

@@ -65,7 +65,7 @@ Then the knowledge of the whole, with guide 12.
 | [15 request](15-request.md) | | `review-request` | is this request right? |
 | [16 repair](16-repair.md) | `repair` | `review-repair` | two works that fit again |
 
-**What a human reads is made by the script** from these products (CG-02), without an agent: the wave (`wave.md`), the run (`run.md`), where it is (`status.md`), the final page, the needs filed, the index of knowledge.
+**What a human reads is made by the script** from these products (CG-02), without an agent: the wave (`wave.md`), the run (`needs.md`, `design.md`, `plan.md`, `result.md`), where it is (`status.md`), the needs filed, the index of knowledge.
 
 ## 2. Words and principles: for all
 

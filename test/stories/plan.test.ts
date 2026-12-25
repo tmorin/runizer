@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
+import { page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
 
@@ -25,7 +26,6 @@ const launched = (project: Project) =>
   project
     .journal()
     .flatMap((one) => (one.kind === "launch-started" ? [`${one["activity"]} ${one["attempt"]}`] : []));
-const page = (project: Project) => project.read(`${project.runs()[0]}/run.md`);
 const FIRST = ["needs 1", "design 1", "planning 1", "review-plan 1"];
 const CODE = ["task 1", "task 1", "verification 1"];
 
@@ -54,9 +54,12 @@ test("RN-02 RN-40 a run that is not light is planned, read, then done task by ta
   );
   assert.match(briefs[1] ?? "", /"id":"K1".*Today: not yet\n.*"id":"K2".*Today: already true/);
   assert.doesNotMatch(briefs[1] ?? "", /do not change any more|Files named/);
-  assert.match(page(project), /, full form, /);
-  assert.match(page(project), /^## The approach\n\n.*src\/export\.js/m);
-  assert.match(page(project), /^- T1, \*\*done\*\*\. .*\n- T2, \*\*done\*\*\. .*\n {2}- after T1$/m);
+  assert.match(page(project), /^Full form, /m);
+  assert.match(page(project, "design"), /src\/export\.js/);
+  assert.match(
+    page(project, "plan"),
+    /^- \*\*T1, done\.\*\* [\s\S]*^- \*\*T2, done\.\*\* .*\n {2}- makes true .*\n {2}- after T1\n/m,
+  );
   assert.match(
     page(project),
     /^- \*\*N1\. .*\n {2}- K1\. .* \*\*yes\*\*, the script saw .* \(T1\)\n {2}- K2\. .* \(T2\)$/m,
@@ -91,6 +94,7 @@ const found = (...findings: object[]) => ({
 test("RN-42 CG-32 a task whose check is not true is done once more, on its files, and knows why", (t) => {
   const { project, said } = start(t, ...all, { result: task({ did: "nothing yet" }) }, ...code);
   assert.match(said, /K1: no[\s\S]*T1: refused, done again[\s\S]*Done\.\nOne commit/);
+  assert.match(page(project), /^- T1: \*\*refused\*\* by the script, and done again: K1 not true$/m);
   assert.deepEqual(launched(project).slice(4), ["task 1", "task 2", "task 1", "verification 1"]);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(
@@ -107,7 +111,7 @@ test("RN-42 a task refused twice: the run ends, says which one and why, and its 
   const { project, said } = start(t, ...all, nothing, nothing);
   assert.match(said, /Given up: T1, done 2 times, is still refused: K1 \(.*total has two decimals\): no/);
   assert.match(said, /Nothing is committed/);
-  assert.match(page(project), /^- T1, \*\*not done\*\*/m);
+  assert.match(page(project, "plan"), /^- \*\*T1, not done\./m);
   assert.match(project.status(), /src\/other\.js/);
 });
 
@@ -174,7 +178,10 @@ test("CG-42 CG-45 CG-47 a finding on the design: the design and the planning are
   assert.doesNotMatch(author, /### Accepted/);
   assert.match(author, /### The round before[\s\S]*"id":"F3"[\s\S]*Your result:[\s\S]*`approach`/);
   assert.match(reader, /Found before:[\s\S]*"id":"F3"[\s\S]*taken out:\*\* none/);
-  assert.match(page(project), /who read the plan, and still open\n\n- noted: /);
+  assert.match(
+    page(project),
+    /^- L4, review-plan: \*\*refused\*\*\n {2}- F\d+, serious: [\s\S]*^- L7, review-plan: passed\n {2}- F\d+, noted: /m,
+  );
 });
 
 test("RN-11 RN-14 a finding on the needs: their checks are looked for again, and a run once read stays full", (t) => {
@@ -202,7 +209,7 @@ test("CG-40 S-167 a plan read three times and still refused: the run ends, says 
   const { project, said } = start(t, asked, design, ...again, ...again, ...again);
   assert.match(said, /Given up: the plan was read 3 times, and still refused: F1: /);
   assert.deepEqual(launched(project).slice(-2), ["planning 3", "review-plan 3"]);
-  assert.match(page(project), /^- T1, \*\*not done\*\*\. /m);
+  assert.match(page(project, "plan"), /^- \*\*T1, not done\./m);
 });
 
 test("CG-C1 CG-15 a design that cites nothing known is asked once more, and what it wrote is put back", (t) => {
@@ -216,9 +223,13 @@ test("CG-C1 CG-15 a design that cites nothing known is asked once more, and what
 test("CG-02 a rework cut short: the page says which part is the one that was refused", (t) => {
   const back = { result: { ...PLAN_OF_RUN.planning, outcome: "handed-back", reason: "it cannot be cut" } };
   const { project } = start(t, ...all.slice(0, 3), refused({ on: "design" }), design, back);
-  assert.match(page(project), /## The approach\n\n`src/);
-  assert.match(page(project), /## The tasks, in order\n\nOf the round before/);
-  assert.match(page(project), /still open\n\nOf the round before.*\n\n- serious/);
+  assert.doesNotMatch(page(project, "design"), /Of the round before/);
+  assert.match(page(project, "plan"), /^Of the round before: the plan was refused/m);
+  assert.match(
+    page(project),
+    /^The plan was refused.* Of the round before: planning\.\n\nChosen without you, not confirmed: \d+ in \[design\]/m,
+  );
+  assert.match(page(project), /review-plan: \*\*refused\*\*\n {2}- F\d+, serious/);
 });
 
 test("RN-14 the script says that a run is not light, whatever its author says", (t) => {
@@ -330,7 +341,11 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
     /N1\. .*\n {2}- FR1, required: .*\n {4}- K1\. .*\(T1\)\n {2}- K2\. .*\*\*no\*\*.*\n {2}- X1, \*\*left out\*\*: .*\n- \*\*N2\. .*\n {2}- K2, above$/m,
   );
   assert.match(said, /no demand\*\*\n {2}- FR2, required: .*\n {4}- K3\. /);
-  assert.match(said, /not confirmed\n\n- D1. Euros\n {2}- set aside: cents/);
+  assert.match(page(project, "needs"), /not confirmed\n\n- \*\*D1\.\*\* Euros\n {2}- set aside: cents/);
+  assert.match(
+    page(project, "needs"),
+    /## Non-functional requirements\n\nNone is written\.\n\n## Subjects not to forget\n\n- speed: not concerned, /,
+  );
 });
 
 test("CG-C1 the author of a task may cite the finding that it was given", (t) => {

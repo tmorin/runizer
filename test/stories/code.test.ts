@@ -72,7 +72,7 @@ test("CG-15 a wrong form is asked once more, with its errors, and the run goes t
     project.git("log", "-1", "--name-only", "--format="),
     /^\.gitignore\n(?:\.runizer.*\n)*src\/total\.js\ntest\/total\.test\.js$/,
   );
-  assert.equal(project.read(`${project.runs()[0]}/run.md`).match(/secret\.txt/g)?.length, 1);
+  assert.equal(project.read(`${project.runs()[0]}/result.md`).match(/secret\.txt/g)?.length, 1);
   const why = project.journal().filter((one) => one.kind === "launch-started");
   assert.deepEqual(
     why.map((one) => one["why"]),
