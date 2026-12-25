@@ -78,3 +78,41 @@ The needs of step 1 were given again, with one quote corrected by hand: a sign t
 - Two files that set up agents become false with this change. No task may touch them: the planning says so, for the human.
 
 **Kept for step 3:** the seven answers are given again, and not paid twice.
+
+## Step 3, played on 2026-12-25: one commit, after four stops
+
+The seven answers of step 2 were given again. Fifteen launches, Sonnet with a high effort, 12.21 $ at the list price, at least: one launch was cut by the restart, and its cost is not known. **With the plan: 17.11 $, and 1 h 48 of launches added up,** the tests of the script not counted. The script saw the 13 checks true, each by its test, and all the node tests of ArchiCode pass.
+
+| Start | Stopped by | What was done about it |
+| --- | --- | --- |
+| 1 | the right to write files was missing | the rights of the copy |
+| 2 | two defects of Runizer: a good work of T1 was refused on its form | corrected with their tests, `a40644b` |
+| 3 | the right to run two commands was missing, near the end of T2 | the rights of the copy; T2 finished from its files |
+| 4 | the machine restarted | the restore points gave back the files of each task |
+| 5 | nothing | the commit |
+
+What was already paid was given again at each start by the false command, by hand: Runizer cannot go on after a stop before 0.4.
+
+**The readers of the tasks** refused once in five readings: a build log of 178 MB left in the project. It is a file that a script could have refused.
+
+## Claude Code alone, same need, same model, same rights
+
+One launch, 3.46 $, 25 minutes from start to end, and no help from the human; Runizer needed it at each of its four stops. Both changes were put in fresh copies, without their origin, and all the tests were run again there by a script: Java, Java on the command built, node, lint and format. **All pass in both.** Then an agent from outside judged them blind, with its own workspaces.
+
+| Promise | Runizer | Claude Code alone |
+| --- | --- | --- |
+| P1, P3, P5, P7 | kept; stronger on P7 | kept |
+| P2 | kept for `init`, partly beyond | kept |
+| P4 | partly: a nesting whose parent is declared nowhere is lost without a word | partly: the name and the horizon of a plateau are lost without a word |
+| P6 | partly: outside the automatic build, seven tests are skipped when the command line is not built | kept |
+| What it exports of ArchiCode itself | 23 elements of 50, the others named one by one in warnings | 50 of 50, the losses counted, not named |
+| Lines written, lock file aside | about 1,720 | about 1,090 |
+
+**The judge would merge the change of Claude Code alone,** for the third row from the end. In defence of Runizer, by the author of this report and not by the judge: the need is the first run of a roadmap, whose second run (`r02`) exports the rest; Runizer kept to what `init` writes, and said so on its page among what was chosen and not confirmed. But Claude Code alone already gives most of what `r02` would pay another run for. The two other defects hold.
+
+## What is learnt
+
+1. **On one need that one agent can do, the machinery cost five times more, and the result is not better.** What it adds here is the link from each demand to its proof, the losses said, and a scope that is kept. Whether it adds more on a whole roadmap is the question of WP-27: this trial does not say it.
+2. **Where the 17.11 $ went:** needs, design and planning 3.11 $; their two readings 1.79 $; the tasks as they landed 3.77 $; their five readings 2.54 $; the reading of the whole 0.94 $; the launches of the starts that stopped 4.96 $, partly used again (0.76 $ lost, 1.10 $ by the defects of Runizer, 3.10 $ for T2). Without any stop: about 12 to 15 $, still about four times more.
+3. **A missing right is found after the plan is paid.** It stopped two starts of five. An agent invents its commands as it goes: a list made by the plan would not hold them all.
+4. **Neither the reader of the tasks nor that of the whole saw the nesting lost,** though the need says "anything". The judge found it by a workspace of its own; writing one had been refused to both readers by the rights.
