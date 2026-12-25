@@ -182,10 +182,11 @@ export function afterLaunch(state: Common, { started, ended, changed, judged }: 
 }
 
 /** The agent did not end its work, and the harness stopped it (CG-B9): its words say what to type. */
-function rightMissing({ tools_refused, words }: LineOf<"launch-ended">): string | null {
+function rightMissing({ launch, tools_refused, words }: LineOf<"launch-ended">): string | null {
   const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
   if (what.length === 0) return null;
-  return `the harness does not let an agent ${what.join(", ")}: ${words ?? "allow it in its settings"}`;
+  const whole = tools_refused.some((one) => one.to === "run") ? ` (whole in raw/${launch}/output.jsonl)` : "";
+  return `the harness does not let an agent ${what.join(", ")}${whole}: ${words ?? "allow it in its settings"}`;
 }
 
 export const cut = (name: string): Error =>

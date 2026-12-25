@@ -89,11 +89,16 @@ test("RN-51 CG-24 a test hidden in the folder of Runizer is said, as what git ig
 test("AG-14 CG-B9 tries have a folder, emptied each time; the first agent writes there before the plan is paid", (t) => {
   const project = new Project(t);
   const files = { ".runizer/local/try/first.txt": "x" };
-  const refused = [{ tool_name: "Write", tool_input: { file_path: "/p/.runizer/local/try/first.txt" } }];
+  const refused = [
+    { tool_name: "Write", tool_input: { file_path: join(project.top, ".runizer/local/try/first.txt") } },
+  ];
   const no = { ...needs(), outcome: "handed-back", reason: "I may not write" };
   project.agentsAnswer({ result: no, refused });
   const { stdout } = project.runizer("start", "--run", "x");
-  assert.match(stdout, /Given up: the harness does not let an agent write \(Write .*first\.txt\)/);
+  assert.match(
+    stdout,
+    /Given up: the harness does not let an agent write \(Write \.\/\.runizer\/local\/try\/first\.txt\)/,
+  );
   project.agentsAnswer(
     { result: needs(), files },
     { result: work(), files: FILES, runs: ["cp", ".runizer/local/try/first.txt", "found.txt"] },

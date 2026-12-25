@@ -15,6 +15,7 @@ import {
   UnknownKind,
 } from "../domain/index.ts";
 import { append, hashOf, names, read, write } from "../files/index.ts";
+import { withoutPlaces } from "./places.ts";
 
 /** What is longer goes in a file of `raw/`, by the care of the one who writes the line (FM-51). */
 const LONGEST_LINE = 64 * 1024;
@@ -31,6 +32,7 @@ export class Journal {
   readonly folder: string;
   readonly #path: string;
   readonly #now: () => string;
+  readonly #top: string;
   /** The number of the last line, once this process has written one. */
   #last: number | undefined;
 
@@ -39,10 +41,14 @@ export class Journal {
     this.folder = folder;
     this.#path = join(folder, "journal.jsonl");
     this.#now = now;
+    this.#top = folder.slice(0, Math.max(0, folder.lastIndexOf("/.runizer/"))) || folder;
   }
 
   /** Only the working process adds lines, one after the other. */
-  add(content: LineContent): Line {
+  add(said: LineContent): Line {
+    // The settings are run as they are written, and are already in the project.
+    const content =
+      said.kind === "created" ? { ...this.clean(said), settings: said.settings } : this.clean(said);
     this.#last ??= this.read().lines.at(-1)?.n ?? 0;
     const line: Line = { n: this.#last + 1, at: this.#now(), ...content };
     this.#write(line);
@@ -52,6 +58,11 @@ export class Journal {
 
   addByCommand(line: Omit<CommandLine, "at">): void {
     this.#write({ at: this.#now(), ...line });
+  }
+
+  /** What the journal and the accepted results may hold (FM-09). What is judged is cleaned first: it is what is kept. */
+  clean<T>(value: T): T {
+    return withoutPlaces(value, this.#top);
   }
 
   #write(line: Line | CommandLine): void {

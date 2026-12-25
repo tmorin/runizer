@@ -1,7 +1,9 @@
 // The only piece that knows Linux, the clock, chance and the timers (DR-06, DR-0C).
+
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 
 /** The time, in UTC (FM-02). */
 export const now = (): string => new Date().toISOString();
@@ -196,3 +198,6 @@ export function isAlive({ pid, boot: when }: Living): boolean {
   // "Z": dead, but nobody has read its end yet.
   return seen !== null && !/\) Z /.test(seen);
 }
+
+/** It tells whose machine it is. */
+export const HOME = homedir();

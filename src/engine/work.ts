@@ -1,5 +1,5 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
-import { join, normalize } from "node:path";
+import { basename, join, normalize } from "node:path";
 import {
   briefOf,
   changeText,
@@ -129,11 +129,13 @@ async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test
   const before = run.changed?.after ?? (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
-  const seen = await runTests(
-    top,
-    run.created.settings.test,
-    scope === "complete" ? null : (names[0] ?? ""),
-    `${run.created.id}/${tests}`,
+  const seen = journal.clean(
+    await runTests(
+      top,
+      run.created.settings.test,
+      scope === "complete" ? null : (names[0] ?? ""),
+      `${run.created.id}/${tests}`,
+    ),
   );
   const duration_ms = elapsed();
   await doOthers(begun, run, { tests, before });
@@ -206,13 +208,24 @@ async function doLaunch(
   const elapsed = stopwatch();
   const order = { folder: top, brief, mark: `${id}/${name}`, model, effort: asked.effort };
   const launched = await launch(harness, order, journal.rawFolder(name));
-  journal.keepRaw(name, launched.result);
+  journal.keepRaw(name, journal.clean(launched.result));
   journal.add({
     ...{ kind: "launch-ended", launch: name, ended: launched.ended },
     ...(launched.words === "" ? {} : { words: launched.words.slice(0, LONGEST_WORDS) }),
     figures: { duration_ms: elapsed(), tokens: { ...launched.tokens } },
-    tools_refused: launched.refused.slice(0, 20).map(({ to, what }) => ({ to, what: what.slice(0, 200) })),
+    tools_refused: launched.refused
+      .slice(0, 20)
+      .map(({ to, what }) => ({ to, what: shortOf(to, journal.clean(what)) })),
   });
+}
+
+/** A command may hold a key, and a path outside the project says too much: `raw/` has them whole (FM-09). */
+function shortOf(to: string, what: string): string {
+  const bare = to === "run" ? what.replace(/"[^"]*"|'[^']*'|`[^`]*`|\$\([^)]*\)/g, "") : what;
+  const [tool, ...words] = bare.split(/\s+/);
+  const rest = to === "run" ? words.find((word) => !word.includes("=")) : words.join(" ").slice(0, 200);
+  if (!rest) return `${tool}`;
+  return `${tool} ${/^(\/|~|\.\.)/.test(rest) ? `${basename(rest)}, outside the project` : rest}`;
 }
 
 /** All the steps made before this one (WV-20). */
@@ -360,7 +373,7 @@ function doJudge(
   const judged = judge(activity, journal.raw(name), before, {
     need,
     // What Runizer wrote there holds the need and every result: any words would be found.
-    textOf: (path) => readInside(top, path, LOCAL),
+    textOf: (path) => journal.clean(readInside(top, path, LOCAL)),
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];

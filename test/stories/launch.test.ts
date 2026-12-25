@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
-import { needs, work } from "../tools/results.ts";
+import { ALL_WELL, K, N, needs, work } from "../tools/results.ts";
 
 const NEEDS = needs();
 const lines = (project: Project, kind: string) => project.journal().filter((line) => line.kind === kind);
@@ -71,10 +71,10 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
     "CG-B9 a right missing",
     {
       words: "I may not",
-      refused: [{ tool_name: "Bash", tool_input: { command: "npm test" } }],
+      refused: [{ tool_name: "Bash", tool_input: { command: "KEY='a b' npm test" } }],
       errors: "not trusted",
     },
-    /does not let an agent run \(Bash npm test\): I may not not trusted/,
+    /does not let an agent run \(Bash npm\) \(whole in raw\/L1\/output\.jsonl\): I may not not trusted/,
   ],
 ];
 test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words say what to type", (t) => {
@@ -100,3 +100,24 @@ for (const [what, answer, said] of ENDS)
     assert.match(run.stdout, said);
     assert.equal(lines(project, "accepted").length, 0);
   });
+
+test("FM-09 a true quote that names a folder of the machine is found, and the journal does not hold it", (t) => {
+  const project = new Project(t);
+  const { top } = project;
+  const quote = `installed in ${top}/bin`;
+  const settings = project.read(".runizer/settings.yaml");
+  project.write(
+    ".runizer/settings.yaml",
+    settings.replace("node --test", `node --import ${top}/none.js --test`),
+  );
+  project.write("none.js", "");
+  project.write("notes.txt", quote);
+  project.commit();
+  const own = needs({ statements: [{ ...N, sources: [{ resource: "repo:notes.txt", quote }] }, K] });
+  project.agentsAnswer({ result: own }, ...ALL_WELL.slice(1));
+  assert.match(project.runizer("start", "--run", `as in ${top}`).stdout, /Done\./);
+  const [created, ...others] = project.journal();
+  assert.ok(created?.["need"] === "as in .");
+  assert.ok(!JSON.stringify(others).includes(top));
+  assert.match(project.read(`${project.runs()[0]}/results/L1.json`), /installed in \.\/bin/);
+});
