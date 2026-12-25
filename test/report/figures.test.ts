@@ -18,6 +18,6 @@ test("CG-72 what the harness does not give is unknown, in the total too; a real 
     "In all: 2.0 s; unknown tokens read, 5,000 written.",
   );
   assert.equal(last({}), "In all: 2.0 s; unknown tokens read, unknown written.");
-  const tests = { kind: "tests-ended", tests: "T1", duration_ms: 1000, passed: 1, failed: 0 } as Line;
+  const tests = { kind: "tests-ended", tests: "P1", duration_ms: 1000, passed: 1, failed: 0 } as Line;
   assert.equal(figures([tests]).at(-1), "In all: 1.0 s.");
 });

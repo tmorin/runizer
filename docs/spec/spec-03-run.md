@@ -101,13 +101,13 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 ## 5. Code
 
-**States of a task:** `pending`, `running`, `passed`, `failed`. A reopened task is `pending` again.
+**States of a task:** `pending`, `running`, `passed`, `failed` (with the diagnosis, 0.3: until then the run is `given-up`). A reopened task is `pending` again.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-40 | S | Takes the first task whose dependencies are `passed`. Takes a restore point, gives the task, its files, its knowledge and the check |
 | RN-41 | A | Writes the change and the tests it needs. Does not run all the tests: the script does, when needed |
-| RN-42 | S | Runs the check of the task and the tests it wrote or changed. Failure: a round |
+| RN-42 | S | Runs the check of the task, each test alone, by its name; what only a reading can say waits for a reader. Failure: a round. The other tests that it wrote are seen by the tests of the verification (S-169) |
 | RN-43 | V | Reads at once the result of a task named hard or sensitive. Its serious findings are a round. The other tasks are read at the verification |
 | RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
 | RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |

@@ -8,7 +8,8 @@ export const JOURNAL_FORM = 2;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
-const testsName = z.string().regex(/^T[1-9]\d*$/);
+const testsName = z.string().regex(/^P[1-9]\d*$/);
+const taskName = z.string().regex(/^T[1-9]\d*$/);
 const hash = z.string().regex(/^[0-9a-f]{64}$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
@@ -28,10 +29,14 @@ export type SettingsRead = z.infer<typeof settingsRead>;
 
 /** The phases of a run that make its plan, before any code. */
 export const PLAN = ["needs", "design", "planning"] as const;
+export const ofPhase = (one: string): one is (typeof PLAN)[number] => PLAN.some((name) => name === one);
 export const PHASES = [...PLAN, "code", "verification", "closing"] as const;
 const phase = z.enum(PHASES);
-/** The states that this version reaches: of a run, then of a wave. */
-const anyState = z.enum(["not-started", "running", "given-up", "done", "analysing", "closing", "closed"]);
+/** The states that this version reaches: of a run, of a wave, then of a task. */
+const anyState = z.enum([
+  ...(["not-started", "running", "given-up", "done", "analysing", "closing", "closed"] as const),
+  ...(["pending", "passed"] as const),
+]);
 
 /** The steps of a wave that one reader reads together. */
 export const ANALYSIS = ["findings", "cause", "objective", "solution"] as const;
@@ -52,9 +57,10 @@ const DOCUMENTS: readonly Document[] = [
   { parts: ANALYSIS, reader: "review-analysis" },
   { parts: ["roadmap"], reader: "review-roadmap" },
   { parts: PLAN, reader: "review-plan" },
+  { parts: ["task"], reader: "read-task" },
 ];
-export type Reader = "review-analysis" | "review-roadmap" | "review-plan";
-export type Part = (typeof STEPS)[number] | (typeof PLAN)[number];
+export type Reader = "review-analysis" | "review-roadmap" | "review-plan" | "read-task";
+export type Part = (typeof STEPS)[number] | (typeof PLAN)[number] | "task";
 interface Document {
   readonly parts: readonly [Part, ...Part[]];
   readonly reader: Reader;
@@ -65,7 +71,7 @@ export function documentOf(activity: Activity): Document | undefined {
   return DOCUMENTS.find(({ parts, reader }) => [...parts, reader].some((one) => one === activity));
 }
 export const ofPart = (activity: Activity): activity is Part =>
-  [...STEPS, ...PLAN].some((one) => one === activity);
+  [...STEPS, ...PLAN, "task"].some((one) => one === activity);
 export const isReader = (one: Activity): one is Reader => documentOf(one)?.reader === one;
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
@@ -83,7 +89,8 @@ export type Tokens = z.infer<typeof tokens>;
 
 const state = z.strictObject({
   kind: z.literal("state"),
-  of: z.enum(["run", "wave"]),
+  of: z.enum(["run", "wave", "task"]),
+  task: taskName.optional(),
   from: anyState,
   to: anyState,
   phase: phase.optional(),
@@ -94,6 +101,10 @@ const state = z.strictObject({
   why: z.string(),
   subject: z.string().optional(),
 });
+
+/** The kinds of work that an agent names; the script draws the rest from them (CG-30). */
+export const WORKS = ["mechanical", "hard", "sensitive", "other"] as const;
+export type WorkKind = (typeof WORKS)[number];
 
 /** What a line of the working process may hold, without `n` nor `at`. */
 const contents = [
@@ -137,6 +148,8 @@ const contents = [
     kind: z.literal("launch-started"),
     launch: launchName,
     activity,
+    task: taskName.optional(),
+    work: z.enum(WORKS).optional(),
     /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader. */
     why: z.enum(["first", "malformed", "rework"]),
     attempt: z.int().positive(),

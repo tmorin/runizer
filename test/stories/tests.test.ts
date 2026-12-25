@@ -15,7 +15,7 @@ test("RN-11 each check is looked for in the tests that passed at the start, and 
   project.agentsAnswer({ result: needs({ statements: [N, K, already] }) });
   const run = project.runizer("start", "--run", "x");
   assert.deepEqual(answers(project), ["K1 not-yet", "K2 already-true"]);
-  assert.match(run.stdout, /T1: 2 passed, 0 failed/);
+  assert.match(run.stdout, /P1: 2 passed, 0 failed/);
   assert.equal(project.journal().filter((line) => line.kind === "tests-started").length, 2);
   assert.equal(project.git("status", "--porcelain"), "");
 });

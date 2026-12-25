@@ -88,9 +88,9 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     errors: ["fields.files: missing"],
   },
   accepted: { kind: "accepted", launch: "L1", activity: "needs", sha256: "a".repeat(64) },
-  "tests-started": { kind: "tests-started", tests: "T1", scope: "complete", names: ["two decimals"] },
+  "tests-started": { kind: "tests-started", tests: "P1", scope: "complete", names: ["two decimals"] },
   "tests-ended": {
-    ...{ kind: "tests-ended", tests: "T1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },
+    ...{ kind: "tests-ended", tests: "P1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },
     ...{ seen: ["two decimals"], sample: "pages", problem: null },
   },
   checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },

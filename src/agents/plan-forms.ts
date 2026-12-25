@@ -55,7 +55,7 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
     "design, K1",
     "Nothing says what the user gets when a page does not come: half a file would pass for whole. Right when the design says it, and a check sees it",
   ),
-  task: result([separator], did),
+  task: result([{ ...separator, id: "D3" }], did),
   "read-task": finding(
     "K1",
     "src/export.js:12",

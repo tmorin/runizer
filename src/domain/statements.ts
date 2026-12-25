@@ -1,5 +1,6 @@
 // The statements that agents write (spec-06, section 8): one form for each type.
 import { z } from "zod";
+import { WORKS } from "./line.ts";
 import type { Result } from "./result.ts";
 
 /** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
@@ -53,7 +54,7 @@ const forms = {
     /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
     check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
     after: texts.default([]),
-    work: z.enum(["mechanical", "hard", "sensitive", "other"]),
+    work: z.enum(WORKS),
     /** Read once knowledge and skills are given (0.5, 0.6). */
     items: z.unknown().optional(),
     skills: z.unknown().optional(),

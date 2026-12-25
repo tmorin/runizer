@@ -9,11 +9,15 @@ export { briefOf, type Job } from "./brief.ts";
 export {
   changeText,
   doubtsText,
+  type Failure,
   leftText,
   needsText,
   readAgainText,
+  readingsText,
   reworkText,
   stepText,
+  taskAgainText,
+  taskText,
 } from "./inputs.ts";
 
 /** `kept`: the folder where the brief and all that came out stay, to understand the launch later (AG-06). */

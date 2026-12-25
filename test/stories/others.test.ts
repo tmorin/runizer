@@ -26,8 +26,8 @@ test("EN-39 CG-8A what the tests change before the code: put back if git follows
   assert.equal(project.read("snapshot.txt"), "as committed");
   assert.equal(project.git("status", "--porcelain"), "?? notes.txt");
   const folder = project.runs()[0];
-  assert.equal(project.read(`${folder}/saved/T1/notes.txt`), "mine");
-  assert.equal(project.read(`${folder}/saved/T1-written/snapshot.txt`), "of the tests\n");
+  assert.equal(project.read(`${folder}/saved/P1/notes.txt`), "mine");
+  assert.equal(project.read(`${folder}/saved/P1-written/snapshot.txt`), "of the tests\n");
   assert.match(
     page(project),
     /Changed by the tests, and put back: `snapshot\.txt`\. What the tests wrote: `/,

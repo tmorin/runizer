@@ -1,6 +1,6 @@
-export { roundBefore } from "./document.ts";
+export { namesTaken, roundBefore } from "./document.ts";
 export { doubts } from "./evidence.ts";
-export { fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
+export { failedIn, fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
   byCommand,
@@ -23,9 +23,10 @@ export {
   type Tokens,
   UnknownKind,
   type WaveActivity,
+  type WorkKind,
 } from "./line.ts";
 export { type Common, isOver, stopped } from "./loop.ts";
-export { modelFor, SIZES, type Size } from "./model.ts";
+export { isDelicate, modelFor, SIZES, type Size } from "./model.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,
@@ -42,6 +43,7 @@ export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.t
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
 export { beforeCode, type Run } from "./run/state.ts";
+export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { everyOne, type Named, reached, type Statement, type Statements } from "./statements.ts";

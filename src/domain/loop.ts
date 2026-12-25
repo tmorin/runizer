@@ -96,12 +96,15 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
 export function backTo<S extends Common>(state: S, part: Part): S {
   const { parts, reader } = documentOf(part);
   const again: readonly string[] = [...parts.slice(parts.indexOf(part)), reader];
-  const those = (aside: boolean): Common["accepted"] =>
-    Object.fromEntries(Object.entries(state.accepted).filter(([name]) => again.includes(name) === aside));
-  const earlier = those(true);
+  const those = (mine: boolean): Common["accepted"] =>
+    Object.fromEntries(Object.entries(state.accepted).filter(([name]) => again.includes(name) === mine));
+  const aside = those(true);
+  // Refused by the script, before its reader: what this one had found before is still to be answered.
+  const found = state.earlier[reader];
+  const earlier = { ...(found ? { [reader]: found } : {}), ...aside };
   return {
     ...state,
-    ...{ accepted: those(false), earlier, replaced: [...state.replaced, ...Object.values(earlier)] },
+    ...{ accepted: those(false), earlier, replaced: [...state.replaced, ...Object.values(aside)] },
   };
 }
 

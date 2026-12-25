@@ -172,6 +172,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-166 | The steps of a wave are read three times at most in both profiles. Seen: in LOW, a wave that progressed was dropped at its second reading for one true defect, that one more round would have settled for a fifth of what was lost. Changes S-164 |
 | S-167 | The plan of WP-06 is accepted, and its real trial in three steps, each one agreed before it is launched. Every document is read three times at most, in both profiles. Three rare cases go to 0.3, with the diagnosis: a light run that turns out too big, a commit that a hook of the project refuses, a loop that no longer progresses. Until then the run stops, says why, and its work stays in the folder. Changes S-164 |
 | S-168 | One way for what blocks, without exception for two cases: a light run that turns out too big, and a commit that a hook of the project refuses, go to the diagnosis like the rest, which says where to go on. Their own rules are removed. The cost: one more launch, in rare cases. Completes S-158 |
+| S-169 | After a task, the script runs the tests of its checks, and no other. The other tests that its author wrote are run with all the rest at the verification. A test alone takes half a minute on ArchiCode, its build included, and those written in another suite are not seen by the test command: each one asked by its name would cost much, and refuse right work |
 
 **How they replace one another**
 

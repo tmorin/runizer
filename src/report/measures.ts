@@ -43,6 +43,7 @@ export function measuresOf(
       if (start?.kind !== "launch-started") continue;
       rows.push({
         ...{ kind: "launch", at: start.at, launch: line.launch, ...same, activity: start.activity },
+        ...{ task: start.task, work: start.work },
         ...{ why: start.why, attempt: start.attempt, harness: created.harness, harness_version },
         ...{ size_wanted: start.size_wanted, size: start.size, effort: start.effort },
         ...{ model_asked: start.model_asked, tokens: line.figures.tokens, partial: false },
@@ -74,7 +75,14 @@ export function measuresOf(
       });
     } else if (line.kind === "state")
       rows.push({
-        ...{ kind: "state", at: line.at, of: line.of, name: created.id, from: line.from, to: line.to },
+        ...{
+          kind: "state",
+          at: line.at,
+          of: line.of,
+          name: line.task ? `${created.id}/${line.task}` : created.id,
+          from: line.from,
+          to: line.to,
+        },
         ...{ phase: line.phase, step: line.step, why: line.why },
         ...(line.phase === "closing" ? { files_changed: run?.changed?.count ?? 0 } : {}),
       });

@@ -4,29 +4,38 @@ import {
   briefOf,
   changeText,
   doubtsText,
+  type Failure,
   type Job,
   launch,
   leftText,
   needsText,
   readAgainText,
+  readingsText,
   reworkText,
   SET_UP,
   stepText,
+  taskAgainText,
+  taskText,
 } from "../agents/index.ts";
 import {
   type Action,
   type Activity,
   beforeCode,
+  checksOfTask,
   decide,
   doubts,
   everyOne,
+  failedIn,
+  isDelicate,
   judge,
   listOfTexts,
   mayChange,
   modelFor,
+  namesTaken,
   ofPart,
   type Part,
   passedIn,
+  plannedFiles,
   type Results,
   type Run,
   readAgain,
@@ -37,8 +46,10 @@ import {
   stateAfter,
   stopped,
   VERSION,
+  type WorkKind,
   whyNotGreen,
   whyNotSeen,
+  workOf,
 } from "../domain/index.ts";
 import { imprint, isFolder, readInside, remove } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
@@ -249,8 +260,12 @@ async function doBranch({ top, journal }: Begun, { created }: Run, { line }: Of<
 async function doCompare(
   { top, journal }: Begun,
   state: State,
-  { launch: name, since, restore, undo: mayUndo }: Of<"compare">,
+  { launch: name, restore, undo: mayUndo, ...action }: Of<"compare">,
 ) {
+  // What the code changes is seen as a whole, from its first launch.
+  const { began, changed: before } =
+    state.what === "run" && !mayUndo ? state : { began: null, changed: null };
+  const since = began?.at ?? action.since;
   const { test } = state.created.settings;
   const report = join(top, test.in, test.report);
   // An agent that runs the tests leaves it: it is no part of the change.
@@ -260,17 +275,23 @@ async function doCompare(
   // First: an ignored file that was staged by force would pass for a file of the project.
   if (!moved) await unstage(top);
   const after = await takePoint(top, restore);
-  const all = await between(top, restore, after);
+  const all = await between(top, began?.restore ?? restore, after);
   const undo = mayUndo && !moved;
   // Hidden by a rule that this launch has written: it goes in no commit.
   const seen = mayUndo ? null : await unseenSince(top, since, after);
-  const changes = all.filter((one) => one.how !== "added" || !seen?.ignored.includes(one.path));
+  const during = began ? (await between(top, restore, after)).map((one) => one.path) : [];
+  const ours = [...during, ...(before?.files.map((one) => one.path) ?? [])];
+  const changes = all.filter(
+    ({ how, path }) =>
+      // What moved between two launches is of the tests or of somebody else, and was said.
+      (!began || ours.includes(path)) && (how !== "added" || !seen?.ignored.includes(path)),
+  );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
   const yours = changes.filter((one) => one.how !== "added" && mine.includes(one.path));
   const copies = join(journal.folder, "saved", name);
   if (undo) await putBack(top, restore, changes, copies);
-  else await saveAsBefore(top, restore, yours, copies);
+  else await saveAsBefore(top, began?.restore ?? restore, yours, copies);
   const copied = undo ? changes.some((one) => one.how !== "removed") : yours.length > 0;
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
@@ -316,9 +337,11 @@ async function doLaunch(
   const { origin, commit } = repositories.main;
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
   const again = state.launch;
+  const run = state.what === "run" ? state : null;
+  const began = mayChange(activity) ? run?.began : null;
   const restore = again?.started.restore ?? (await takePoint(top));
   if (mayChange(activity)) {
-    const yours = again ? journal.raw(again.started.launch, YOURS) : await uncommitted(top);
+    const yours = began ? journal.raw(began.launch, YOURS) : await uncommitted(top);
     journal.keepRaw(name, yours, YOURS);
   }
   const brief = briefOf({
@@ -327,18 +350,24 @@ async function doLaunch(
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
-      ...(state.what === "wave" ? stepsOf(activity, results, need) : inputsOf(state, results)),
-      ...roundOf(activity, results),
+      ...(run ? await inputsOf(top, run, activity, results) : stepsOf(activity, results, need)),
+      ...(run?.task && activity === "task"
+        ? taskAgain(journal, run.task, results)
+        : roundOf(activity, results)),
     ],
     refused: again && {
       errors: again.judged?.errors ?? [`no result was returned: ${again.ended?.words ?? ""}`],
       result: journal.raw(again.started.launch),
     },
   });
-  const asked = modelFor(activity, settings.profile);
+  const task = run?.task ? taskNamed(run.task.id, results) : null;
+  const work = task?.work ?? hardest(run, results);
+  const asked = modelFor(activity, settings.profile, work);
   const model = models[asked.size];
   journal.add({
     ...{ kind: "launch-started", launch: name, activity, why, attempt, ...asked, model_asked: model },
+    ...(task ? { task: task.id } : {}),
+    ...(work ? { work } : {}),
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: mayChange(activity), restore },
   });
   const elapsed = stopwatch();
@@ -362,17 +391,77 @@ function stepsOf(activity: Activity, results: Results, need: string): Input[] {
   return steps;
 }
 
-function inputsOf({ checks, changed, created, full }: Run, results: Results): Input[] {
-  const { needs, work } = results;
+async function inputsOf(top: string, run: Run, activity: Activity, results: Results): Promise<Input[]> {
+  const { created, full, changed, task, began } = run;
+  const { needs } = results;
   if (!needs) return [];
-  const asked = { title: "The needs", text: needsText(needs, checks, full) };
+  const T = results.planning?.statements.T ?? [];
+  const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => checksOfTask(one, needs));
+  const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
+  const checks = { ...run.before, ...passed, ...run.checks };
+  const asked = [
+    { title: "The needs", text: needsText(needs, checks, { full, frozen: !full || !beforeCode(run) }) },
+    ...accepted("design", results),
+  ];
+  const { commit: start } = created.repositories.main;
+  if (task) {
+    const mine = taskNamed(task.id, results);
+    const left = results["review-plan"]?.statements.F.filter((one) => one.status === "open") ?? [];
+    const inputs = [
+      ...asked,
+      { title: "The task", text: taskText(mine, results, left, namesTaken("task", results)) },
+    ];
+    if (activity === "task" || !results.task || !changed || !began) return inputs;
+    // Of this task alone, whatever the number of times that it was done.
+    const whole = changed.files.map((one) => one.path);
+    const moved = await between(top, task.found ?? began.restore, changed.after);
+    const files = moved.filter((one) => whole.includes(one.path));
+    const seen = { ...changed, files, planned: mine.files, start, tests: checksOfTask(mine, needs).length };
+    return [...inputs, { title: "The change", text: changeText(results.task, seen) }];
+  }
+  const work = workOf(results);
   if (!work || !changed)
     return [
-      ...[asked, ...accepted("design", results), ...accepted("planning", results)],
+      ...[...asked, ...accepted("planning", results)],
       ...(results.planning ? [doubtful(results, created.need)] : []),
     ];
-  const { commit } = created.repositories.main;
-  return [asked, { title: "The change", text: changeText(work, needs, changed, commit) }];
+  const seen = { ...changed, planned: plannedFiles(results), start, tests: null };
+  const unread = T.filter((one) => "read" in one.check && !isDelicate(one.work));
+  return [
+    ...asked,
+    { title: "The change", text: changeText(work, seen) },
+    ...(unread.length > 0
+      ? [{ title: "Tasks seen by a reading, that is yours", text: readingsText(unread) }]
+      : []),
+  ];
+}
+
+function taskNamed(id: string, { planning }: Results) {
+  const task = planning?.statements.T.find((one) => one.id === id);
+  if (!task) throw new Error(`the task ${id} is not in the plan`);
+  return task;
+}
+
+/** The reader of the whole change receives the model of its hardest task. */
+const hardest = (run: Run | null, { planning }: Results): WorkKind | undefined =>
+  run?.phase === "verification"
+    ? planning?.statements.T.find((one) => isDelicate(one.work))?.work
+    : undefined;
+
+/** Refused by the script or by its reader: what it gave, and why that was not enough. */
+function taskAgain(journal: Journal, { id, failed }: NonNullable<Run["task"]>, results: Results): Input[] {
+  const round = roundBefore("task", results);
+  const { needs } = results;
+  if (!round || !needs || round.changed) return [];
+  const checks = checksOfTask(taskNamed(id, results), needs);
+  const failures = failed.map(
+    ({ check, tests }): Failure => ({
+      ...{ check, name: checks.find((one) => one.id === check)?.name ?? "" },
+      seen: failedIn(journal.raw(tests)),
+    }),
+  );
+  const text = taskAgainText(round.mine, round.findings, failures);
+  return [{ title: "The round before", text }];
 }
 
 type Input = Job["inputs"][number];
@@ -431,7 +520,15 @@ function resultsOf(journal: Journal, state: State): Results {
     const { activity } = one;
     return ofPart(activity) ? everyOne(readAll(journal, { [activity]: one })[activity]?.statements) : [];
   });
-  return { ...now, earlier: readAll(journal, state.earlier), used: used.map((one) => one.id) };
+  const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
+    const { task } = readAll(journal, { task: one });
+    return task ? [[id, task] as const] : [];
+  });
+  return {
+    ...now,
+    ...{ earlier: readAll(journal, state.earlier), used: used.map((one) => one.id) },
+    tasks: Object.fromEntries(done),
+  };
 }
 function readAll(journal: Journal, accepted: State["accepted"]): Results {
   let all: Results = {};

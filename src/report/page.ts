@@ -6,21 +6,28 @@ import {
   type LineOf,
   type Needs,
   nameOf,
+  plannedFiles,
   type Results,
   type Run,
   type Statement,
   type Statements,
   type Work,
+  workOf,
 } from "../domain/index.ts";
 import { code, seconds, shown, told } from "./words.ts";
 
 export function pageOf(lines: readonly Line[], run: Run, results: Results): string {
   // What a rework had not done again yet is shown as it was.
-  const { needs, design, planning, work, verdict, ...all }: Results = { ...results.earlier, ...results };
+  const all: Results = { ...results.earlier, ...results };
+  const { needs, design, planning, verdict } = all;
+  const work = workOf(all);
   const { created, changed, committed, reason } = run;
   const { main } = created.repositories;
   const files =
-    changed?.files.map((one) => `- ${code(one.path)}, ${one.how}${outside(one.path, needs)}`) ?? [];
+    changed?.files.map(
+      (one) =>
+        `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? "" : ", outside the plan"}`,
+    ) ?? [];
   const old = (part: "needs" | "design" | "planning" | "review-plan") =>
     results.earlier?.[part] && !results[part]
       ? ["Of the round before: the plan was refused, and this was not done again.", ""]
@@ -59,7 +66,10 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
       ...old("design"),
       ...(design ? [told(design.fields.approach)] : []),
     ]),
-    ...section("The tasks, in order", [...old("planning"), ...(planning?.statements.T ?? []).map(taskOf)]),
+    ...section("The tasks, in order", [
+      ...old("planning"),
+      ...(planning?.statements.T ?? []).map((one) => taskOf(one, run)),
+    ]),
     ...section("Found by another agent who read the plan, and still open", [
       ...old("review-plan"),
       ...leftBy(all["review-plan"]),
@@ -74,7 +84,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective, no knowledge, no second try of the code after a failure. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "No retrospective, no knowledge, no second try after the reading of the whole change. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests removed or made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
@@ -83,7 +93,7 @@ export function pageOf(lines: readonly Line[], run: Run, results: Results): stri
   ].join("\n");
 }
 
-function taskOf({ id, text, check, files, after }: Statement<"T">): string {
+function taskOf({ id, text, check, files, after }: Statement<"T">, { tasks }: Run): string {
   const own =
     "test" in check
       ? `a test of its own, ${code(check.test)}`
@@ -91,7 +101,7 @@ function taskOf({ id, text, check, files, after }: Statement<"T">): string {
         ? `reading ${code(check.read)}`
         : told(check.join(", "));
   return [
-    `- ${id}. ${told(text)}`,
+    `- ${id}, ${tasks[id] ? "**done**" : "**not done**"}. ${told(text)}`,
     `seen by: ${own}`,
     `files: ${files.map(code).join(", ")}`,
     ...(after.length > 0 ? [`after ${told(after.join(", "))}`] : []),
@@ -100,12 +110,11 @@ function taskOf({ id, text, check, files, after }: Statement<"T">): string {
 
 /** What happened during the work, beside it: the human must know what is left. */
 export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: string[] } {
-  // What was looked at after the second try holds what the first one left (CG-15).
-  const redone = lines.flatMap((one, index) =>
-    one.kind === "launch-started" && one.why === "malformed"
-      ? [lines.slice(0, index).findLast((before) => before.kind === "changed")]
-      : [],
+  const writers = lines.flatMap((one) =>
+    one.kind === "launch-started" && one.may_change ? [one.launch] : [],
   );
+  // What is looked at after a launch that may write holds what those before it left.
+  const last = lines.findLast((one) => one.kind === "changed" && writers.includes(one.launch));
   const noted = lines.flatMap((one) => {
     if (one.kind === "foreign-change" && one.put_back)
       return [
@@ -115,7 +124,7 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
-    if (one.kind === "changed" && one.ignored_count > 0 && !redone.includes(one))
+    if (one.kind === "changed" && one.ignored_count > 0 && (one === last || !writers.includes(one.launch)))
       return [
         `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
       ];
@@ -138,9 +147,6 @@ export function stateOf({ state, committed }: Run): string {
   if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
-
-const outside = (path: string, needs: Needs | undefined): string =>
-  needs?.fields.files.includes(path) ? "" : ", outside the plan";
 
 /** Each check, its last answer, and what proves it (CG-C2). */
 function checksOf(lines: readonly Line[], run: Run, { statements }: Needs): string[] {

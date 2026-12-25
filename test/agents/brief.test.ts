@@ -123,7 +123,7 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
   }
   const { needs, work } = before;
   assert.ok(needs && work);
-  const text = needsText(needs, { K1: "not-yet" }, false);
+  const text = needsText(needs, { K1: "not-yet" }, { full: false, frozen: true });
   for (const said of ['"id":"N1"', '"id":"FR1"', '"id":"X1"', "Today: not yet", "`docs/help.md`"])
     assert.ok(text.includes(said), said);
 });

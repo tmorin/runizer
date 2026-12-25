@@ -16,7 +16,8 @@ export interface Rounds<R> {
   /** The names of all the statements that a rework has put aside, whatever the round. */
   readonly used?: readonly string[];
 }
-type Results = Parts & Rounds<Parts>;
+type Results = Parts &
+  Rounds<Parts> & { readonly tasks?: Readonly<Record<string, { readonly statements: Statements }>> };
 
 /** How many times a document is read, whatever the profile (spec-01, section 6). */
 const READINGS = 3;
@@ -52,7 +53,11 @@ function partHolding(name: string | undefined, parts: readonly Part[], results: 
 /** What is wrong in the names and the links of a part (CG-08, CG-C1). */
 export function wrongNames(activity: Part, mine: readonly Named[], before: Results): string[] {
   const steps: readonly Part[] = ofWave(activity) ? STEPS : PLAN;
-  const all = [...steps.flatMap((one) => everyOne(before[one]?.statements)), ...mine];
+  const done = Object.values(before.tasks ?? {});
+  const all = [
+    ...[...steps.map((one) => before[one]), ...done].flatMap((one) => everyOne(one?.statements)),
+    ...mine,
+  ];
   const taken = namesTaken(activity, before);
   return [
     ...namesTwice(all),

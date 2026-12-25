@@ -11,6 +11,7 @@ import {
   reads,
   type State,
   stateAfter,
+  workOf,
 } from "../domain/index.ts";
 import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
@@ -38,8 +39,10 @@ function waitingIn(top: string): string[] {
 export async function doCommit(
   { top, journal, harness_version }: Begun,
   run: Run,
-  { needs, work }: Returned,
+  results: Returned,
 ): Promise<void> {
+  const { needs } = results;
+  const work = workOf(results);
   const { changed, created } = run;
   if (!changed || !needs || !work) throw new Error("a commit without a change that was read");
   const { main } = created.repositories;

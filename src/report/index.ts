@@ -101,7 +101,9 @@ function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">)
   const copies = saved ? `; a copy is in ${saved}` : "";
   return `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}${copies}`;
 }
-function sayState({ to, phase, step, why }: LineOf<"state">): string {
+function sayState({ of, task, to, phase, step, why }: LineOf<"state">): string {
+  if (of === "task")
+    return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
   const again = why === "rework" ? ", again: refused by its reader" : "";
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;

@@ -64,6 +64,11 @@ export const verdict = (other: object = {}) => ({
 /** The three answers of a run that goes well. */
 export const ALL_WELL = [{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }];
 
+/** What the author of a task gives. */
+export const task = (fields: object = {}) => ({
+  ...result,
+  fields: { ...PLAN_EXAMPLES.task.fields, tests_written: [], files_added: [], ...fields },
+});
 /** The plan of a run that is not light, and the reader who has nothing against it. */
 export const PLAN_OF_RUN = {
   needs: needs({
