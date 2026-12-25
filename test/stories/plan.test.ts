@@ -278,7 +278,10 @@ test("CG-C2 the test of a task, taken out by a later one, is missed at the verif
 
 test("CG-08 a task knows the names that the rounds of another one have used", (t) => {
   const D3 = PLAN_EXAMPLES.task.statements.at(-1);
-  const chose = (...ids: string[]) => ({ ...task(), statements: ids.map((id) => ({ ...D3, id, from: ["K1"] })) });
+  const chose = (...ids: string[]) => ({
+    ...task(),
+    statements: ids.map((id) => ({ ...D3, id, from: ["K1"] })),
+  });
   const { project } = start(
     t,
     ...all,
