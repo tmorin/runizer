@@ -90,7 +90,12 @@ function withFiles(before: Run, run: Run, line: Line): Run {
     return mayChange(line.activity) && !run.began ? { ...run, began: line } : run;
   const code = before.launch !== null && mayChange(before.launch.started.activity);
   // Whatever comes of this launch, the human must know the files that it leaves.
-  if (code && line.kind === "changed") return { ...run, changed: line };
+  if (code && line.kind === "changed") {
+    // The reader of the whole is told what every task left, unless a later one named it.
+    const all = new Set([...(run.changed?.taken_out ?? []), ...(line.taken_out ?? [])]);
+    const taken_out = [...all].filter((path) => !line.files.some((one) => one.path === path));
+    return { ...run, changed: taken_out.length > 0 ? { ...line, taken_out } : line };
+  }
   // Once the code is written, what the tests said before says nothing any more.
   if (code && line.kind === "accepted")
     return { ...run, complete: null, checks: {}, task: run.task && { ...run.task, failed: [] } };

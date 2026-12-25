@@ -1,4 +1,5 @@
 // A small project of git, thrown away after the test, and the program run in it as a human would.
+
 import { execFileSync, type SpawnSyncReturns, spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -12,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import type { TestContext } from "node:test";
+import { z } from "zod";
 import type { Answer } from "./false-claude.ts";
 import { NEED } from "./results.ts";
 
@@ -29,6 +31,16 @@ import { total } from "../src/total.js";
 test("total of nothing", () => assert.equal(total([]), 0));
 test("total of one price", () => assert.equal(total([2]), 2));
 `;
+
+const said = z.looseObject({ fields: z.looseObject({ files_added: z.array(z.unknown()) }) });
+/** An author who works well names the files that it changes. */
+function named(answer: Answer): Answer {
+  const { data } = said.safeParse(answer.result);
+  if (!data) return answer;
+  const those = Object.keys(answer.files ?? {}).filter((one) => !answer.unnamed?.includes(one));
+  const files_added = [...data.fields.files_added, ...those.map((file) => ({ file, reason: "needed" }))];
+  return { ...answer, result: { ...data, fields: { ...data.fields, files_added } } };
+}
 
 export class Project {
   readonly top: string;
@@ -68,7 +80,7 @@ export class Project {
   agentsAnswer(...answers: Answer[]): void {
     const folder = mkdtempSync(join(tmpdir(), "runizer-agents-"));
     this.#t.after(() => rmSync(folder, { recursive: true }));
-    writeFileSync(join(folder, "answers.json"), JSON.stringify(answers));
+    writeFileSync(join(folder, "answers.json"), JSON.stringify(answers.map(named)));
     this.env["FALSE_CLAUDE"] = folder;
   }
   /** What each launch received. */

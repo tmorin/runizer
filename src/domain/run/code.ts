@@ -10,7 +10,7 @@ export const subject = text.max(200).refine((one) => !/[\r\n]/.test(one), "one l
 export const did = {
   did: text,
   tests_written: z.array(text),
-  files_added: z.array(z.strictObject({ file: text, reason: text })),
+  files_added: z.array(z.strictObject({ file: z.string().min(1), reason: text })),
   other_needs: otherNeeds,
 };
 const fields = z.strictObject({
@@ -20,6 +20,14 @@ const fields = z.strictObject({
   /** Why this work is not light after all (RN-94). */
   not_light: z.string().optional(),
 });
+
+/** The files that the author of a work done says that it added to the plan; nothing if it did not finish. */
+export function filesSaid(value: unknown): string[] | null {
+  const read = z
+    .object({ outcome: z.literal("done"), fields: z.object({ files_added: did.files_added }) })
+    .safeParse(value);
+  return read.success ? read.data.fields.files_added.map((one) => one.file) : null;
+}
 
 export interface Work {
   readonly statements: Statements;

@@ -8,7 +8,9 @@ export const EFFORTS = ["medium", "high"] as const;
 export type Effort = (typeof EFFORTS)[number];
 export type Profile = SettingsRead["profile"];
 
-/** Another agent reads it as soon as it is done (RN-43). */
+/** Another agent reads it as soon as it is done; the others are read with the whole (RN-43, S-171). */
+export const isReadAlone = (work: WorkKind): boolean => work === "sensitive";
+/** It asks for a large model (CG-30). */
 export const isDelicate = (work: WorkKind | undefined): boolean => work === "hard" || work === "sensitive";
 
 export function modelFor(activity: Activity, profile: Profile, work?: WorkKind) {

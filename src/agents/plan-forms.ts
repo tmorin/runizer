@@ -82,7 +82,7 @@ ${SOURCES}
 - **\`text\`:** what the task changes, whole. **\`from\`:** the checks, requirements and choices that ask for it.
 - **\`check\`:** the names of the checks that are true when this task ends: the script looks for their tests at once, so a check goes with the last task that it needs. A task that makes none true, as a preparation does, has its own way to be seen: \`{"test": "<file> › <name>"}\` or \`{"read": "<file>", "why": "<why no test can say it>"}\`.
 - **\`after\`:** the tasks listed before that it needs. **\`files\`:** all that it may touch, tests and documents included; never \`docs/knowledge/\` nor a file that sets up an agent. The architecture document that the design names is in one of them.
-- **\`work\`:** \`mechanical\`, \`hard\`, \`sensitive\` or \`other\`. Another agent reads a hard or a sensitive one as soon as it is done; the others are read together at the end.
+- **\`work\`:** \`mechanical\`, \`hard\`, \`sensitive\` or \`other\`. Another agent reads a sensitive one as soon as it is done; the others are read together at the end.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
 - **\`protected_tests\`:** what must not be weakened; an empty list if nothing is at risk. **\`fields\`:** also ${OTHER}.
 - **Hand back** if the work needs an action that cannot be undone, or if the design cannot be cut into tasks that are each seen true.`,

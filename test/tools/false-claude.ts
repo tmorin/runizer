@@ -10,6 +10,8 @@ export interface Answer {
   readonly result?: unknown;
   /** Files written in the folder of the launch; removed with `null`. */
   readonly files?: Readonly<Record<string, string | null>>;
+  /** Those that the author of a change does not say. The others are named for it, by `Project`. */
+  readonly unnamed?: readonly string[];
   /** A command that the agent runs. */
   readonly runs?: readonly string[];
   readonly refused?: readonly { tool_name: string; tool_input: Record<string, string> }[];

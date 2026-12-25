@@ -1,0 +1,222 @@
+// What moved in the files during a launch or a pass of the tests: seen, put back or left, and said (CG-14, CG-8A).
+import { basename, join, relative, resolve } from "node:path";
+import { SET_UP } from "../agents/index.ts";
+import {
+  type Action,
+  beforeCode,
+  filesSaid,
+  listOfTexts,
+  plannedFiles,
+  type Results,
+  type Run,
+  type State,
+  TRIES_IN,
+} from "../domain/index.ts";
+import { imprint, isFolder, remove, removeFolder } from "../files/index.ts";
+import type { Journal } from "../journal/index.ts";
+import {
+  between,
+  type Change,
+  changedSince,
+  LOCAL,
+  look,
+  namesFollowed,
+  type Point,
+  position,
+  putBack,
+  saveAsBefore,
+  takePoint,
+  unseenSince,
+  unstage,
+} from "../workspace/index.ts";
+import { METRICS } from "./end.ts";
+
+export interface Begun {
+  /** The top of the project. */
+  readonly top: string;
+  readonly journal: Journal;
+  readonly harness_version: string | null;
+  /** The files that set up Runizer and the harnesses, as they were at the start. */
+  readonly set_up: ReadonlyMap<string, string>;
+}
+
+export const setUpOf = (top: string): Begun["set_up"] =>
+  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, METRICS, ...SET_UP.but]);
+
+/**
+ * They would take effect at the next launch: whoever changed them, an agent, the tests or somebody else, nothing goes
+ * on with them (CG-24).
+ */
+export function setUpChanged({ top, set_up }: Begun): string[] {
+  const now = setUpOf(top);
+  return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
+}
+
+/** What a line of the journal can hold of a long list of files (FM-51); the first one is always there. */
+export function firstOf<T>(all: readonly T[], path: (one: T) => string): T[] {
+  let size = 0;
+  return all.slice(0, 100).filter((one, index) => {
+    size += path(one).length;
+    return index === 0 || size <= 10_000;
+  });
+}
+
+type Compare = Extract<Action, { do: "compare" }>;
+
+/**
+ * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows
+ * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left.
+ */
+export async function doOthers(
+  { top, journal }: Begun,
+  run: Run,
+  { tests, before }: { tests: string; before: Point },
+): Promise<void> {
+  const { test } = run.created.settings;
+  const ours = [join(test.in, test.report), ...(run.changed?.files.map((one) => one.path) ?? [])];
+  // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
+  if (await movedTo(top, run)) return;
+  // First: an ignored file that was staged by force would pass for a file of the project.
+  await unstage(top);
+  const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
+  if (since.length === 0) return;
+  const followed = new Set(await namesFollowed(top));
+  const say = async (changes: Change[], put_back: boolean) => {
+    if (changes.length === 0) return;
+    const copies = join(journal.folder, "saved", put_back ? `${tests}-written` : tests);
+    if (put_back) await putBack(top, before, changes, copies);
+    else await saveAsBefore(top, before, changes, copies);
+    const nothing = put_back ? "removed" : "added";
+    journal.add({
+      ...{ kind: "foreign-change", files: firstOf(changes, (one) => one.path).map((one) => one.path) },
+      ...{ put_back, saved: changes.some((one) => one.how !== nothing) ? relative(top, copies) : null },
+    });
+  };
+  await say(
+    since.filter((one) => followed.has(one.path)),
+    true,
+  );
+  await say(
+    since.filter((one) => !followed.has(one.path)),
+    false,
+  );
+}
+
+export function branchOf(state: State): string {
+  const { origin, branch } = state.created.repositories.main;
+  return state.what === "wave" || beforeCode(state) ? origin : branch;
+}
+
+/** Where the project went, if it is not any more where this work is. */
+export async function movedTo(top: string, state: State): Promise<string | null> {
+  const { commit } = state.created.repositories.main;
+  const now = await position(top);
+  return now.branch === branchOf(state) && now.commit === commit
+    ? null
+    : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
+}
+
+/** What moved during a launch: undone if it had to change nothing (CG-14), with a copy (CG-8A). */
+export async function doCompare(
+  begun: Begun,
+  state: State,
+  results: Results,
+  { launch: name, restore, undo: mayUndo, ...action }: Compare,
+) {
+  const { top, journal } = begun;
+  // What the code changes is seen as a whole, from its first launch.
+  const { began, changed: before } =
+    state.what === "run" && !mayUndo ? state : { began: null, changed: null };
+  const since = began?.at ?? action.since;
+  const { test } = state.created.settings;
+  const report = join(top, test.in, test.report);
+  // An agent that runs the tests leaves it: it is no part of the change.
+  if (!isFolder(report)) remove(report);
+  // On another branch, these files are not those of before: writing the old ones there would spoil it.
+  const moved = await movedTo(top, state);
+  // First: an ignored file that was staged by force would pass for a file of the project.
+  if (!moved) await unstage(top);
+  let after = await takePoint(top, restore);
+  const all = await between(top, began?.restore ?? restore, after);
+  const undo = mayUndo && !moved;
+  // Hidden by a rule that this launch has written: it goes in no commit.
+  const seen = mayUndo ? null : await unseenSince(top, since, after);
+  const during = began ? (await between(top, restore, after)).map((one) => one.path) : [];
+  const ours = [...during, ...(before?.files.map((one) => one.path) ?? [])];
+  let changes = all.filter(
+    ({ how, path }) =>
+      // What moved between two launches is of the tests or of somebody else, and was said.
+      (!began || ours.includes(path)) && (how !== "added" || !seen?.ignored.includes(path)),
+  );
+  // For a launch that may change nothing, all is put back: nobody asks whose it was.
+  const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
+  const yours = changes.filter((one) => one.how !== "added" && mine.includes(one.path));
+  const copies = join(journal.folder, "saved", name);
+  const out =
+    mayUndo || moved || yours.length > 0 || seen?.shown.length
+      ? []
+      : namedByNobody(begun, changes, [
+          ...plannedFiles(results),
+          ...(before?.files.map((one) => one.path) ?? []),
+          ...(filesSaid(journal.raw(name)) ?? changes.map((one) => one.path)),
+        ]);
+  if (out.length > 0) {
+    await putBack(top, began?.restore ?? restore, out, copies);
+    after = await takePoint(top, restore);
+    changes = changes.filter((one) => !out.includes(one));
+  }
+  if (undo) await putBack(top, restore, changes, copies);
+  else if (yours.length > 0) await saveAsBefore(top, began?.restore ?? restore, yours, copies);
+  const copied = undo
+    ? changes.some((one) => one.how !== "removed")
+    : yours.length > 0 || out.some((one) => one.how !== "removed");
+  const { ignored } = seen ?? (await unseenSince(top, since, restore));
+  // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
+  const shown = seen?.shown.slice(0, 20).join(", ");
+  const now = await look(top);
+  if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
+  const inside = now.out_of_reach.join(", ");
+  journal.add({
+    ...{
+      kind: "changed",
+      launch: name,
+      count: changes.length,
+      files: firstOf(changes, (one) => one.path),
+      yours: firstOf(yours, (one) => one.path).map((one) => one.path),
+      ignored: firstOf(ignored, (path) => path).slice(0, 20),
+      ignored_count: ignored.length,
+      after: undo ? restore : after,
+      undone: undo && changes.length > 0,
+      ...(out.length > 0 ? { taken_out: firstOf(out, (one) => one.path).map((one) => one.path) } : {}),
+    },
+    saved: copied ? relative(top, copies) : null,
+    // CG-87: what is written there is neither seen nor put back.
+    moved:
+      moved ??
+      (now.local_not_ours
+        ? ".runizer/local is not a folder of ours any more"
+        : inside
+          ? `nothing here can be seen nor put back: ${inside}`
+          : shown
+            ? `git ignored these files before, does not any more, and they were written: ${shown}. Whose they are cannot be told`
+            : null),
+  });
+}
+
+/**
+ * What a build or a try left (RN-51): changed, and neither planned nor said. What sets up an agent stops the run
+ * (CG-24); a rule of what git ignores would let out what it hid.
+ */
+function namedByNobody(begun: Begun, changes: readonly Change[], named: readonly string[]): Change[] {
+  const names = named.map((one) => relative(begun.top, resolve(begun.top, one)));
+  const set_up = setUpChanged(begun);
+  return changes.filter(
+    ({ path }) =>
+      basename(path) !== ".gitignore" &&
+      !set_up.includes(path) &&
+      !names.some((one) => path === one || path.startsWith(`${one}/`)),
+  );
+}
+
+/** The files that hold work of the human when the code begins: they may have made some since the start. */
+export const YOURS = "yours.json";

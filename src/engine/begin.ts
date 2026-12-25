@@ -17,7 +17,7 @@ import { Journal, journalsIn } from "../journal/index.ts";
 import { isAlive, now, random, system } from "../process/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import { branchTaken, follows, hideLocal, LOCAL, look } from "../workspace/index.ts";
-import { type Begun, setUpOf } from "./work.ts";
+import { type Begun, setUpOf } from "./compare.ts";
 
 export async function begin(given: Given): Promise<Begun> {
   const [project, harnesses] = await Promise.all([look(given.place), harnessesInstalled(given.place)]);

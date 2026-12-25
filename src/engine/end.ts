@@ -17,7 +17,7 @@ import { isNoFolder, kindOf, names, read, remove, removeFolder, write } from "..
 import type { Journal } from "../journal/index.ts";
 import { commitMessage, measuresOf, pageOf, pageOfWave, runMark } from "../report/index.ts";
 import { type Change, changedSince, commit, LOCAL, position, unstage } from "../workspace/index.ts";
-import type { Begun } from "./work.ts";
+import type { Begun } from "./compare.ts";
 
 export const METRICS = ".runizer/metrics";
 /** Where the measures wait for a commit. */

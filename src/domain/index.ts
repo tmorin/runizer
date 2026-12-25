@@ -21,11 +21,12 @@ export {
   STEPS,
   settingsRead,
   type Tokens,
+  TRIES_IN,
   UnknownKind,
   type WaveActivity,
 } from "./line.ts";
 export { type Common, isOver, stopped } from "./loop.ts";
-export { isDelicate, modelFor, SIZES, type Size } from "./model.ts";
+export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,
@@ -34,7 +35,7 @@ export {
   type Refused,
   type Result,
 } from "./result.ts";
-export type { Work } from "./run/code.ts";
+export { filesSaid, type Work } from "./run/code.ts";
 export type { Action } from "./run/decide.ts";
 export { type Answered, type Given, readAnswered, readGiven } from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";

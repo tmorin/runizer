@@ -153,6 +153,8 @@ export interface Changed {
   readonly ignored: readonly string[];
   readonly ignored_count: number;
   readonly planned: readonly string[];
+  /** Named by nobody, and put back by the script. */
+  readonly taken_out?: readonly string[] | undefined;
   /** Tests that passed before the code, and are not among those that pass now (RN-51). */
   readonly missing: readonly string[];
   readonly must_stay: readonly string[];
@@ -174,7 +176,7 @@ export function changeText(
 ): string {
   const { did, design, files_added } = fields;
   const files = changed.files.map(({ path, how }) => {
-    const reason = files_added.find((one) => one.file === path)?.reason;
+    const reason = files_added.find((one) => one.file === path || one.file.endsWith(`/${path}`))?.reason;
     const planned = changed.planned.includes(path);
     return `- ${JSON.stringify(path)}, ${how}${planned ? "" : `; **outside the plan**, ${reason ? `the author says: ${JSON.stringify(reason)}` : "and the author does not say why"}`}`;
   });
@@ -183,6 +185,11 @@ export function changeText(
     ...(changed.ignored_count > 0
       ? [
           `**Written too, but ignored by git, so never in the commit** (${changed.ignored_count}): ${changed.ignored.map((one) => JSON.stringify(one)).join(", ")}. If the change needs one of them, that is a serious finding.`,
+        ]
+      : []),
+    ...(changed.taken_out?.length
+      ? [
+          `**Put back by the script,** for neither the plan nor the author names them: ${changed.taken_out.map((one) => JSON.stringify(one)).join(", ")}. If the change needs one of them, that is a serious finding.`,
         ]
       : []),
     `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${changed.tests !== null ? ", by the tasks before this one too" : ""}; read the files added.`,

@@ -43,6 +43,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | AG-11 | A | An author chooses by the principles (CG-6D), marks what it chose, and says what it could not do. Reads its result once before it returns it (GD-04), but its verdict does not count |
 | AG-12 | V | A validator judges against the criteria alone, repairs nothing, and shows the place of each finding. Finding nothing is a valid answer. `serious` is what makes a criterion false; the rest is `noted` |
 | AG-13 | A | A diagnosis looks for why the work does not advance, and gives one direction. It neither does the work nor judges it again, except the open findings, which it upholds or closes |
+| AG-14 | S, A, V | Each launch finds an empty folder for its tries and its logs, `local/try/`, removed when it returns. A validator repairs nothing, but tries what reading does not settle, on an example of its own |
 
 ## 2. The authors
 
@@ -85,7 +86,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | `review-tech-analysis` | a technical analysis | are the criteria those of the need? are the conditions the same for all? it launches again the measure that decides | |
 | `review-roadmap` | the roadmap | WV-33, RN-36, CG-6E, CG-6H | |
 | `review-plan` | needs, design and planning; alone: facts and cause too | RN-32, RN-36, RN-A2, CG-6E, CG-6H, CG-A5 | the commands judged harmless |
-| `read-task` | the change of one task, hard or sensitive | its task and its check; for a test changed, the question of RN-52 | |
+| `read-task` | the change of one task that is sensitive | its task and its check; for a test changed, the question of RN-52 | |
 | `verification` | the change not read yet, the checks by reading, the list of the script | RN-52, RN-53 | an answer for each statement `K`, by its id, and not for the questions of the brief; the new name of a test |
 | `review-repair` | the change of a `repair` | are the two intentions kept? was a test made weaker? | |
 | `review-knowledge` | the operations | KN-21 to KN-23, KN-25, KN-32, KN-34, RN-62 | the commands judged harmless (KN-12) |

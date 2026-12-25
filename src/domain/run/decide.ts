@@ -3,7 +3,7 @@ import { afterReading, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
-import { isDelicate } from "../model.ts";
+import { isReadAlone } from "../model.ts";
 import type { Statement, Statements } from "../statements.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
@@ -79,7 +79,7 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
   return write(begins("running", said.again as Phase, "rework"));
 }
 
-/** The first task that has not passed: its work, its check by the script, its reader if it is delicate (RN-40 to RN-43). */
+/** The first task that has not passed: its work, its check by the script, its reader if it is sensitive (RN-40 to RN-43). */
 function tasks(run: Run, { needs, planning, task, "read-task": read }: Results): Action {
   if (!needs) throw new Error("the code of needs that are not known");
   // Each waits only for tasks listed before it (RN-30): their order is enough.
@@ -98,7 +98,7 @@ function tasks(run: Run, { needs, planning, task, "read-task": read }: Results):
   const check = asked.find((one) => !run.checks[one.id]);
   if (check) return seenAlone(run, check);
   const no = asked.filter((one) => run.checks[one.id] === "no").map((one) => `${one.id} (${one.test}): no`);
-  if (no.length === 0 && isDelicate(work) && !read) return launch(run, "read-task", attempt);
+  if (no.length === 0 && isReadAlone(work) && !read) return launch(run, "read-task", attempt);
   const against = [...no, ...(read?.statements.F ?? []).filter(isAgainst).map(foundIn)];
   if (against.length === 0) return write(taskMoves(id, "running", "passed", "check-passed"));
   if (attempt < TRIES[run.created.settings.profile])

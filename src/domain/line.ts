@@ -80,6 +80,8 @@ export const isReader = (one: Activity): one is Reader => documentOf(one)?.reade
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
 /** Only these may change the files (AG-20). */
+/** Where any agent may try something, and write its logs: made for each launch, and removed after it (AG-14). */
+export const TRIES_IN = ".runizer/local/try";
 export const mayChange = (one: Activity): boolean => one === "task" || one === "light-work";
 
 /** Tokens by kind; `null` is "unknown", never zero (CG-72). */
@@ -189,7 +191,9 @@ const contents = [
     after: z.string(),
     /** Put back as before (CG-14). */
     undone: z.boolean(),
-    /** Where copies are: of what was undone, or of files of the human as they were. */
+    /** Changed by the code, and named by nobody: put back, what the author said being whole (RN-51). */
+    taken_out: z.array(z.string()).optional(),
+    /** Where copies are: of what was undone or taken out, or of files of the human as they were. */
     saved: z.string().nullable(),
     /** An agent has made a commit, or changed branch. */
     moved: z.string().nullable(),

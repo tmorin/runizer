@@ -130,7 +130,7 @@ test("RN-43 CG-42 a sensitive task is read at once; its finding is a round, that
 
 test("CG-83 a reader of a task sees what this task changed; the commit holds what all of them did", (t) => {
   const { project } = start(
-    ...([t, asked, design, planned({}, { work: "hard" }), pass, code[0]] as const),
+    ...([t, asked, design, planned({}, { work: "sensitive" }), pass, code[0]] as const),
     ...[{ result: task(), files: { "docs/help.md": "How to export\n" } }, pass, code[2]],
   );
   const read = project.launches()[6]?.brief ?? "";
@@ -265,6 +265,16 @@ test("EN-39 CG-8B what the tests write between two tasks is no part of the chang
   const other = run({ "out.txt": "by the task" }).project;
   assert.equal(other.git("status", "--porcelain"), "");
   assert.match(other.launches()[6]?.brief ?? "", /"out\.txt", added; \*\*outside the plan/);
+});
+
+test("RN-43 RN-51 S-171 a hard task waits for the last reader, who is told what each task left", (t) => {
+  const first = { ...code[0], files: { ...FILES, "left.log": "x" }, unnamed: ["left.log"] };
+  const { project, said } = start(
+    ...([t, asked, design, planned({ work: "hard" }), pass, first, ...code.slice(1)] as const),
+  );
+  assert.match(said, /Done\.\nOne commit/);
+  assert.deepEqual(launched(project).slice(4), ["task 1", "task 1", "verification 1"]);
+  assert.match(project.launches().at(-1)?.brief ?? "", /Put back by the script,.*"left\.log"/);
 });
 
 test("CG-C2 the test of a task, taken out by a later one, is missed at the verification", (t) => {

@@ -126,9 +126,18 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
-    if (one.kind === "changed" && one.ignored_count > 0 && (one === last || !writers.includes(one.launch)))
+    if (one.kind === "changed")
       return [
-        `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
+        ...(one.taken_out
+          ? [
+              `- ${one.launch}: changed, named by nobody, and put back: ${one.taken_out.map(code).join(", ")}${one.saved ? `; a copy is in ${code(one.saved)}` : ""}`,
+            ]
+          : []),
+        ...(one.ignored_count > 0 && (one === last || !writers.includes(one.launch))
+          ? [
+              `- ${one.launch}: ${one.ignored_count} files that git ignores were written meanwhile. They are not in the commit, and have no copy: ${one.ignored.map(code).join(", ")}`,
+            ]
+          : []),
       ];
     return one.kind === "noted" ? [`- ${told(one.text)}`] : [];
   });

@@ -91,8 +91,13 @@ function sayContent(line: LineContent): string | null {
       return null;
   }
 }
-function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">): string | null {
-  if (count === 0) return null;
+function saidChanged(line: LineOf<"changed">): string | null {
+  const { launch, count, files, undone, saved, taken_out } = line;
+  const copies = saved ? `; a copy is in ${saved}` : "";
+  const out = taken_out
+    ? `  ${launch}: named by nobody, and put back: ${shown(taken_out.join(", "))}${copies}`
+    : null;
+  if (count === 0) return out;
   const names =
     shown(
       files
@@ -100,8 +105,8 @@ function saidChanged({ launch, count, files, undone, saved }: LineOf<"changed">)
         .map((one) => one.path)
         .join(", "),
     ) + (count > 10 ? ", ..." : "");
-  const copies = saved ? `; a copy is in ${saved}` : "";
-  return `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}${copies}`;
+  const said = `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}`;
+  return out ? `${said}\n${out}` : said + copies;
 }
 function sayState({ of, task, to, phase, step, why }: LineOf<"state">): string {
   if (of === "task")

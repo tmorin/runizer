@@ -1,5 +1,7 @@
 // The verification of the whole, and the way back from it (spec-03, section 6).
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, K, N, needs, task, verdict, work } from "../tools/results.ts";
@@ -27,19 +29,66 @@ test("RN-52 RN-55 CG-44 refused twice by the reader of the whole: no commit, and
   assert.match(brief, /"src\/total\.js", changed\n/);
 });
 
-test("RN-51 a file outside the plan is given to the reader as such", (t) => {
+test("RN-51 a file outside the plan is given to the reader as such; one that nobody names is put back", (t) => {
   const project = new Project(t);
-  const added = [{ file: "said.js", reason: "used twice" }];
-  const files = { ...FILES, "said.js": "", "hidden.js": "" };
+  const added = [{ file: join(project.top, "said.js"), reason: "used twice" }];
+  const files = { ...FILES, "said.js": "", "left.log": "x", "package.json": "{}" };
   project.agentsAnswer(
     { result: needs() },
-    { result: work({ files_added: added }), files },
+    { result: work({ files_added: added }), files, unnamed: ["said.js", "left.log", "package.json"] },
     { result: verdict() },
   );
-  project.runizer("start", "--run", "x");
+  const { stdout } = project.runizer("start", "--run", "x");
   const brief = project.launches()[2]?.brief ?? "";
   assert.match(brief, /"said\.js", added; \*\*outside the plan\*\*, the author says: "used twice"/);
-  assert.match(brief, /"hidden\.js", added; \*\*outside the plan\*\*, and the author does not say why/);
+  assert.match(brief, /Put back by the script,\*\* .*: "left\.log", "package\.json"\. If/);
+  assert.match(
+    stdout,
+    /L2: named by nobody, and put back: left\.log, package\.json; a copy is in[\s\S]*Done\./,
+  );
+  assert.match(page(project), /named by nobody, and put back: `left\.log`, `package\.json`; a copy is in/);
+  assert.equal(project.read("package.json"), '{"type":"module"}\n');
+  assert.equal(project.read(`${project.runs()[0]}/saved/L2/left.log`), "x");
+  assert.doesNotMatch(project.git("show", "--name-only", "--format=", "HEAD"), /left|package/);
+  assert.equal(project.git("status", "--porcelain"), "");
+});
+
+test("RN-51 CG-15 what a wrong form left stays, for the reader", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(
+    { result: needs() },
+    { result: { nonsense: true }, files: { ...FILES, "kept.js": "" } },
+    { result: work() },
+    { result: verdict() },
+  );
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /Done\./);
+  assert.match(
+    project.launches()[3]?.brief ?? "",
+    /"kept\.js", added; \*\*outside the plan\*\*, and the author/,
+  );
+  const commit = project.git("show", "--name-only", "--format=", "HEAD");
+  assert.match(commit, /^kept\.js$/m);
+});
+
+test("AG-14 CG-B9 tries have a folder, emptied each time; the first agent writes there before the plan is paid", (t) => {
+  const project = new Project(t);
+  const files = { ".runizer/local/try/first.txt": "x" };
+  const refused = [{ tool_name: "Write", tool_input: { file_path: "/p/.runizer/local/try/first.txt" } }];
+  const no = { ...needs(), outcome: "handed-back", reason: "I may not write" };
+  project.agentsAnswer({ result: no, refused });
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /Given up: the harness does not let an agent write \(Write .*first\.txt\)/);
+  project.agentsAnswer(
+    { result: needs(), files },
+    { result: work(), files: FILES, runs: ["cp", ".runizer/local/try/first.txt", "found.txt"] },
+  );
+  project.runizer("start", "--run", "x");
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(briefs[0] ?? "", /Before anything else,\*\* write a file/);
+  assert.doesNotMatch(briefs[1] ?? "", /Before anything else/);
+  assert.equal(existsSync(join(project.top, "found.txt")), false);
+  assert.equal(existsSync(join(project.top, ".runizer/local/try")), false);
 });
 
 test("RN-55 what the reader of a light run refuses makes one task; all is tested and read again, and committed", (t) => {

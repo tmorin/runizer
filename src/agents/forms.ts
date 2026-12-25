@@ -114,7 +114,7 @@ export const EXAMPLE_OF_WORK = {
 /** The same for a light work and for a task. */
 export const DID = `- **Facts:** each \`E\` always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
 - **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
-- **\`files_added\`:** the files you changed that nobody had named, each with its reason.
+- **\`files_added\`:** the files you changed that nobody had named, each with its reason. The script puts back any other: what a build or a test leaves needs no cleaning, and what the change needs must be named.
 - **\`fields\`:** also ${OTHER}. No other key.`;
 
 const LIGHT_WORK = `- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`.
