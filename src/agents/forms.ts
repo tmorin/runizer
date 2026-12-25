@@ -104,7 +104,6 @@ export const EXAMPLE_OF_WORK = {
     did: "`toLine` writes the columns; a value that holds a comma is put between quotes",
     design: "One function turns an invoice into a line; the page calls it for each one.",
     subject: "feat(export): give the invoices as CSV",
-    tests_written: ["no invoice", "a comma in a name"],
     files_added: [{ file: "src/columns.js", reason: "the list was inside the page, and is now used twice" }],
     not_light: "",
   },
@@ -113,7 +112,7 @@ export const EXAMPLE_OF_WORK = {
 
 /** The same for a light work and for a task. */
 export const DID = `- **Facts:** each \`E\` always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
-- **\`tests_written\`:** their names as the runner writes them. Those named by the checks are looked for with these exact names.
+- **Tests:** the script looks for those that the checks name, by these exact names.
 - **\`files_added\`:** the files you changed that nobody had named, each with its reason. The script puts back any other: what a build or a test leaves needs no cleaning, and what the change needs must be named.
 - **\`fields\`:** also ${OTHER}. No other key.`;
 

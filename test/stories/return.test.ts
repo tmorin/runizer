@@ -71,6 +71,21 @@ test("RN-51 CG-15 what a wrong form left stays, for the reader", (t) => {
   assert.match(commit, /^kept\.js$/m);
 });
 
+test("RN-51 CG-24 a test hidden in the folder of Runizer is said, as what git ignores is", (t) => {
+  const project = new Project(t);
+  const hidden = ".runizer/local/hidden.test.js";
+  project.agentsAnswer(
+    { result: needs() },
+    { result: work(), files: { ...FILES, [hidden]: "" }, unnamed: [hidden] },
+    { result: verdict() },
+  );
+  project.runizer("start", "--run", "x");
+  assert.match(
+    project.launches()[2]?.brief ?? "",
+    /ignored by git, so never in the commit.*hidden\.test\.js/,
+  );
+});
+
 test("AG-14 CG-B9 tries have a folder, emptied each time; the first agent writes there before the plan is paid", (t) => {
   const project = new Project(t);
   const files = { ".runizer/local/try/first.txt": "x" };

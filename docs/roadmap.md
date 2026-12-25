@@ -79,7 +79,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.1 A wave that goes to its end** | | |
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
 | WP-26 | **From the need to the roadmap** (finished, `ana/ana-20261224-wp-26.md`) | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made; a broken link is refused |
-| WP-06 | **The full run** | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
+| WP-06 | **The full run** (finished, `ana/ana-20261225-wp-06.md`) | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
 | WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; observation of the criteria; the page and `trace` | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
 | | **0.2 The first use** | | |
@@ -145,7 +145,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | When | What is played on it | What it says of Runizer |
 | --- | --- | --- |
 | End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? **Yes, once** (`ana/ana-20261224-wp-26.md`) |
-| WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? |
+| WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly; the judge prefers the change of Claude Code alone, made for a fifth of the price** (`ana/ana-20261225-wp-06.md`) |
 | WP-27, end of 0.1 | wave 1, to its closing | does each demand lead to its proof, with no hand of ours? |
 | 0.2 | `archicode validate`, a run alone, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |
 | 0.3 | what failed before, played again | does it find another way by itself? |

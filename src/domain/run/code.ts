@@ -9,7 +9,6 @@ export const subject = text.max(200).refine((one) => !/[\r\n]/.test(one), "one l
 /** What the author of a change says of it. */
 export const did = {
   did: text,
-  tests_written: z.array(text),
   files_added: z.array(z.strictObject({ file: z.string().min(1), reason: text })),
   other_needs: otherNeeds,
 };

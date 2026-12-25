@@ -10,7 +10,6 @@ const separator = {
 };
 const did = {
   did: "`toLine` writes the columns; a value that holds a comma is put between quotes",
-  tests_written: ["no invoice", "a comma in a name"],
   files_added: [{ file: "src/columns.js", reason: "the list was inside the page, and is now used twice" }],
 };
 

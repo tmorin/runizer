@@ -66,6 +66,9 @@ const closed = (path: string): boolean => {
   return kind !== null && kind !== "link" && !isReadable(path);
 };
 
+/** What Runizer writes there while an agent works. Anything else is of nobody: a test could hide in it. */
+const OURS = ["waves", "metrics", "restore", "try"];
+
 /** The files written after this time that the restore point does not hold (CG-85). */
 export interface Unseen {
   /** Git ignores them. */
@@ -80,7 +83,7 @@ export async function unseenSince(top: string, time: string, point: Point): Prom
   const known = new Set(await namesIn(top, point));
   const recent = (await list()).filter(
     (path) =>
-      !path.startsWith(`${LOCAL}/`) &&
+      !OURS.some((one) => path.startsWith(`${LOCAL}/${one}/`)) &&
       (hidden.has(path) || !known.has(path)) &&
       changedAfter(join(top, path), time),
   );

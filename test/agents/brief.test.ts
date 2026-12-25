@@ -78,7 +78,7 @@ test("GD-02 PR-16 no id of a requirement, no harness, no link in a brief", () =>
 
 test("RN-90 AG-20 the brief of the light work: its guide, its form, and the files that it may change", () => {
   const brief = briefOf(job("light-work"));
-  for (const said of ["Your role: author", "Test first", '"tests_written"', "those named by the needs"])
+  for (const said of ["Your role: author", "Test first", '"files_added"', "those named by the needs"])
     assert.ok(brief.includes(said), said);
   assert.match(briefOf(job("task")), /Test first[\s\S]*those named by your task/);
   for (const other of ALL.filter((one) => one !== "light-work" && one !== "task"))

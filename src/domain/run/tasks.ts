@@ -38,7 +38,6 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
     fields: {
       ...work?.fields,
       did: all.map((one) => one.name + one.fields.did).join("\n"),
-      tests_written: all.flatMap((one) => one.fields.tests_written),
       files_added: all.flatMap((one) => one.fields.files_added),
       other_needs: all.flatMap((one) => one.fields.other_needs ?? []),
       ...{ design: design_said, subject },

@@ -319,7 +319,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 ]
 ```
 
-**`from`, `sources`, `ruled_out`, `set_aside`, `against`, `changed_on_purpose`, `tests_written`** are lists; the last five hold plain texts. `files_added` holds objects, `file` and `reason`.
+**`from`, `sources`, `ruled_out`, `set_aside`, `against`, `changed_on_purpose`** are lists; the last four hold plain texts. `files_added` holds objects, `file` and `reason`.
 
 **Fields, by activity.** Every author may also return `other_needs`, what it met on the way: a list, each with a title and a text.
 
@@ -335,7 +335,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
 | `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |
-| `task`, `light-work` | `did`; `files_added`, with the reason; `tests_written`; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
+| `task`, `light-work` | `did`; `files_added`, with the reason; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
 | `retrospective`, `knowledge` | `operations`, below; `reported`: what is false and may not be changed, or disagrees (KN-33, KN-37), with its sources; `still_true`: items named by the design and seen again (RN-60); `advice`, `other_needs`; `rules` and `decisions` proposed |
 | `observation` | `answers`: for each `C`, `yes`, `no`, `cannot-tell`, with `place`; `to_try` |

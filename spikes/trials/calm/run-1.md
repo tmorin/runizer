@@ -1,6 +1,6 @@
 # The first run of the CALM wave, alone (WP-06)
 
-Written before the first launch (S-155). The steps, their questions and what each answer changes are in `docs/dev/wp-06.md`, section 4.
+Written before the first launch (S-155). What it taught is in `docs/ana/ana-20261225-wp-06.md`.
 
 ## The need, given as it is
 
@@ -110,11 +110,6 @@ One launch, 3.46 $, 25 minutes from start to end, and no help from the human; Ru
 
 **The judge would merge the change of Claude Code alone,** for the third row from the end. In defence of Runizer, by the author of this report and not by the judge: the need is the first run of a roadmap, whose second run (`r02`) exports the rest; Runizer kept to what `init` writes, and said so on its page among what was chosen and not confirmed. But Claude Code alone already gives most of what `r02` would pay another run for. The two other defects hold.
 
-## What is learnt
+## Where the 17.11 $ went
 
-1. **On one need that one agent can do, the machinery cost five times more, and the result is not better.** What it adds here is the link from each demand to its proof, the losses said, and a scope that is kept. Whether it adds more on a whole roadmap is the question of WP-27: this trial does not say it.
-2. **Where the 17.11 $ went:** needs, design and planning 3.11 $; their two readings 1.79 $; the tasks as they landed 3.77 $; their five readings 2.54 $; the reading of the whole 0.94 $; the launches of the starts that stopped 4.96 $, partly used again (0.76 $ lost, 1.10 $ by the defects of Runizer, 3.10 $ for T2). Without any stop: about 12 to 15 $, still about four times more.
-3. **A missing right is found after the plan is paid.** It stopped two starts of five. An agent invents its commands as it goes: a list made by the plan would not hold them all.
-4. **Neither the reader of the tasks nor that of the whole saw the nesting lost,** though the need says "anything". The judge found it by a workspace of its own; writing one had been refused to both readers by the rights.
-
-**Corrected since (S-171):** the readers have a folder for their tries; what nobody names is put back by the script; a hard task is read with the whole only; the right to write is tried by the first agent. **Not corrected:** a right refused in the middle of a run still stops it, and Runizer does not go on by itself before 0.4. That is what cost the most here.
+Needs, design and planning 3.11 $; their two readings 1.79 $; the tasks as they landed 3.77 $; their five readings 2.54 $; the reading of the whole 0.94 $; the launches of the starts that stopped 4.96 $, partly used again (0.76 $ lost, 1.10 $ by the defects of Runizer, 3.10 $ for T2). Without any stop: about 12 to 15 $, still about four times more.

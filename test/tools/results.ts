@@ -39,7 +39,7 @@ export const work = (fields: object = {}) => ({
   ...result,
   fields: {
     ...{ did: "The total is rounded", design: "One rounding, at the end.", subject: "fix: round the total" },
-    ...{ tests_written: ["total has two decimals"], files_added: [], ...fields },
+    ...{ files_added: [], ...fields },
   },
 });
 
@@ -67,7 +67,7 @@ export const ALL_WELL = [{ result: needs() }, { result: work(), files: FILES }, 
 /** What the author of a task gives. */
 export const task = (fields: object = {}) => ({
   ...result,
-  fields: { ...PLAN_EXAMPLES.task.fields, tests_written: [], files_added: [], ...fields },
+  fields: { ...PLAN_EXAMPLES.task.fields, files_added: [], ...fields },
 });
 /** The plan of a run that is not light, and the reader who has nothing against it. */
 export const PLAN_OF_RUN = {

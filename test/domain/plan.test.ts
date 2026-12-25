@@ -58,7 +58,7 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
   ["a kind of work that does not exist", "planning", {}, { work: "easy" }, /T1: work/],
   ["an action", "planning", {}, { type: "I", id: "I1" }, /type I; allowed here: T/],
   ["a subject of two lines", "planning", { subject: "a\nb" }, {}, /fields\.subject: one line/],
-  ["a task that does not say its tests", "task", { tests_written: undefined }, {}, /fields\.tests_written/],
+  ["a task that does not say its files", "task", { files_added: undefined }, {}, /fields\.files_added/],
   ["a reader who refuses for nothing", "read-task", {}, { severity: "noted" }, /outcome: rework, without/],
   ["a reader of the plan who repairs", "review-plan", {}, { type: "T", id: "T9" }, /type T; allowed here: F/],
   [
