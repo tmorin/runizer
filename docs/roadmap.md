@@ -37,10 +37,10 @@ At each one the operator says "go on", or we stop and think.
 | When | The question | With what |
 | --- | --- | --- |
 | **After 0.1** | Is a need well cut into runs, and followed to its end? | wave 1 of the real use (section 7) |
-| **After 0.5** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | need 8 of the comparison (`ana/ana-20261222-comparison.md`), and wave 2 of the real use |
+| **After 0.5** | Does a wave hold for hours, alone, and does its result serve? Does our own engine still suit (S-89)? | wave 2 of the real use |
 | **After 0.6** | Does it serve on real, old projects, before it grows (0.7, 0.8) and is opened to others? | the projects of the operator |
 
-**What "better" means** (time of the human, hidden tests passed, defects found later, tokens) is written by the operator before the first trial.
+**What is judged:** how the change was carried, and what of it the project keeps, from the need to the proof; never the code against that of another tool (S-172).
 
 ## 3. What a version does while the rest is missing
 
@@ -145,8 +145,8 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | When | What is played on it | What it says of Runizer |
 | --- | --- | --- |
 | End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? **Yes, once** (`ana/ana-20261224-wp-26.md`) |
-| WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly; the judge prefers the change of Claude Code alone, made for a fifth of the price** (`ana/ana-20261225-wp-06.md`) |
-| WP-27, end of 0.1 | wave 1, to its closing | does each demand lead to its proof, with no hand of ours? |
+| WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly. And why it was made so is not kept in the project** (`ana/ana-20261225-wp-06.md`) |
+| WP-27, end of 0.1 | wave 1, to its closing | does each demand lead to its proof, with no hand of ours, and can someone who only has the project find why each thing is there? |
 | 0.2 | `archicode validate`, a run alone, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |
 | 0.3 | what failed before, played again | does it find another way by itself? |
 | 0.5 | wave 2: links to decisions and rules, points of access | does what wave 1 learnt serve? |

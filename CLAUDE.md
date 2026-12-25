@@ -14,6 +14,8 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 
 **The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.1 of `docs/roadmap.md`, a wave that goes from the need to its closing.
 
+**What Runizer is judged on (S-172):** how it carries a change through the life of a software, and what of it the project keeps: need, requirements, functional or not, design, plan, proofs, journal. Never the code against Claude Code alone.
+
 ## Before a change
 
 - `docs/CLAUDE.md` says which document holds what, and which one wins.

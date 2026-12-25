@@ -8,6 +8,8 @@ concern: On which needs is Runizer compared with the direct use of Claude Code, 
 
 # The comparison with Claude Code alone
 
+**Closed (S-172):** no longer a way to judge Runizer. Kept for what was seen.
+
 Asked by S-79 and S-83. The operator proposed `tmorin/archicode` (public, MIT; Java, JavaScript, Rust). Chosen before any result. Commits checked; nothing was built.
 
 ## 1. The needs
