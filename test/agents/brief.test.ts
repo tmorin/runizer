@@ -183,3 +183,10 @@ test("the guides: ids and links go, the words stay", () => {
   assert.equal(part("# A\n\n## One\n\nx\n\n## Two\n\ny\n", "Two"), "y");
   assert.throws(() => part("# A", "One"), /One is missing/);
 });
+
+test("CG-13 who may write a fact is told that it has its sources: without them the result is refused", () => {
+  for (const activity of ALL) {
+    const brief = briefOf(job(activity));
+    if (/Statements allowed.*`E`/.test(brief)) assert.match(brief, /`sources`/, activity);
+  }
+});

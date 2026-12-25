@@ -1,7 +1,7 @@
 // What a run in the full form asks between its needs and its verification.
 import type { PlanActivity } from "../domain/index.ts";
 import { OTHER, result, SOURCES } from "./example.ts";
-import { DID } from "./forms.ts";
+import { DID, EXAMPLE_OF_WORK } from "./forms.ts";
 import { reviewRules } from "./wave-forms.ts";
 
 const separator = {
@@ -55,7 +55,13 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
     "design, K1",
     "Nothing says what the user gets when a page does not come: half a file would pass for whole. Right when the design says it, and a check sees it",
   ),
-  task: result([{ ...separator, id: "D3" }], did),
+  task: result(
+    [
+      { ...EXAMPLE_OF_WORK.statements[0], id: "E3" },
+      { ...separator, id: "D3", from: ["E3", "K1"] },
+    ],
+    did,
+  ),
   "read-task": finding(
     "K1",
     "src/export.js:12",

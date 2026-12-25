@@ -118,10 +118,13 @@ export const everyOne = (statements: Statements | undefined): Named[] =>
   KINDS.flatMap((kind): readonly Named[] => statements?.[kind] ?? []);
 const KINDS = Object.keys(forms) as Kind[];
 
-/** Links to a statement that does not exist (CG-C1). Knowledge and tests to repair are not given yet. */
+/** Links to a statement that does not exist (CG-C1). Knowledge and tests to repair are not given yet. A finding is of a
+ * reading, not of the chain: an agent may cite the one it was given, though its round is over. */
 export const brokenLinks = (all: readonly Named[], known: ReadonlySet<string>): string[] =>
   all.flatMap((one) =>
-    one.from.filter((name) => !known.has(name)).map((name) => `${one.id}: from: ${name} does not exist`),
+    one.from
+      .filter((name) => !/^F\d+$/.test(name) && !known.has(name))
+      .map((name) => `${one.id}: from: ${name} does not exist`),
   );
 
 /** All the names met from these ones, by what each leads to. */

@@ -277,8 +277,8 @@ test("CG-C2 the test of a task, taken out by a later one, is missed at the verif
 });
 
 test("CG-08 a task knows the names that the rounds of another one have used", (t) => {
-  const [D3] = PLAN_EXAMPLES.task.statements;
-  const chose = (...ids: string[]) => ({ ...task(), statements: ids.map((id) => ({ ...D3, id })) });
+  const D3 = PLAN_EXAMPLES.task.statements.at(-1);
+  const chose = (...ids: string[]) => ({ ...task(), statements: ids.map((id) => ({ ...D3, id, from: ["K1"] })) });
   const { project } = start(
     t,
     ...all,
@@ -317,4 +317,16 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
   );
   assert.match(said, /no demand\*\*\n {2}- FR2, required: .*\n {4}- K3\. /);
   assert.match(said, /not confirmed\n\n- D1. Euros\n {2}- set aside: cents/);
+});
+
+test("CG-C1 the author of a task may cite the finding that it was given", (t) => {
+  const left = { result: { ...pass?.result, statements: [{ ...F1, severity: "noted" }] } };
+  const cites = PLAN_EXAMPLES.design.statements.map((one) => ({ ...one, id: "D9", from: ["T1", "F1"] }));
+  const first = { result: { ...task(), statements: cites }, files: FILES };
+  const { project, said } = start(t, asked, design, planning, left, first, ...code.slice(1));
+  assert.match(
+    project.launches()[4]?.brief ?? "",
+    /Left open by the agent who read the plan[\s\S]*"id":"F1"/,
+  );
+  assert.match(said, /Done\.\nOne commit/);
 });

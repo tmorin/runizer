@@ -158,6 +158,7 @@ ${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
 - **\`fields\`:** \`not_observed\`, a list of texts, empty if there is none; ${OTHER}. The test command is known: do not return it.
 - **Hand back** only if the need is already met, contradicts the facts, or asks only for what no agent may change.`,
   cause: `- **Statements allowed:** \`U\` and \`E\`. ${NEW_FACTS}.
+${SOURCES}
 - **\`tried\`:** how you tried to prove it wrong. For a gain, the cause is what prevents it today.
 - **\`fields\`:** ${OTHER}.
 - **Hand back** only if no cause can be shown.`,
