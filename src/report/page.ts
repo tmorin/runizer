@@ -50,7 +50,7 @@ function resultOf(lines: readonly Line[], run: Run, results: Results): string[] 
   const files =
     changed?.files.map(
       (one) =>
-        `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? "" : ", outside the plan"}`,
+        `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? servedBy(one.path, planning?.statements.T ?? [], needs) : ", outside the plan"}`,
     ) ?? [];
   const authors = [needs, design, planning, work];
   const { noted, undone } = meanwhile(lines);
@@ -106,6 +106,19 @@ function resultOf(lines: readonly Line[], run: Run, results: Results): string[] 
       afterwards(run),
     ),
   ];
+}
+
+/** Why a file changed: no name of a statement is written in the code (CG-C8), so the page leads from one to the other. */
+function servedBy(path: string, tasks: readonly Statement<"T">[], needs: Needs | undefined): string {
+  const each = tasks
+    .filter((one) => one.files.includes(path))
+    .map(({ id, check, from: own }) => {
+      const names = "length" in check ? check : [];
+      const asked = (needs?.statements.K ?? []).filter((one) => names.includes(one.id));
+      const from = "length" in check ? [...new Set(asked.flatMap((one) => one.from))] : own;
+      return from.length > 0 ? `${id} for ${from.join(", ")}` : id;
+    });
+  return each.length > 0 ? `: ${told(each.join("; "))}` : "";
 }
 
 /** A test that this command does not reach proves nothing here: the count says it. */
@@ -253,7 +266,14 @@ function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> 
   return `${answer}, ${how}`;
 }
 
-const SCOPES = { complete: "all the tests", sample: "one test, to try", check: "the tests of its checks" };
+/** How many passed says nothing of one test: a runner may count each file that it opened. */
+const saidOf = (ended: LineOf<"tests-ended">, started: LineOf<"tests-started"> | undefined): string =>
+  started?.scope === "check"
+    ? started.names
+        .map((one) => `${code(one)}, ${ended.seen.includes(one) ? "" : "not "}seen to pass`)
+        .join("; ")
+    : `${started?.scope === "sample" ? "one test, to try" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
+
 /** Of all that was launched, what each task took: its author, its reader, its tests. */
 export function figures(lines: readonly Line[]): string[] {
   const activity = new Map(
@@ -264,18 +284,18 @@ export function figures(lines: readonly Line[]): string[] {
   const byTask = new Map<string, { ms: number; read: (number | null)[]; written: (number | null)[] }>();
   let task: string | null = null;
   let all = 0;
-  const scopes = new Map<string, LineOf<"tests-started">["scope"]>();
+  const started = new Map<string, LineOf<"tests-started">>();
   const rows = lines.flatMap((line) => {
     if (line.kind === "state" && line.task) task = line.to === "running" ? line.task : null;
     const mine = task ? (byTask.get(task) ?? { ms: 0, read: [], written: [] }) : null;
     if (task && mine) byTask.set(task, mine);
     const who = task ? `${task}, ` : "";
-    if (line.kind === "tests-started") scopes.set(line.tests, line.scope);
+    if (line.kind === "tests-started") started.set(line.tests, line);
     if (line.kind === "tests-ended") {
       all += line.duration_ms;
       if (mine) mine.ms += line.duration_ms;
       return [
-        `| ${line.tests} | ${who}${SCOPES[scopes.get(line.tests) ?? "complete"]}: ${line.passed} passed, ${line.failed} failed | ${seconds(line.duration_ms)} | | |`,
+        `| ${line.tests} | ${who}${saidOf(line, started.get(line.tests))} | ${seconds(line.duration_ms)} | | |`,
       ];
     }
     if (line.kind !== "launch-ended") return [];

@@ -55,6 +55,7 @@ test("RN-02 RN-40 a run that is not light is planned, read, then done task by ta
   assert.match(briefs[1] ?? "", /"id":"K1".*Today: not yet\n.*"id":"K2".*Today: already true/);
   assert.doesNotMatch(briefs[1] ?? "", /do not change any more|Files named/);
   assert.match(page(project), /^Full form, /m);
+  assert.match(page(project), /T1, `total has two decimals`, seen to pass/);
   assert.match(page(project, "design"), /src\/export\.js/);
   assert.match(
     page(project, "plan"),
@@ -329,7 +330,7 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
   const fields = PLAN_EXAMPLES.design.fields as { answers: object[] };
   const each = [...fields.answers, { ...fields.answers[0], check: "K3" }];
   const answers = { result: { ...PLAN_EXAMPLES.design, fields: { ...fields, answers: each } } };
-  const plan = planned({ check: ["K1", "K3"] });
+  const plan = planned({ check: ["K1", "K3"], files: ["src/total.js"] });
   const no = { check: "K2", answer: "no", place: "src/total.js:1" };
   const refuses = { result: verdict({ outcome: "rework", fields: { answers: [no] } }) };
   const asks = { result: { ...rest, statements: more } };
@@ -340,6 +341,7 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
     said,
     /N1\. .*\n {2}- FR1, required: .*\n {4}- K1\. .*\(T1\)\n {2}- K2\. .*\*\*no\*\*.*\n {2}- X1, \*\*left out\*\*: .*\n- \*\*N2\. .*\n {2}- K2, above$/m,
   );
+  assert.match(said, /^- `src\/total\.js`, changed: T1 for FR1, FR2$/m);
   assert.match(said, /no demand\*\*\n {2}- FR2, required: .*\n {4}- K3\. /);
   assert.match(page(project, "needs"), /not confirmed\n\n- \*\*D1\.\*\* Euros\n {2}- set aside: cents/);
   assert.match(

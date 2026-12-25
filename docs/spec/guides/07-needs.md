@@ -39,7 +39,7 @@
 | Question | Serious when |
 | --- | --- |
 | All the checks at yes, is what was promised true, and of use to those for whom it is? | not surely |
-| Would each check say no to a bad work? | it passes in any case |
+| Would each check say no to a bad work? Take its requirement word by word | it passes in any case, or a part of the requirement is checked by nothing |
 | Is an edge missing that a user will meet, or a change of today's behaviour not said? | a wrong result, or a loss that would pass for wanted |
 | Does a requirement say how, or what nobody asked? Can it be read two ways? | it ties the design, adds work, or gives two programs |
 | Are there several subjects? | the run is to be cut |
