@@ -57,6 +57,13 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
   return write(answered(left, answer.answer, `read: ${answer.place}`));
 }
 
+/** Its test passes, and yet every run that promised it was given up or not started: nobody has accepted this proof. */
+export function isInVain({ runs }: Wave, { roadmap }: Results, criterion: string): boolean {
+  const promised = (roadmap?.statements.r ?? []).filter((one) => one.from.includes(criterion));
+  const isDone = (id: string) => runs.some((one) => one.within?.run === id && one.state === "done");
+  return promised.length > 0 && !promised.some((one) => isDone(one.id));
+}
+
 /** "Not observed" counts as not true (spec-02, section 6). */
 function resultOf({ checks }: Wave, C: Statements["C"]): LineOf<"state">["result"] {
   const count = C.filter((one) => checks[one.id] === "yes").length;

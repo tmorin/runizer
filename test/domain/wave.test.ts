@@ -4,6 +4,7 @@ import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import {
   type Activity,
   decide,
+  isInVain,
   judge,
   judgeStep,
   type LineContent,
@@ -259,4 +260,15 @@ test("CG-15 AG-23 the place of a yes is a file that is there, and a serious find
     errors("review-observation", { ...review, statements: [{ ...review.statements[0], on: name }] });
   assert.deepEqual([on("C2"), on("to_try")], ["", ""]);
   assert.match(on("C1"), /F1: on: C1; one of: C2, to_try/);
+});
+
+test("WV-90 a criterion is in vain only if some runs promise it, and none of them is done", () => {
+  const run = (id: string, state: string) => ({ within: { run: id }, state });
+  const promises = (...ids: string[]) => ids.map((id) => ({ id, from: ["C1"] }));
+  const vain = (runs: object[], promised: object[]) =>
+    isInVain({ runs } as never, { roadmap: { statements: { r: promised } } } as never, "C1");
+  const [done, lost] = [run("r01", "done"), run("r02", "given-up")];
+  assert.equal(vain([done, lost], promises("r01", "r02")), false);
+  assert.equal(vain([done, lost], promises("r02", "r03")), true);
+  assert.equal(vain([done, lost], []), false);
 });

@@ -87,7 +87,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | `review-roadmap` | the roadmap | WV-33, RN-36, CG-6E, CG-6H | |
 | `review-plan` | needs, design and planning; alone: facts, cause and what was found around the change too | RN-32, RN-36, RN-A2, CG-C9, CG-6E, CG-6H, CG-A5 | the commands judged harmless |
 | `read-task` | the change of one task that is sensitive | its task and its check; for a test changed, the question of RN-52 | |
-| `verification` | the change not read yet, the checks by reading, the list of the script | RN-52, RN-53 | an answer for each statement `K`, by its id, and not for the questions of the brief; the new name of a test |
+| `verification` | the change not read yet, the checks by reading, the list of the script | RN-52, RN-53 | an answer for each statement `K`, by its id, and not for the questions of the brief |
 | `review-repair` | the change of a `repair` | are the two intentions kept? was a test made weaker? | |
 | `review-knowledge` | the operations | KN-21 to KN-23, KN-25, KN-32, KN-34, RN-62 | the commands judged harmless (KN-12) |
 | `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | `on`, for a serious finding: a criterion by reading, or `to_try`; once a run can be added, the run at fault (spec-02 §6) |

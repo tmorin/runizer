@@ -8,8 +8,10 @@ import {
   type Held,
   LOCAL,
   listOfTexts,
+  passedIn,
   plannedFiles,
   type Results,
+  type Run,
   type State,
   TRIES_IN,
 } from "../domain/index.ts";
@@ -240,3 +242,10 @@ function namedByNobody(begun: Begun, changes: readonly Change[], named: readonly
 
 /** The files that hold work of the human when the code begins: they may have made some since the start. */
 export const YOURS = "yours.json";
+
+/** By their names: removed, renamed, ignored, or not reached any more. */
+export function noLonger(journal: Journal, { departure, complete }: Run): string[] {
+  if (!departure || !complete) return [];
+  const now = new Set(passedIn(journal.raw(complete.tests)));
+  return [...new Set(passedIn(journal.raw(departure)))].filter((name) => !now.has(name));
+}

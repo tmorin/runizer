@@ -394,3 +394,37 @@ test("CG-89 WV-91 a hook makes a commit of its own after that of a run: the wave
     /The closing is in no commit: the project is now on/,
   );
 });
+
+test("WV-90 a criterion whose test passes is not confirmed, when no run that promises it is done", (t) => {
+  const project = new Project(t);
+  const [asked, wrote, read] = run("two");
+  for (const [path, text] of Object.entries(wrote.files ?? {})) project.write(path, text ?? "");
+  project.git("add", ".");
+  project.git("commit", "-qm", "two");
+  const found = { type: "F", id: "F1", text: "it proves nothing", from: [], place: "src/two.js" };
+  const no = { ...Object(read.result), outcome: "rework", statements: [{ ...found, severity: "serious" }] };
+  project.agentsAnswer(...FOUR, ...run("one"), asked, { result: no }, ...run("three"), ...END);
+  const { stdout } = project.wave();
+  assert.match(stdout, /partly reached: r02 was given up: .*not observed: C1/);
+  assert.match(
+    project.read(`${project.runs()[0]}/wave.md`),
+    /at the end: its test passes, but no run that promises it is done/,
+  );
+});
+
+test("RN-51 a test that a run makes disappear is on its page, and its reader is asked about the test command", (t) => {
+  const project = new Project(t);
+  const [asked, wrote, read] = run("two");
+  const files = { ...wrote.files, "test/one.test.js": null };
+  project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, files }, read, ...run("three"), ...END);
+  project.wave();
+  const said = project.read(`${project.runs()[0]}/runs/r02/result.md`);
+  assert.match(
+    said,
+    /- r02: Tests that passed before the change, and that no pass shows now \(1\): the file of one\n/,
+  );
+  assert.match(
+    project.launches()[12]?.brief ?? "",
+    /the test command runs or reads.*no longer runs every test/,
+  );
+});

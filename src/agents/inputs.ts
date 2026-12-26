@@ -280,7 +280,7 @@ export function changeText(
     `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${changed.tests !== null ? ", by the tasks before this one too" : ""}; read the files added.`,
     changed.tests !== null
       ? `${changed.tests > 0 ? "The tests of its checks were run by their names, and pass" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
-      : "All the tests were run on these files, and pass. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed.",
+      : "All the tests were run on these files, and pass. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.",
     ...(changed.missing.length > 0
       ? [
           `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${changed.missing

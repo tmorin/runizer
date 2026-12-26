@@ -31,6 +31,7 @@ import {
   failedIn,
   givenTo,
   isDelicate,
+  isInVain,
   isReadAlone,
   judge,
   type LineContent,
@@ -41,7 +42,6 @@ import {
   namesTaken,
   ofPart,
   type Part,
-  passedIn,
   plannedFiles,
   type Results,
   type Run,
@@ -73,6 +73,7 @@ import {
   firstOf,
   movedSince,
   movedTo,
+  noLonger,
   setUpChanged,
   YOURS,
 } from "./compare.ts";
@@ -129,7 +130,13 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "look-up": {
       const { check, tests } = action;
       const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
-      begun.journal.add({ kind: "checked", check: check.id, answer, proof: `test: ${check.test}` });
+      const vain = answer === "yes" && state.what === "wave" && isInVain(state, results, check.id);
+      begun.journal.add({
+        ...{ kind: "checked", check: check.id },
+        ...(vain
+          ? { answer: "cannot-tell", proof: "its test passes, but no run that promises it is done" }
+          : { answer, proof: `test: ${check.test}` }),
+      });
       return;
     }
     case "branch":
@@ -351,13 +358,6 @@ async function inputsOf(
       ? [{ title: "Tasks seen by a reading, that is yours", text: readingsText(unread) }]
       : []),
   ];
-}
-
-/** By their names: removed, renamed, ignored, or not reached any more. */
-function noLonger(journal: Journal, { departure, complete }: Run): string[] {
-  if (!departure || !complete) return [];
-  const now = new Set(passedIn(journal.raw(complete.tests)));
-  return [...new Set(passedIn(journal.raw(departure)))].filter((name) => !now.has(name));
 }
 
 function taskNamed(id: string, { added }: Run, { planning }: Results) {

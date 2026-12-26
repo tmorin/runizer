@@ -202,14 +202,13 @@ export const EXAMPLE_OF_VERIFICATION = {
   fields: {
     answers: [{ check: "K2", answer: "yes", place: "docs/help.md:8" }],
     harmless: ["npm test"],
-    renamed: [{ before: "no line", after: "no invoice" }],
   },
   question: null,
 };
 
 const VERIFICATION = `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. \`on\` names the statement concerned.
 - **\`answers\`:** each check whose \`see\` is a reading, once, with \`yes\`, \`no\` or \`cannot-tell\`, and the place that shows it. No other check: the script has seen the tests. An empty list if there is none.
-- **\`harmless\`**, the commands of the work that you judged so, and **\`renamed\`**, the tests whose name changed, each with \`before\` and \`after\`: an empty list, or nothing, if there is none. A test removed is a finding, not a renaming. \`fields\` holds no other key.
+- **\`harmless\`**, the commands of the work that you judged so: an empty list, or nothing, if there is none. \`fields\` holds no other key.
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
 const OF_RUN: Record<Exclude<RunActivity, PlanActivity>, readonly [object, string]> = {

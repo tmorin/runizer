@@ -27,7 +27,6 @@ export const wrongAnswers = (
 const fields = z.strictObject({
   answers: answersForm,
   ...notRead,
-  renamed: z.unknown().optional(),
 });
 
 export interface Verdict {

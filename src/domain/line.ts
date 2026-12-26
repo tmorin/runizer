@@ -254,7 +254,14 @@ const contents = [
   }),
   z.strictObject({
     kind: z.literal("noted"),
-    what: z.enum(["submodules", "commit-refused", "put-back", "not-observed", "set-up-changed"]),
+    what: z.enum([
+      "submodules",
+      "commit-refused",
+      "put-back",
+      "not-observed",
+      "set-up-changed",
+      "tests-gone",
+    ]),
     text: z.string(),
   }),
 ] as const;

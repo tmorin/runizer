@@ -199,7 +199,7 @@ In this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-90 | S | The observation is made again whatever the runs said, including when runs were given up. Two cases have nothing to look at, and each criterion left is "not observed", with the reason: the wave stopped before the end of its runs, and what is in the folder is not what it made; no run is done, and only the tests of the start say something |
+| WV-90 | S | The observation is made again whatever the runs said, including when runs were given up. Two cases have nothing to look at, and each criterion left is "not observed", with the reason: the wave stopped before the end of its runs, and what is in the folder is not what it made; no run is done, and only the tests of the start say something. The same for one criterion whose test passes while no run that promises it is done: nobody has accepted this proof |
 | WV-91 | S | **Nothing blocks a closing.** A loop that stops there calls no diagnosis: its result is dropped and noted. An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |

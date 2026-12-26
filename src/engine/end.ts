@@ -28,7 +28,7 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { type Begun, movedSince, movedTo, setUpChanged } from "./compare.ts";
+import { type Begun, movedSince, movedTo, noLonger, setUpChanged } from "./compare.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -104,6 +104,12 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
   const more = (await others(top, changed)).map((one) => one.path).filter((path) => !said.includes(path));
   if (more.length > 0)
     journal.add({ kind: "foreign-change", files: more.slice(0, 10), put_back: false, saved: null });
+  const gone = noLonger(journal, run);
+  if (gone.length > 0) {
+    const who = run.within ? `${run.within.run}: ` : "";
+    const text = `${who}Tests that passed before the change, and that no pass shows now (${gone.length}): ${gone.slice(0, 10).join(", ")}${gone.length > 10 ? "…" : ""}`;
+    journal.add({ kind: "noted", what: "tests-gone", text });
+  }
   journal.add(line);
   writePages(begun, resultsOf);
   const made = await commitWith(begun, paths, {

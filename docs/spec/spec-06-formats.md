@@ -337,7 +337,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `retrospective`, `knowledge` | `operations`, below; `reported`: what is false and may not be changed, or disagrees (KN-33, KN-37), with its sources; `still_true`: items named by the design and seen again (RN-60); `advice`, `other_needs`; `rules` and `decisions` proposed |
 | `observation` | `answers`, for each criterion seen by reading, and no other: `check`, its name, `answer` (`yes`, `no`, `cannot-tell`), `place`, which for a `yes` starts with a file of the project; `to_try`, a list of texts |
 | every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`), `test_command`, `prepare_command` |
-| `verification` | also `answers`, for each check by reading: `check`, `answer` (`yes`, `no`, `cannot-tell`), `place`. `pass` against a serious finding or an answer that is not `yes` is refused as a wrong form, and so is `rework` without either; `renamed`: the tests, before and after |
+| `verification` | also `answers`, for each check by reading: `check`, `answer` (`yes`, `no`, `cannot-tell`), `place`. `pass` against a serious finding or an answer that is not `yes` is refused as a wrong form, and so is `rework` without either |
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault`, once a run can be added (WP-04) |
 | `review-request` | also `runs_to_correct` |
@@ -410,7 +410,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
