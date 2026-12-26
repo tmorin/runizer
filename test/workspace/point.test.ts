@@ -180,7 +180,7 @@ test("CG-85 a private file stays private, put back or copied", async (t) => {
   assert.equal(rights("src/total.js"), "644");
 });
 
-test("WV-51 what a run made goes on a branch: the files, the index and the branch of the human do not move", async (t) => {
+test("WV-51 what a run made goes in git: the files, the index and the branch of the human do not move", async (t) => {
   const project = new Project(t);
   project.write("staged.txt", "of the human");
   project.git("add", "staged.txt");
@@ -190,12 +190,12 @@ test("WV-51 what a run made goes on a branch: the files, the index and the branc
   const now = () => [project.git("status", "--porcelain=v2"), project.git("symbolic-ref", "HEAD")];
   const before = now();
   const paths = ["src/total.js", "test/total.test.js"];
-  assert.equal(await setAside(project.top, "aside", paths, "why"), "aside");
+  assert.equal(await setAside(project.top, "refs/runizer/w/r02", paths, "why"), "refs/runizer/w/r02");
   assert.deepEqual(now(), before);
   assert.equal(
-    project.git("show", "--name-status", "--format=%s", "aside"),
+    project.git("show", "--name-status", "--format=%s", "refs/runizer/w/r02"),
     "why\n\nM\tsrc/total.js\nD\ttest/total.test.js",
   );
   // The name is taken: nothing is lost, the caller keeps its copy.
-  assert.equal(await setAside(project.top, "aside", paths, "why"), null);
+  assert.equal(await setAside(project.top, "refs/runizer/w/r02", paths, "why"), null);
 });

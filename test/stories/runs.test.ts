@@ -161,7 +161,7 @@ const FOUR = ROADMAP.map(({ result }) => {
 });
 const NO = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
 
-test("WV-50 WV-51 a run given up is put back, its work kept on a branch; those that need it are lost, the others are made", (t) => {
+test("WV-50 WV-51 a run given up is put back, its work kept in git; those that need it are lost, the others are made", (t) => {
   const project = new Project(t);
   const before = project.read("src/total.js");
   const [asked, wrote] = run("two");
@@ -171,10 +171,7 @@ test("WV-50 WV-51 a run given up is put back, its work kept on a branch; those t
   const files: Record<string, string | null> = { ...wrote.files, "src/total.js": "spoilt\n", ...hidden };
   project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files }, ...run("three"), ...END);
   const { stdout } = project.wave();
-  assert.match(
-    stdout,
-    /What r02 left is put back; it is kept in the branch runizer\/\S+-r02\.\n.*r03 begins/,
-  );
+  assert.match(stdout, /What r02 left is put back; it is kept in refs\/runizer\/\S+\/r02\.\n.*r03 begins/);
   assert.match(
     stdout,
     /partly reached: C[^;]* confirmed; r02 was given up: light-work: .*it cannot be made; r04 was not started: it needs r02; not true: C1$/m,
@@ -186,13 +183,13 @@ test("WV-50 WV-51 a run given up is put back, its work kept on a branch; those t
   assert.equal(project.read(`${saved}/src/two.js`), files["src/two.js"]);
   assert.equal(project.read(`${saved}-hidden/secret.txt`), "key");
   // One commit on that of the run before, with what the run made, and neither its tests nor what git ignored.
-  const aside = `${project.git("branch", "--show-current")}-r02`;
+  const aside = `refs/runizer/${folder.split("/").at(-1)}/r02`;
   assert.equal(project.git("show", `${aside}:src/total.js`), "spoilt");
   assert.equal(project.git("rev-parse", `${aside}~1`), project.git("rev-parse", "HEAD~2"));
   assert.doesNotMatch(project.git("ls-tree", "-r", "--name-only", aside), /secret/);
   assert.match(
     project.read(`${folder}/wave.md`),
-    /r02\/result\.md\)\. What it made is kept in the branch runizer\/\S+-r02\./,
+    /r02\/result\.md\)\. What it made is kept in refs\/runizer\/\S+\/r02\./,
   );
   assert.equal(project.read("src/total.js"), before);
   // The third starts from the commit of the first, and its commit holds the pages of the second.
@@ -384,6 +381,15 @@ test("CG-B8 the lines to type work, whatever is left: the closing refused, the f
     assert.equal(project.held(), null, what);
     if (what.startsWith("the closing")) assert.doesNotMatch(stdout, /then that of the closing/);
   }
+});
+
+test("WV-51 the work of a run that the project refuses to commit does not enter git by another door", (t) => {
+  const project = new Project(t);
+  hook(project, "pre-commit", "echo a secret; exit 1");
+  project.agentsAnswer(...ROADMAP, ...run("one"));
+  const { stdout } = project.wave();
+  assert.match(stdout, /What r01 left is put back; it is kept in \.runizer\/local\/waves\/\S+\/saved\/r01\./);
+  assert.equal(project.git("for-each-ref", "refs/runizer"), "");
 });
 
 test("CG-89 WV-91 a hook makes a commit of its own after that of a run: the wave closes, without a commit there", (t) => {

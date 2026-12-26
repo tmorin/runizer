@@ -186,7 +186,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 | Thing | Form |
 | --- | --- |
 | Branch of a wave, of a run alone | `runizer/<wave>` |
-| Local branch of a run set aside, or in a copy; never pushed | `<branch of the wave>-<run>` |
+| Work of a run set aside: a reference that is no branch, sent by no ordinary push | `refs/runizer/<wave>/<run>` |
 | Subject of a commit | the one of the planning; for the others, in the form of the project: "knowledge of …", "merge of …", "closing of …" |
 | Last lines of a commit | `commit_trailer`, then `Runizer: <wave or run> <kind>` |
 
@@ -403,7 +403,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
-| `set-aside`, `taken-again` | the run, the branch, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
+| `set-aside`, `taken-again` | the run, the reference, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
 | `pushed` | repository, branch, refused or not | git |
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |

@@ -40,12 +40,13 @@ export async function onNewBranch(top: string, branch: string): Promise<void> {
 }
 
 /**
- * Keeps these files, as they are now, in one commit on a branch of its own, made on the current commit: where the
- * project is, its files and its index do not move (WV-51). Null if git refuses, for want of an author for instance.
+ * Keeps these files, as they are now, in one commit made on the current one, under `ref`: where the project is, its
+ * files and its index do not move (WV-51). No hook of the project has read it: `ref` is no branch, so that no ordinary
+ * push sends it. Null if git refuses, for want of an author for instance.
  */
 export async function setAside(
   top: string,
-  branch: string,
+  ref: string,
   paths: readonly string[],
   message: string,
 ): Promise<string | null> {
@@ -59,12 +60,12 @@ export async function setAside(
     ],
     [["write-tree"]],
     [() => ["commit-tree", last, "-p", "HEAD"], message],
-    [() => ["branch", "--no-track", branch, last]],
+    [() => ["update-ref", ref, last, ""]],
   ] as const) {
     const asked = typeof args === "function" ? args() : args;
     const ended = await git(top, asked, { input: input ?? "", plus: { GIT_INDEX_FILE: index } });
     if (ended.exit !== 0) return null;
     last = ended.out.trim();
   }
-  return branch;
+  return ref;
 }

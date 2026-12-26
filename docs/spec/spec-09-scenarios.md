@@ -197,7 +197,7 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | "you can go on" | `resume`, then `start`: the work begun goes on, no attempt is lost | CG-97, CG-B3 |
 | "drop the French translation" | `give-up r03`: refused once, as r04 would end too; accepted with `--runs 2` | CG-B4 |
 | "finally the export must hold the tax number", after r01 has started | nothing in the commands takes it: the criteria are fixed. The assistant proposes another need after this one, or to close and start again | WV-25 |
-| "stop everything" | `close <wave>`: refused once with the runs that would end, accepted with `--runs <n>`. Then nothing new starts, the work under way is set aside on its branch, the closing says what is reached | CG-B4, WV-13 |
+| "stop everything" | `close <wave>`: refused once with the runs that would end, accepted with `--runs <n>`. Then nothing new starts, the work under way is set aside (WV-51), the closing says what is reached | CG-B4, WV-13 |
 | "I want nothing of it" | the lines of the end: go back to `main`, delete the branch. The human types them, or asks the assistant | CG-B8 |
 
 ## SC-11 What Runizer refuses

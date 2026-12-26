@@ -137,7 +137,7 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-50 | S | Before a run starts, the files of the project are those of the last commit it starts from, foreign changes excepted |
-| WV-51 | S | When a run becomes `waiting` or `given-up`, its unfinished work is kept on a local branch of its own, never pushed, and the project goes back to the last commit. Foreign changes stay where they are. The branch is `<branch of the wave>-<run>`, in one commit made on the last one, and the page of the wave names it. What git ignores, or cannot commit, is in `saved/<run>/`, on the machine only. Until WP-11, nothing takes it again: the human does |
+| WV-51 | S | When a run becomes `waiting` or `given-up`, its unfinished work is kept in git, in one commit made on the last one, under `refs/runizer/<wave>/<run>`: no branch, so that no ordinary push sends what no hook has read. Then the project goes back to the last commit. Foreign changes stay where they are. The page of the wave names it. What git ignores or cannot commit, and the work whose commit the project refused, is in `saved/<run>/`, on the machine only. Until WP-11, nothing takes it again: the human does |
 | WV-52 | S | When it resumes, its work is put back on the current state of the project, and the checks already passed are run again if files changed |
 | WV-53 | S | If its work no longer fits, the diagnosis is launched (CG-50), with both sides |
 | WV-54 | S | **[later]** Without commits, nothing can be set aside: the wave stops at the first wait |
@@ -175,7 +175,7 @@ estimated.
 | WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. |
 | WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes one copy, prepares it and runs there the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
 | WV-77 | S | The next lane, a run added or any other run starts or resumes once every run of the lane has joined, or is `waiting` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
-| WV-78 | S | A run that leaves its lane unfinished keeps its branch (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
+| WV-78 | S | A run that leaves its lane unfinished keeps its work (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |
 
 **Branch, push, pull request**
@@ -231,7 +231,7 @@ added, removed; needs found, as they were when they were said; the facts that al
 | Two runs of a lane, both good | two copies, joined one after the other, two commits on the branch of the wave |
 | The second no longer fits once the first has joined | "make it fit", one return, then joined |
 | The copy lacks a dependency and nothing prepares it | one after the other, said on the page |
-| One run of a lane waits for an answer, the other is good | the good one joins; the copy of the other is removed, its branch kept |
+| One run of a lane waits for an answer, the other is good | the good one joins; the copy of the other is removed, its work kept (WV-51) |
 | A contract changed between two repositories | three runs: the service accepts both forms, the client changes, the old form goes; each verified in its repository |
 | Crash between the commit in the other repository and the one of knowledge | the second is made on resuming |
 | The second repository has changes not committed | the start is refused, naming it |

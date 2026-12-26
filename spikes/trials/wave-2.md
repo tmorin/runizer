@@ -69,7 +69,7 @@ Step 3 of `docs/dev/wp-27.md`, section 4. Written before the first launch (S-155
 | One repair, and all is lost | two, in both profiles (S-179) |
 | The reader after a repair did not receive what the one before had found; it closed a finding, and was refused for it | it receives them, and answers each one (CG-42) |
 | Three launches asked again for a detail of form: 1.24 $ | the two causes are gone: that reader, and a list not said, that is now an empty one |
-| The work of a run given up was on the machine only | it is on a branch of its own, named by the page (WV-51) |
+| The work of a run given up was on the machine only | it is in git, under a reference of its own that the page names (WV-51) |
 | "False", for what a lost run had promised | "not reached" |
 | The page opened on 1,000 characters about a tag | what is confirmed first, then a short reason; the whole one is on the page of the run |
 
