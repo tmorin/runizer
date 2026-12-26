@@ -1,8 +1,8 @@
 // What the first call of a run returns: what must be true at the end, and how it is seen (spec-03, section 2).
 import { z } from "zod";
+import { around } from "../around.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { path, type Statements, statementsOf, text, texts } from "../statements.ts";
-import { subjects, unanswered } from "../subjects.ts";
 import { nameOf } from "./tests.ts";
 
 /** What an author met on the way. */
@@ -12,8 +12,8 @@ const fields = z.strictObject({
   run_form: z.enum(["light", "full"]),
   not_light: z.string().optional(),
   files: z.array(path),
-  /** Of a run alone. One of a wave will receive the answers of the wave instead (WP-27, S-174). */
-  subjects,
+  /** Of a run alone. One of a wave will receive what the wave found instead (WP-27, S-175). */
+  around,
   changed_on_purpose: texts.optional(),
   advice_kept: texts.optional(),
   advice_left: texts.optional(),
@@ -32,11 +32,7 @@ export const MOST_FILES = 5;
 export function readNeeds(result: Result): Needs | { errors: string[] } {
   const { errors: wrong, ...statements } = statementsOf(result, KINDS);
   const read = fields.safeParse(result.fields);
-  const errors = [
-    ...wrong,
-    ...wrongFields(read.error),
-    ...(read.success ? unanswered(read.data.subjects) : []),
-  ];
+  const errors = [...wrong, ...wrongFields(read.error)];
   return errors.length > 0 || !read.success ? { errors } : { statements, fields: read.data };
 }
 

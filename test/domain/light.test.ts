@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge, whyNotLight } from "../../src/domain/index.ts";
-import { K, N, NOWHERE, needs, work } from "../tools/results.ts";
+import { E, K, N, NOWHERE, needs, work } from "../tools/results.ts";
 
 function why(value: unknown): string | null {
   const judged = judge("needs", value, {}, NOWHERE);
@@ -14,7 +14,7 @@ test("CG-1A a name of test that a command could misread is refused", () => {
   const named = (name: string) => {
     const judged = judge(
       "needs",
-      needs({ statements: [N, { ...K, see: { test: `a.js › ${name}` } }] }),
+      needs({ statements: [N, E, { ...K, see: { test: `a.js › ${name}` } }] }),
       {},
       NOWHERE,
     );

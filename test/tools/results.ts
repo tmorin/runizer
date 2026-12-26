@@ -1,7 +1,6 @@
 // Results of agents, right by default.
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { SUBJECTS } from "../../src/domain/index.ts";
 
 /** A project of one line: `N`, below, quotes it. */
 export const NOWHERE = {
@@ -23,8 +22,12 @@ export const K = {
 };
 const result = { outcome: "done", reason: "", statements: [] as object[], fields: {}, question: null };
 
-/** No non-functional subject is concerned. */
-export const NONE = SUBJECTS.map((subject) => ({ subject, answer: "not-concerned", by: "a sum" }));
+/** Nothing has to be done around the change, and a fact shows it. */
+export const E = {
+  ...{ type: "E", id: "E1", text: "Nothing else reads the total", from: [] },
+  sources: [{ resource: "repo:src/total.js", quote: "export const total" }],
+};
+export const AROUND = [{ what: "those who call the total", by: ["E1"] }];
 
 /** The change that makes the checks true, as the second agent makes it. */
 export const FILES = {
@@ -49,8 +52,8 @@ export const work = (fields: object = {}) => ({
 
 export const needs = (other: { statements?: object[]; fields?: object } = {}) => ({
   ...result,
-  statements: [N, K],
-  fields: { run_form: "light", files: ["src/total.js", "test/total.test.js"], subjects: NONE },
+  statements: [N, E, K],
+  fields: { run_form: "light", files: ["src/total.js", "test/total.test.js"], around: AROUND },
   ...other,
 });
 
@@ -76,8 +79,8 @@ export const task = (fields: object = {}) => ({
 /** The plan of a run that is not light, and the reader who has nothing against it. */
 export const PLAN_OF_RUN = {
   needs: needs({
-    statements: [N, K, { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } }],
-    fields: { run_form: "full", not_light: "a contract changes", files: [], subjects: NONE },
+    statements: [N, E, K, { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } }],
+    fields: { run_form: "full", not_light: "a contract changes", files: [], around: AROUND },
   }),
   design: PLAN_EXAMPLES.design,
   planning: PLAN_EXAMPLES.planning,
@@ -103,7 +106,10 @@ export const STEPS_OF_WAVE = {
   cause,
   objective: {
     ...objective,
-    statements: [...objective.statements, { ...objective.statements[0], id: "C4" }],
+    statements: [
+      ...objective.statements.map((one) => ("sources" in one ? { ...one, ...place } : one)),
+      { ...objective.statements[0], id: "C4" },
+    ],
   },
   solution,
   roadmap: {

@@ -13,7 +13,7 @@
 > **Choices:** D1 the button follows the rules of access for all. *Principle 2, as the other pages do; not confirmed.* D2 5 s for 10 000. *Principle 4: 0.6 s was measured without the lines; not confirmed*
 >
 > **Left out:** X1 The PDF: another need, in the needs put aside. *from N3*
-> **Six subjects:** speed: C2. Security: covered, item `domain/invoice-access`. Reliability: not concerned, the export can be done again. Access for all: C3. Maintenance: not concerned, no new dependency. Compatibility: not concerned, nothing reads this file today
+> **Around the change:** those who use the keyboard only: C3. The other customers, whose invoices must not come out: E5, the service gives each their own. The time of the server with 10 000 lines: C2
 
 Usual size: 2 to 6 criteria.
 
@@ -33,6 +33,6 @@ Usual size: 2 to 6 criteria.
 | Would the observation see a failure? | it passes with the work not done, or badly done |
 | Is a criterion more than the need, a way, or two states? | nobody asked; it ties the design; it cannot be judged |
 | Does a figure have an origin? | invented |
-| Is a subject "not concerned" that is, or an exclusion a way to leave out what is hard? | the human would be surprised |
+| Is an exclusion a way to leave out what is hard? | the human would be surprised |
 
 **Usual defects:** one already true and not said "to be kept"; a criterion for each idea met.

@@ -1,6 +1,6 @@
 // What each activity returns, shown by an example that the script itself accepts (a test checks it).
 import type { PlanActivity, RunActivity } from "../domain/index.ts";
-import { asForm, OTHER, SOURCES } from "./example.ts";
+import { AROUND, asForm, OTHER, SOURCES } from "./example.ts";
 
 export const EXAMPLE_OF_NEEDS = {
   outcome: "done",
@@ -34,7 +34,7 @@ export const EXAMPLE_OF_NEEDS = {
       ruled_out: ["a page that exists but is hidden: the menu lists them all"],
     },
     { type: "FR", id: "FR1", text: "With no invoice, the file holds the titles only", from: ["N1"] },
-    { type: "NFR", id: "NFR1", text: "The help describes every page, as it does today", from: ["N1"] },
+    { type: "NFR", id: "NFR1", text: "The help describes every page, as it does today", from: ["D1"] },
     {
       type: "K",
       id: "K1",
@@ -52,10 +52,10 @@ export const EXAMPLE_OF_NEEDS = {
     {
       type: "D",
       id: "D1",
-      text: "The separator is a comma",
+      text: "The help says how to export: it is the habit of the project",
       from: ["N1"],
-      principle: 5,
-      set_aside: ["a semicolon"],
+      principle: 2,
+      set_aside: ["to leave the help as it is"],
       confirmed: false,
     },
     { type: "X", id: "X1", text: "To choose the columns", from: ["N1"], why: "nobody asked for it" },
@@ -64,13 +64,9 @@ export const EXAMPLE_OF_NEEDS = {
     run_form: "light",
     not_light: "",
     files: ["src/export.js", "test/export.test.js", "docs/help.md"],
-    subjects: [
-      { subject: "speed", answer: "not-concerned", by: "a few invoices for each user" },
-      { subject: "security and private data", answer: "covered", by: "src/access.js: each sees their own" },
-      { subject: "reliability", answer: "not-concerned", by: "the export can be done again" },
-      { subject: "access for all", answer: "covered", by: "src/page.html: the link is one of the menu" },
-      { subject: "maintenance", answer: "concerned", by: "NFR1" },
-      { subject: "compatibility", answer: "not-concerned", by: "nothing reads this file today" },
+    around: [
+      { what: "those who read the help: it describes every page today", by: ["NFR1"] },
+      { what: "programs that read the pages: nothing is exported today", by: ["E1"] },
     ],
     changed_on_purpose: [],
     other_needs: [{ title: "Wrong total", text: "The total is wrong when a line has no price" }],
@@ -82,7 +78,8 @@ const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \
 ${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
 - **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`subjects\`, the six of the example, each once, \`concerned\` with its \`NFR\` in \`by\`, \`covered\` with the place that covers it, or \`not-concerned\` with the reason; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`around\`, below; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
+${AROUND("the requirement")}
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {

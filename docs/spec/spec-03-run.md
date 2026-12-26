@@ -64,7 +64,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 ## 2. Needs
 
 **The result holds:** the requirements `FR`, `NFR`, when they say more than the criteria (CG-C0); checks `K1`..`Kn`, each a question answered by yes or no, with a command and the result expected, or what must be read; what each one serves, a requirement or a criterion; what is out of scope; the advice kept, and left out
-with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); the answers on the non-functional subjects (CG-C9); the form, full or light.
+with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); what was found around the change (CG-C9); the form, full or light.
 
 | Id | Who | Requirement |
 | --- | --- | --- |

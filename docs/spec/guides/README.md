@@ -18,7 +18,7 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the question and "Verify" of the guide: neither "Produce", so that it judges the result and not the way (CG-11), nor the template, so that it does not look for missing headings (the script does). Guides 11 and 15, made for a validator, are given whole. `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs) |
+| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the question and "Verify" of the guide: neither "Produce", so that it judges the result and not the way (CG-11), nor the template, so that it does not look for missing headings (the script does). Guides 11 and 15, made for a validator, are given whole. `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs). Section 5 goes with guide 03, and with guide 07 for a run alone, to the author and to the validator |
 | GD-02 | S | The guides say how to do well. What is compulsory stays in `spec-01` to `spec-08`, whose ids are cited: if they differ, the specification wins. The ids are taken out of the text given to an agent |
 | GD-03 | S | A guide holds on one page: 60 lines at most. It names no harness, no language and no tool of a project |
 | GD-04 | A | Before returning, reads its result once against "Verify", and corrects it. This is not a verdict: the script and the validator judge |
@@ -93,3 +93,17 @@ Then the knowledge of the whole, with guide 12.
 4. **`serious`:** the next step would do the wrong thing, or a criterion is not met. All the rest is `noted`. A preference is nothing. Zero findings is a valid answer; ten at most, the worst first.
 5. **For each command** written in the result: can it be repeated without harm, and does it write nothing outside the project? Name those that pass, in `harmless`. The script runs no other.
 6. **On a second reading,** first say of each earlier finding whether it is closed; then read what changed.
+
+## 5. Around the change: for the objective, and for a run alone
+
+What nobody asks for, and would be missed. **Follow the change outward:**
+
+1. **Who or what else meets it?** Other users and other programs, the machines that build, publish and run it, those who maintain it. What could each of them lose?
+2. **What does it bring in, or send out?** Code of others, data, rights, network, time, money. On what terms?
+3. **Which rules and limits does the project already hold,** in its texts or by its tools?
+
+**Only then,** as a reminder that is not complete: speed and cost; security and private data; reliability and harm to people; ease of use and access for all; compatibility; maintenance; running it in production; law and licences. Nobody answers it word by word.
+
+**The author** writes what was found, and nothing else: a requirement or a criterion when something would go wrong without it, the smallest that avoids it, from a choice "not confirmed" if nobody asked; the fact that shows that nothing has to be done; or an exclusion. There is always one thing at least: what you looked at most closely, with the fact that shows that nothing has to be done.
+
+**The validator** answers the three questions from the need and the project **before** reading what the author found, then compares. Serious: a thing is missing that would surprise the human; a fact does not show what it is said to show; a requirement is there without anything that would go wrong.

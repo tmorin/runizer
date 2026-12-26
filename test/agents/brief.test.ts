@@ -5,7 +5,7 @@ import { GUIDES } from "../../src/agents/guides/index.ts";
 import { briefOf, type Job, needsText } from "../../src/agents/index.ts";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { judge, type Returned, SUBJECTS, type WaveActivity } from "../../src/domain/index.ts";
+import { judge, type Returned, type WaveActivity } from "../../src/domain/index.ts";
 import { part, plain } from "../tools/guides.ts";
 import { NOWHERE } from "../tools/results.ts";
 
@@ -130,7 +130,7 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
     '"id":"X1"',
     "Today: not yet",
     "`docs/help.md`",
-    '"by":"NFR1"',
+    '"by":["NFR1"]',
   ])
     assert.ok(text.includes(said), said);
 });
@@ -178,8 +178,15 @@ test("FM-40 each type of statement that the template of a guide shows, the form 
   }
 });
 
-test("CG-C9 the brief of the objective names the six subjects", () => {
-  for (const subject of SUBJECTS) assert.ok(briefOf(job("objective")).includes(`"subject": "${subject}"`));
+test("CG-C9 who writes and who reads the needs or the objective look around the change, and no other", () => {
+  const looks = ALL.filter((activity) => briefOf(job(activity)).includes("## Around the change"));
+  assert.deepEqual(looks.toSorted(), [
+    "needs",
+    "objective",
+    "review-analysis",
+    "review-plan",
+    "verification",
+  ]);
 });
 
 test("the guides: ids and links go, the words stay", () => {

@@ -1,8 +1,8 @@
 // What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1).
+import { withoutAnswer } from "../around.ts";
 import { type Seen, withoutEvidence } from "../evidence.ts";
 import type { WaveActivity } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
-import { withoutName } from "../subjects.ts";
 import type { Results } from "./judge.ts";
 import type { Step } from "./steps.ts";
 
@@ -17,15 +17,21 @@ const REFUSED: {
     ...none(U, "no cause (U)"),
     ...withoutEvidence({ N: [], E }, seen),
   ],
-  objective: ({ statements: { C, X, D }, fields }, { findings }) => {
+  objective: ({ statements: { C, X, D, E }, fields }, { findings, cause }, seen) => {
     const N = findings?.statements.N ?? [];
+    const facts = [...(findings?.statements.E ?? []), ...(cause?.statements.E ?? []), ...E];
     return [
       ...none(C, "no criterion (C): nothing would say that it is reached"),
       ...C.filter((one) => !leadsTo(one, [...N, ...D], C)).map((one) => nobodyAsked(one)),
       ...N.filter((one) => ![...C, ...X].some((other) => leadsTo(other, [one], [...C, ...D]))).map(
         (one) => `${one.id}: no criterion nor exclusion answers this demand`,
       ),
-      ...withoutName(fields.subjects, C, "criterion (C)"),
+      ...withoutEvidence({ N: [], E }, seen),
+      ...withoutAnswer(
+        fields.around,
+        [...C, ...facts, ...X],
+        "a criterion (C), a fact (E) or an exclusion (X)",
+      ),
     ];
   },
   solution: ({ statements: { O, D } }) => [

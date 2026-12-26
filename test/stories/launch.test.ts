@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, K, N, needs, work } from "../tools/results.ts";
+import { ALL_WELL, E, K, N, needs, work } from "../tools/results.ts";
 
 const NEEDS = needs();
 const lines = (project: Project, kind: string) => project.journal().filter((line) => line.kind === kind);
@@ -117,7 +117,7 @@ test("FM-09 a true quote that names a folder of the machine is found, and the jo
   project.write("none.js", "");
   project.write("notes.txt", quote);
   project.commit();
-  const own = needs({ statements: [{ ...N, sources: [{ resource: "repo:notes.txt", quote }] }, K] });
+  const own = needs({ statements: [{ ...N, sources: [{ resource: "repo:notes.txt", quote }] }, E, K] });
   project.agentsAnswer({ result: own }, ...ALL_WELL.slice(1));
   assert.match(project.runizer("start", "--run", `as in ${top}`).stdout, /Done\./);
   const [created, ...others] = project.journal();

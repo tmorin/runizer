@@ -1,7 +1,7 @@
 // What each step of a wave returns, and each reader, shown by an example that the script itself accepts (a test
 // checks it).
 import type { WaveActivity } from "../domain/index.ts";
-import { asForm, OTHER, result, SOURCES } from "./example.ts";
+import { AROUND, asForm, OTHER, result, SOURCES } from "./example.ts";
 
 const other_needs = [{ title: "Wrong total", text: "The total is wrong when a line has no price" }];
 const choice = {
@@ -84,15 +84,19 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
       },
       { type: "X", id: "X1", text: "The PDF", from: ["N3"], why: "another need, put aside" },
       choice,
+      {
+        type: "E",
+        id: "E3",
+        text: "The program of the accountant reads the pages, not a file",
+        from: [],
+        sources: [{ resource: "repo:docs/accounts.md", quote: "it opens each page" }],
+      },
     ],
     {
-      subjects: [
-        { subject: "speed", answer: "not-concerned", by: "ten invoices at most" },
-        { subject: "security and private data", answer: "covered", by: "src/access.js: each sees their own" },
-        { subject: "reliability", answer: "not-concerned", by: "the export can be done again" },
-        { subject: "access for all", answer: "concerned", by: "C2" },
-        { subject: "maintenance", answer: "not-concerned", by: "no new dependency" },
-        { subject: "compatibility", answer: "not-concerned", by: "nothing reads this file today" },
+      around: [
+        { what: "a file with the invoices leaves the application, and each sees their own only", by: ["C1"] },
+        { what: "those who use the keyboard only", by: ["C2"] },
+        { what: "the accountant, who reads the invoices by a program", by: ["E3"] },
       ],
       other_needs: [{ title: "PDF", text: "A PDF would be welcome" }],
     },
@@ -162,9 +166,10 @@ ${SOURCES}
 - **\`tried\`:** how you tried to prove it wrong. For a gain, the cause is what prevents it today.
 - **\`fields\`:** ${OTHER}.
 - **Hand back** only if no cause can be shown.`,
-  objective: `- **Statements allowed:** \`C\`, \`X\` and \`D\`.
+  objective: `- **Statements allowed:** \`C\`, \`X\`, \`D\` and \`E\`.
 - **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. A command is not possible. The name is made of letters, figures, spaces and \`_ . , : / + = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
-- **\`subjects\`:** the six of the example, each once. \`by\`: the criterion, the place that covers it, or the reason.
+${AROUND("the criterion")} ${NEW_FACTS}.
+${SOURCES}
 - **One objective.** If there are several, keep the first: the others are exclusions, and go in \`other_needs\` too.
 - **\`fields\`:** also ${OTHER}.
 - **Hand back** only if nothing can observe the result, if everything is already true, or if two sentences of the need cannot both be true.`,

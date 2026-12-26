@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Project, SETTINGS } from "../tools/project.ts";
-import { K, N, needs } from "../tools/results.ts";
+import { E, K, N, needs } from "../tools/results.ts";
 
 const answers = (project: Project) =>
   project
@@ -12,7 +12,7 @@ const answers = (project: Project) =>
 test("RN-11 each check is looked for in the tests that passed at the start, and none is run for it: not yet, or already true", (t) => {
   const project = new Project(t);
   const already = { ...K, id: "K2", see: { test: "test/total.test.js › total of nothing" } };
-  project.agentsAnswer({ result: needs({ statements: [N, K, already] }) });
+  project.agentsAnswer({ result: needs({ statements: [N, E, K, already] }) });
   const run = project.runizer("start", "--run", "x");
   assert.deepEqual(answers(project), ["K1 not-yet", "K2 already-true"]);
   assert.match(run.stdout, /P1: 2 passed, 0 failed/);

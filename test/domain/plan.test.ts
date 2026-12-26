@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { judge, type PlanActivity, type Results } from "../../src/domain/index.ts";
-import { K, N, NONE, NOWHERE } from "../tools/results.ts";
+import { AROUND, E, K, N, NOWHERE } from "../tools/results.ts";
 
 const seen = { ...NOWHERE, closed: (path: string) => path.startsWith(".claude") };
 /** What the examples of the design and of the planning cite. */
 const cited = {
   needs: {
-    statements: [N, K, { ...K, id: "K2" }],
-    fields: { run_form: "full", not_light: "a contract", files: [], subjects: NONE },
+    statements: [N, E, K, { ...K, id: "K2" }],
+    fields: { run_form: "full", not_light: "a contract", files: [], around: AROUND },
   },
   design: PLAN_EXAMPLES.design,
 };
@@ -132,12 +132,12 @@ const judged = (activity: "design" | "planning", value: object, results: Results
 
 test("CG-C1 a fact of the design whose words are nowhere is refused", () => {
   const E = (quote: string) => ({
-    ...{ type: "E", id: "E1", text: "it is", from: [] },
+    ...{ type: "E", id: "E9", text: "it is", from: [] },
     sources: [{ resource: "repo:src/total.js", quote }],
   });
   const design = (quote: string) =>
     judged("design", { ...PLAN_EXAMPLES.design, statements: [E(quote)] }, before("design"));
-  assert.match(design("no such words"), /^E1: .*not in src\/total\.js/);
+  assert.match(design("no such words"), /^E9: .*not in src\/total\.js/);
   assert.equal(design("export const total"), "");
 });
 

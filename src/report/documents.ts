@@ -1,5 +1,5 @@
 // What a run asked, chose and planned, each on its page (S-173); how it ended is on another one (page.ts).
-import type { Named, Needs, Results, Run, Statement, Statements, Subjects } from "../domain/index.ts";
+import type { Around, Named, Needs, Results, Run, Statement, Statements } from "../domain/index.ts";
 import { code, section, told, toldWhole } from "./words.ts";
 
 /** The pages of a run, the one to read first before the others: none is made of nothing. */
@@ -76,9 +76,13 @@ export const choices = (all: Statements["D"], by?: string) =>
       under([by && `by ${by}`, from(one), ...one.set_aside.map((way) => `set aside: ${told(way)}`)]),
   );
 
-/** What nobody asks for, and that each one must answer (CG-C9). */
-export const subjectsOf = (all: Subjects) =>
-  all.map((one) => `- ${one.subject}: ${one.answer.replace("-", " ")}, ${told(one.by)}`);
+/** What the change meets and that nobody asked for (CG-C9). A wave gives its facts: it shows them nowhere else. */
+export const aroundOf = (all: Around, facts: Statements["E"] = []) =>
+  all.map(
+    ({ what, by }) =>
+      `- ${told(what)}: ${told(by.join(", "))}` +
+      under(facts.filter((one) => by.includes(one.id)).map((one) => `${one.id}. ${told(one.text)}`)),
+  );
 
 function needsPage({ created }: Run, { statements, fields }: Needs): string[] {
   const { N, E, U, FR, NFR, K, X, D } = statements;
@@ -106,7 +110,7 @@ function needsPage({ created }: Run, { statements, fields }: Needs): string[] {
       "Non-functional requirements",
       NFR.length > 0 ? NFR.map((one) => row(one) + under([from(one)])) : ["None is written."],
     ),
-    ...section("Subjects not to forget", subjectsOf(fields.subjects)),
+    ...section("Around the change, asked by nobody", aroundOf(fields.around)),
     ...section(
       "Checks",
       K.map((one) => row(one) + under([from(one), seen(one.see)])),

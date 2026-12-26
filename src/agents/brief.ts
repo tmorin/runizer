@@ -67,24 +67,26 @@ const ASKED: Record<Activity, string> = {
   "light-work": "make the change, and write its tests",
   verification: "read the change with fresh eyes, and say if it is what was asked",
 };
+const AROUND = `## Around the change\n\n${COMMON.around}`;
+
 /** A run alone starts from the need itself: its first call also finds the facts and the cause (GD-01). */
 const GUIDE: Record<Activity, readonly string[]> = {
   findings: [guide("findings")],
   cause: [guide("cause")],
-  objective: [guide("objective")],
+  objective: [guide("objective"), AROUND],
   solution: [guide("solution")],
   roadmap: [guide("roadmap")],
-  "review-analysis": toVerify("findings", "cause", "objective", "solution"),
+  "review-analysis": [...toVerify("findings", "cause", "objective", "solution"), AROUND],
   "review-roadmap": toVerify("roadmap"),
-  needs: [guide("needs"), guide("findings"), guide("cause")],
+  needs: [guide("needs"), AROUND, guide("findings"), guide("cause")],
   design: [guide("design")],
   planning: [guide("planning")],
   // A run alone: nobody has read its facts nor its cause (RN-A2).
-  "review-plan": toVerify("needs", "design", "planning", "findings", "cause"),
+  "review-plan": [...toVerify("needs", "design", "planning", "findings", "cause"), AROUND],
   task: [guide("task")],
   "read-task": toVerify("task"),
   "light-work": [guide("task")],
-  verification: [guide("verification"), ...toVerify("task", "needs", "findings", "cause")],
+  verification: [guide("verification"), ...toVerify("task", "needs", "findings", "cause"), AROUND],
 };
 
 type Guide = keyof typeof GUIDES;

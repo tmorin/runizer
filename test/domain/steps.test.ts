@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { judgeStep, SUBJECTS, type WaveActivity } from "../../src/domain/index.ts";
+import { judgeStep, type WaveActivity } from "../../src/domain/index.ts";
 
 const ALL = Object.keys(EXAMPLES) as WaveActivity[];
 
@@ -39,14 +39,7 @@ const REFUSED: [string, WaveActivity, string | null, object, RegExp][] = [
   ],
   ["a criterion without its value today", "objective", "C1", { today: undefined }, /C1: today/],
   ["a choice confirmed by an agent", "objective", "D1", { confirmed: true }, /only the human confirms/],
-  ["a subject without its answer", "objective", null, { subjects: [] }, /speed must be answered, once/],
-  [
-    "a subject answered twice",
-    "objective",
-    null,
-    { subjects: [...SUBJECTS, "speed"].map((subject) => ({ subject, answer: "covered", by: "C1" })) },
-    /^fields\.subjects: speed must be answered, once$/,
-  ],
+  ["nothing found around the change", "objective", null, { around: [] }, /fields\.around: /],
   ["an option that does not exist", "solution", null, { chosen: "O9" }, /O9 is not an option/],
   ["an option without its risk", "solution", "O2", { risk: undefined }, /O2: risk/],
   ["a run without its form", "roadmap", "r01", { run_form: undefined }, /r01: run_form/],

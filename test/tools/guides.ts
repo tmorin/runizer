@@ -28,6 +28,7 @@ export function guides(): string {
     words: part(forAll, "2. Words and principles: for all"),
     produce: part(forAll, "3. Produce: the same for all"),
     verify: part(forAll, "4. Verify: the same for all"),
+    around: part(forAll, "5. Around the change: for the objective, and for a run alone"),
   };
   const each = readdirSync(FROM)
     .filter((name) => /^\d\d-/.test(name))

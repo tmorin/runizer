@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge, OUTER_FORM } from "../../src/domain/index.ts";
-import { K, N, NONE, NOWHERE, needs } from "../tools/results.ts";
+import { AROUND, E, K, N, NOWHERE, needs } from "../tools/results.ts";
 
 const errors = (value: unknown) => {
   const judged = judge("needs", value, {}, NOWHERE);
@@ -46,7 +46,7 @@ const WRONG: [string, unknown, RegExp][] = [
   ],
   [
     "CG-C1 a check that nobody asked for",
-    needs({ statements: [N, K, { ...K, id: "K2", from: [] }] }),
+    needs({ statements: [N, E, K, { ...K, id: "K2", from: [] }] }),
     /K2: nobody asked/,
   ],
   [
@@ -54,8 +54,8 @@ const WRONG: [string, unknown, RegExp][] = [
     needs({ statements: [N, { ...N, id: "N2" }, K] }),
     /N2: no requirement/,
   ],
-  ["CG-C1 a requirement without a check", needs({ statements: [N, K, FR] }), /FR1: no check/],
-  ["CG-08 a name given twice", needs({ statements: [N, K, K] }), /K1: this name is given twice/],
+  ["CG-C1 a requirement without a check", needs({ statements: [N, E, K, FR] }), /FR1: no check/],
+  ["CG-08 a name given twice", needs({ statements: [N, E, K, K] }), /K1: this name is given twice/],
   ["no demand", needs({ statements: [{ ...K, from: ["K1"] }] }), /no demand/],
   [
     "no check",
@@ -65,13 +65,13 @@ const WRONG: [string, unknown, RegExp][] = [
   [
     "FM-41 a choice confirmed by an agent",
     needs({
-      statements: [N, K, { type: "D", id: "D1", text: "x", from: ["N1"], principle: 5, confirmed: true }],
+      statements: [N, E, K, { type: "D", id: "D1", text: "x", from: ["N1"], principle: 5, confirmed: true }],
     }),
     /D1: confirmed: .*only the human/,
   ],
   [
     "a type not allowed here",
-    needs({ statements: [N, K, { type: "T", id: "T1", text: "x" }] }),
+    needs({ statements: [N, E, K, { type: "T", id: "T1", text: "x" }] }),
     /T1: type T; allowed here: N, E/,
   ],
   [
@@ -82,28 +82,22 @@ const WRONG: [string, unknown, RegExp][] = [
   ["a name that is not its type", needs({ statements: [N, { ...K, id: "C1" }] }), /C1: id: K and a number/],
   [
     "a field too many",
-    needs({ fields: { run_form: "light", files: [], subjects: NONE, notes: "x" } }),
+    needs({ fields: { run_form: "light", files: [], around: AROUND, notes: "x" } }),
     /notes/,
   ],
   [
-    "a subject without its answer",
-    needs({ fields: { run_form: "light", files: [], subjects: NONE.slice(1) } }),
-    /^fields\.subjects: speed must be answered, once$/,
+    "nothing found around the change",
+    needs({ fields: { run_form: "light", files: [], around: [] } }),
+    /fields\.around: /,
   ],
   [
-    "a subject concerned, without the requirement that it gives",
-    needs({
-      fields: {
-        run_form: "light",
-        files: [],
-        subjects: [{ ...NONE[0], answer: "concerned", by: "K1" }, ...NONE.slice(1)],
-      },
-    }),
-    /speed: concerned: by: name its requirement \(NFR\)/,
+    "a thing found around the change, that a check only answers",
+    needs({ fields: { run_form: "light", files: [], around: [{ what: "the page", by: ["E1", "K1"] }] } }),
+    /^fields\.around\.0\.by: K1 is not a requirement, a fact \(E\) or an exclusion \(X\)$/,
   ],
   [
     "a file outside the project",
-    needs({ fields: { run_form: "light", files: ["../x"], subjects: NONE } }),
+    needs({ fields: { run_form: "light", files: ["../x"], around: AROUND } }),
     /fields\.files\.0: a file of the project/,
   ],
 ];

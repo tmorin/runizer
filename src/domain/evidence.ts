@@ -1,5 +1,6 @@
 // The words quoted are looked for where they are said to be (CG-C1), and what no script can judge is shown to a reader
 // (CG-C3).
+import type { Around } from "./around.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
 import { everyOne, type Statement, type Statements } from "./statements.ts";
 
@@ -42,12 +43,15 @@ const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** Not refused: the reader judges it (CG-C3). */
 export function doubts(
-  results: { readonly [P in Part]?: { readonly statements: Statements } },
+  results: { readonly [P in Part]?: { readonly statements: Statements } } & {
+    readonly [P in "objective" | "needs"]?: { readonly fields: { readonly around: Around } };
+  },
   need: string,
 ): string[] {
   const parts = [...STEPS, ...PLAN].flatMap((part) => results[part]?.statements ?? []);
   const of = <K extends keyof Statements>(kind: K) => parts.flatMap((one): Statements[K] => one[kind]);
-  const cited = parts.flatMap(everyOne).flatMap((one) => one.from);
+  const around = [results.objective, results.needs].flatMap((one) => one?.fields.around ?? []);
+  const cited = [...parts.flatMap(everyOne).flatMap((one) => one.from), ...around.flatMap((one) => one.by)];
   const quotes = of("N").flatMap((one) => one.sources.map(({ quote }) => flat(quote ?? "")));
   const served = of("T").flatMap(({ check }) => ("length" in check ? check : []));
   return [

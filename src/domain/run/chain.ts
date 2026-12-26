@@ -1,8 +1,8 @@
 // What the script sees by itself in the plan of a run, before a reader is paid (spec-03, sections 2 to 4; CG-C1).
+import { withoutAnswer } from "../around.ts";
 import { type Seen, withoutEvidence } from "../evidence.ts";
 import type { PLAN } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
-import { withoutName } from "../subjects.ts";
 import type { Returned } from "./judge.ts";
 import type { Needs } from "./needs.ts";
 import type { Planned } from "./plan.ts";
@@ -22,7 +22,7 @@ export function refusedInPlan(
 
 /** From the need to the proof, for a run alone. */
 function inNeeds({ statements, fields }: Needs, seen: Seen): string[] {
-  const { N, FR, NFR, K, X, D } = statements;
+  const { N, E, FR, NFR, K, X, D } = statements;
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
   return [
@@ -39,7 +39,11 @@ function inNeeds({ statements, fields }: Needs, seen: Seen): string[] {
     ...required
       .filter((one) => !cites(K, one.id))
       .map((one) => `${one.id}: no check answers this requirement`),
-    ...withoutName(fields.subjects, NFR, "requirement (NFR)"),
+    ...withoutAnswer(
+      fields.around,
+      [...required, ...E, ...X],
+      "a requirement, a fact (E) or an exclusion (X)",
+    ),
   ];
 }
 

@@ -9,7 +9,7 @@ import {
   type Statement,
   type Wave,
 } from "../domain/index.ts";
-import { sourcesOf, subjectsOf } from "./documents.ts";
+import { aroundOf, sourcesOf } from "./documents.ts";
 import { figures, leftBy, meanwhile } from "./page.ts";
 import { code, section, told } from "./words.ts";
 
@@ -53,7 +53,13 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
         return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}`;
       }),
     ),
-    ...section("Subjects not to forget", subjectsOf(objective?.fields.subjects ?? [])),
+    ...section(
+      "Around the change, asked by nobody",
+      aroundOf(
+        objective?.fields.around ?? [],
+        [findings, cause, objective].flatMap((one) => one?.statements.E ?? []),
+      ),
+    ),
     ...section("Found by another agent who read all this, and left", found),
     ...section("Chosen without you, not confirmed", choices.map(row)),
     ...section(

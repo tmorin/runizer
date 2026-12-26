@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { z } from "zod";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
 
 test("CG-07 CG-70 S-173 the commit holds the journal, whole: its launches, their figures, its end, no place of the machine", (t) => {
   const project = new Project(t);
@@ -92,7 +92,7 @@ test("RN-72 a hook that changes the commit after the verification: it is said, a
 
 test("CG-07 what is kept of a run without a commit waits for the next one, and goes with it", (t) => {
   const project = new Project(t);
-  const reading = { result: needs({ statements: [N, K, READ] }) };
+  const reading = { result: needs({ statements: [N, E, K, READ] }) };
   const answers = [{ check: "K2", answer: "cannot-tell", place: "src/total.js:1" }];
   const refuses = { result: verdict({ outcome: "rework", fields: { answers } }) };
   project.agentsAnswer(reading, { result: work(), files: FILES }, refuses, { result: task() }, refuses);

@@ -326,11 +326,11 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
 | `design` | `approach`, one text; `architecture_document`, or `null` if none changes; `rejected`: each other `way`, and `why` not; `answers`: for each `check`, `how`; `items_false` |
-| `objective` | `subjects`: for the six of CG-C9, `subject`, `answer` (`concerned`, `covered`, `not-concerned`) and `by`: a criterion, an item, a place or a reason; `other_needs`: the needs put aside, each with a title and a text |
+| `objective` | `around` (CG-C9), one entry at least: `what`, a sentence, and `by`, the names that answer it, each a criterion, a fact or an exclusion; `other_needs`: the needs put aside, each with a title and a text |
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `subjects`, for a run alone, as in `objective`, a requirement `NFR` in the place of the criterion; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
+| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |
 | `task`, `light-work` | `did`; `files_added`, with the reason; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |

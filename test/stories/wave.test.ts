@@ -66,7 +66,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
     [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]),
     [
       ...["What was asked", "Why it is so today", "The way chosen", "The runs, in order"],
-      ...["What must be true at the end", "Subjects not to forget"],
+      ...["What must be true at the end", "Around the change, asked by nobody"],
       ...["Chosen without you, not confirmed", "Left out", "Met on the way, not done"],
       "Not seen, and why",
       "Time and tokens",

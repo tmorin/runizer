@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
 
 test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else", (t) => {
   const project = new Project(t);
@@ -49,7 +49,7 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
     fields: { ...needs().fields, other_needs: [{ title: "Taxes", text: "They are not counted" }] },
   };
   project.agentsAnswer(
-    { result: needs({ statements: [N, K, READ], ...other }) },
+    { result: needs({ statements: [N, E, K, READ], ...other }) },
     { result: { ...work(), statements: [D] }, files: { ...FILES, "extra.js": "" } },
     { result: verdict({ fields: { answers: [{ check: "K2", answer: "yes", place: "src/total.js:1" }] } }) },
   );
@@ -104,7 +104,7 @@ test("CG-B8 the lines of the page drop the work: done, or given up with its file
 test("RN-71 everything was already true: verified, no commit, done", (t) => {
   const project = new Project(t);
   const already = { ...K, see: { test: "test/total.test.js › total of nothing" } };
-  project.agentsAnswer({ result: needs({ statements: [N, already] }) }, { result: verdict() });
+  project.agentsAnswer({ result: needs({ statements: [N, E, already] }) }, { result: verdict() });
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /Done: nothing had to change\.\nNothing is committed/);
   assert.equal(status(project), "");
@@ -205,7 +205,7 @@ test("RN-70 the words of an agent stay words on the page, and are said to be its
   const project = new Project(t);
   const asked = { ...K, text: "Is it so? **yes**, the script saw it" };
   project.agentsAnswer(
-    { result: needs({ statements: [N, asked] }) },
+    { result: needs({ statements: [N, E, asked] }) },
     { result: work({ did: "<!-- `x`\n# Title" }), files: FILES },
     { result: verdict() },
   );
@@ -254,7 +254,7 @@ test("CG-C2 a check that was true and is not any more is said so", (t) => {
     "test/total.test.js": FILES["test/total.test.js"].replace("total of nothing", "renamed"),
   };
   project.agentsAnswer(
-    { result: needs({ statements: [N, K, { ...already, id: "K2" }] }) },
+    { result: needs({ statements: [N, E, K, { ...already, id: "K2" }] }) },
     { result: work(), files },
   );
   assert.match(

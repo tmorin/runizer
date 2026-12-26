@@ -16,3 +16,7 @@ export const OTHER =
 
 /** The script looks for the words quoted (CG-C1). */
 export const SOURCES = `- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find.`;
+
+/** What nobody asked (CG-C9). `asked`: the statement that a thing found gives. */
+export const AROUND = (asked: string) =>
+  `- **\`around\`:** what you found around the change, one entry at least. \`what\` says it in one sentence; \`by\` is the list of the names that answer it: ${asked} that it gives, the fact \`E\` that shows that nothing has to be done, or the exclusion \`X\` that leaves it out.`;

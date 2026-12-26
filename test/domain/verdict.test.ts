@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../../src/domain/index.ts";
-import { K, N, NOWHERE, needs, READ, verdict } from "../tools/results.ts";
+import { E, K, N, NOWHERE, needs, READ, verdict } from "../tools/results.ts";
 
-const asked = judge("needs", needs({ statements: [N, K, READ] }), {}, NOWHERE);
+const asked = judge("needs", needs({ statements: [N, E, K, READ] }), {}, NOWHERE);
 const before = "returned" in asked ? asked.returned : {};
 const wrong = (value: object): string => {
   const judged = judge("verification", value, before, NOWHERE);

@@ -1,3 +1,4 @@
+export type { Around } from "./around.ts";
 export { namesTaken, roundBefore } from "./document.ts";
 export { doubts } from "./evidence.ts";
 export { failedIn, fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
@@ -55,7 +56,6 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { SUBJECTS, type Subjects } from "./subjects.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";

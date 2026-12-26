@@ -74,7 +74,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 | # | What happens | Rules |
 | --- | --- | --- |
 | 1 | Findings: three demands, each with the words quoted; facts with their evidence | spec-02 §3 |
-| 2 | Cause, objective: C1 a CSV file, C2 10 000 invoices in less than 5 s; X1 PDF is another need, filed. The six subjects are answered; access for all gives C3, "not confirmed" | WV-24, CG-C9 |
+| 2 | Cause, objective: C1 a CSV file, C2 10 000 invoices in less than 5 s; X1 PDF is another need, filed. Around the change, those who use the keyboard only are found: C3, "not confirmed" | WV-24, CG-C9 |
 | 3 | Solution: three options, "do nothing" included. One review of the four steps, then the commands are tried on today's project: "not yet" | spec-02 §3, CG-1A |
 | 4 | Roadmap: r01 a list by pages in the service, r02 the export, r03 the button; each after the one before. Read by another agent | WV-30 to WV-33 |
 | 5 | Each run: needs, design, planning, one review, its tasks, verification, retrospective, one commit. r02 has two tasks, the others one. No knowledge to write | RN-01 to RN-73 |

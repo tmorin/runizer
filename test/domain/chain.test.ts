@@ -143,17 +143,18 @@ const REFUSED: [string, Name, object[], RegExp][] = [
 for (const [what, step, statements, expected] of REFUSED)
   test(`CG-C1 WV-30 WV-31 WV-32 ${what} is refused`, () => assert.match(said(step, statements), expected));
 
-test("CG-C9 a subject said concerned names a criterion", () => {
+test("CG-C9 what is found around the change names what answers it, a fact of any step before included", () => {
   const { fields, statements } = STEPS_OF_WAVE.objective;
-  const by = (text: string) => ({
-    ...fields,
-    subjects: [
-      { subject: "speed", answer: "concerned", by: text },
-      ...("subjects" in fields ? (fields.subjects as object[]).slice(1) : []),
-    ],
-  });
-  assert.equal(said("objective", statements, by("C1, with C2")), "");
-  assert.match(said("objective", statements, by("C10")), /speed: concerned: by: name its criterion \(C\)/);
+  const by = (...names: string[]) => ({ ...fields, around: [{ what: "the other customers", by: names }] });
+  assert.equal(said("objective", statements, by("C1", "E1", "X1")), "");
+  assert.match(
+    said("objective", statements, by("C10")),
+    /around\.0\.by: C10 is not a criterion \(C\), a fact \(E\) or an exclusion \(X\)/,
+  );
+  const fact = { ...STEPS_OF_WAVE.findings.statements[2], id: "E9" };
+  assert.equal(said("objective", [...statements, fact], by("E9")), "");
+  const wrong = { ...fact, sources: [{ resource: "repo:src/total.js", quote: "not there" }] };
+  assert.match(said("objective", [...statements, wrong], by("E9")), /E9: /);
 });
 
 test("CG-C1 a criterion may come from a choice or from another criterion, and answers what they come from", () => {

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
+import { E, FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
 
 const all = Object.values(PLAN_OF_RUN).map((result) => ({ result }));
 const [asked, design, planning, pass] = all;
@@ -318,7 +318,7 @@ test("CG-08 a task knows the names that the rounds of another one have used", (t
 test("RN-70 CG-C1 the page goes from each demand to its proof, and says first what is not proven", (t) => {
   const { statements, ...rest } = PLAN_OF_RUN.needs;
   const more = [
-    ...[N, { ...N, id: "N2", text: "An empty bill is said to be empty" }],
+    ...[N, E, { ...N, id: "N2", text: "An empty bill is said to be empty" }],
     { type: "FR", id: "FR1", text: "The total is rounded once", from: ["N1"] },
     { type: "X", id: "X1", text: "Other currencies", from: ["N1"], why: "nobody has any" },
     { type: "D", id: "D1", text: "Euros", from: [], principle: 2, set_aside: ["cents"] },
@@ -346,7 +346,7 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
   assert.match(page(project, "needs"), /not confirmed\n\n- \*\*D1\.\*\* Euros\n {2}- set aside: cents/);
   assert.match(
     page(project, "needs"),
-    /## Non-functional requirements\n\nNone is written\.\n\n## Subjects not to forget\n\n- speed: not concerned, /,
+    /## Around the change, asked by nobody\n\n- those who call the total: E1\n/,
   );
 });
 

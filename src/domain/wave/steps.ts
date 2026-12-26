@@ -1,11 +1,11 @@
 // What the steps of a wave return, from the need to the roadmap, and what their readers return (spec-02, sections 3
 // and 4). Their form only: what they say of each other is not looked at here.
 import { z } from "zod";
+import { around } from "../around.ts";
 import { AUTHOR, type Form, type JudgedAs, REVIEW, type Read, readAs } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
 import { otherNeeds } from "../run/needs.ts";
 import { text } from "../statements.ts";
-import { subjects, unanswered } from "../subjects.ts";
 
 const FORMS = {
   findings: {
@@ -16,9 +16,9 @@ const FORMS = {
   cause: { outcomes: AUTHOR, kinds: ["U", "E"], fields: z.strictObject({ other_needs: otherNeeds }) },
   objective: {
     outcomes: AUTHOR,
-    kinds: ["C", "X", "D"],
+    kinds: ["C", "X", "D", "E"],
     fields: z.strictObject({
-      subjects,
+      around,
       other_needs: otherNeeds,
     }),
   },
@@ -49,6 +49,6 @@ export function judgeStep<A extends WaveActivity>(activity: A, value: unknown): 
 function wrongNames({ statements, fields: read }: Step<WaveActivity>): string[] {
   if ("chosen" in read && !statements.O.some((one) => one.id === read.chosen))
     return [`fields.chosen: ${read.chosen} is not an option; those are: ${ids(statements.O)}`];
-  return "subjects" in read ? unanswered(read.subjects) : [];
+  return [];
 }
 const ids = (all: readonly { readonly id: string }[]) => all.map((one) => one.id).join(", ") || "none";
