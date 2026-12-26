@@ -69,7 +69,7 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
 };
 
 export const PLAN_RULES: Record<PlanActivity, string> = {
-  design: `- **Statements allowed:** \`D\`, the choices, contracts included, and \`E\`, the facts they rest on, each numbered after the last one of the needs.
+  design: `- **Statements allowed:** \`D\`, the choices, contracts included, and \`E\`, the facts they rest on.
 ${SOURCES}
 - **\`approach\`:** one text, with only the parts that the change touches.
 - **\`answers\`:** each check of the needs, once, and \`how\` this approach makes it true.
@@ -88,7 +88,7 @@ ${SOURCES}
   "review-plan": reviewRules(
     ", or its phase (`needs`, `design`, `planning`) when something is missing there: that phase is done again, and those after it. A serious finding always has it",
   ),
-  task: `- **Statements allowed:** \`D\`, the choices that you made and that the design does not hold, and \`E\`, the facts they rest on, each numbered after the last one that you received. The change itself is in the files.
+  task: `- **Statements allowed:** \`D\`, the choices that you made and that the design does not hold, and \`E\`, the facts they rest on. The change itself is in the files.
 ${DID}
 - **Hand back** if the task cannot be done as planned. Say what you saw.`,
   "read-task": reviewRules(""),

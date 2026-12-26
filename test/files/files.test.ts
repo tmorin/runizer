@@ -72,6 +72,16 @@ test("CG-24 the imprint of files ends, whatever the links, and says what changed
   assert.notEqual(seen().get("set/0/file"), before.get("set/0/file"));
 });
 
+test("CG-24 a link put aside a folder does not hide the name of what changes in it", (t) => {
+  const top = folder(t);
+  write(join(top, "set/waves/old"), "old");
+  const before = imprint(top, ["set"], []);
+  symlinkSync("waves", join(top, "set/a"));
+  write(join(top, "set/waves/new"), "new");
+  const now = imprint(top, ["set"], []);
+  assert.deepEqual([...now.keys()].filter((path) => !before.has(path)).sort(), ["set/a", "set/waves/new"]);
+});
+
 test("CG-13 only a text of the folder is read inside it: nothing outside, no folder, no pipe, nothing huge", (t) => {
   const top = folder(t);
   const outside = join(folder(t), "secret.txt");

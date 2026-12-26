@@ -1,6 +1,8 @@
 // Results of agents, right by default.
+
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
+import { givenTo, judge, type Results, readAgain, STEPS } from "../../src/domain/index.ts";
 
 /** A project of one line: `N`, below, quotes it. */
 export const NOWHERE = {
@@ -121,3 +123,15 @@ export const STEPS_OF_WAVE = {
     ],
   },
 };
+
+/** What the steps of a wave gave, as the engine reads it again. */
+export const readSteps = (steps: Readonly<Record<(typeof STEPS)[number], object>>): Results =>
+  STEPS.reduce<Results>((all, step) => {
+    const read = readAgain(step, steps[step], all);
+    if (!("returned" in read)) throw new Error(JSON.stringify(read));
+    return Object.assign(all, read.returned);
+  }, {});
+
+/** The needs of a run of a wave, judged with what it receives. */
+export const needsWithin = (value: unknown, run: string, steps: Parameters<typeof readSteps>[0]) =>
+  judge("needs", value, { within: givenTo(run, readSteps(steps), []) }, NOWHERE);

@@ -1,0 +1,43 @@
+// What a wave gives to one of its runs, from the results accepted so far (WV-42).
+import { workOf } from "../run/tasks.ts";
+import { proofsOf, type Within } from "../run/within.ts";
+import type { Results } from "./judge.ts";
+
+export function givenTo(
+  run: string,
+  { findings, cause, objective, solution, roadmap, used = [] }: Results,
+  before: readonly { readonly run: string; readonly results: Results }[],
+): Within {
+  const runs = roadmap?.statements.r ?? [];
+  const line = runs.find((one) => one.id === run);
+  if (!line || !findings || !cause || !objective || !solution)
+    throw new Error(`the run ${run} is not in the roadmap`);
+  const { C, X } = objective.statements;
+  const later = runs.slice(runs.indexOf(line) + 1).flatMap((one) => one.from);
+  const given: Within["given"] = {
+    ...{ N: findings.statements.N, U: cause.statements.U, C, X, O: solution.statements.O },
+    E: [findings, cause, objective].flatMap((one) => one.statements.E),
+    D: [objective, solution].flatMap((one) => one.statements.D),
+  };
+  const held = Object.values(given).flatMap((all) => all.map(({ id }) => id));
+  return {
+    ...{ line, given, put_aside: used.filter((id) => !held.includes(id)) },
+    promised: C.filter(({ id }) => line.from.includes(id)),
+    later: line.from.filter((id) => later.includes(id)),
+    around: objective.fields.around,
+    before: before.map(({ run, results }) => {
+      const { needs, "review-plan": plan, verdict } = results;
+      const work = workOf(results);
+      return {
+        run,
+        did: work?.fields.did ?? "nothing: all was already true",
+        choices: [needs, results.design, work].flatMap((one) => one?.statements.D ?? []),
+        open: [...(plan?.statements.F ?? []), ...(verdict?.findings ?? [])].filter(
+          (one) => one.status === "open",
+        ),
+
+        proofs: needs ? proofsOf(run, needs, C) : [],
+      };
+    }),
+  };
+}

@@ -143,7 +143,7 @@ export function leadsTo(one: Named, ends: readonly Named[], through: readonly Na
 
 export const NO_DEMAND = "no demand (N): what is asked is not said";
 export const nobodyAsked = ({ id }: Named) =>
-  `${id}: nobody asked for it: from leads to no demand (N) nor choice (D)`;
+  `${id}: nobody asked for it: from leads to nothing that this work must do: no demand (N), no criterion that it promises (C), no choice (D)`;
 
 /** Numbers come from the agent: the script checks that each is given once (CG-08). */
 export function namesTwice(all: readonly Named[]): string[] {

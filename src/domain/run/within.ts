@@ -1,0 +1,82 @@
+// What a run of a wave receives of it (WV-42), and what it owes to it (RN-10, CG-C1).
+import type { Around } from "../around.ts";
+import { leadsTo, type Named, type Statement, type Statements } from "../statements.ts";
+import { nameOf, seenByTest } from "../tests.ts";
+import type { Needs } from "./needs.ts";
+
+export interface Within {
+  /** Its line of the roadmap. */
+  readonly line: Statement<"r">;
+  /** The criteria that it promises. */
+  readonly promised: readonly Statement<"C">[];
+  /** Those whose test a later run owes, that promises them too. */
+  readonly later: readonly string[];
+  /** All that the steps of the wave wrote: the names go on after them (FM-08). */
+  readonly given: Pick<Statements, "N" | "E" | "U" | "C" | "X" | "O" | "D">;
+  /** The names that a rework of the wave took out: given to nothing else (CG-08). */
+  readonly put_aside: readonly string[];
+  readonly around: Around;
+  /** The runs done before it, in order. */
+  readonly before: readonly Before[];
+}
+export interface Before {
+  readonly run: string;
+  readonly did: string;
+  readonly choices: Statements["D"];
+  /** What its readers noted, and that refused nothing. */
+  readonly open: Statements["F"];
+  readonly proofs: readonly { readonly test: string; readonly proves: readonly string[] }[];
+}
+
+export const namesOf = ({ given, line }: Within): Named[] => [line, ...Object.values(given).flat()];
+
+/** What its requirements and its checks may come from: its own line only if it promises nothing (CG-C1). */
+export const askedOf = ({ line, promised, given: { N, D } }: Within): Named[] => [
+  ...(promised.length > 0 ? promised : [line]),
+  ...N,
+  ...D,
+];
+
+/** The tests of a run done, each with its check, and the criteria that it comes from. */
+export const proofsOf = (run: string, { statements: { FR, NFR, K } }: Needs, C: Statements["C"]) =>
+  seenByTest(K).map(({ id, test }) => ({
+    test,
+    proves: [
+      `${id} of ${run}`,
+      ...C.filter((one) =>
+        K.some((check) => check.id === id && leadsTo(check, [one], [...FR, ...NFR, ...K])),
+      ).map((one) => one.id),
+    ],
+  }));
+
+/** What its needs do not hold of what the wave asks of it. */
+export function notAsPromised({ line, promised, later }: Within, { statements, fields }: Needs): string[] {
+  const { N, U, FR, NFR, K } = statements;
+  const through = [...FR, ...NFR, ...K];
+  const serves = (criterion: Named) => K.filter((one) => leadsTo(one, [criterion], through));
+  return [
+    ...[...N, ...U].map(
+      ({ id }) => `${id}: the demands and the causes are those of the wave: cite them by their names`,
+    ),
+    ...promised
+      .filter((one) => serves(one).length === 0)
+      .map(({ id }) => `${id}: this run promises this criterion, and no check comes from it`),
+    // The closing looks for this very test.
+    ...seenByTest(promised.filter(({ id }) => !later.includes(id)))
+      .filter(({ id, name }) => {
+        const mine = serves({ id, from: [] });
+        return mine.length > 0 && !mine.some(({ see }) => "test" in see && nameOf(see.test) === name);
+      })
+      .map(
+        ({ id, test }) =>
+          `${id}: it is seen by the test "${test}": one check that comes from it has this very test`,
+      ),
+    ...(fields.around.length > 0
+      ? ["fields.around: the wave has already answered it: leave this key out"]
+      : []),
+    // A run may say that it is not light after all, never the contrary (WV-32).
+    ...(line.run_form === "full" && fields.run_form === "light"
+      ? [`fields.run_form: the roadmap says full: ${line.not_light}`]
+      : []),
+  ];
+}

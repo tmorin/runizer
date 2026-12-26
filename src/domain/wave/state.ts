@@ -86,7 +86,7 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
 
 /** Its journal goes on: the numbers of launches and of passes too (FM-08), and what the last pass showed. */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, runs, launches, passes, complete, sample } = wave;
+  const { created, accepted, replaced, runs, launches, passes, complete, sample } = wave;
   const { main } = created.repositories;
   const last = runs.at(-1);
   const taken = runs.some((one) => one.within?.run === line.run);
@@ -99,7 +99,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
     repositories: { main: { ...main, origin, commit: line.commit } },
   };
   const run: Run = {
-    ...newRun(mine, { wave: created.id, run: line.run }),
+    ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
     ...{ launches, passes, complete, sample, departure: complete?.tests ?? null },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };

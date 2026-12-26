@@ -6,8 +6,10 @@ import {
   type Needs,
   type Returned,
   type Run,
+  reached,
   type Statement,
   type Statements,
+  type Within,
   type Work,
 } from "../domain/index.ts";
 import { quoted } from "./quoted.ts";
@@ -25,9 +27,56 @@ export function stepText({ statements, fields }: Accepted): string {
   ].join("\n");
 }
 
-/** The line of the roadmap that a run does, and what it promises (WV-42). */
-export const runText = (line: Statement<"r">, promised: readonly Statement<"C">[]): string =>
-  `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}\n\nWhat it must make true, of all that the wave promises:\n\n${lines(promised)}`;
+/** All that a run receives of its wave (WV-42): its line, what it promises, and what others have settled. */
+export function runText({ line, promised, later, given, put_aside, around, before }: Within): string {
+  const { N, E, U, X, O, D } = given;
+  const origins = reached(
+    [
+      ...[...promised, ...X].flatMap((one) => one.from),
+      ...D.flatMap((one) => one.from),
+      ...around.flatMap((one) => one.by),
+    ],
+    (name) => [...N, ...E, ...U, ...O, ...D].find((one) => one.id === name)?.from ?? [],
+  );
+  const from = [...N, ...E, ...U, ...O].filter((one) => origins.has(one.id));
+  const names = [...[...E, ...X, ...D].map((one) => one.id), ...put_aside];
+  const highest = ["E", "X", "D"].flatMap((type) => {
+    const numbers = names.filter((name) => name.startsWith(type)).map((name) => Number(name.slice(1)));
+    return numbers.length > 0 ? [`${type}${Math.max(...numbers)}`] : [];
+  });
+  const proofs = before.flatMap((one) => one.proofs);
+  return [
+    `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}`,
+    `**What it must make true,** of all that the wave promises:\n\n${promised.length > 0 ? lines(promised) : `no criterion: its checks come from its line, ${line.id}`}`,
+    ...(later.length > 0
+      ? [
+          `**Left to a later run,** that promises it too: the test of ${later.join(", ")}. A check says here what this run does of it.`,
+        ]
+      : []),
+    `**Where all this comes from:**\n\n${lines(from)}`,
+    `**Chosen for the whole wave:**\n\n${lines(D)}`,
+    `**Left out by the whole wave:**\n\n${lines(X)}`,
+    `**Found around the change, asked by nobody,** and answered by the wave (a criterion not given above is of another run):\n\n${lines(around)}`,
+    `**Highest names taken by the wave:** ${highest.join(", ") || "none"}. A new one goes on after them, or after a higher one given below.`,
+    ...before.map(({ run, did, choices, open }) =>
+      [
+        `**Done before, by ${run}.** Its files are in the project, and win over these words of its authors:\n\n${quoted(did)}`,
+        // Without names: they are those of another run.
+        ...(choices.length > 0
+          ? [`It chose:\n\n${lines(choices.map(({ text, set_aside }) => ({ text, set_aside })))}`]
+          : []),
+        ...(open.length > 0
+          ? [`Its readers left open:\n\n${lines(open.map(({ text, place }) => ({ text, place })))}`]
+          : []),
+      ].join("\n\n"),
+    ),
+    ...(proofs.length > 0
+      ? [
+          `**Tests that prove what is already done,** never to be weakened, emptied nor removed. One that must change, because this run changes on purpose what it says, still proves the same criterion:\n\n${lines(proofs)}`,
+        ]
+      : []),
+  ].join("\n\n");
+}
 
 /** Not refused: only a reader can say if it is wrong (CG-C3). */
 export const doubtsText = (doubts: readonly string[]): string =>
@@ -98,7 +147,9 @@ export function needsText(
     ...[`They were accepted by the script${frozen ? ", and do not change any more" : ""}.`, all.join("\n")],
     ...["**Checks: what must be true at the end**", asked.join("\n")],
     ...(full ? [] : [`**Files named:** ${fields.files.map((one) => `\`${one}\``).join(", ") || "none"}`]),
-    `**Around the change, asked by nobody:**\n\n${lines(fields.around)}`,
+    ...(fields.around.length > 0
+      ? [`**Around the change, asked by nobody:**\n\n${lines(fields.around)}`]
+      : []),
     ...(fields.changed_on_purpose?.length
       ? [`**Today's behaviours that change on purpose:** ${fields.changed_on_purpose.join("; ")}`]
       : []),

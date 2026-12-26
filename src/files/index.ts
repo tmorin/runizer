@@ -213,7 +213,8 @@ function keepFolder(folder: string): void {
 }
 
 /**
- * What these files and folders hold, by the path of each file; `but` is left out. A link says where it goes, and is
+ * What these files and folders hold, by the path of each file, that of no link: one put aside a folder cannot hide
+ * its name. `but` is left out. A link says where it goes, and is
  * followed inside `top` only: outside, others may write at any time. What cannot be read is said so.
  */
 export function imprint(top: string, paths: readonly string[], but: readonly string[]): Map<string, string> {
@@ -233,7 +234,7 @@ export function imprint(top: string, paths: readonly string[], but: readonly str
     try {
       if (seen.isDirectory()) {
         walked.add(real);
-        for (const name of names(real)) add(join(path, name));
+        for (const name of names(real)) add(join(relative(inside, real), name));
       } else if (seen.isFile())
         held.set(
           path,

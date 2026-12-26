@@ -46,6 +46,7 @@ export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts
 export { beforeCode, type Run } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
+export { namesOf, type Within } from "./run/within.ts";
 export {
   everyOne,
   leadsTo,
@@ -58,6 +59,7 @@ export {
 export { type Check, nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./tests.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
+export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
   leavesNothing,

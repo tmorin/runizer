@@ -127,7 +127,7 @@ The state of the wave is at the head of `wave.md`, whose last writing is the fin
 | Type | What it is | Written by |
 | --- | --- | --- |
 | **N** demand | a piece of the need, with the words quoted: of the human, or of the document it comes from; **for whom, and what for** (S-140), or "not said" | Findings; needs of a run alone; the script, for an answer that changes an intention |
-| **E** fact | what is observed, with its evidence | Findings; objective (CG-C9); needs of a run alone; technical analysis, numbered by the script after the last one |
+| **E** fact | what is observed, with its evidence | Findings; cause; objective (CG-C9); needs; design and code, for a choice; technical analysis, numbered by the script after the last one |
 | **U** cause | why it is so | Diagnosis; needs of a run alone |
 | **C** criterion | the state wanted at the end, and how it is observed | Objective |
 | **X** exclusion | what will not be done, and why | Objective; needs |

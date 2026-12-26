@@ -8,7 +8,7 @@ export function documentsOf(run: Run, results: Results): Map<string, string[]> {
   const { needs, design, planning, work } = { ...results.earlier, ...results };
   const old = (part: Part) => (isOld(results, part) ? [OLD, ""] : []);
   const pages = new Map<string, string[]>();
-  if (needs) pages.set("needs", [...old("needs"), ...needsPage(run, needs)]);
+  if (needs) pages.set("needs", [...old("needs"), ...needsPage(run, needs, results.within)]);
   if (design || work) pages.set("design", [...old("design"), ...designPage(run, results)]);
   if (planning || run.added.length > 0) pages.set("plan", [...old("planning"), ...planPage(run, planning)]);
   return pages;
@@ -84,7 +84,7 @@ export const aroundOf = (all: Around, facts: Statements["E"] = []) =>
       under(facts.filter((one) => by.includes(one.id)).map((one) => `${one.id}. ${told(one.text)}`)),
   );
 
-function needsPage({ created }: Run, { statements, fields }: Needs): string[] {
+function needsPage({ created }: Run, { statements, fields }: Needs, within: Results["within"]): string[] {
   const { N, E, U, FR, NFR, K, X, D } = statements;
   return [
     `> ${told(created.need)}`,
@@ -99,6 +99,16 @@ function needsPage({ created }: Run, { statements, fields }: Needs): string[] {
             one.what_for && `what for: ${told(one.what_for)}`,
           ]),
       ),
+    ),
+    ...section(
+      "What this run does of it",
+      within
+        ? [
+            told(within.line.text),
+            "",
+            ...within.promised.map((one) => row(one) + under([from(one), seen(one.see)])),
+          ]
+        : [],
     ),
     ...section(
       "Functional requirements",

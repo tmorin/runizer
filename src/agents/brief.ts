@@ -20,6 +20,8 @@ export interface Job {
   readonly activity: Activity;
   readonly need: string;
   readonly settings: SettingsRead;
+  /** This run is one of a wave: its demands, its facts and what is around are already known. */
+  readonly within: boolean;
   /** The branch and the commit from where the run starts. */
   readonly from: string;
   /** Accepted results given as inputs, each under its title. */
@@ -29,26 +31,27 @@ export interface Job {
 }
 
 export function briefOf(job: Job): string {
-  const { activity } = job;
+  const { activity, within } = job;
   const validator = reads(activity);
   return [
     `# Your work: ${ASKED[activity]}`,
     BASE,
     validator ? VALIDATOR : AUTHOR,
-    `## Words and principles\n\n${ofWave(activity) ? `${WAVE}\n\n` : ""}${COMMON.words}`,
+    `## Words and principles\n\n${ofWave(activity) || within ? `${WAVE}\n\n` : ""}${COMMON.words}`,
     validator ? `## How to verify\n\n${COMMON.verify}` : `## How to produce\n\n${COMMON.produce}`,
     ...GUIDE[activity],
-    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${formOfAny(activity)}`,
+    ...(within ? [] : (ALONE[activity] ?? [])),
+    `## The form of your result\n\n${FORM_WINS}\n\n${OUTER}\n\n${formOfAny(activity, within)}`,
     jobText(job),
   ].join("\n\n");
 }
 
-const formOfAny = (activity: Activity): string =>
+const formOfAny = (activity: Activity, within: boolean): string =>
   ofWave(activity)
     ? formOf(activity)
     : ofPlan(activity)
       ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
-      : formOfRun(activity);
+      : formOfRun(activity, within);
 
 const ASKED: Record<Activity, string> = {
   findings: "say what is asked, and what the facts are",
@@ -69,7 +72,6 @@ const ASKED: Record<Activity, string> = {
 };
 const AROUND = `## Around the change\n\n${COMMON.around}`;
 
-/** A run alone starts from the need itself: its first call also finds the facts and the cause (GD-01). */
 const GUIDE: Record<Activity, readonly string[]> = {
   findings: [guide("findings")],
   cause: [guide("cause")],
@@ -78,15 +80,21 @@ const GUIDE: Record<Activity, readonly string[]> = {
   roadmap: [guide("roadmap")],
   "review-analysis": [...toVerify("findings", "cause", "objective", "solution"), AROUND],
   "review-roadmap": toVerify("roadmap"),
-  needs: [guide("needs"), AROUND, guide("findings"), guide("cause")],
+  needs: [guide("needs")],
   design: [guide("design")],
   planning: [guide("planning")],
-  // A run alone: nobody has read its facts nor its cause (RN-A2).
-  "review-plan": [...toVerify("needs", "design", "planning", "findings", "cause"), AROUND],
+  "review-plan": toVerify("needs", "design", "planning"),
   task: [guide("task")],
   "read-task": toVerify("task"),
   "light-work": [guide("task")],
-  verification: [guide("verification"), ...toVerify("task", "needs", "findings", "cause"), AROUND],
+  verification: [guide("verification"), ...toVerify("task", "needs")],
+};
+/** A run alone starts from the need itself: its first call also finds the facts, the cause and what is around, and
+ * nobody has read them before its readers (GD-01, RN-A2). */
+const ALONE: { readonly [A in Activity]?: readonly string[] } = {
+  needs: [AROUND, guide("findings"), guide("cause")],
+  "review-plan": [...toVerify("findings", "cause"), AROUND],
+  verification: [...toVerify("findings", "cause"), AROUND],
 };
 
 type Guide = keyof typeof GUIDES;
@@ -139,7 +147,7 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
     "## This launch",
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
     `**The project** is the current folder. The work starts from ${from}.`,
-    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\`${ofWave(activity) ? "; they were not tried yet" : " and are known to work"}.`,
+    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\` and are known to work.`,
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
     ...(activity === "needs" || activity === "findings" ? [FIRST] : []),
     ...(settings.instruction

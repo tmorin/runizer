@@ -7,6 +7,7 @@ import { namesRefused } from "../tests.ts";
 import type { Returned } from "./judge.ts";
 import type { Needs } from "./needs.ts";
 import type { Planned } from "./plan.ts";
+import { askedOf, notAsPromised, type Within } from "./within.ts";
 
 export function refusedInPlan(
   activity: (typeof PLAN)[number],
@@ -14,36 +15,40 @@ export function refusedInPlan(
   before: Returned,
   seen: Seen,
 ): string[] {
-  if (activity === "needs") return needs ? inNeeds(needs, seen) : [];
+  if (activity === "needs") return needs ? inNeeds(needs, before.within, seen) : [];
   if (!before.needs) throw new Error(`a ${activity} without the needs`);
   if (activity === "design") return design ? inDesign(design, before.needs, seen) : [];
   return planning ? inPlanning(planning, before.needs, before.design, seen) : [];
 }
 
-/** From the need to the proof, for a run alone. */
-function inNeeds({ statements, fields }: Needs, seen: Seen): string[] {
+/** From the need to the proof: those of a run alone start from the need, those of a run of a wave from its criteria. */
+function inNeeds(needs: Needs, within: Within | undefined, seen: Seen): string[] {
+  const { statements, fields } = needs;
   const { N, E, FR, NFR, K, X, D } = statements;
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
+  const asked = within ? askedOf(within) : N;
   return [
-    ...(N.length === 0 ? [NO_DEMAND] : []),
+    ...(within ? notAsPromised(within, needs) : N.length === 0 ? [NO_DEMAND] : []),
     ...withoutEvidence(statements, seen),
     ...[...required, ...K]
-      .filter((one) => !leadsTo(one, [...N, ...D], [...required, ...K]))
+      .filter((one) => !leadsTo(one, [...asked, ...D], [...required, ...K]))
       .map((one) => nobodyAsked(one)),
     ...namesRefused(K),
     ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
-    ...N.filter((one) => !cites([...required, ...K, ...X], one.id)).map(
-      (one) => `${one.id}: no requirement, check nor exclusion answers this demand`,
-    ),
+    ...(within ? [] : N)
+      .filter((one) => !cites([...required, ...K, ...X], one.id))
+      .map((one) => `${one.id}: no requirement, check nor exclusion answers this demand`),
     ...required
       .filter((one) => !cites(K, one.id))
       .map((one) => `${one.id}: no check answers this requirement`),
-    ...withoutAnswer(
-      fields.around,
-      [...required, ...E, ...X],
-      "a requirement, a fact (E) or an exclusion (X)",
-    ),
+    ...(within
+      ? []
+      : withoutAnswer(
+          fields.around,
+          [...required, ...E, ...X],
+          "a requirement, a fact (E) or an exclusion (X)",
+        )),
   ];
 }
 

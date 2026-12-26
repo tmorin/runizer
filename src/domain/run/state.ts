@@ -8,8 +8,14 @@ export type Phase = (typeof PHASES)[number];
 
 export interface Run extends Common, Tested {
   readonly what: "run";
-  /** Of a wave: its name in the roadmap, and the name of the wave, whose folder holds it. */
-  readonly within: { readonly wave: string; readonly run: string } | null;
+  /** Of a wave: its name in the roadmap, the name of the wave, whose folder holds it, and what was there before it. */
+  readonly within: {
+    readonly wave: string;
+    readonly run: string;
+    readonly accepted: Common["accepted"];
+    readonly replaced: Common["replaced"];
+    readonly before: readonly Run[];
+  } | null;
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
   readonly full: boolean;

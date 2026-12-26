@@ -28,6 +28,7 @@ import {
   doubts,
   everyOne,
   failedIn,
+  givenTo,
   isDelicate,
   isReadAlone,
   judge,
@@ -95,13 +96,13 @@ export async function work(begun: Begun): Promise<void> {
       );
       continue;
     }
-    await act(begun, state, now, action);
+    await act(begun, now, action);
   }
   finish(begun, resultsOf);
 }
 
-/** One action is one call to a piece that acts, then its lines. `now`: what moves, of the work that `whole` is. */
-function act(begun: Begun, whole: State, state: State, action: Action): Promise<void> | void {
+/** One action is one call to a piece that acts, then its lines. `state`: what moves, the wave or its run. */
+function act(begun: Begun, state: State, action: Action): Promise<void> | void {
   const results = resultsOf(state);
   switch (action.do) {
     case "write":
@@ -110,7 +111,7 @@ function act(begun: Begun, whole: State, state: State, action: Action): Promise<
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
-      return doLaunch(begun, state, results, action, whole);
+      return doLaunch(begun, state, results, action);
     case "judge":
       return doJudge(begun, state.created.need, results, action);
     case "test":
@@ -126,7 +127,7 @@ function act(begun: Begun, whole: State, state: State, action: Action): Promise<
     case "commit":
       return doCommit(begun, state, action.line, resultsOf);
     case "begin":
-      return doBegin(begun, whole, action.run, resultsOf);
+      return doBegin(begun, state, action.run, resultsOf);
   }
 }
 
@@ -185,7 +186,6 @@ async function doLaunch(
   state: State,
   results: Results,
   { launch: name, activity, why, attempt }: Of<"launch">,
-  whole: State,
 ) {
   const { top, journal } = begun;
   const { id, harness, need, settings, repositories, models } = state.created;
@@ -201,11 +201,10 @@ async function doLaunch(
   }
   const brief = briefOf({
     activity,
-    need,
-    settings,
+    ...{ need, settings, within: Boolean(results.within) },
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
-      ...(run?.within ? [lineOfRun(run.within.run, resultsOf(whole))] : []),
+      ...(results.within ? [{ title: "This run", text: runText(results.within) }] : []),
       ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
@@ -363,18 +362,10 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
   return [{ title: "The round before", text }];
 }
 
-/** What a run of a wave does of it (WV-42). */
-function lineOfRun(name: string, { roadmap, objective }: Results): Input {
-  const line = roadmap?.statements.r.find((one) => one.id === name);
-  if (!line) throw new Error(`the run ${name} is not in the roadmap`);
-  const promised = (objective?.statements.C ?? []).filter((one) => line.from.includes(one.id));
-  return { title: "This run", text: runText(line, promised) };
-}
-
 type Input = Job["inputs"][number];
 const doubtful = (results: Results, need: string, today?: State["checks"]): Input => ({
   title: "Seen by the script, for you to judge",
-  text: doubtsText(doubts(results, need, today)),
+  text: doubtsText(doubts(results, results.within ? "" : need, today)),
 });
 const accepted = (part: Part, { [part]: found }: Results): Input[] =>
   found ? [{ title: `Accepted: ${part}`, text: stepText(found) }] : [];
@@ -424,21 +415,33 @@ function doJudge(
 
 /** The results accepted so far, read again from their lines: the state is nowhere else (CG-01). */
 function resultsOf(state: State): Results {
+  const within = state.what === "run" && state.within;
+  if (!within) return ownOf(state);
+  const wave = { ...readAll(within.accepted), used: usedIn(within.replaced) };
+  const done = within.before.filter((one) => one.state === "done");
+  const before = done.map((one) => ({ run: one.within?.run ?? "", results: ownOf(one) }));
+  return { ...ownOf(state), within: givenTo(within.run, wave, before) };
+}
+function ownOf(state: State): Results {
   const now = readAll(state.accepted);
-  const used = state.replaced.flatMap((one) => {
-    const { activity } = one;
-    return ofPart(activity) ? everyOne(readAll({ [activity]: one })[activity]?.statements) : [];
-  });
   const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
     const { task } = readAll({ task: one });
     return task ? [[id, task] as const] : [];
   });
   return {
     ...now,
-    ...{ earlier: readAll(state.earlier), used: used.map((one) => one.id) },
+    ...{ earlier: readAll(state.earlier), used: usedIn(state.replaced) },
     tasks: Object.fromEntries(done),
   };
 }
+/** The names of what a rework put aside. */
+const usedIn = (replaced: State["replaced"]): string[] =>
+  replaced.flatMap((one) => {
+    const { activity } = one;
+    return ofPart(activity)
+      ? everyOne(readAll({ [activity]: one })[activity]?.statements).map(({ id }) => id)
+      : [];
+  });
 function readAll(accepted: State["accepted"]): Results {
   let all: Results = {};
   for (const { launch: name, activity, result } of Object.values(accepted)) {

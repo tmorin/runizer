@@ -6,6 +6,7 @@ import { readWork, type Work } from "./code.ts";
 import { type Needs, readNeeds } from "./needs.ts";
 import { ofPlan, PLAN_FORMS, type PlanActivity, type Planned } from "./plan.ts";
 import { readVerdict, type Verdict } from "./verdict.ts";
+import type { Within } from "./within.ts";
 
 /** What each activity returns, once read. */
 export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
@@ -14,6 +15,8 @@ export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
   readonly verdict?: Verdict;
   /** What each task that has passed returned, by its name. */
   readonly tasks?: Readonly<Record<string, Planned<"task">>>;
+  /** Of a run of a wave only: not returned, but received. */
+  readonly within?: Within;
 };
 
 export type RunJudged =
@@ -34,8 +37,7 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
       return "errors" in needs ? needs : { result, returned: { needs } };
     }
     case "light-work": {
-      if (!before.needs) throw new Error("a light work without the needs");
-      const work = readWork(result, before.needs);
+      const work = readWork(result);
       return "errors" in work ? work : { result, returned: { work } };
     }
     case "verification": {

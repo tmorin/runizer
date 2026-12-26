@@ -18,7 +18,7 @@ concern: What each activity left to an agent produces, how it is produced, and h
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the question and "Verify" of the guide: neither "Produce", so that it judges the result and not the way (CG-11), nor the template, so that it does not look for missing headings (the script does). Guides 11 and 15, made for a validator, are given whole. `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 01, 02, 07 for a light run, or one that comes straight from its needs). Section 5 goes with guide 03, and with guide 07 for a run alone, to the author and to the validator |
+| GD-01 | S | The author receives sections 2 and 3, then the whole guide: it knows on what it will be judged. The validator receives sections 2 and 4, then the question and "Verify" of the guide: neither "Produce", so that it judges the result and not the way (CG-11), nor the template, so that it does not look for missing headings (the script does). Guides 11 and 15, made for a validator, are given whole. `review-analysis` receives guides 01 to 03 and 05, `review-plan` 07 to 09 (and 01, 02 for a run alone), `verification` 10 and 11 (and 07; 01, 02 for a run alone). Section 5 goes with guide 03, and with guide 07 for a run alone, to the author and to the validator |
 | GD-02 | S | The guides say how to do well. What is compulsory stays in `spec-01` to `spec-08`, whose ids are cited: if they differ, the specification wins. The ids are taken out of the text given to an agent |
 | GD-03 | S | A guide holds on one page: 60 lines at most. It names no harness, no language and no tool of a project |
 | GD-04 | A | Before returning, reads its result once against "Verify", and corrects it. This is not a verdict: the script and the validator judge |
@@ -69,7 +69,7 @@ Then the knowledge of the whole, with guide 12.
 
 ## 2. Words and principles: for all
 
-**Statements** have a letter and a number, and say in `from` where they come from: **N** demand, **E** fact, **U** cause, **C** criterion, **X** exclusion, **O** option, **D** choice, **r** run, **FR** and **NFR** requirements, **K** check, **T** task, **I** action (what cannot be undone), **F** finding. Numbers start again in each run. An *item* is a piece of the knowledge of the project; a *round*, one more try after a refusal.
+**Statements** have a letter and a number, and say in `from` where they come from: **N** demand, **E** fact, **U** cause, **C** criterion, **X** exclusion, **O** option, **D** choice, **r** run, **FR** and **NFR** requirements, **K** check, **T** task, **I** action (what cannot be undone), **F** finding. A new one takes the number after the highest that you have received, or 1. An *item* is a piece of the knowledge of the project; a *round*, one more try after a refusal.
 
 **A choice** follows five principles, in this order; the first that one option passes and the other fails decides: 1. what the human said: no choice goes against a sentence of the need, and one that does is always a serious defect; 2. what the project already does, unless this habit causes a defect; 3. what can be undone; 4. what a test can prove; 5. the simplest. A choice that the human did not make is "not confirmed". When two sentences of the need seem to disagree, keep the reading that makes both true; if there is none, hand back.
 

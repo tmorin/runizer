@@ -3,6 +3,7 @@
 import { closedAtOnce, isAgainst } from "./form.ts";
 import { type Activity, documentOf, ofWave, type Part, PLAN, type Reader, reads, STEPS } from "./line.ts";
 import type { Common } from "./loop.ts";
+import { namesOf, type Within } from "./run/within.ts";
 import { brokenLinks, everyOne, type Named, namesTwice, type Statements } from "./statements.ts";
 
 /** The parts accepted so far, and what their reader said. */
@@ -20,6 +21,7 @@ type Results = Parts &
   Rounds<Parts> & {
     readonly tasks?: Readonly<Record<string, { readonly statements: Statements }>>;
     readonly work?: { readonly statements: Statements };
+    readonly within?: Within;
   };
 
 /** How many times a document is read, whatever the profile (spec-01, section 6). */
@@ -54,10 +56,11 @@ function partHolding(name: string | undefined, parts: readonly Part[], results: 
 }
 
 /** What is wrong in the names and the links of a part (CG-08, CG-C1). */
-export function wrongNames(activity: Part, mine: readonly Named[], before: Results): string[] {
+export function wrongNames(activity: Part | "light-work", mine: readonly Named[], before: Results): string[] {
   const steps: readonly Part[] = ofWave(activity) ? STEPS : PLAN;
   const done = [before.work, ...Object.values(before.tasks ?? {})];
   const all = [
+    ...(before.within ? namesOf(before.within) : []),
     ...[...steps.map((one) => before[one]), ...done].flatMap((one) => everyOne(one?.statements)),
     ...mine,
   ];
@@ -72,9 +75,11 @@ export function wrongNames(activity: Part, mine: readonly Named[], before: Resul
 }
 
 /** In a rework: the names given in the rounds before, but for those that this part still holds (CG-08). */
-export function namesTaken(activity: Part, { earlier, used = [] }: Results): string[] {
-  const own = everyOne(earlier?.[activity]?.statements).map((one) => one.id);
-  return [...new Set(used)].filter((name) => !own.includes(name));
+export function namesTaken(activity: Part | "light-work", { earlier, used = [], within }: Results): string[] {
+  const own = everyOne(activity === "light-work" ? undefined : earlier?.[activity]?.statements).map(
+    (one) => one.id,
+  );
+  return [...new Set([...used, ...(within?.put_aside ?? [])])].filter((name) => !own.includes(name));
 }
 
 /** What is wrong in the findings of a reader, beside their form. */

@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EXAMPLE_OF_NEEDS, EXAMPLE_OF_VERIFICATION, EXAMPLE_OF_WORK } from "../../src/agents/forms.ts";
+import {
+  EXAMPLE_OF_NEEDS,
+  EXAMPLE_OF_VERIFICATION,
+  EXAMPLE_OF_WORK,
+  EXAMPLE_WITHIN,
+} from "../../src/agents/forms.ts";
 import { GUIDES } from "../../src/agents/guides/index.ts";
 import { briefOf, type Job, needsText } from "../../src/agents/index.ts";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { judge, type Returned, type WaveActivity } from "../../src/domain/index.ts";
 import { part, plain } from "../tools/guides.ts";
-import { NOWHERE } from "../tools/results.ts";
+import { NOWHERE, needsWithin } from "../tools/results.ts";
 
 const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
 const REVIEWS = ["review-analysis", "review-roadmap"] as const;
@@ -21,8 +26,8 @@ const ANYWHERE = {
   textOf: () => 'const pages = ["list", "detail"]; titles[user.language]',
 };
 
-const job = (activity: Job["activity"]): Job => ({
-  activity,
+const job = (activity: Job["activity"], within = false): Job => ({
+  ...{ activity, within },
   need: "The total is wrong\nsince Monday",
   settings: {
     harness: null,
@@ -90,6 +95,22 @@ test("GD-01 the first call of a run alone also receives how to find the facts an
     assert.match(briefOf(job("needs")), new RegExp(`^## ${title}`, "m"));
 });
 
+test("WV-42 GD-01 a run of a wave: neither the facts, nor the cause, nor what is around are looked for again", () => {
+  for (const activity of ["needs", "review-plan", "verification"] as const) {
+    const [alone, within] = [briefOf(job(activity)), briefOf(job(activity, true))];
+    for (const title of ["## Findings", "## Cause", "## Around the change"]) {
+      assert.ok(alone.includes(title), `${activity}: ${title}`);
+      assert.ok(!within.includes(title), `${activity}: ${title}`);
+    }
+    assert.match(within, /A \*\*wave\*\* goes from a need/);
+  }
+  const brief = briefOf(job("needs", true));
+  assert.ok(brief.includes(JSON.stringify(EXAMPLE_WITHIN, null, 1)));
+  assert.doesNotMatch(brief.split("## The form of your result")[1] ?? "", /around/);
+  const asked = needsWithin(EXAMPLE_WITHIN, "r02", EXAMPLES);
+  assert.ok("returned" in asked, JSON.stringify(asked));
+});
+
 test("FM-40 each type of statement that an agent may return is shown in the example of its form", () => {
   const types = (example: { statements: { type: string }[] }) =>
     new Set(example.statements.map((one) => one.type));
@@ -117,7 +138,10 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
     ["verification", EXAMPLE_OF_VERIFICATION],
   ] as const) {
     assert.ok(briefOf(job(activity)).includes(JSON.stringify(example, null, 1)), activity);
-    const judged = judge(activity, example, before, ANYWHERE);
+    // A light run has neither design nor tasks.
+    const { needs: asked } = before;
+    const known = activity === "light-work" && asked ? { needs: asked } : before;
+    const judged = judge(activity, example, known, ANYWHERE);
     assert.ok("returned" in judged, JSON.stringify(judged));
     before = { ...before, ...judged.returned };
   }
@@ -138,10 +162,9 @@ test("FM-40 the example of each form is in its brief, and the script accepts it"
 test("CG-12 the brief of a step of a wave holds its guide whole, its form and its example, and nothing of a run", () => {
   for (const activity of STEPS) {
     const brief = briefOf(job(activity));
-    for (const said of ["Your role: author", "Usual size", "A **wave** goes from a need", "not tried yet"])
+    for (const said of ["Your role: author", "Usual size", "A **wave** goes from a need", "known to work"])
       assert.ok(brief.includes(said), `${activity}: ${said}`);
     assert.ok(brief.includes(JSON.stringify(EXAMPLES[activity], null, 1)), activity);
-    assert.doesNotMatch(brief, /known to work/, activity);
   }
   assert.doesNotMatch(briefOf(job("needs")), /A \*\*wave\*\* goes/);
 });

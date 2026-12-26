@@ -74,12 +74,68 @@ export const EXAMPLE_OF_NEEDS = {
   question: null,
 };
 
-const NEEDS = `- **Statements allowed:** \`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other.
-${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
-- **The chain:** each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out.
+/** Of a run of a wave: the demands and the causes are known, the names go on after those of the wave. */
+export const EXAMPLE_WITHIN = {
+  ...EXAMPLE_OF_NEEDS,
+  statements: [
+    { type: "FR", id: "FR1", text: "With no invoice, the file holds the titles only", from: ["C1"] },
+    {
+      type: "K",
+      id: "K1",
+      text: "Does the file have one line for each invoice?",
+      from: ["C1"],
+      see: { test: "test/export.test.js › one line per invoice" },
+    },
+    {
+      type: "K",
+      id: "K2",
+      text: "With no invoice, does the file hold the titles only?",
+      from: ["FR1"],
+      see: { test: "test/export.test.js › no invoice" },
+    },
+    {
+      type: "K",
+      id: "K3",
+      text: "Is the button a real button, in the order of the page?",
+      from: ["C2"],
+      see: { read: "src/pages/invoices.html", why: "no test here opens a page" },
+    },
+    { type: "X", id: "X2", text: "To choose the columns", from: ["C1"], why: "nobody asked for it" },
+  ],
+  fields: {
+    run_form: "full",
+    not_light: "a format of data",
+    files: [],
+    changed_on_purpose: [],
+  },
+};
+
+const ALONE = {
+  allowed: `\`N\`, \`E\`, \`U\`, \`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\`, each with the keys shown and no other`,
+  sources: ` An \`N\` has one source at least that is \`human\` or a file.`,
+  chain: `each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out`,
+  around: `\n${AROUND("the requirement")}`,
+  fields: `\`around\`, below; `,
+};
+const WITHIN = {
+  allowed: `\`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\` and \`E\`, each with the keys shown and no other. No \`N\` nor \`U\`: those of the wave are cited by their names. The need holds what other runs do: ask for nothing of theirs`,
+  sources: ` An \`E\` is a fact that the wave does not give, and that you need.`,
+  chain: `each criterion that this run must make true is in the \`from\` of a check, or of a requirement that a check comes from. **A criterion seen by a test has one check with this very test,** written as it is in the criterion: the wave ends by looking for it. If this test is left to a later run, it is said below. Each requirement is in the \`from\` of a check; each requirement and each check comes from one of these criteria, from a demand or from a choice`,
+  around: "",
+  fields: "",
+};
+
+const needsRules = ({
+  allowed,
+  sources,
+  chain,
+  around,
+  fields,
+}: typeof ALONE) => `- **Statements allowed:** ${allowed}.
+${SOURCES}${sources}
+- **The chain:** ${chain}.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; \`around\`, below; \`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.
-${AROUND("the requirement")}
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; ${fields}\`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.${around}
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {
@@ -122,7 +178,7 @@ export const DID = `- **Facts:** each \`E\` always has its \`sources\`: the file
 - **\`files_added\`:** the files you changed that nobody had named, each with its reason. The script puts back any other: what a build or a test leaves needs no cleaning, and what the change needs must be named.
 - **\`fields\`:** also ${OTHER}. No other key.`;
 
-const LIGHT_WORK = `- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on. The names follow those of the needs: if the last choice there is \`D1\`, yours starts at \`D2\`.
+const LIGHT_WORK = `- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
 - **\`not_light\`:** why the work is not small after all: an action outside the files, a contract, a data format, sensitive work, more than five files. An empty text otherwise.
 ${DID}
@@ -157,8 +213,11 @@ const VERIFICATION = `- **Statements allowed:** \`F\`, your findings, \`serious\
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
 const OF_RUN: Record<Exclude<RunActivity, PlanActivity>, readonly [object, string]> = {
-  needs: [EXAMPLE_OF_NEEDS, NEEDS],
+  needs: [EXAMPLE_OF_NEEDS, needsRules(ALONE)],
   "light-work": [EXAMPLE_OF_WORK, LIGHT_WORK],
   verification: [EXAMPLE_OF_VERIFICATION, VERIFICATION],
 };
-export const formOfRun = (activity: keyof typeof OF_RUN): string => asForm(activity, ...OF_RUN[activity]);
+export const formOfRun = (activity: keyof typeof OF_RUN, within: boolean): string =>
+  within && activity === "needs"
+    ? asForm(activity, EXAMPLE_WITHIN, needsRules(WITHIN))
+    : asForm(activity, ...OF_RUN[activity]);

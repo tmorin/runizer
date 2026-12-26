@@ -6,20 +6,35 @@ import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { E, K, N, needs, STEPS_OF_WAVE, verdict, work } from "../tools/results.ts";
+import { K, needs, PLAN_OF_RUN, STEPS_OF_WAVE, task as taskOf, verdict, work } from "../tools/results.ts";
 
-const { findings, cause, objective, solution, roadmap } = STEPS_OF_WAVE;
+const { findings, cause, objective: before, solution, roadmap: cut } = STEPS_OF_WAVE;
+/** Each run makes one criterion true, seen by the test that it adds. */
+const PROMISES = { one: ["C4", "r01"], two: ["C1", "r02"], three: ["C2", "r03"] } as const;
+type Name = keyof typeof PROMISES;
+const testOf = (name: string) => `test/${name}.test.js › the file of ${name}`;
+const changed = <T extends { statements: object[] }>(step: T, at: 0 | 1, by: (name: Name) => object): T => ({
+  ...step,
+  statements: step.statements.map((one) => {
+    const name = (Object.keys(PROMISES) as Name[]).find((key) => "id" in one && PROMISES[key][at] === one.id);
+    return name ? { ...one, ...by(name) } : one;
+  }),
+});
+const objective = changed(before, 0, (name) => ({ see: { test: testOf(name) } }));
+const roadmap = changed(cut, 1, (name) => ({
+  ...{ from: [PROMISES[name][0]], run_form: "light", not_light: "" },
+}));
 const PASS = { ...EXAMPLES["review-analysis"], outcome: "pass", statements: [] };
 const ROADMAP = [findings, cause, objective, solution, PASS, roadmap, PASS].map((result) => ({ result }));
 
 const STOP = { result: { ...needs(), outcome: "handed-back", reason: "enough", statements: [] } };
 /** A light run that adds a file and its test. */
-function run(name: string): [Answer, Answer, Answer] {
+function run(name: Name): [Answer, Answer, Answer] {
   const file = `test/${name}.test.js`;
-  const check = { ...K, see: { test: `${file} › the file of ${name}` } };
-  const asked = needs({ fields: { ...needs().fields, files: [`src/${name}.js`, file] } });
+  const check = { ...K, from: [PROMISES[name][0]], see: { test: testOf(name) } };
+  const fields = { run_form: "light", files: [`src/${name}.js`, file] };
   return [
-    { result: { ...asked, statements: asked.statements.map((one) => (one === K ? check : one)) } },
+    { result: needs({ statements: [check], fields }) },
     {
       result: work({ subject: `feat: ${name}` }),
       files: {
@@ -93,19 +108,81 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   assert.equal(project.git("log", "-1", "--format=%s", "main"), "closing of let users export their invoices");
 });
 
-test("WV-42 each run receives its line and the criteria that it promises, and not those of the others", (t) => {
+test("WV-42 SC-11 each run receives its line, what it comes from, and what the runs before did, chose and prove", (t) => {
   const project = new Project(t);
-  project.agentsAnswer(...ROADMAP, ...run("one"));
+  const [asked, wrote] = run("one");
+  const choice = {
+    type: "D",
+    id: "D3",
+    text: "Written once",
+    from: ["C4"],
+    principle: 5,
+    set_aside: ["twice"],
+  };
+  const noted = { type: "F", id: "F1", text: "The name is short", from: [], place: "src/one.js:1" };
+  const read = verdict({ statements: [{ ...noted, severity: "noted", status: "open" }] });
+  project.agentsAnswer(
+    ...[...ROADMAP, asked, { ...wrote, result: { ...work(), statements: [choice] } }, { result: read }],
+    ...run("two"),
+  );
   project.wave();
-  const [asked = "", , read = ""] = project
+  const briefs = project
     .launches()
-    .slice(7)
-    .map((one) => one.brief);
-  for (const brief of [asked, read]) {
-    const mine = brief.split("### This run")[1]?.split("\n### ")[0] ?? "";
-    assert.match(mine, /"id":"r01"[\s\S]*"id":"C4"/);
-    assert.doesNotMatch(mine, /"id":"(r02|C1|C2)"/);
+    .slice(7, 13)
+    .map(({ brief }) => brief.split("### This run")[1]?.split("\n### ")[0] ?? "");
+  assert.equal(briefs.length, 6);
+  for (const brief of briefs.slice(0, 3)) {
+    assert.match(
+      brief,
+      /"id":"r01"[\s\S]*"id":"C4"[\s\S]*come[s]? from[\s\S]*"id":"N1"[\s\S]*"id":"D2"[\s\S]*"id":"X1"/,
+    );
+    assert.doesNotMatch(brief, /"id":"(r02|C1|C2)"|Done before|Tests that prove/);
   }
+  // The reader of the second run knows which tests of the first one it must find whole.
+  for (const brief of briefs.slice(3)) {
+    assert.match(brief, /"id":"r02"[\s\S]*"id":"C1"[\s\S]*Done before, by r01[\s\S]*The total is rounded/);
+    assert.match(brief, /It chose:\n\n- \{"text":"Written once","set_aside":\["twice"\]\}/);
+    assert.match(brief, /left open:\n\n- \{"text":"The name is short"/);
+    assert.match(
+      brief,
+      /never to be weakened[\s\S]*\{"test":"test\/one\.test\.js › the file of one","proves":\["K1 of r01","C4"\]\}/,
+    );
+  }
+  const needsPage = project.read(`${project.runs()[0]}/runs/r01/needs.md`);
+  assert.match(needsPage, /## What this run does of it[\s\S]*\*\*C4\.\*\*/);
+});
+
+test("RN-02 a run of a wave may be designed and planned: its names go on after those of the wave", (t) => {
+  const project = new Project(t);
+  const [asked, wrote, read] = run("two");
+  const { needs: _, design, planning, "review-plan": pass } = PLAN_OF_RUN;
+  const [choice] = design.statements;
+  const [task] = planning.statements;
+  const fields = { run_form: "full", not_light: "a format", files: [] };
+  const plan = [
+    { ...Object(asked.result), fields },
+    {
+      ...design,
+      statements: [{ ...choice, id: "D3", from: ["C1", "K1"] }],
+      fields: { ...design.fields, answers: [{ check: "K1", how: "a file" }] },
+    },
+    { ...planning, statements: [{ ...task, from: ["K1", "D3"], files: Object.keys(wrote.files ?? {}) }] },
+    pass,
+  ].map((result) => ({ result }));
+  const own = { ...choice, id: "D4", from: ["D3"] };
+  const done = { ...wrote, result: { ...taskOf(), statements: [own] } };
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP);
+  const { stdout } = project.wave();
+  assert.match(stdout, /r03 was given up/);
+  assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L17", stdout);
+  const folder = `${project.runs()[0]}/runs/r02`;
+  assert.match(project.read(`${folder}/result.md`), /^Full form/m);
+  assert.match(project.read(`${folder}/design.md`), /\*\*D3\.[\s\S]*\*\*D4\./);
+  const briefs = project.launches().map((one) => one.brief);
+  // No demand of its own: nothing is said of the words of the need, which the wave has answered.
+  assert.match(briefs[13] ?? "", /Seen by the script, for you to judge/);
+  assert.doesNotMatch(briefs[13] ?? "", /no demand quotes/);
+  assert.match(briefs.at(-1) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
 });
 
 test("the first run that does not end well closes the wave: what was done before it stays", (t) => {
@@ -181,10 +258,6 @@ test("FM-53 a link put in place of the folder of the runs: nothing is written be
 });
 
 test("CG-B8 the lines to type work, whatever is left: the closing refused, the first commit changed, nothing committed", (t) => {
-  const nothing = {
-    ...run("x")[0],
-    result: needs({ statements: [N, E, { ...K, see: { test: "a › total of nothing" } }] }),
-  };
   const [asked, wrote] = run("two");
   const stops = { ...wrote, result: { ...work(), outcome: "handed-back", reason: "no" } };
   const cases: [string, (project: Project) => void, Answer[], string][] = [
@@ -202,9 +275,14 @@ test("CG-B8 the lines to type work, whatever is left: the closing refused, the f
     ],
     [
       "nothing to change, then a run given up",
-      (project) => project.write("notes.txt", "mine"),
-      [nothing, { result: verdict() }, asked, stops],
-      "First commit",
+      (project) => {
+        const { files = {} } = run("one")[1];
+        for (const [path, text] of Object.entries(files)) project.write(path, text ?? "");
+        project.git("add", ".");
+        project.git("commit", "-qm", "already there");
+      },
+      [run("one")[0], { result: verdict() }, asked, stops],
+      "already there",
     ],
   ];
   for (const [what, prepare, answers, last] of cases) {
