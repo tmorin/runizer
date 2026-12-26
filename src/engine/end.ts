@@ -26,7 +26,7 @@ import {
   takePoint,
   unstage,
 } from "../workspace/index.ts";
-import { type Begun, movedTo } from "./compare.ts";
+import { type Begun, movedTo, setUpChanged } from "./compare.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -116,7 +116,7 @@ async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf
     no(moved);
     return;
   }
-  if ((await kept(top)).length === 0) return;
+  if ((await toKeep(begun)).length === 0) return;
   const made = await commitWith(begun, [], {
     verified: await takePoint(top),
     message: closingMessage(wave),
@@ -128,13 +128,19 @@ async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf
   } else if ("other" in made) no(`a hook changed it: ${made.other.join(", ")}`);
 }
 
-/** With what is kept of this work, and of those before that made no commit. */
+/** What is kept of this work, and of those before that made no commit: but for what somebody changed there (CG-24). */
+async function toKeep(begun: Begun): Promise<string[]> {
+  const wrong = setUpChanged(begun);
+  return (await kept(begun.top)).filter((path) => !wrong.includes(path));
+}
+
 async function commitWith(
-  { top, journal }: Begun,
+  begun: Begun,
   paths: readonly string[],
   { message, ...how }: { verified: string; message: string; mark: string },
 ) {
-  const ours = await kept(top);
+  const { top, journal } = begun;
+  const ours = await toKeep(begun);
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });

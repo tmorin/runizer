@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { lstatSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { hook, page, toType, type } from "../tools/ends.ts";
@@ -145,6 +147,37 @@ test("CG-02 FM-53 an agent changes the page of a run already done: it is put bac
   const { stdout } = project.wave();
   assert.match(stdout, /r02, code[\s\S]*r01\/result\.md was changed by something else/);
   assert.match(project.read(`${project.runs()[0]}/runs/r01/result.md`), /^Light form/m);
+});
+
+test("CG-24 WV-95 what an agent changes in the folder of another work is in no commit, the closing included", (t) => {
+  const project = new Project(t);
+  const other = ".runizer/waves/20260101-x-1234";
+  project.write(`${other}/result.md`, "Done.\n");
+  project.git("add", ".");
+  project.git("commit", "-qm", "an older work");
+  const [asked, wrote] = run("two");
+  const runs = ["sh", "-c", `echo false >> ${other}/result.md; echo new > ${other}/wave.md`];
+  project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, runs });
+  assert.match(project.wave().stdout, /set-up files changed since the start: .*result\.md/);
+  assert.match(project.git("log", "-1", "--format=%s"), /^closing of/);
+  assert.equal(project.git("show", `HEAD:${other}/result.md`), "Done.");
+  assert.doesNotMatch(project.git("ls-tree", "-r", "--name-only", "HEAD"), /1234\/wave\.md/);
+});
+
+test("FM-53 a link put in place of the folder of the runs: nothing is written behind it", (t) => {
+  const project = new Project(t);
+  const [asked, wrote] = run("two");
+  const runs = [
+    "sh",
+    "-c",
+    "mkdir away; cd .runizer/waves/*; mv runs/r01 ../../../away; rm -r runs; ln -s ../../../away runs",
+  ];
+  project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, runs });
+  assert.match(project.wave().stdout, /was changed by something else/);
+  const [folder = ""] = project.runs();
+  assert.ok(lstatSync(join(project.top, folder, "runs")).isDirectory());
+  assert.match(project.read(`${folder}/runs/r01/result.md`), /^Light form/m);
+  assert.deepEqual(readdirSync(join(project.top, "away")), ["r01"]);
 });
 
 test("CG-B8 the lines to type work, whatever is left: the closing refused, the first commit changed, nothing committed", (t) => {

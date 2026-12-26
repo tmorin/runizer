@@ -95,13 +95,13 @@ export class Journal {
     const held = this.#held;
     if (held === undefined) return null;
     // Behind a link, all would be read and written elsewhere.
-    const link = [dirname(this.kept), this.kept].find(isNoFolder);
-    const moved = link !== undefined;
+    const links = [dirname(this.kept), this.kept, ...this.#folders()].filter(isNoFolder);
+    const moved = links.length > 0;
     const ours = [JOURNAL, ...this.#pages.keys()];
     const strange = moved
       ? []
       : allIn(this.kept).filter((name) => !ours.some((one) => one === name || one.startsWith(`${name}/`)));
-    if (moved) remove(link);
+    for (const link of links) remove(link);
     for (const name of strange) removeFolder(join(this.kept, name));
     const texts = [
       [JOURNAL, held],
@@ -112,6 +112,15 @@ export class Journal {
     if (strange.length > 0) return `${this.kept}, where ${strange.join(", ")} was put,`;
     if (moved) return this.#path;
     return other.length > 0 ? other.map(([name]) => join(this.kept, name)).join(", ") : null;
+  }
+
+  /** Where the pages are, each after the one that holds it: `runs`, then `runs/r01`. */
+  #folders(): string[] {
+    const all = [...this.#pages.keys()].flatMap((name) => {
+      const parents = name.split("/").slice(0, -1);
+      return parents.map((_, index) => join(this.kept, ...parents.slice(0, index + 1)));
+    });
+    return [...new Set(all)];
   }
 
   #holds(name: string, text: string): boolean {
