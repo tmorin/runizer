@@ -24,7 +24,7 @@ Step 3 of `docs/dev/wp-27.md`, section 4. Written before the first launch (S-155
 ## The conditions
 
 - Claude Code with Sonnet, profile LOW, the settings of tests of the trial of WP-06. No use of what an earlier trial gave.
-- One test is red at the start: it reads an old commit that the copy does not hold. Runizer must say it, and not take it for its own.
+- One test of ArchiCode reads an old page of its history, and one note of an old wave. A copy without them is refused at the start, with the name of the test, as 0.1 must (nothing was paid): both were put back in the copy.
 - The Java tests are not in the command of the settings: only the JavaScript ones are, which take the built command. An agent may run the others.
 - Allowed to the agents: to write files, `npm`, `npx`, `node`, Java, Maven, `mktemp`, and to read git. What is refused is noted, and not added on the way: a refusal that ends a run is a result.
 - **Stopped before 50 $** at the list price, or at 120 launches.
