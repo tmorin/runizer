@@ -109,7 +109,9 @@ test("CG-A3 a criterion whose test already passes is on the page, and its reader
   const already = { ...C9, see: { test: "test/total.test.js › total of nothing" } };
   const kept = { ...objective, statements: [already, ...objective.statements] };
   // The one that stays, C4, is seen by a test that passes already.
-  const last = objective.statements.map((one) => (one.id === "C4" ? { ...already, id: "C4" } : one));
+  const last = objective.statements.map((one) =>
+    "id" in one && one.id === "C4" ? { ...already, id: "C4" } : one,
+  );
   project.agentsAnswer(
     ...all.slice(0, 2),
     ...[{ result: kept }, { result: solution }, rework({ on: "objective" })],
