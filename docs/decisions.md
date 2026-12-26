@@ -182,6 +182,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-176 | **A wave whose runs made commits closes with a commit of its own,** that holds its folder only (WV-95). Without it the project would never hold how the wave ended: the line that ends it comes after the commit of the last run |
 | S-177 | **`trace` waits: the pages show the chain.** The page of the wave leads from each criterion to the runs that promise it, their checks and its proof; that of a run, from each demand to its checks and its tasks. They are in the project, for all; a command shows the same to the one who has Runizer only. It comes back when somebody misses it |
 | S-178 | **The reader of a run no longer gives the new name of a test.** It was asked, and read by nobody. A test that proved a check or a criterion and has changed its name proves nothing any more: the script says so, and its reader sees it on the list of the tests gone (RN-51) |
+| S-179 | **The verification of a run may send it back to its code twice, in both profiles.** Seen on the first wave of several runs (`spikes/trials/wave-2.md`): a run whose eleven checks were true was dropped at its second verification, since the repair of one rare defect had made another; the run after it was lost too. A judge from outside found its criteria true, and eleven lines short of right. S-166 had met the same loss in the steps of a wave. Changes S-164; the diagnosis, which finds another way, stays in 0.3 |
 
 **How they replace one another**
 
@@ -192,7 +193,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 - S-172 cancels S-79, S-83 and S-155.
 - S-16 replaces S-6, S-11 and S-14: there is no planned stop any more. It changes the end of S-5: a rule waits for the human only if it loosens a protection.
 - S-22 replaces S-7: the objective of the wave does not move, the roadmap may.
-- S-166 takes the steps of a wave out of "one more round" of S-164, then S-167 every document: only the checks of a task and the returns to the code still differ.
+- S-166 takes the steps of a wave out of "one more round" of S-164, then S-167 every document: only the checks of a task and the returns to the code still differed; since S-179, only the checks of a task.
 - S-164 replaces the three profiles of S-23 and, in S-27, "a ceiling" and "one profile up".
 - S-142 adds to S-27 an author for a technical analysis, and to S-30 a copy made for it even without parallel runs.
 - S-30 and S-58 replace S-9, and "runs follow one another" in S-2: this is now the default only.

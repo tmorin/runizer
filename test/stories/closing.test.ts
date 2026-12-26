@@ -76,7 +76,7 @@ test("WV-90 SC-11 a run is done and its criterion is false: the objective is par
     result: PASS,
   });
   const { stdout } = project.wave();
-  assert.match(stdout, /^Closed, objective partly reached: false: C4, C2$/m);
+  assert.match(stdout, /^Closed, objective partly reached: C1 confirmed; not true: C4, C2$/m);
   assert.match(
     page(project, "wave"),
     /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/,
@@ -88,7 +88,7 @@ test("AG-23 a reader never satisfied: what it refuses is not observed, and nothi
   const round = [C2("yes"), refuses("C2")];
   project.agentsAnswer(...SHORT, ...ONLY, ...round, ...round, ...round);
   const { stdout } = project.wave();
-  assert.match(stdout, /^Closed, objective partly reached: not observed: C2$/m);
+  assert.match(stdout, /^Closed, objective partly reached: C[^;]* confirmed; not observed: C2$/m);
   assert.equal(closing(project).length, 6);
   assert.doesNotMatch(closing(project)[0]?.brief ?? "", /"today"/);
   assert.match(closing(project)[0]?.brief ?? "", /choices they come from:[\s\S]*"id":"D1"/);
@@ -112,7 +112,10 @@ test("CG-15 an answer is given for each criterion by reading, with a file that i
   const errors = project.journal().flatMap((one) => (one.kind === "judged" ? [String(one["errors"])] : []));
   assert.match(errors.join("\n"), /C2: place: starts with a file of the project; found: src\/nowhere\.js/);
   assert.match(errors.join("\n"), /C2 must be answered, once/);
-  assert.match(stdout, /partly reached: observation, asked twice, gave a wrong result.*; not observed: C2/);
+  assert.match(
+    stdout,
+    /partly reached: C[^;]* confirmed; observation, asked twice, gave a wrong result.*; not observed: C2/,
+  );
 });
 
 test("WV-91 nothing blocks a closing: what stops there leaves the criteria not observed", (t) => {
@@ -120,17 +123,17 @@ test("WV-91 nothing blocks a closing: what stops there leaves the criteria not o
     [
       "the harness goes away",
       { status: 429 },
-      /partly reached: the harness is unavailable; not observed: C2/,
+      /partly reached: C[^;]* confirmed; the harness is unavailable; not observed: C2/,
     ],
     [
       "handed back",
       { result: { ...EXAMPLES.observation, outcome: "handed-back", reason: "no eyes", fields: {} } },
-      /partly reached: observation: handed back: no eyes; not observed: C2/,
+      /partly reached: C[^;]* confirmed; observation: handed back: no eyes; not observed: C2/,
     ],
     [
       "the project goes elsewhere",
       { ...C2("yes"), runs: ["git", "switch", "-qc", "elsewhere"] },
-      /partly reached: observation: the project is now on elsewhere.*; not observed: C2/,
+      /partly reached: C[^;]* confirmed; observation: the project is now on elsewhere.*; not observed: C2/,
     ],
   ];
   for (const [what, answer, expected] of cases) {
@@ -149,7 +152,10 @@ test("CG-14 the commit of the last run is written again during the closing: noth
   const runs = ["sh", "-c", "git rm -q test/three.test.js && git commit -q --amend --no-edit"];
   project.agentsAnswer(...SHORT, ...ONLY, { ...C2("yes"), runs }, { result: PASS });
   const { stdout } = project.wave();
-  assert.match(stdout, /partly reached: observation: the project is now on .*; not observed: C2/);
+  assert.match(
+    stdout,
+    /partly reached: C[^;]* confirmed; observation: the project is now on .*; not observed: C2/,
+  );
   assert.match(stdout, /The closing is in no commit|the commit of one run\./);
 });
 
@@ -207,7 +213,7 @@ test("WV-90 no run is done: no agent looks at a project that has not changed", (
   const no = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
   project.agentsAnswer(...READ, asked, no, STOP);
   const { stdout } = project.wave();
-  assert.match(stdout, /objective not reached: r01 was given up.*; false: C1, C4; not observed: C2$/m);
+  assert.match(stdout, /objective not reached: r01 was given up.*; not true: C1, C4; not observed: C2$/m);
   assert.equal(project.launches().length, 9);
 });
 
@@ -245,7 +251,7 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
   );
   assert.match(
     about("C1"),
-    /^\*\*false\*\*[\s\S]*by \[r02\][^\n]*, given up: K1 not yet\n[\s\S]*did not see it pass/,
+    /^\*\*not reached\*\*[\s\S]*by \[r02\][^\n]*, given up: K1 not yet\n[\s\S]*did not see it pass/,
   );
   assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L16\), .* \(L17\)/);
   assert.doesNotMatch(said, /Not proven by a test/);

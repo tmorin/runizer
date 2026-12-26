@@ -1,5 +1,6 @@
 // What the fresh reader returns: its answers to the checks by reading, and what it found (RN-52, RN-53).
 import { z } from "zod";
+import { forgotten } from "../document.ts";
 import { closedAtOnce, disagreement, notRead } from "../form.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { namesTwice, type Statements, statementsOf, text } from "../statements.ts";
@@ -39,7 +40,12 @@ export interface Verdict {
 export const checksByReading = ({ statements }: Needs) =>
   statements.K.flatMap(({ id, text, see }) => ("read" in see ? [{ id, text, read: see.read }] : []));
 
-export function readVerdict(result: Result, needs: Needs): Verdict | { errors: string[] } {
+/** `found`: by the reading of the whole before this one. */
+export function readVerdict(
+  result: Result,
+  needs: Needs,
+  found: Statements["F"] = [],
+): Verdict | { errors: string[] } {
   const { errors: wrong, F: findings } = statementsOf(result, ["F"]);
   const read = fields.safeParse(result.fields);
   if (!read.success) return { errors: [...wrong, ...wrongFields(read.error)] };
@@ -49,7 +55,8 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
   const errors = [
     ...wrong,
     ...namesTwice(findings),
-    ...closedAtOnce(findings),
+    ...forgotten(findings, found),
+    ...closedAtOnce(findings, found),
     ...wrongAnswers(answers, asked, "a check by reading"),
     ...disagreement(result, findings, no),
   ];

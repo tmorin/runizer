@@ -58,11 +58,17 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
 }
 
 /** Its test passes, and yet every run that promised it was given up or not started: nobody has accepted this proof. */
-export function isInVain({ runs }: Wave, { roadmap }: Results, criterion: string): boolean {
-  const promised = (roadmap?.statements.r ?? []).filter((one) => one.from.includes(criterion));
-  const isDone = (id: string) => runs.some((one) => one.within?.run === id && one.state === "done");
-  return promised.length > 0 && !promised.some((one) => isDone(one.id));
+export function isInVain(wave: Wave, results: Results, criterion: string): boolean {
+  const { length } = notMade(wave, results, criterion);
+  return length > 0 && length === promisedBy(results, criterion).length;
 }
+const promisedBy = ({ roadmap }: Results, criterion: string) =>
+  (roadmap?.statements.r ?? []).filter((one) => one.from.includes(criterion)).map((one) => one.id);
+/** The runs that promised it, and were given up or not started. */
+export const notMade = ({ runs }: Wave, results: Results, criterion: string): string[] =>
+  promisedBy(results, criterion).filter(
+    (id) => !runs.some((one) => one.within?.run === id && one.state === "done"),
+  );
 
 /** "Not observed" counts as not true (spec-02, section 6). */
 function resultOf({ checks }: Wave, C: Statements["C"]): LineOf<"state">["result"] {

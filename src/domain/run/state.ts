@@ -23,7 +23,7 @@ export interface Run extends Common, Tested {
   readonly task: Task | null;
   /** What each task that has passed gave. */
   readonly tasks: Readonly<Record<string, LineOf<"accepted">>>;
-  /** What the readers of these tasks said: what they left open goes to the tasks after. */
+  /** What the readers of the code said, each before what came after: what they left open goes to the tasks after. */
   readonly read: readonly LineOf<"accepted">[];
   /** The tasks made by the script, after the verification of the whole. */
   readonly added: readonly Statement<"T">[];
@@ -37,6 +37,8 @@ export interface Run extends Common, Tested {
   readonly why: string | null;
   /** What it left is put back: the project is as its last commit again. */
   readonly put_back: boolean;
+  /** Where it is. */
+  readonly kept_in: string | null;
   /** The complete pass made before the code. */
   readonly departure: string | null;
   /** What they answered before the code. */
@@ -56,7 +58,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   ...UNTESTED,
   ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
   ...{ task: null, tasks: {}, read: [], added: [], began: null, departure: null, before: {} },
-  ...{ why: null, put_back: false },
+  ...{ why: null, put_back: false, kept_in: null },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -78,7 +80,7 @@ export function evolve(run: Run, line: Line): Run {
     case "foreign-change":
       return run;
     case "noted":
-      return line.what === "put-back" ? { ...run, put_back: true } : run;
+      return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;
     case "checked":
       return checked(run, line);
     case "statement-written":
@@ -141,8 +143,8 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   const committed = line.to === "done" && (run.changed?.count ?? 0) > 0;
   const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason, why, committed };
   if (line.phase === "code" && run.phase === "verification") {
-    const { verification: _, ...accepted } = run.accepted;
-    return { ...now, accepted };
+    const { verification: said, ...accepted } = run.accepted;
+    return { ...now, accepted, read: said ? [...run.read, said] : run.read };
   }
   if (line.phase === "code") return { ...now, before: run.checks };
   // What was seen task by task is seen again on the whole; without any code, what was seen at the start holds.
@@ -165,6 +167,12 @@ function movedTask(run: Run, line: LineOf<"state"> & Line): Run {
   const read = said ? [...run.read, said] : run.read;
   return { ...run, accepted: others, earlier: {}, task: null, tasks: { ...tasks, [id]: gave }, read };
 }
+
+/** The last reading of the whole change, even when a repair was asked after it. */
+export const lastReading = ({ accepted, read }: Run): LineOf<"accepted"> | undefined =>
+  accepted.verification ?? readBefore({ read });
+export const readBefore = ({ read }: Pick<Run, "read">): LineOf<"accepted"> | undefined =>
+  read.findLast((one) => one.activity === "verification");
 
 /** Files of its code are still in the project, and in no commit. */
 export const leavesFiles = ({ state, began, put_back }: Run): boolean =>

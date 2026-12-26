@@ -12,15 +12,16 @@ const F = {
   ...{ severity: "serious", status: "open" },
 };
 
-test("RN-52 RN-55 CG-44 refused twice by the reader of the whole: no commit, and the finding is said", (t) => {
+test("RN-52 RN-55 CG-44 refused three times by the reader of the whole: no commit, and the finding is said", (t) => {
   const project = new Project(t);
   const rework = verdict({ outcome: "rework", statements: [F] });
   const refuses = { result: rework, files: { "src/total.js": "repaired by the reader" } };
-  project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, { result: task() }, refuses);
+  const repair = { result: task() };
+  project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, repair, refuses, repair, refuses);
   const run = project.runizer("start", "--run", "x");
   assert.match(
     run.stdout,
-    /Given up: verified 2 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\nNothing is committed/,
+    /Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\nNothing is committed/,
   );
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   // What the reader wrote is put back: it may repair nothing (AG-20).
@@ -124,7 +125,7 @@ test("RN-55 what the reader of a light run refuses makes one task; all is tested
     { result: work(), files: { ...FILES, _: "1" } },
     refuses,
     repaired,
-    { result: verdict() },
+    { result: verdict({ statements: [{ ...F, status: "closed" }] }) },
   );
   const { stdout } = project.runizer("start", "--run", "x");
   assert.match(stdout, /T1, made for what was refused: .*F1: A negative price[\s\S]*Done\.\nOne commit/);
@@ -132,6 +133,7 @@ test("RN-55 what the reader of a light run refuses makes one task; all is tested
   assert.match(author, /### The task\n\n.*F1: A negative price is wrong/);
   assert.match(author, /Done before, in the words of its author:\*\* "The total is rounded"/);
   assert.match(reader, /T1: a negative price is refused/);
+  assert.match(reader, /First answer each finding below that is open[\s\S]*Found before:.*\n\n- .*"id":"F1"/);
   assert.match(reader, /that is yours\n\n[\s\S]*F1: A negative price is wrong/);
   // All the tests at the start, on the change, and on what was repaired.
   const complete = project
@@ -143,6 +145,28 @@ test("RN-55 what the reader of a light run refuses makes one task; all is tested
     /^fix: round the total\n[\s\S]*src\/other\.js/,
   );
   assert.match(project.read(`${project.runs().at(-1)}/plan.md`), /T1, done\./);
+});
+
+test("RN-55 CG-42 a repair that breaks something else is repaired too: a run that goes on is not dropped", (t) => {
+  const project = new Project(t);
+  const other = { ...F, id: "F2", text: "The repair breaks the page" };
+  const small = { ...F, id: "F3", text: "A small thing", severity: "noted" };
+  const closed = (one: object) => ({ ...one, status: "closed" });
+  const reads = (outcome: string, ...statements: object[]) => ({ result: verdict({ outcome, statements }) });
+  const silent = { result: verdict() };
+  const repair = { result: task() };
+  project.agentsAnswer(
+    ...[...ALL_WELL.slice(0, 2), reads("rework", F, small), repair],
+    // It says nothing of what was found before: asked once more.
+    ...[silent, reads("rework", closed(F), closed(small), other), repair, reads("pass", closed(other))],
+  );
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /T2, made for what was refused: .*F2: The repair breaks[\s\S]*Done\.\nOne commit/);
+  const briefs = project.launches().map((one) => one.brief);
+  // What is noted goes to the first repair, once; settled, it does not go to the second.
+  assert.match(briefs[3] ?? "", /Noted by the readers.*\n\n- \{"text":"A small thing"[^\n]*\n\n/);
+  assert.doesNotMatch(briefs[6] ?? "", /A small thing/);
+  assert.match(briefs[5] ?? "", /F1: a finding of the reading before; say if it is open/);
 });
 
 test("RN-55 CG-44 a test that is red after the change is repaired too", (t) => {

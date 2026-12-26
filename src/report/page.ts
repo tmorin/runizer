@@ -5,6 +5,7 @@ import {
   type Line,
   type LineOf,
   LOCAL,
+  lastReading,
   leadsTo,
   leavesFiles,
   linesOf,
@@ -273,7 +274,7 @@ function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> 
   const how =
     "test" in see
       ? `the script ${isTrue(answered) ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
-      : `judged by an agent (${run.accepted.verification?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
+      : `judged by an agent (${lastReading(run)?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
   return `${answer}, ${how}`;
 }
 

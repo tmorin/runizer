@@ -263,6 +263,8 @@ const contents = [
       "tests-gone",
     ]),
     text: z.string(),
+    /** Where the work of a run given up is: its branch, or a folder if git refused it (WV-51). */
+    kept: z.string().optional(),
   }),
 ] as const;
 

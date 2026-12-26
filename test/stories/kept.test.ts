@@ -95,7 +95,9 @@ test("CG-07 what is kept of a run without a commit waits for the next one, and g
   const reading = { result: needs({ statements: [N, E, K, READ] }) };
   const answers = [{ check: "K2", answer: "cannot-tell", place: "src/total.js:1" }];
   const refuses = { result: verdict({ outcome: "rework", fields: { answers } }) };
-  project.agentsAnswer(reading, { result: work(), files: FILES }, refuses, { result: task() }, refuses);
+  const twice = [refuses, { result: task() }, refuses];
+  // The last repair never comes: the answer is still that of the reader before it.
+  project.agentsAnswer(reading, { result: work(), files: FILES }, ...twice, { words: "no" }, { words: "no" });
   project.runizer("start", "--run", "x");
   const [first] = project.runs();
   assert.match(page(project), /\*\*no\*\*, judged by an agent \(L5\)/);

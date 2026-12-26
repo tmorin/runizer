@@ -137,7 +137,7 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-50 | S | Before a run starts, the files of the project are those of the last commit it starts from, foreign changes excepted |
-| WV-51 | S | When a run becomes `waiting` or `given-up`, its unfinished work is kept on a local branch of its own, never pushed, and the project goes back to the last commit. Foreign changes stay where they are. Before the branch is delivered (`docs/roadmap.md`, WP-11), it is kept in `saved/<run>/` |
+| WV-51 | S | When a run becomes `waiting` or `given-up`, its unfinished work is kept on a local branch of its own, never pushed, and the project goes back to the last commit. Foreign changes stay where they are. The branch is `<branch of the wave>-<run>`, in one commit made on the last one, and the page of the wave names it. What git ignores, or cannot commit, is in `saved/<run>/`, on the machine only. Until WP-11, nothing takes it again: the human does |
 | WV-52 | S | When it resumes, its work is put back on the current state of the project, and the checks already passed are run again if files changed |
 | WV-53 | S | If its work no longer fits, the diagnosis is launched (CG-50), with both sides |
 | WV-54 | S | **[later]** Without commits, nothing can be set aside: the wave stops at the first wait |

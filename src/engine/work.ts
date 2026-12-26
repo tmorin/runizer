@@ -46,6 +46,7 @@ import {
   type Results,
   type Run,
   readAgain,
+  readBefore,
   readingOf,
   roundBefore,
   STEPS,
@@ -318,7 +319,12 @@ async function inputsOf(
     const isOpen = (one: Statements["F"][number]) => one.status === "open";
     const left = results["review-plan"]?.statements.F.filter(isOpen) ?? [];
     const noted =
-      activity === "task" ? run.read.flatMap((one) => readingOf(one.result).statements).filter(isOpen) : [];
+      activity === "task"
+        ? run.read
+            .filter((one) => one.activity !== "verification" || one === readBefore(run))
+            .flatMap((one) => readingOf(one.result).statements)
+            .filter((one) => isOpen(one) && one.severity === "noted")
+        : [];
     const text = taskText(mine, results, { left, noted }, namesTaken("task", results), run.added);
     const inputs = [...asked, { title: "The task", text }];
     if (activity === "task" || !results.task || !changed || !began) return inputs;
@@ -353,10 +359,22 @@ async function inputsOf(
     must_stay,
     missing: noLonger(journal, run),
   };
+  const { found = [] } = results;
   const unread = [...T.filter((one) => "read" in one.check && !isReadAlone(one.work)), ...run.added];
   return [
     ...asked,
     { title: "The change", text: changeText(work, seen) },
+    ...(found.length > 0
+      ? [
+          {
+            title: "The round before",
+            text: readAgainText(
+              found,
+              run.added.map(({ id }) => id),
+            ),
+          },
+        ]
+      : []),
     ...(unread.length > 0
       ? [{ title: "Tasks seen by a reading, that is yours", text: readingsText(unread) }]
       : []),
@@ -457,7 +475,9 @@ function resultsOf(state: State): Results {
   return { ...ownOf(state), within: givenTo(within.run, wave, before, given_up) };
 }
 function ownOf(state: State): Results {
-  const now = readAll(state.accepted);
+  const read = state.what === "run" ? readBefore(state) : null;
+  const found = read ? { found: readingOf(read.result).statements } : {};
+  const now = readAll(state.accepted, found);
   const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
     const { task } = readAll({ task: one });
     return task ? [[id, task] as const] : [];
@@ -476,8 +496,8 @@ const usedIn = (replaced: State["replaced"]): string[] =>
       ? everyOne(readAll({ [activity]: one })[activity]?.statements).map(({ id }) => id)
       : [];
   });
-function readAll(accepted: State["accepted"]): Results {
-  let all: Results = {};
+function readAll(accepted: State["accepted"], from: Results = {}): Results {
+  let all = from;
   for (const { launch: name, activity, result } of Object.values(accepted)) {
     const read = readAgain(activity, result, all);
     if (!("returned" in read)) throw new Error(`the result of ${name} was accepted, and is not any more`);

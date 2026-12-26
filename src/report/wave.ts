@@ -7,12 +7,14 @@ import {
   linesOf,
   missing,
   type Named,
+  notMade,
   type Results,
   type Run,
   reached,
   STEPS,
   type Statement,
   serving,
+  shortly,
   type Wave,
   workOf,
 } from "../domain/index.ts";
@@ -153,8 +155,9 @@ function criterion(
   });
   const seen = "test" in one.see ? `the test ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
   const answer = wave.checks[one.id];
+  const lost = answer === "no" && notMade(wave, all, one.id).length > 0;
   return [
-    `- ${one.id}, **${SEEN[answer ?? ""] ?? (wave.state === "closed" ? "not observed" : "not looked at yet")}**. ${told(one.text)}`,
+    `- ${one.id}, **${lost ? "not reached" : (SEEN[answer ?? ""] ?? (wave.state === "closed" ? "not observed" : "not looked at yet"))}**. ${told(one.text)}`,
     askedBy(one, all),
     `to be seen by ${seen}`,
     `before: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}`,
@@ -199,13 +202,14 @@ export const endOf = (wave: Wave): [string, string] => {
   const { reason, state, result, unseen, complete, checks } = wave;
   if (state === "supervising") return ["Under way:", "its runs are made one after the other."];
   const those = (answer: string) => Object.keys(checks).filter((id) => checks[id] === answer);
-  const [no, unknown] = [those("no"), those("cannot-tell")];
+  const [yes, no, unknown] = [those("yes"), those("no"), those("cannot-tell")];
   const why = [
+    result === "partly" && `${yes.join(", ")} confirmed`,
     reason,
     complete?.problem && `at the end, ${complete.problem}`,
     // The same stop may end the steps, then keep the closing from looking.
     unseen !== reason && unseen,
-    no.length > 0 && `false: ${no.join(", ")}`,
+    no.length > 0 && `not true: ${no.join(", ")}`,
     unknown.length > 0 && `not observed: ${unknown.join(", ")}`,
   ].filter(Boolean);
   const how = { reached: "reached", partly: "partly reached", "not-reached": "not reached" }[
@@ -226,8 +230,9 @@ export function commitsOf({ runs, created, state, not_closed_in_git }: Wave): st
 function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): string {
   const lost = isOver(wave) ? missing(wave, asked) : [];
   if (!run?.within) return lost.length > 0 ? `Not started: it needs ${lost.join(", ")}.` : "Not started.";
-  const how = `${stateOf(run)} ${told(run.reason ?? "")}`.trim();
-  return `${how}${/[.!?]$/.test(how) ? "" : "."} See ${toRun(run.within.run)}.`;
+  const how = `${stateOf(run)} ${told(shortly(run.reason ?? ""))}`.trim();
+  const kept = run.kept_in ? ` What it made is kept in ${told(run.kept_in)}.` : "";
+  return `${how}${/[.!?…]$/.test(how) ? "" : "."} See ${toRun(run.within.run)}.${kept}`;
 }
 
 function runs(all: readonly Statement<"r">[], wave: Wave, made: Made): string[] {

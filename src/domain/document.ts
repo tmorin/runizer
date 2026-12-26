@@ -101,7 +101,7 @@ export function wrongFindings(activity: Reader, findings: Statements["F"], befor
 }
 
 /** From the second reading, each finding still open is answered, and a serious one stays so until it is closed (CG-42). */
-const forgotten = (findings: Statements["F"], earlier: Statements["F"]): string[] =>
+export const forgotten = (findings: Statements["F"], earlier: Statements["F"]): string[] =>
   earlier
     .filter((old) => old.status === "open")
     .flatMap((old) => {

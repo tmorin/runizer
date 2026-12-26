@@ -104,13 +104,12 @@ const repair = ({ added, tasks: done }: Run): Statement<"T"> | undefined =>
  * all is verified again. Its returns used up, the run stops.
  */
 function returned(run: Run, results: Results, why: string, refused: readonly string[]): Action {
-  const { added, changed, created } = run;
+  const { added, changed } = run;
   const said = refused.join("; ");
   const again = added.length > 0 ? `verified ${added.length + 1} times, and still refused: ` : "";
   const files = [...new Set([...plannedFiles(results), ...(changed?.files.map((one) => one.path) ?? [])])];
   // Without any code nor any file named, nothing says what a repair may touch.
-  if (!changed || files.length === 0 || added.length >= RETURNS[created.settings.profile])
-    return givenUp(why, again + said);
+  if (!changed || files.length === 0 || added.length >= RETURNS) return givenUp(why, again + said);
   const taken = [...(results.used ?? []), ...(results.planning?.statements.T ?? []).map((one) => one.id)];
   let number = 1;
   while ([...taken, ...added.map((one) => one.id)].includes(`T${number}`)) number += 1;

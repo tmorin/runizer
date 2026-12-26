@@ -91,7 +91,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   );
   assert.match(
     page,
-    /^- C1, \*\*false\*\*\. .*\n {2}- asked by: N1 “let users export their invoices”.*\n {2}- to be seen by .*\n {2}- before: ./m,
+    /^- C1, \*\*not reached\*\*\. .*\n {2}- asked by: N1 “let users export their invoices”.*\n {2}- to be seen by .*\n {2}- before: ./m,
   );
   assert.match(page, /^\*\*Left out of the need:\*\* X1, The PDF\.$/m);
   assert.match(page, /^- \*\*E1\.\*\* .*\n {2}- ./m);

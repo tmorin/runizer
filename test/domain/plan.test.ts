@@ -58,7 +58,13 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
   ["a kind of work that does not exist", "planning", {}, { work: "easy" }, /T1: work/],
   ["an action", "planning", {}, { type: "I", id: "I1" }, /type I; allowed here: T/],
   ["a subject of two lines", "planning", { subject: "a\nb" }, {}, /fields\.subject: one line/],
-  ["a task that does not say its files", "task", { files_added: undefined }, {}, /fields\.files_added/],
+  [
+    "a task that names its files in another way",
+    "task",
+    { files_added: ["a.js"] },
+    {},
+    /fields\.files_added/,
+  ],
   ["a reader who refuses for nothing", "read-task", {}, { severity: "noted" }, /outcome: rework, without/],
   ["a reader of the plan who repairs", "review-plan", {}, { type: "T", id: "T9" }, /type T; allowed here: F/],
   [
@@ -122,6 +128,7 @@ test("FM-40 a task may have its own way to be seen, and what a later version rea
     assert.equal(said("planning", { partial: ["a"], effect: "known" }, { check }), "");
   assert.equal(said("planning", {}, { items: ["operational/audit"], skills: [] }), "");
   assert.equal(said("design", { items_false: [] }), "");
+  assert.doesNotMatch(said("task", { files_added: undefined }), /files_added/);
 });
 
 const [first, ...others] = PLAN_EXAMPLES.planning.statements;

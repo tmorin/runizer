@@ -1,5 +1,6 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
 import { afterReading } from "../document.ts";
+import { shortly } from "../form.ts";
 import { STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
@@ -56,7 +57,8 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
   ];
   return write(stopped(wave, "runs-over", lost.join("; ").slice(0, 1000)));
 }
-const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${reason}`;
+/** Its own page says the whole reason. */
+const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${shortly(reason ?? "")}`;
 
 /**
  * Of its own work: the next run may do better. Anything else, the harness, a right, the project or the files of the

@@ -186,7 +186,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 | Thing | Form |
 | --- | --- |
 | Branch of a wave, of a run alone | `runizer/<wave>` |
-| Local branch of a run set aside, or in a copy; never pushed | `runizer-local/<run>` |
+| Local branch of a run set aside, or in a copy; never pushed | `<branch of the wave>-<run>` |
 | Subject of a commit | the one of the planning; for the others, in the form of the project: "knowledge of …", "merge of …", "closing of …" |
 | Last lines of a commit | `commit_trailer`, then `Runizer: <wave or run> <kind>` |
 
@@ -316,7 +316,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 ]
 ```
 
-**`from`, `sources`, `ruled_out`, `set_aside`, `against`, `changed_on_purpose`** are lists; the last four hold plain texts. `files_added` holds objects, `file` and `reason`.
+**`from`, `sources`, `ruled_out`, `set_aside`, `against`, `changed_on_purpose`** are lists; the last four hold plain texts. `files_added` holds objects, `file` and `reason`; not said, it is none.
 
 **Fields, by activity.** Every author may also return `other_needs`, what it met on the way: a list, each with a title and a text. Only the pages read it: one written in another way is shown as it is, and never refused.
 
@@ -403,14 +403,14 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
-| `set-aside`, `taken-again` | the run, the branch, the commit | WV-51, WV-52 |
+| `set-aside`, `taken-again` | the run, the branch, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
 | `pushed` | repository, branch, refused or not | git |
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

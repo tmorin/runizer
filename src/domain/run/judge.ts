@@ -2,6 +2,7 @@
 import { AUTHOR, REVIEW, readAs } from "../form.ts";
 import type { RunActivity } from "../line.ts";
 import { type Instead, type Result, readAnswer } from "../result.ts";
+import type { Statements } from "../statements.ts";
 import { readWork, type Work } from "./code.ts";
 import { type Needs, readNeeds } from "./needs.ts";
 import { ofPlan, PLAN_FORMS, type PlanActivity, type Planned } from "./plan.ts";
@@ -15,6 +16,8 @@ export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
   readonly verdict?: Verdict;
   /** What each task that has passed returned, by its name. */
   readonly tasks?: Readonly<Record<string, Planned<"task">>>;
+  /** What the reading of the whole before this one said (CG-42). */
+  readonly found?: Statements["F"];
   /** Of a run of a wave only: not returned, but received. */
   readonly within?: Within;
 };
@@ -42,7 +45,7 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
     }
     case "verification": {
       if (!before.needs) throw new Error("a verification without the needs");
-      const verdict = readVerdict(result, before.needs);
+      const verdict = readVerdict(result, before.needs, before.found);
       return "errors" in verdict ? verdict : { result, returned: { verdict } };
     }
   }

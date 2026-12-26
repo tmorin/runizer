@@ -71,3 +71,7 @@ export const closedAtOnce = (findings: Statements["F"], earlier: Statements["F"]
   findings
     .filter((one) => one.status === "closed" && !earlier.some((old) => old.id === one.id))
     .map((one) => `${one.id}: status: closed, though no reading before has found it`);
+
+/** The start of a long reason, where the whole is said elsewhere. */
+export const shortly = (words: string, longest = 240): string =>
+  words.length > longest ? `${words.slice(0, longest).replace(/\s+\S*$/, "")}…` : words;

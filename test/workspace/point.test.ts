@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { changedSince, putBack, saveAsBefore, takePoint } from "../../src/workspace/index.ts";
+import { changedSince, putBack, saveAsBefore, setAside, takePoint } from "../../src/workspace/index.ts";
 import { Project } from "../tools/project.ts";
 
 const HOW = { a: "added", c: "changed", r: "removed" } as const;
@@ -178,4 +178,24 @@ test("CG-85 a private file stays private, put back or copied", async (t) => {
   for (const path of ["secrets.env", ".runizer/local/saved/secrets.env"]) assert.equal(rights(path), "600");
   assert.equal(rights("tool"), "700");
   assert.equal(rights("src/total.js"), "644");
+});
+
+test("WV-51 what a run made goes on a branch: the files, the index and the branch of the human do not move", async (t) => {
+  const project = new Project(t);
+  project.write("staged.txt", "of the human");
+  project.git("add", "staged.txt");
+  project.write("src/total.js", "changed");
+  rmSync(join(project.top, "test/total.test.js"));
+  await takePoint(project.top);
+  const now = () => [project.git("status", "--porcelain=v2"), project.git("symbolic-ref", "HEAD")];
+  const before = now();
+  const paths = ["src/total.js", "test/total.test.js"];
+  assert.equal(await setAside(project.top, "aside", paths, "why"), "aside");
+  assert.deepEqual(now(), before);
+  assert.equal(
+    project.git("show", "--name-status", "--format=%s", "aside"),
+    "why\n\nM\tsrc/total.js\nD\ttest/total.test.js",
+  );
+  // The name is taken: nothing is lost, the caller keeps its copy.
+  assert.equal(await setAside(project.top, "aside", paths, "why"), null);
 });

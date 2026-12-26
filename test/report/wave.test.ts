@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Results, Run, Wave } from "../../src/domain/index.ts";
+import { type Results, type Run, shortly, type Wave } from "../../src/domain/index.ts";
 import { sourcesOf } from "../../src/report/documents.ts";
 import { pageOfWave } from "../../src/report/wave.ts";
 
@@ -123,4 +123,9 @@ test("a long command is cut on the pages, a short one is not", () => {
   const from = (resource: string) => sourcesOf({ sources: [{ resource }] } as never);
   assert.equal(from("command:npm test"), "command:npm test");
   assert.equal(from(`command:${"x".repeat(200)}`), `command:${"x".repeat(92)}…`);
+});
+
+test("a long reason is cut at a word, a short one is whole", () => {
+  assert.equal(shortly("it cannot be made"), "it cannot be made");
+  assert.equal(shortly(`${"word ".repeat(60)}`), `${"word ".repeat(47)}word…`);
 });

@@ -16,7 +16,7 @@ export function checksOfTask({ id, check }: Statement<"T">, needs: Needs): Check
 }
 
 /** How many times the verification of the whole may send back to the code (spec-01, section 6). */
-export const RETURNS: Record<Profile, number> = { LOW: 1, HIGH: 2 };
+export const RETURNS = 2;
 
 /** What the authors of the code gave: a light run has one, then one for each task. */
 export function workOf({ work, design, planning, tasks = {}, task }: Returned): Work | undefined {

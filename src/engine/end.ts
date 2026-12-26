@@ -24,6 +24,7 @@ import {
   kept,
   position,
   putBack,
+  setAside,
   takePoint,
   unseenSince,
   unstage,
@@ -64,6 +65,10 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
   // All of them: the journal holds the first ones only.
   const { ignored } = await unseenSince(top, at, after);
   const copies = join(journal.folder, "saved", run);
+  const { branch: ours } = state.created.repositories.main;
+  const paths = files.map((one) => one.path);
+  const about = `What ${run} made, given up and not verified\n\n${last.reason ?? ""}\n`;
+  const branch = paths.length > 0 ? await setAside(top, `${ours}-${run}`, paths, about) : null;
   await putBack(top, restore, files, copies);
   // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.
   const shown = (await between(top, restore, await takePoint(top, restore))).filter(
@@ -71,9 +76,10 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
   );
   if (shown.length > 0) await putBack(top, restore, shown, `${copies}-hidden`);
   const copied = files.some((one) => one.how !== "removed");
+  const where = branch ? `the branch ${branch}` : copied ? relative(top, copies) : null;
   const what = files.length > 0 ? `What ${run} left is put back` : `${run} left nothing`;
-  const text = `${what}${copied ? `; a copy is in ${relative(top, copies)}` : ""}.`;
-  journal.add({ kind: "noted", what: "put-back", text });
+  const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
+  journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}) });
 }
 
 /** The commit holds the journal: `line`, that ends the work, comes just before it (CG-03). */

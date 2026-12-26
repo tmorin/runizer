@@ -9,7 +9,8 @@ export const subject = text.max(200).refine((one) => !/[\r\n]/.test(one), "one l
 /** What the author of a change says of it. */
 export const did = {
   did: text,
-  files_added: z.array(z.strictObject({ file: z.string().min(1), reason: text })),
+  /** Not said: none, and the script puts back what nobody named. */
+  files_added: z.array(z.strictObject({ file: z.string().min(1), reason: text })).default([]),
   other_needs: otherNeeds,
 };
 const fields = z.strictObject({
