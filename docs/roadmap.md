@@ -79,7 +79,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-01 | **The skeleton that walks** (finished, `ana/ana-20261224-wp-01.md`) | `start --run`, the working process, the journal, a light run when all goes well, its commit, its page; the false harness | SC-02, `test` in the settings, once with the real Claude Code |
 | WP-26 | **From the need to the roadmap** (finished, `ana/ana-20261224-wp-26.md`) | steps 1 to 5, their two reviews, the rounds and the profile; the statements and their links (CG-C1) | a real need is cut into runs that a fresh agent finds as good as those really made; a broken link is refused |
 | WP-06 | **The full run** (finished, `ana/ana-20261225-wp-06.md`) | needs, design, planning, review, tasks each with its check, verification; the return to the code after a refusal | `start --run` with a need that is not light, with the false harness, then with the real one |
-| WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; observation of the criteria; the page and `trace` | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
+| WP-27 | **From the roadmap to the closing** | the runs one after the other, each with its commit; what a run receives; observation of the criteria; the page, that shows the chain (`trace` has no version yet: said at the first moment to decide) | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **To decide: is a need well cut and followed?** | | |
 | | **0.2 The first use** | | |
 | WP-28 | **The first use** | the test command found and tried; a command written by an agent, judged harmless, then run by the script; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
@@ -135,7 +135,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
 | 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
 | 0.8 | HA-21 |
-| 1.1 | WV-54, WV-82, WV-83, WV-96 |
+| 1.1 | CG-CC, WV-54, WV-82, WV-83, WV-96 |
 
 ## 7. The real use that goes with the work (S-165)
 

@@ -19,19 +19,24 @@ const isOld = ({ earlier, ...now }: Results, part: Part): boolean => Boolean(ear
 
 /** What must be known before the page of the result is read: what is of a round refused, what nobody confirmed. */
 export function warnings(run: Run, results: Results): string[] {
-  const { needs } = { ...results.earlier, ...results };
   const old = (["needs", "design", "planning"] as const).filter((part) => isOld(results, part));
-  const { design, coded } = choicesOf(run, results);
-  const inDesign = design.length + coded.length;
-  const each = [
-    ...(needs?.statements.D.length ? [`${needs.statements.D.length} in [needs](needs.md)`] : []),
-    ...(inDesign > 0 ? [`${inDesign} in [design](design.md)`] : []),
-  ];
+  const each = chosenIn(run, results);
   return [
     ...(old.length > 0
       ? ["", `The plan was refused, and not wholly done again. Of the round before: ${old.join(", ")}.`]
       : []),
     ...(each.length > 0 ? ["", `Chosen without you, not confirmed: ${each.join(", ")}.`] : []),
+  ];
+}
+
+/** How many choices nobody confirmed, and where they are; `folder`: that of the pages of the run. */
+export function chosenIn(run: Run, results: Results, folder = ""): string[] {
+  const { needs } = { ...results.earlier, ...results };
+  const { design, coded } = choicesOf(run, results);
+  const inDesign = design.length + coded.length;
+  return [
+    ...(needs?.statements.D.length ? [`${needs.statements.D.length} in [needs](${folder}needs.md)`] : []),
+    ...(inDesign > 0 ? [`${inDesign} in [design](${folder}design.md)`] : []),
   ];
 }
 

@@ -74,8 +74,11 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.deepEqual(
     [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]),
     [
-      ...["What was asked", "Why it is so today", "The way chosen", "The runs, in order"],
-      ...["What must be true at the end", "Around the change, asked by nobody"],
+      ...["What was asked", "What must be true at the end"],
+      ...["Why it was so when the work began", "The way chosen", "The runs, in order"],
+      "Around the change, asked by nobody",
+      "Refused on the way, and noted by the readers",
+      "Links that are missing between all this, seen by the script",
       ...["Chosen without you, not confirmed", "Left out", "Met on the way, not done"],
       "Not seen, and why",
       "Time and tokens",
@@ -83,9 +86,9 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   );
   assert.match(
     page,
-    /^- C1\. .*\n {2}- asked by: N1 “let users export their invoices”\n {2}- seen by: .*\n {2}- today: ./m,
+    /^- C1, \*\*false\*\*\. .*\n {2}- asked by: N1 “let users export their invoices”\n {2}- to be seen by .*\n {2}- before: ./m,
   );
-  assert.match(page, /^- C2\. .*\n {2}- not asked straight, but through D1: N1 “let users export/m);
+  assert.match(page, /^- C2, .*\n {2}- not asked straight, but through D1: N1 “let users export/m);
   assert.match(page, /^- O1, set aside\. .*\n(.*\n)*- O2, \*\*chosen\*\*\. ./m);
   assert.match(page, /^- X1\. The PDF: another need, put aside$/m);
   assert.match(page, /^\*\*Closed, objective not reached:\*\* r01 was given up/m);
@@ -141,9 +144,9 @@ test("CG-A3 a criterion whose test already passes is on the page, and its reader
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(
     page,
-    /^- C1\. .*\n.*\n.*\n {2}- today: .*; not yet, the script saw no test of this name pass$/m,
+    /^- C1, .*\n.*\n.*\n {2}- before: .*; not yet, the script saw no test of this name pass$/m,
   );
-  assert.match(page, /^- C4\. .*\n.*\n.*\n {2}- today: .*; \*\*already true\*\*, the script saw this/m);
+  assert.match(page, /^- C4, .*\n.*\n.*\n {2}- before: .*; \*\*already true\*\*, the script saw this/m);
 });
 
 test("CG-06 a wave that closed leaves the folder free", (t) => {
@@ -225,7 +228,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   );
   assert.equal(left[8]?.match(/^- /gm)?.length, 1);
   const page = project.read(`${project.runs()[0]}/wave.md`);
-  assert.match(page, /Found by another agent who read all this, and left\n\n- noted: A word is missing/);
+  assert.match(page, /noted by the readers\n\n(.*\n)* {2}- F\d+, noted: A word is missing/);
 });
 
 test("CG-40 S-166 the maximum: read three times and still refused, the wave closes and says why", (t) => {
@@ -245,7 +248,10 @@ test("CG-40 S-166 the maximum: read three times and still refused, the wave clos
     "roadmap 3",
     "review-roadmap 3",
   ]);
-  assert.match(project.read(`${project.runs()[0]}/wave.md`), /- r03\. .*[\s\S]*- serious: Nothing says/);
+  assert.match(
+    project.read(`${project.runs()[0]}/wave.md`),
+    /- r03\. .*[\s\S]*- F\d+, serious: Nothing says/,
+  );
   const [author = "", reader = ""] = project
     .launches()
     .map((one) => one.brief)

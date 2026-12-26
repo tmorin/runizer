@@ -171,7 +171,7 @@ sequenceDiagram
 
 ### Which run met which criterion?
 
-The screen of a wave in the dashboard, and `runizer trace` without a name (CG-CA, CG-CC). Here, during the wave:
+The screen of a wave in the dashboard, and `runizer trace` without a name (CG-CA, CG-CC), which has no version yet: until then the page of the wave says it (S-177). Here, during the wave:
 
 | Criterion | State | Runs | Proof |
 | --- | --- | --- | --- |

@@ -46,7 +46,7 @@ export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts
 export { beforeCode, leavesFiles, type Run } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
-export { namesOf, type Within } from "./run/within.ts";
+export { namesOf, serving, type Within } from "./run/within.ts";
 export {
   everyOne,
   leadsTo,

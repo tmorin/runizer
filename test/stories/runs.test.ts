@@ -61,7 +61,10 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   );
 
   const said = page(project, "wave");
-  assert.match(said, /- r02\. .*\n {2}- Done\. See \[its page\]\(runs\/r02\/result\.md\)/);
+  assert.match(
+    said,
+    /- r02\. .*\n {2}- Done\. See \[r02\]\(runs\/r02\/result\.md\)\.\n {2}- its commit: feat: two$/m,
+  );
   const second = project.read(`${folder}/runs/r02/result.md`);
   assert.match(second, new RegExp(`Run .${wave}-r02., of a \\[wave\\]\\(\\.\\./\\.\\./wave\\.md\\)`));
   assert.match(second, /Before the change: 3 passed, 0 failed; on the change: 4 passed/);

@@ -194,7 +194,10 @@ function writePages({ journal }: Begun, resultsOf: ResultsOf): void {
   const folder = run?.within ? `runs/${run.within.run}/` : "";
   for (const [name, text] of run ? pagesOf(lines, run, resultsOf(run)) : [])
     journal.keepPage(folder + name, text);
-  if (state.what === "wave") journal.keepPage("wave.md", pageOfWave(lines, state, resultsOf(state)));
+  if (state.what === "wave") {
+    const runs = state.runs.map((one) => [one, resultsOf(one)] as const);
+    journal.keepPage("wave.md", pageOfWave(lines, state, resultsOf(state), runs));
+  }
 }
 
 /** The pages; then nothing is left to go back to (CG-85), and the folder is free (CG-06). */

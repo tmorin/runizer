@@ -1,8 +1,10 @@
 // The page of a wave (CG-02), and what is said of it when it ends.
 import {
+  doubts,
   everyOne,
   isOver,
   type Line,
+  linesOf,
   missing,
   type Named,
   type Results,
@@ -10,18 +12,26 @@ import {
   reached,
   STEPS,
   type Statement,
+  serving,
   type Wave,
+  workOf,
 } from "../domain/index.ts";
-import { aroundOf, sourcesOf } from "./documents.ts";
-import { afterwards, figures, leftBy, meanwhile, stateOf } from "./page.ts";
+import { aroundOf, chosenIn, sourcesOf } from "./documents.ts";
+import { afterwards, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
+import { readingsIn } from "./readings.ts";
 import { code, section, told } from "./words.ts";
 
-export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results): string {
+/** A run that has begun, with what its agents returned. */
+type Made = readonly (readonly [Run, Results])[];
+
+export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results, begun: Made): string {
   const { created } = wave;
   const { main } = created.repositories;
   const { noted, undone } = meanwhile(lines);
   // What a rework had not done again yet is shown as it was.
   const all: Results = { ...results.earlier, ...results };
+  const made = begun.map(([run, its]) => [run, { ...its.earlier, ...its }] as const);
+  const ofRuns = new Set(made.flatMap(([run]) => linesOf(lines, run)));
   const { findings, cause, objective, solution, roadmap } = all;
   // Once the project went elsewhere, nothing is put back (CG-14).
   const first = lines.findIndex((one) => one.kind === "state" && one.run);
@@ -32,22 +42,50 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
         ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
         : [],
     );
-  const found = [
-    ...leftBy(all["review-analysis"]),
-    ...leftBy(all["review-roadmap"]),
-    ...leftBy(all["review-observation"]),
-  ];
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
-  const others = STEPS.flatMap((step) => all[step]?.fields.other_needs ?? []);
+  const C = objective?.statements.C ?? [];
+  const of = (said: (run: Run, its: Results, folder: string) => string) =>
+    made.flatMap(([run, its]) => {
+      const id = nameOfRun(run);
+      const words = said(run, its, `runs/${id}/`);
+      return words ? [`- ${toRun(id)}: ${words}`] : [];
+    });
+  const found = [
+    ...readingsIn(lines.filter((one) => !ofRuns.has(one))),
+    ...of((_, its) => {
+      const count = [its["review-plan"]?.statements.F, its.verdict?.findings]
+        .flatMap((one) => one ?? [])
+        .filter((one) => one.status === "open").length;
+      return count > 0 ? `${count} left open, on its page` : "";
+    }),
+  ];
+  const missingLinks = objective ? doubts(all, created.need, wave.today).map((one) => `- ${told(one)}`) : [];
+  const others = [
+    ...STEPS.flatMap((step) => (all[step]?.fields.other_needs ?? []).map((one) => ["", one] as const)),
+    ...made.flatMap(([run, { needs, design, planning, ...its }]) =>
+      [needs, design, planning, workOf(its)].flatMap((part) =>
+        (part?.fields.other_needs ?? []).map((one) => [`${toRun(nameOfRun(run))}, `, one] as const),
+      ),
+    ),
+  ];
   const [end, why] = endOf(wave);
   return [
     `# ${told(created.title)}`,
-    `**${end}** ${told(why)}`,
+    `**${end}** ${told(why)}`.trim(),
     "",
     `Wave \`${created.id}\`, profile ${created.settings.profile}, with ${created.harness}. It looked at ${code(main.origin)} at ${main.commit}. ${commitsOf(wave)}`,
     ...section("What was asked", [`> ${told(created.need)}`]),
-    ...section("Why it is so today", (cause?.statements.U ?? []).map(row)),
+    ...section(
+      "What must be true at the end",
+      C.map((one) => criterion(one, all, wave, made, lines)),
+    ),
+    ...section("Not proven by a test, in the runs done", notProven(made)),
+    ...section(
+      "To try by hand",
+      (all.observation?.fields.to_try ?? []).map((one) => `- ${told(one)}`),
+    ),
+    ...section("Why it was so when the work began", (cause?.statements.U ?? []).map(row)),
     ...section(
       "The way chosen",
       (solution?.statements.O ?? []).map(
@@ -55,18 +93,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
           `- ${one.id}, ${one.id === solution?.fields.chosen ? "**chosen**" : "set aside"}. ${told(one.text)}`,
       ),
     ),
-    ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave)),
-    ...section(
-      "What must be true at the end",
-      (objective?.statements.C ?? []).map((one) => {
-        const seen = "test" in one.see ? `a test, ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
-        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}${atTheEnd(one.id, wave, lines)}`;
-      }),
-    ),
-    ...section(
-      "To try by hand",
-      (all.observation?.fields.to_try ?? []).map((one) => `- ${told(one)}`),
-    ),
+    ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
     ...section(
       "Around the change, asked by nobody",
       aroundOf(
@@ -74,15 +101,19 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
         [findings, cause, objective].flatMap((one) => one?.statements.E ?? []),
       ),
     ),
-    ...section("Found by another agent who read all this, and left", found),
-    ...section("Chosen without you, not confirmed", choices.map(row)),
+    ...section("Refused on the way, and noted by the readers", found),
+    ...section("Links that are missing between all this, seen by the script", missingLinks),
+    ...section("Chosen without you, not confirmed", [
+      ...choices.map(row),
+      ...of((run, its, folder) => chosenIn(run, its, folder).join(", ")),
+    ]),
     ...section(
       "Left out",
       (objective?.statements.X ?? []).map((one) => `${row(one)}: ${told(one.why)}`),
     ),
     ...section(
       "Met on the way, not done",
-      others.map((one) => `- ${told(one.title)}: ${told(one.text)}`),
+      others.map(([who, one]) => `- ${who}${told(one.title)}: ${told(one.text)}`),
     ),
     // Before the objective, nothing else says what was understood; after it, each criterion gives the words asked.
     ...section("What was understood of the need", objective ? [] : (findings?.statements.N ?? []).map(row)),
@@ -93,30 +124,74 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ...section("Left by an agent", left),
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),
-    ...section("Time and tokens", figures(lines)),
+    ...section("Time and tokens", figures(lines, "run")),
     ...section("To keep the work, or to drop it", afterwards(wave)),
+    "",
   ].join("\n");
 }
 
+const nameOfRun = ({ within }: Run): string => within?.run ?? "";
+
+/** Its state at the end, where it comes from, what shows it, and the runs that promised it, each with its checks (CG-CA). */
+function criterion(
+  one: Statement<"C">,
+  all: Results,
+  wave: Wave,
+  made: Made,
+  lines: readonly Line[],
+): string {
+  const promised = (all.roadmap?.statements.r ?? []).filter(({ from }) => from.includes(one.id));
+  const by = promised.map(({ id }) => {
+    const [run, its] = made.find(([run]) => nameOfRun(run) === id) ?? [];
+    if (!run) return `promised by ${id}, not started`;
+    const checks = its?.needs ? serving(its.needs, one) : [];
+    const each = checks.map(
+      (check) => `${check.id} ${(run.checks[check.id] ?? "not answered").replace("-", " ")}`,
+    );
+    return `promised by ${toRun(id)}, ${run.state.replace("-", " ")}: ${each.join(", ") || "no check"}`;
+  });
+  const seen = "test" in one.see ? `the test ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
+  const answer = wave.checks[one.id];
+  return [
+    `- ${one.id}, **${SEEN[answer ?? ""] ?? (wave.state === "closed" ? "not observed" : "not looked at yet")}**. ${told(one.text)}`,
+    askedBy(one, all),
+    `to be seen by ${seen}`,
+    `before: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}`,
+    ...by,
+    ...(answer ? [`at the end: ${proofAtTheEnd(one, wave, lines)}`] : []),
+  ].join("\n  - ");
+}
+const SEEN: Partial<Record<string, string>> = {
+  yes: "confirmed",
+  no: "false",
+  "cannot-tell": "not observed",
+};
 /** What the tests passed at the start said of a criterion. */
 const TODAY: Record<string, string> = {
   "already-true": "; **already true**, the script saw this test pass",
   "not-yet": "; not yet, the script saw no test of this name pass",
 };
 
-/** What the closing saw of a criterion, and by whom (CG-CA). */
-function atTheEnd(id: string, { checks, accepted, runs }: Wave, lines: readonly Line[]): string {
-  const answer = checks[id];
+/** Seen by the script, or judged by an agent (CG-CA). */
+function proofAtTheEnd({ id }: Named, { checks, accepted, runs }: Wave, lines: readonly Line[]): string {
   const line = lines.findLast((one) => one.kind === "checked" && one.check === id);
-  if (!answer || line?.kind !== "checked") return "";
-  const by = line.proof.startsWith("test: ")
-    ? `by the script, in all the tests${runs.some((one) => one.committed) ? ", at the end" : " of the start: nothing is committed since"}`
-    : line.proof.startsWith("read: ")
-      ? `judged by an agent (${accepted.observation?.launch}), ${told(line.proof.replace("read: ", ""))}`
-      : told(line.proof);
-  return `\n  - at the end: **${SEEN[answer]}**, ${by}`;
+  const proof = line?.kind === "checked" ? line.proof : "";
+  if (proof.startsWith("test: ")) {
+    const said =
+      { yes: "saw it pass", no: "did not see it pass" }[String(checks[id])] ?? "saw no test at all";
+    const when = runs.some((one) => one.committed) ? "" : " of the start: nothing is committed since";
+    return `the script ${said}, among all the tests${when}`;
+  }
+  return proof.startsWith("read: ")
+    ? `judged by an agent (${accepted.observation?.launch}), and by the one that read it (${accepted["review-observation"]?.launch}), ${told(proof.replace("read: ", ""))}`
+    : told(proof);
 }
-const SEEN: Partial<Record<string, string>> = { yes: "true", no: "false", "cannot-tell": "not observed" };
+
+/** What rests on the word of an agent (CG-C2). Each criterion says it for itself. */
+const notProven = (made: Made): string[] =>
+  made.flatMap(([run, { needs }]) =>
+    run.state === "done" ? unproven(run, needs).map((one) => `- ${toRun(nameOfRun(run))}: ${told(one)}`) : [],
+  );
 
 /** How it ended, then why. */
 export const endOf = (wave: Wave): [string, string] => {
@@ -127,7 +202,8 @@ export const endOf = (wave: Wave): [string, string] => {
   const why = [
     reason,
     complete?.problem && `at the end, ${complete.problem}`,
-    unseen,
+    // The same stop may end the steps, then keep the closing from looking.
+    unseen !== reason && unseen,
     no.length > 0 && `false: ${no.join(", ")}`,
     unknown.length > 0 && `not observed: ${unknown.join(", ")}`,
   ].filter(Boolean);
@@ -150,19 +226,21 @@ function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): stri
   const lost = isOver(wave) ? missing(wave, asked) : [];
   if (!run?.within) return lost.length > 0 ? `Not started: it needs ${lost.join(", ")}.` : "Not started.";
   const how = `${stateOf(run)} ${told(run.reason ?? "")}`.trim();
-  return `${how}${/[.!?]$/.test(how) ? "" : "."} See [its page](runs/${run.within.run}/result.md).`;
+  return `${how}${/[.!?]$/.test(how) ? "" : "."} See ${toRun(run.within.run)}.`;
 }
 
-function runs(all: readonly Statement<"r">[], wave: Wave): string[] {
+function runs(all: readonly Statement<"r">[], wave: Wave, made: Made): string[] {
   const each = all.map((run) => {
     const after = run.after.map((one) => `\n  - after ${told(one.run)}: ${told(one.why)}`);
     const why = run.not_light ? `: ${told(run.not_light)}` : "";
-    const made = wave.runs.find((one) => one.within?.run === run.id);
-    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, made)}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${run.run_form}${why}${after.join("")}`;
+    const [begun, its] = made.find(([one]) => nameOfRun(one) === run.id) ?? [];
+    const subject = begun?.committed && its ? workOf(its)?.fields.subject : null;
+    const commit = subject ? `\n  - its commit: ${told(subject)}` : "";
+    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, begun)}${commit}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${begun?.full ? "full" : run.run_form}${why}${after.join("")}`;
   });
   if (each.length === 0) return [];
   return [
-    "A run is one piece of work, whose result can be checked on its own. A light one is coded at once; a full one is designed and cut into tasks first. C1, C2… are in the next part.",
+    "A run is one piece of work, whose result can be checked on its own. A light one is coded at once; a full one is designed and cut into tasks first. C1, C2… are said above.",
     "",
     ...each,
   ];

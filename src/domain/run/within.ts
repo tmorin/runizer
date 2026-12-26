@@ -40,22 +40,24 @@ export const askedOf = ({ line, promised, given: { N, D } }: Within): Named[] =>
 ];
 
 /** The tests of a run done, each with its check, and the criteria that it comes from. */
-export const proofsOf = (run: string, { statements: { FR, NFR, K } }: Needs, C: Statements["C"]) =>
-  seenByTest(K).map(({ id, test }) => ({
+export const proofsOf = (run: string, needs: Needs, C: Statements["C"]) =>
+  seenByTest(needs.statements.K).map(({ id, test }) => ({
     test,
     proves: [
       `${id} of ${run}`,
-      ...C.filter((one) =>
-        K.some((check) => check.id === id && leadsTo(check, [one], [...FR, ...NFR, ...K])),
-      ).map((one) => one.id),
+      ...C.filter((one) => serving(needs, one).some((check) => check.id === id)).map((one) => one.id),
     ],
   }));
 
+/** The checks of a run that come from this criterion, straight or through its requirements. */
+export const serving = ({ statements: { FR, NFR, K } }: Pick<Needs, "statements">, criterion: Named) =>
+  K.filter((one) => leadsTo(one, [criterion], [...FR, ...NFR, ...K]));
+
 /** What its needs do not hold of what the wave asks of it. */
-export function notAsPromised({ line, promised, later }: Within, { statements, fields }: Needs): string[] {
-  const { N, U, FR, NFR, K } = statements;
-  const through = [...FR, ...NFR, ...K];
-  const serves = (criterion: Named) => K.filter((one) => leadsTo(one, [criterion], through));
+export function notAsPromised({ line, promised, later }: Within, needs: Needs): string[] {
+  const { N, U } = needs.statements;
+  const { fields } = needs;
+  const serves = (criterion: Named) => serving(needs, criterion);
   return [
     ...[...N, ...U].map(
       ({ id }) => `${id}: the demands and the causes are those of the wave: cite them by their names`,

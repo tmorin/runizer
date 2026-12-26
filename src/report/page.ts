@@ -16,7 +16,6 @@ import {
   type Run,
   type State,
   type Statement,
-  type Statements,
   WAVES,
   type Wave,
   type Work,
@@ -89,7 +88,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ),
     ...section(
       "Each demand, and its proof",
-      needs ? demandsOf(lines, run, needs, tasks) : ["No check was written."],
+      needs ? demandsOf(lines, run, needs, tasks, results.within?.promised) : ["No check was written."],
     ),
     ...section("Tests", testsRun(every, run)),
     ...section("What changed", [
@@ -195,7 +194,7 @@ export function stateOf({ state, committed }: Run): string {
 }
 
 /** What no test has shown (RN-70): the page says it first, and the commit repeats it. */
-function unproven({ checks }: Run, needs: Needs | undefined): string[] {
+export function unproven({ checks }: Run, needs: Needs | undefined): string[] {
   return (needs?.statements.K ?? []).flatMap(({ id, see, text }) => {
     if (!isTrue(checks[id])) return [`${id} ${checks[id] ? "is not true" : "was not answered"}: ${text}`];
     return "test" in see ? [] : [`${id} is read by an agent, not by a test: ${text}`];
@@ -208,6 +207,8 @@ function demandsOf(
   run: Run,
   { statements }: Needs,
   tasks: readonly Statement<"T">[],
+  /** Of a wave: its criteria are the demands of this run. */
+  promised: readonly Statement<"C">[] = [],
 ): string[] {
   const { N, FR, NFR, X, D, K } = statements;
   const last = new Map<string, LineOf<"checked">>();
@@ -250,7 +251,7 @@ function demandsOf(
       row(one, "  ", () => `${one.id}, **left out**: ${told(one.text)} (${told(one.why)})`),
     );
   const required = [...FR, ...NFR];
-  const demands = N.flatMap(({ id, text }) => {
+  const demands = [...N, ...promised].flatMap(({ id, text }) => {
     const asks = (one: Named) => leadsTo(one, [{ id, from: [] }], [...required, ...D, ...K]);
     const mine = required.filter(asks);
     const straight = K.filter((one) => asks(one) && !mine.some((other) => one.from.includes(other.id)));
@@ -263,7 +264,12 @@ function demandsOf(
   });
   const left = <T extends Named>(which: readonly T[]) => which.filter((one) => !told_once.has(one.id));
   const others = [...requires(left(required)), ...checks(left(K), "  "), ...excluded(left(X))];
-  return [...demands, ...(others.length > 0 ? ["- **Tied to no demand**", ...others] : [])];
+  return [
+    ...demands,
+    ...(others.length > 0
+      ? [`- **Tied to no ${promised.length > 0 ? "criterion that this run promises" : "demand"}**`, ...others]
+      : []),
+  ];
 }
 
 function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> | undefined): string {
@@ -286,8 +292,11 @@ const saidOf = (ended: LineOf<"tests-ended">, started: LineOf<"tests-started"> |
         .join("; ")
     : `${started?.scope === "sample" ? "one test, to try" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
 
-/** Of all that was launched, what each task took: its author, its reader, its tests. */
-export function figures(lines: readonly Line[]): string[] {
+/**
+ * Of all that was launched, what each task took: its author, its reader, its tests. Of a wave, what each run took: the
+ * rest is on its own page.
+ */
+export function figures(lines: readonly Line[], of: "task" | "run" = "task"): string[] {
   const activity = new Map(
     lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
   );
@@ -298,7 +307,8 @@ export function figures(lines: readonly Line[]): string[] {
   let all = 0;
   const started = new Map<string, LineOf<"tests-started">>();
   const rows = lines.flatMap((line) => {
-    if (line.kind === "state" && line.task) task = line.to === "running" ? line.task : null;
+    if (of === "task" && line.kind === "state" && line.task) task = line.to === "running" ? line.task : null;
+    if (of === "run" && line.kind === "state") task = line.run ?? (line.of === "wave" ? null : task);
     const mine = task ? (byTask.get(task) ?? { ms: 0, read: [], written: [] }) : null;
     if (task && mine) byTask.set(task, mine);
     const who = task ? `${task}, ` : "";
@@ -306,6 +316,7 @@ export function figures(lines: readonly Line[]): string[] {
     if (line.kind === "tests-ended") {
       all += line.duration_ms;
       if (mine) mine.ms += line.duration_ms;
+      if (of === "run" && task) return [];
       return [
         `| ${line.tests} | ${who}${saidOf(line, started.get(line.tests))} | ${seconds(line.duration_ms)} | | |`,
       ];
@@ -321,11 +332,12 @@ export function figures(lines: readonly Line[]): string[] {
       one.written.push(given);
     }
     if (mine) mine.ms += duration_ms;
+    if (of === "run" && task) return [];
     return [
       `| ${line.launch} | ${who}${activity.get(line.launch)} | ${seconds(duration_ms)} | ${tokensSaid(got)} | ${tokensSaid(given)} |`,
     ];
   });
-  if (rows.length === 0) return ["No agent, no test."];
+  if (rows.length + byTask.size === 0) return ["No agent, no test."];
   const said = (one: { read: (number | null)[]; written: (number | null)[] }) =>
     one.read.length > 0
       ? `; ${tokensSaid(total(one.read))} tokens read, ${tokensSaid(total(one.written))} written`
@@ -337,11 +349,14 @@ export function figures(lines: readonly Line[]): string[] {
     "| --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    ...[...byTask].map(([id, one]) => `- ${id}: ${seconds(one.ms)}${said(one)}`),
+    ...[...byTask].map(([id, one]) => `- ${of === "run" ? toRun(id) : id}: ${seconds(one.ms)}${said(one)}`),
     ...(byTask.size > 0 ? [""] : []),
     `In all: ${seconds(all)}${said({ read, written })}.`,
   ];
 }
+/** To the page of a run, from that of its wave. */
+export const toRun = (id: string): string => `[${id}](runs/${id}/result.md)`;
+
 /** Unknown is never zero (CG-72). */
 export function total(each: readonly (number | null)[]): number | null {
   if (each.length === 0) return null;
@@ -458,9 +473,3 @@ export function commitMessage(run: Run, needs: Needs, work: Work): string {
     lastLines(created, "run"),
   ].join("\n\n");
 }
-
-/** What a reader found and nobody has closed. */
-export const leftBy = (review: { readonly statements: Statements } | undefined): string[] =>
-  (review?.statements.F ?? [])
-    .filter((one) => one.status === "open")
-    .map((one) => `- ${one.severity}: ${told(one.text)} (${told(one.place)})`);

@@ -1,35 +1,49 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { page } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { work } from "../tools/results.ts";
-import { END, objective, observed, PASS, ROADMAP, run, STOP } from "../tools/wave.ts";
+import { K, needs, work } from "../tools/results.ts";
+import { END, objective, observed, PASS, ROADMAP, roadmap, run, STOP } from "../tools/wave.ts";
 
+type Seen = Readonly<Record<string, object>>;
+/** The answers of the steps, some criteria being seen in another way, and the roadmap being another one. */
+const steps = (see: Seen, cut: object = roadmap): Answer[] =>
+  ROADMAP.map(({ result }) => {
+    if (result === roadmap) return { result: cut };
+    if (result !== objective) return { result };
+    const statements = objective.statements.map((one) =>
+      "id" in one && see[String(one.id)] ? { ...one, see: see[String(one.id)] } : one,
+    );
+    return { result: { ...objective, statements } };
+  });
 /** C2, of the last run, is seen by reading. */
-const READ = ROADMAP.map((one) =>
-  one.result === objective
-    ? {
-        result: {
-          ...objective,
-          statements: objective.statements.map((each) =>
-            "id" in each && each.id === "C2"
-              ? { ...each, see: { read: "src/three.js", why: "no test opens a page" } }
-              : each,
-          ),
-        },
-      }
-    : one,
-);
+const C2_READ = { C2: { read: "src/three.js", why: "no test opens a page" } };
+const READ = steps(C2_READ);
 const RUNS = [...run("one"), ...run("two"), ...run("three")];
+
+/** The same criteria, all promised by one run: what the closing does is seen in half the time. */
+const from = ["C1", "C2", "C4"];
+const by_three = { test: "test/three.test.js › the file of three" };
+const SHORT = steps(
+  { ...C2_READ, C1: by_three, C4: by_three },
+  { ...roadmap, statements: [{ ...roadmap.statements[0], from }] },
+);
+const [, wrote, verified] = run("three");
+const asked = {
+  result: needs({ statements: [{ ...K, from, see: by_three }], fields: { run_form: "light", files: [] } }),
+};
+const ONLY = [asked, wrote, verified];
 const C2 = (answer: string, place = "src/three.js:1: its name") => observed({ check: "C2", answer, place });
 const [F1] = EXAMPLES["review-observation"].statements;
 const refuses = (on: string): Answer => ({
   result: { ...EXAMPLES["review-observation"], statements: [{ ...F1, on }] },
 });
-/** The launches of the closing: the runs make sixteen of them. */
-const closing = (project: Project) => project.launches().slice(16);
+/** The launches of the closing, after those of the steps and of the runs. */
+const closing = (project: Project, runs = 1) => project.launches().slice(7 + 3 * runs);
 
 test("WV-90 CG-CA each criterion is looked at again: by its test, or by an agent that another one reads", (t) => {
   const project = new Project(t);
@@ -41,11 +55,11 @@ test("WV-90 CG-CA each criterion is looked at again: by its test, or by an agent
   const said = page(project, "wave");
   assert.match(
     said,
-    /C2\. .*\n.*\n.*\n.*\n {2}- at the end: \*\*true\*\*, judged by an agent \(L17\), .*three\.js:1/,
+    /- C2, \*\*confirmed\*\*(.*\n)* {2}- at the end: judged by an agent \(L17\), and by the one that read it \(L18\), .*three\.js:1/,
   );
-  assert.match(said, /C1\. .*\n.*\n.*\n.*\n {2}- at the end: \*\*true\*\*, by the script/);
+  assert.match(said, /- C1, \*\*confirmed\*\*(.*\n)* {2}- at the end: the script saw it pass/);
   assert.match(said, /## To try by hand\n\n- Open the page, and choose Export/);
-  const [author, reader] = closing(project).map((one) => one.brief);
+  const [author, reader] = closing(project, 3).map((one) => one.brief);
   assert.match(author ?? "", /To be answered[^{]*\{"type":"C","id":"C2"[^\n]*\n\n\*\*Answered by the script/);
   // Only the project says what is there.
   assert.doesNotMatch(author ?? "", /The total is rounded|Done before|"id":"r01"/);
@@ -63,34 +77,37 @@ test("WV-90 SC-11 a run is done and its criterion is false: the objective is par
   });
   const { stdout } = project.wave();
   assert.match(stdout, /^Closed, objective partly reached: false: C4, C2$/m);
-  assert.match(page(project, "wave"), /C4\. .*\n.*\n.*\n.*\n {2}- at the end: \*\*false\*\*, by the script/);
+  assert.match(
+    page(project, "wave"),
+    /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/,
+  );
 });
 
 test("AG-23 a reader never satisfied: what it refuses is not observed, and nothing is asked", (t) => {
   const project = new Project(t);
   const round = [C2("yes"), refuses("C2")];
-  project.agentsAnswer(...READ, ...RUNS, ...round, ...round, ...round);
+  project.agentsAnswer(...SHORT, ...ONLY, ...round, ...round, ...round);
   const { stdout } = project.wave();
   assert.match(stdout, /^Closed, objective partly reached: not observed: C2$/m);
   assert.equal(closing(project).length, 6);
   assert.doesNotMatch(closing(project)[0]?.brief ?? "", /"today"/);
   assert.match(closing(project)[0]?.brief ?? "", /choices they come from:[\s\S]*"id":"D1"/);
-  assert.match(page(project, "wave"), /and left\n\n(.*\n)*- serious: The button is hidden/);
+  assert.match(page(project, "wave"), /by the readers\n\n(.*\n)* {2}- F1, serious: The button is hidden/);
   assert.match(closing(project)[2]?.brief ?? "", /What was found[\s\S]*The button is hidden/);
   assert.match(
     page(project, "wave"),
-    /\*\*not observed\*\*, not looked at: its reader refuses the answer: The button is hidden/,
+    /- C2, \*\*not observed\*\*(.*\n)* {2}- at the end: not looked at: its reader refuses the answer: The button is hidden/,
   );
   // What to try is refused: the criteria are not concerned.
   const other = new Project(t);
   const tried = [C2("yes"), refuses("to_try")];
-  other.agentsAnswer(...READ, ...RUNS, ...tried, ...tried, ...tried);
+  other.agentsAnswer(...SHORT, ...ONLY, ...tried, ...tried, ...tried);
   assert.match(other.wave().stdout, /^Closed, objective reached\.$/m);
 });
 
 test("CG-15 an answer is given for each criterion by reading, with a file that is there", (t) => {
   const project = new Project(t);
-  project.agentsAnswer(...READ, ...RUNS, C2("yes", "src/nowhere.js:3: there"), observed(), ...END);
+  project.agentsAnswer(...SHORT, ...ONLY, C2("yes", "src/nowhere.js:3: there"), observed(), ...END);
   const { stdout } = project.wave();
   const errors = project.journal().flatMap((one) => (one.kind === "judged" ? [String(one["errors"])] : []));
   assert.match(errors.join("\n"), /C2: place: starts with a file of the project; found: src\/nowhere\.js/);
@@ -118,7 +135,7 @@ test("WV-91 nothing blocks a closing: what stops there leaves the criteria not o
   ];
   for (const [what, answer, expected] of cases) {
     const project = new Project(t);
-    project.agentsAnswer(...READ, ...RUNS, answer);
+    project.agentsAnswer(...SHORT, ...ONLY, answer);
     const { stdout } = project.wave();
     assert.match(stdout, expected, what);
     assert.equal(closing(project).length, 1, what);
@@ -129,18 +146,17 @@ test("WV-91 nothing blocks a closing: what stops there leaves the criteria not o
 
 test("CG-14 the commit of the last run is written again during the closing: nothing more is believed", (t) => {
   const project = new Project(t);
-  const runs = ["sh", "-c", "git rm -q test/two.test.js && git commit -q --amend --no-edit"];
-  project.agentsAnswer(...READ, ...RUNS, { ...C2("yes"), runs }, { result: PASS });
+  const runs = ["sh", "-c", "git rm -q test/three.test.js && git commit -q --amend --no-edit"];
+  project.agentsAnswer(...SHORT, ...ONLY, { ...C2("yes"), runs }, { result: PASS });
   const { stdout } = project.wave();
   assert.match(stdout, /partly reached: observation: the project is now on .*; not observed: C2/);
-  assert.match(stdout, /The closing is in no commit|the commits of 3 runs\./);
+  assert.match(stdout, /The closing is in no commit|the commit of one run\./);
 });
 
-/** Does something once only: when all three runs are done. */
+/** Does something once only: when its run is done. */
 const last = (what: string) =>
   `import { test } from "node:test";\nimport { execSync } from "node:child_process";\nimport { existsSync } from "node:fs";\ntest("the file of three", () => { if (existsSync("away")) execSync(${JSON.stringify(what)}); else execSync("mkdir away"); });\n`;
 test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last pass: no criterion is true by it", (t) => {
-  const [asked, wrote, read] = run("three");
   const cases: [string, string, RegExp][] = [
     [
       "elsewhere",
@@ -156,7 +172,7 @@ test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last p
   for (const [what, command, expected] of cases) {
     const project = new Project(t);
     const files = { ...wrote.files, "test/three.test.js": last(command) };
-    project.agentsAnswer(...READ, ...run("one"), ...run("two"), asked, { ...wrote, files }, read, ...END);
+    project.agentsAnswer(...SHORT, asked, { ...wrote, files }, verified, ...END);
     const { stdout } = project.wave();
     assert.match(stdout, expected, what);
     assert.equal(closing(project).length, 0, what);
@@ -167,7 +183,7 @@ test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last p
 test("a defect during the closing is said to be there", (t) => {
   const project = new Project(t);
   const runs = ["sh", "-c", "for one in .runizer/waves/*/journal.jsonl; do echo x >> $one; done"];
-  project.agentsAnswer(...READ, ...RUNS, { ...C2("yes"), runs });
+  project.agentsAnswer(...SHORT, ...ONLY, { ...C2("yes"), runs });
   const { stdout, stderr } = project.wave();
   assert.match(stdout + stderr, /stopped in its closing/);
 });
@@ -175,13 +191,13 @@ test("a defect during the closing is said to be there", (t) => {
 test("CG-14 AG-20 who looks at the end changes nothing: it is put back, and the closing goes on", (t) => {
   const project = new Project(t);
   project.agentsAnswer(
-    ...READ,
-    ...RUNS,
+    ...SHORT,
+    ...ONLY,
     { ...C2("yes"), files: { "src/three.js": "better" } },
     { result: PASS },
   );
   assert.match(project.wave().stdout, /objective reached/);
-  assert.equal(project.read("src/three.js"), run("three")[1].files?.["src/three.js"]);
+  assert.equal(project.read("src/three.js"), wrote.files?.["src/three.js"]);
   assert.equal(project.git("status", "--porcelain"), "");
 });
 
@@ -193,4 +209,56 @@ test("WV-90 no run is done: no agent looks at a project that has not changed", (
   const { stdout } = project.wave();
   assert.match(stdout, /objective not reached: r01 was given up.*; false: C1, C4; not observed: C2$/m);
   assert.equal(project.launches().length, 9);
+});
+
+/** Every link of every page of the wave, from the folder of its page. */
+const brokenLinks = (project: Project): string[] => {
+  const folder = join(project.top, project.runs()[0] ?? "");
+  const pages = readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((one) =>
+    one.endsWith(".md"),
+  );
+  assert.ok(pages.length > 1);
+  return pages.flatMap((one) =>
+    [...readFileSync(join(folder, one), "utf8").matchAll(/\]\(([^)]+)\)/g)]
+      .map((link) => join(folder, dirname(one), link[1] ?? ""))
+      .filter((path) => !existsSync(path)),
+  );
+};
+
+test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its proof, or says which is missing", (t) => {
+  const project = new Project(t);
+  const [asked, wrote] = run("two");
+  const no = { ...wrote, result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+  const [last, wrote_last, read] = run("three");
+  const D3 = { type: "D", id: "D3", text: "Once", from: ["C2"], principle: 5, set_aside: [] };
+  const free = { ...roadmap, statements: roadmap.statements.map((one) => ({ ...one, after: [] })) };
+  project.agentsAnswer(
+    ...[...steps(C2_READ, free), ...run("one"), asked, no, last],
+    ...[{ ...wrote_last, result: { ...work(), statements: [D3] } }, read, C2("yes"), { result: PASS }],
+  );
+  project.wave();
+  const said = page(project, "wave");
+  const about = (id: string) => said.split(new RegExp(`^- ${id}, `, "m"))[1]?.split("\n- ")[0] ?? "";
+  assert.match(
+    about("C4"),
+    /^\*\*confirmed\*\*[\s\S]*by \[r01\]\(runs\/r01\/result\.md\), done: K1 yes\n[\s\S]*the script saw it pass/,
+  );
+  assert.match(
+    about("C1"),
+    /^\*\*false\*\*[\s\S]*by \[r02\][^\n]*, given up: K1 not yet\n[\s\S]*did not see it pass/,
+  );
+  assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L16\), .* \(L17\)/);
+  assert.doesNotMatch(said, /Not proven by a test/);
+  assert.match(
+    said,
+    /not confirmed\n\n(- .*\n)+- \[r03\]\(runs\/r03\/result\.md\): 1 in \[design\]\(runs\/r03\/design\.md\)/,
+  );
+  assert.match(said, /^- \[r03\]\(.*\): .* tokens read/m);
+  assert.doesNotMatch(said, /\| L(8|14) \|/);
+  assert.deepEqual(brokenLinks(project), []);
+  // The page of a run begins with what it promised.
+  assert.match(
+    project.read(`${project.runs()[0]}/runs/r01/result.md`),
+    /proof\n\n- \*\*C4\. .*\n {2}- K1\. /,
+  );
 });
