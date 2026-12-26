@@ -1,6 +1,6 @@
 # A wave of several runs, on a real project
 
-Step 3 of , section 4. Written before the first launch (S-155). The ground is a copy of ArchiCode, at the commit used by the trials of `calm/`; the need is theirs, without the way back.
+Step 3 of `docs/dev/wp-27.md`, section 4. Written before the first launch (S-155). The ground is a copy of ArchiCode, at the commit used by the trials of `calm/`; the need is theirs, without the way back.
 
 **The question:** does each demand lead to its proof, with no hand of ours, when several runs follow each other? If not, 0.1 is not finished.
 
