@@ -29,4 +29,4 @@ Written before the first launch (S-155).
 - a run does again, or undoes, what one before it did;
 - one of the six questions of the roadmap (section 7) has no answer in the project.
 
-**Stopped by us** beyond 40 launches or 14 $ at the list price.
+**Stopped by us** beyond 40 launches or 14 $ at the list price; raised during the trial, with the operator's agreement, to 80 launches or 25 $.
