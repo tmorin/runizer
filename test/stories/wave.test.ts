@@ -79,18 +79,25 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
       "Around the change, asked by nobody",
       "Refused on the way, and noted by the readers",
       "Links that are missing between all this, seen by the script",
-      ...["Chosen without you, not confirmed", "Left out", "Met on the way, not done"],
+      ...[
+        "Chosen without you, not confirmed",
+        "Left out of the need, and why",
+        "Met on the way, not done when it was said",
+      ],
       "Not seen, and why",
+      "Facts",
       "Time and tokens",
     ],
   );
   assert.match(
     page,
-    /^- C1, \*\*false\*\*\. .*\n {2}- asked by: N1 “let users export their invoices”\n {2}- to be seen by .*\n {2}- before: ./m,
+    /^- C1, \*\*false\*\*\. .*\n {2}- asked by: N1 “let users export their invoices”.*\n {2}- to be seen by .*\n {2}- before: ./m,
   );
+  assert.match(page, /^\*\*Left out of the need:\*\* X1, The PDF\.$/m);
+  assert.match(page, /^- \*\*E1\.\*\* .*\n {2}- ./m);
   assert.match(page, /^- C2, .*\n {2}- not asked straight, but through D1: N1 “let users export/m);
   assert.match(page, /^- O1, set aside\. .*\n(.*\n)*- O2, \*\*chosen\*\*\. ./m);
-  assert.match(page, /^- X1\. The PDF: another need, put aside$/m);
+  assert.match(page, /^- X1\. another need, put aside$/m);
   assert.match(page, /^\*\*Closed, objective not reached:\*\* r01 was given up/m);
   assert.match(page, /tokens read, [\d,]+ written\.$/m);
   assert.deepEqual([project.git("rev-parse", "HEAD"), project.status(), project.git("branch")], before);

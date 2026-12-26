@@ -57,7 +57,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   const files =
     changed?.files.map(
       (one) =>
-        `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? servedBy(one.path, planning?.statements.T ?? [], needs) : ", outside the plan"}`,
+        `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? plannedBy(one.path, planning?.statements.T ?? []) : ", outside the plan"}`,
     ) ?? [];
   const authors = [needs, design, planning, work];
   const { noted, undone } = meanwhile(lines);
@@ -104,7 +104,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
           : []),
     ]),
     ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
-    ...section("Met on the way, not done", other),
+    ...section("Met on the way, not done when it was said", other),
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
@@ -119,17 +119,10 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   ];
 }
 
-/** Why a file changed: no name of a statement is written in the code (CG-C8), so the page leads from one to the other. */
-function servedBy(path: string, tasks: readonly Statement<"T">[], needs: Needs | undefined): string {
-  const each = tasks
-    .filter((one) => one.files.includes(path))
-    .map(({ id, check, from: own }) => {
-      const names = "length" in check ? check : [];
-      const asked = (needs?.statements.K ?? []).filter((one) => names.includes(one.id));
-      const from = "length" in check ? [...new Set(asked.flatMap((one) => one.from))] : own;
-      return from.length > 0 ? `${id} for ${from.join(", ")}` : id;
-    });
-  return each.length > 0 ? `: ${told(each.join("; "))}` : "";
+/** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */
+function plannedBy(path: string, tasks: readonly Statement<"T">[]): string {
+  const each = tasks.filter((one) => one.files.includes(path)).map((one) => one.id);
+  return each.length > 0 ? `, planned for ${each.join(", ")}` : "";
 }
 
 /** A test that this command does not reach proves nothing here: the count says it. */

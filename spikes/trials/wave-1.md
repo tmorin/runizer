@@ -30,3 +30,31 @@ Written before the first launch (S-155).
 - one of the six questions of the roadmap (section 7) has no answer in the project.
 
 **Stopped by us** beyond 40 launches or 14 $ at the list price; raised during the trial, with the operator's agreement, to 80 launches or 25 $.
+
+## Played on 2026-12-26: it goes to its end
+
+With Claude Code 2.1.358 and Sonnet, a high effort. Prices at the list.
+
+| Try | What happened |
+| --- | --- |
+| **First,** 9 launches, 2.04 $ | the wave closed by itself, `not-reached`, nothing committed: the needs of `r01`, good, were refused twice for the form of `other_needs`, which only the pages read. Its brief named this key without its form. Corrected, with four other keys |
+| **Second,** the 8 first answers given again, then 16 launches | `reached`, with no hand of ours: one run, four tasks, two commits, 27 tests. **5.65 $ in all for 24 launches,** the 8 given again included; about 30 minutes |
+
+**What was not seen:** the wave kept the first objective of the need and put the second aside, so it made **one run only.** Two runs, one after the other, with the real harness, are still to be seen.
+
+## Judged by two fresh agents
+
+**One ran the application and tried to break its promises: C1 to C7 are true.** H1 to H4 and H6 are handled; H5 concerns the file, put aside.
+
+**The other had a clone only.** Of the six questions: four answered in full; the lines of a change lead to the words of the need, but one, that no one asked for; of the ways set aside, the page says what they do, not why they lost. It broke the code in 47 ways: 38 caught by the tests, 3 that change nothing, 6 not caught.
+
+| Seen | Then |
+| --- | --- |
+| "Objective reached" at the top, over a need half done: what was put aside is far below | said right under it, and by the command |
+| The facts, cited everywhere, were in the journal only | on the page of the wave, long commands cut |
+| "changed: T3 for C4", for a file that T3 did not touch: the plan was shown as seen | "planned for T3" |
+| "asked by" the words of the human, for what comes from a choice or a fact too | these are named beside |
+| Two readers noted a test that lacks and a line changed for nothing; both were committed | what a reader of a task notes is given to the tasks after |
+| "Met on the way", and settled since by a later task: the third time | the title says "when it was said" |
+| Four launches, 0.53 $, for what to try by hand, when a test sees every criterion | left, to look at after the next trial |
+| A way set aside does not say why it lost; the same thing is on several pages | left, to follow |

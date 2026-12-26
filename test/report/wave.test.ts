@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Results, Run, Wave } from "../../src/domain/index.ts";
+import { sourcesOf } from "../../src/report/documents.ts";
 import { pageOfWave } from "../../src/report/wave.ts";
 
 const created = {
@@ -22,10 +23,17 @@ const NONE = Object.fromEntries(
     ]),
 );
 const C = [
-  { id: "C1", text: "one", from: [], today: "no", see: { test: "t › one" } },
+  { id: "C1", text: "one", from: ["N1", "D1"], today: "no", see: { test: "t › one" } },
   { id: "C2", text: "two", from: [], today: "no", see: { read: "a.js", why: "no test" } },
 ];
 const steps = {
+  findings: {
+    statements: {
+      ...NONE,
+      N: [{ id: "N1", text: "a need", from: [], sources: [{ resource: "human", quote: "a need" }] }],
+    },
+    fields: {},
+  },
   objective: { statements: { ...NONE, C }, fields: {} },
   roadmap: {
     statements: {
@@ -71,13 +79,14 @@ test("CG-CA CG-C2 the page says what each run brings, and where it is", () => {
     /- C1, \*\*not observed\*\*(.*\n)* {2}- promised by \[r01\]\(runs\/r01\/result\.md\), done: K1 yes, K2 yes\n/,
   );
   assert.match(said, /- C2, .*(\n {2}- .*)*r01\]\(.*\), done: no check\n/);
+  assert.match(said, /asked by: N1 “a need”; and comes from D1\n/);
   assert.match(said, / {2}- promised by r02, not started\n/);
   assert.match(
     said,
     /in the runs done\n\n- \[r01\]\(.*\): K2 is read by an agent, not by a test: it reads well\n\n/,
   );
   assert.match(said, /by the readers\n\n- \[r01\]\(.*\): 1 left open, on its page/);
-  assert.match(said, /not done\n\n- \[r01\]\(.*\), PDF: later/);
+  assert.match(said, /not done when it was said\n\n- \[r01\]\(.*\), PDF: later/);
   assert.match(said, /- \[r01\]\(.*\): 1 in \[needs\]\(runs\/r01\/needs\.md\)/);
   assert.match(said, /- its commit: feat: one\n/);
   assert.ok(said.endsWith("\n"));
@@ -108,4 +117,10 @@ test("WV-91 a reason that ends the steps and the closing is said once", () => {
   const why = "the harness is unavailable";
   const said = pageOfWave([], wave({ reason: why, unseen: why, result: "not-reached" }), steps, []);
   assert.match(said, /^\*\*Closed, objective not reached:\*\* the harness is unavailable$/m);
+});
+
+test("a long command is cut on the pages, a short one is not", () => {
+  const from = (resource: string) => sourcesOf({ sources: [{ resource }] } as never);
+  assert.equal(from("command:npm test"), "command:npm test");
+  assert.equal(from(`command:${"x".repeat(200)}`), `command:${"x".repeat(92)}…`);
 });

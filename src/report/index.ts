@@ -130,7 +130,11 @@ export function ending(run: State, defect: string | null, last: string): string 
   const { branch } = run.created.repositories.main;
   const rows =
     run.what === "wave"
-      ? [endOf(run).map(shown).join(" ").trim(), commitsOf(run), `The page: ${WAVES}/${id}/wave.md`]
+      ? [
+          endOf(run).map(shown).join(" ").trim(),
+          commitsOf(run),
+          `The page, which says what was left out, if anything: ${WAVES}/${id}/wave.md`,
+        ]
       : [
           `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",

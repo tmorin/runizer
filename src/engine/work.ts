@@ -46,9 +46,11 @@ import {
   type Results,
   type Run,
   readAgain,
+  readingOf,
   roundBefore,
   STEPS,
   type State,
+  type Statements,
   saidBy,
   sampleOf,
   stateAfter,
@@ -313,11 +315,12 @@ async function inputsOf(
   const must_stay = results.planning?.fields.protected_tests ?? [];
   if (task) {
     const mine = taskNamed(task.id, run, results);
-    const left = results["review-plan"]?.statements.F.filter((one) => one.status === "open") ?? [];
-    const inputs = [
-      ...asked,
-      { title: "The task", text: taskText(mine, results, left, namesTaken("task", results), run.added) },
-    ];
+    const isOpen = (one: Statements["F"][number]) => one.status === "open";
+    const left = results["review-plan"]?.statements.F.filter(isOpen) ?? [];
+    const noted =
+      activity === "task" ? run.read.flatMap((one) => readingOf(one.result).statements).filter(isOpen) : [];
+    const text = taskText(mine, results, { left, noted }, namesTaken("task", results), run.added);
+    const inputs = [...asked, { title: "The task", text }];
     if (activity === "task" || !results.task || !changed || !began) return inputs;
     // Of this task alone, whatever the number of times that it was done.
     const whole = changed.files.map((one) => one.path);

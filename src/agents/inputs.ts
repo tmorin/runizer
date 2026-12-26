@@ -189,7 +189,7 @@ export function needsText(
 export function taskText(
   task: Statement<"T">,
   { planning, work, tasks = {} }: Returned,
-  left: Statements["F"],
+  { left, noted }: Readonly<Record<"left" | "noted", Statements["F"]>>,
   taken: readonly string[],
   added: Run["added"],
 ): string {
@@ -210,6 +210,11 @@ export function taskText(
     `**Tests that must not be weakened:** ${planning?.fields.protected_tests.join("; ") || "none is named"}`,
     ...(left.length > 0
       ? [`**Left open by the agent who read the plan;** follow what concerns this task:\n\n${lines(left)}`]
+      : []),
+    ...(noted.length > 0
+      ? [
+          `**Noted by the readers of the tasks before.** Nobody looked whether it was settled since: see, and settle with yours what is small and right.\n\n${lines(noted.map(({ text, place }) => ({ text, place })))}`,
+        ]
       : []),
     `**Names already given, never to be given to something new:** ${taken.join(", ") || "those above"}`,
     ...(work

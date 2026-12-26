@@ -146,6 +146,22 @@ test("CG-83 a reader of a task sees what this task changed; the commit holds wha
     assert.ok(names.includes(name), name);
 });
 
+test("RN-43 what the reader of a task only notes is given to the tasks after, not to its own", (t) => {
+  const one = { severity: "noted", on: undefined };
+  const note = found({ ...one, id: "F1", text: "One case is not tested" });
+  const { project, said } = start(
+    ...([t, asked, design, planned({ work: "sensitive" }), pass] as const),
+    ...[code[0], { result: { ...note.result, outcome: "pass" } }, ...code.slice(1)],
+  );
+  assert.match(said, /Done\./);
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(
+    briefs[6] ?? "",
+    /the tasks before\.\*\*[^\n]*\n\n- \{"text":"One case is not tested"[^\n]*\n\n/,
+  );
+  assert.doesNotMatch(briefs[4] ?? "", /readers of the tasks before/);
+});
+
 test("RN-30 a task with a test of its own is seen by it; one with a reading waits for its reader", (t) => {
   const own = planned(
     { check: { test: "test/total.test.js › total of one price" } },
@@ -344,7 +360,7 @@ test("RN-70 CG-C1 the page goes from each demand to its proof, and says first wh
     said,
     /N1\. .*\n {2}- FR1, required: .*\n {4}- K1\. .*\(T1\)\n {2}- K2\. .*\*\*no\*\*.*\n {2}- X1, \*\*left out\*\*: .*\n- \*\*N2\. .*\n {2}- K2, above$/m,
   );
-  assert.match(said, /^- `src\/total\.js`, changed: T1 for FR1, FR2$/m);
+  assert.match(said, /^- `src\/total\.js`, changed, planned for T1$/m);
   assert.match(said, /no demand\*\*\n {2}- FR2, required: .*\n {4}- K3\. /);
   assert.match(page(project, "needs"), /not confirmed\n\n- \*\*D1\.\*\* Euros\n {2}- set aside: cents/);
   assert.match(

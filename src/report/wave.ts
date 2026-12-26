@@ -16,7 +16,7 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { aroundOf, chosenIn, sourcesOf } from "./documents.ts";
+import { aroundOf, chosenIn, factsOf, sourcesOf } from "./documents.ts";
 import { afterwards, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
 import { readingsIn } from "./readings.ts";
 import { code, section, told } from "./words.ts";
@@ -44,7 +44,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     );
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
-  const C = objective?.statements.C ?? [];
+  const { C = [], X = [] } = objective?.statements ?? {};
   const of = (said: (run: Run, its: Results, folder: string) => string) =>
     made.flatMap(([run, its]) => {
       const id = nameOfRun(run);
@@ -73,6 +73,12 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
   return [
     `# ${told(created.title)}`,
     `**${end}** ${told(why)}`.trim(),
+    ...(X.length > 0
+      ? [
+          "",
+          `**Left out of the need:** ${X.map((one) => `${one.id}, ${told(one.text)}`.replace(/\.$/, "")).join("; ")}.`,
+        ]
+      : []),
     "",
     `Wave \`${created.id}\`, profile ${created.settings.profile}, with ${created.harness}. It looked at ${code(main.origin)} at ${main.commit}. ${commitsOf(wave)}`,
     ...section("What was asked", [`> ${told(created.need)}`]),
@@ -94,13 +100,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ),
     ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
-    ...section(
-      "Around the change, asked by nobody",
-      aroundOf(
-        objective?.fields.around ?? [],
-        [findings, cause, objective].flatMap((one) => one?.statements.E ?? []),
-      ),
-    ),
+    ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
     ...section("Refused on the way, and noted by the readers", found),
     ...section("Links that are missing between all this, seen by the script", missingLinks),
     ...section("Chosen without you, not confirmed", [
@@ -108,11 +108,11 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ...of((run, its, folder) => chosenIn(run, its, folder).join(", ")),
     ]),
     ...section(
-      "Left out",
-      (objective?.statements.X ?? []).map((one) => `${row(one)}: ${told(one.why)}`),
+      "Left out of the need, and why",
+      X.map((one) => `- ${one.id}. ${told(one.why)}`),
     ),
     ...section(
-      "Met on the way, not done",
+      "Met on the way, not done when it was said",
       others.map(([who, one]) => `- ${who}${told(one.title)}: ${told(one.text)}`),
     ),
     // Before the objective, nothing else says what was understood; after it, each criterion gives the words asked.
@@ -121,6 +121,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       "Not seen, and why",
       (findings?.fields.not_observed ?? []).map((one) => `- ${told(one)}`),
     ),
+    ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),
     ...section("Left by an agent", left),
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),
@@ -251,7 +252,10 @@ function askedBy({ from }: Named, all: Results): string {
   const { N = [] } = all.findings?.statements ?? {};
   const words = (demands: typeof N) => demands.map((one) => `${one.id} ${sourcesOf(one)}`).join("; ");
   const own = N.filter((one) => from.includes(one.id));
-  if (own.length > 0) return `asked by: ${words(own)}`;
+  if (own.length > 0) {
+    const others = from.filter((name) => !own.some((one) => one.id === name));
+    return `asked by: ${words(own)}${others.length > 0 ? `; and comes from ${told(others.join(", "))}` : ""}`;
+  }
   const every = STEPS.flatMap((step) => everyOne(all[step]?.statements));
   const behind = reached(from, (name) => every.find((one) => one.id === name)?.from ?? []);
   const through = words(N.filter((one) => behind.has(one.id)));

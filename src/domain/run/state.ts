@@ -23,6 +23,8 @@ export interface Run extends Common, Tested {
   readonly task: Task | null;
   /** What each task that has passed gave. */
   readonly tasks: Readonly<Record<string, LineOf<"accepted">>>;
+  /** What the readers of these tasks said: what they left open goes to the tasks after. */
+  readonly read: readonly LineOf<"accepted">[];
   /** The tasks made by the script, after the verification of the whole. */
   readonly added: readonly Statement<"T">[];
   /** The launch that began the code: what the run changes is what changed since. */
@@ -53,7 +55,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   ...newly(created),
   ...UNTESTED,
   ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
-  ...{ task: null, tasks: {}, added: [], began: null, departure: null, before: {} },
+  ...{ task: null, tasks: {}, read: [], added: [], began: null, departure: null, before: {} },
   ...{ why: null, put_back: false },
 });
 
@@ -156,11 +158,12 @@ function movedTask(run: Run, line: LineOf<"state"> & Line): Run {
     const found = run.changed?.after ?? null;
     return { ...run, ...{ readings: 0, earlier: {} }, task: { id, attempt: 1, failed: [], found } };
   }
-  const { task: gave, "read-task": _, ...others } = accepted;
+  const { task: gave, "read-task": said, ...others } = accepted;
   if (from !== "running" || task?.id !== id || !gave) throw impossible(run, line);
   if (to === "running") return { ...backTo(run, "task"), task: { ...task, attempt: task.attempt + 1 } };
   if (to !== "passed") throw impossible(run, line);
-  return { ...run, accepted: others, earlier: {}, task: null, tasks: { ...tasks, [id]: gave } };
+  const read = said ? [...run.read, said] : run.read;
+  return { ...run, accepted: others, earlier: {}, task: null, tasks: { ...tasks, [id]: gave }, read };
 }
 
 /** Files of its code are still in the project, and in no commit. */

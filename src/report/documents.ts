@@ -63,14 +63,21 @@ const seen = (see: Statement<"K">["see"]): string =>
     ? `seen by a test, ${code(see.test)}`
     : `seen by a reading of ${told(see.read)}: ${told(see.why)}`;
 
+/** A program written on one line says little here: the journal holds it whole. */
+const LONGEST_COMMAND = 100;
+const placeOf = (resource: string): string =>
+  resource.length > LONGEST_COMMAND ? `${resource.slice(0, LONGEST_COMMAND)}…` : resource;
+
 /** Where a statement comes from, with the words found there. */
 export const sourcesOf = ({ sources }: Statement<"N" | "E">): string =>
   sources
     .map(({ resource, quote }) =>
-      [resource === "human" ? "" : told(resource), quote ? `“${told(quote)}”` : ""].filter(Boolean).join(" "),
+      [resource === "human" ? "" : told(placeOf(resource)), quote ? `“${told(quote)}”` : ""]
+        .filter(Boolean)
+        .join(" "),
     )
     .join(", ");
-const facts = (all: Statements["E"], by?: string) =>
+export const factsOf = (all: Statements["E"], by?: string) =>
   all.map((one) => row(one) + under([by && `by ${by}`, sourcesOf(one)]));
 
 /** A choice, and what was set aside for it: nobody has confirmed it. */
@@ -81,13 +88,8 @@ export const choices = (all: Statements["D"], by?: string) =>
       under([by && `by ${by}`, from(one), ...one.set_aside.map((way) => `set aside: ${told(way)}`)]),
   );
 
-/** What the change meets and that nobody asked for (CG-C9). A wave gives its facts: it shows them nowhere else. */
-export const aroundOf = (all: Around, facts: Statements["E"] = []) =>
-  all.map(
-    ({ what, by }) =>
-      `- ${told(what)}: ${told(by.join(", "))}` +
-      under(facts.filter((one) => by.includes(one.id)).map((one) => `${one.id}. ${told(one.text)}`)),
-  );
+/** What the change meets and that nobody asked for (CG-C9). */
+export const aroundOf = (all: Around) => all.map(({ what, by }) => `- ${told(what)}: ${told(by.join(", "))}`);
 
 function needsPage({ created }: Run, { statements, fields }: Needs, within: Results["within"]): string[] {
   const { N, E, U, FR, NFR, K, X, D } = statements;
@@ -136,7 +138,7 @@ function needsPage({ created }: Run, { statements, fields }: Needs, within: Resu
     ),
     ...section("Chosen, not confirmed", choices(D)),
     ...section("Why it is so today", U.map(row)),
-    ...section("Facts", facts(E)),
+    ...section("Facts", factsOf(E)),
     ...section(
       "Changed on purpose",
       (fields.changed_on_purpose ?? []).map((one) => `- ${told(one)}`),
@@ -164,8 +166,8 @@ function designPage(run: Run, results: Results): string[] {
       coded.flatMap(([id, one]) => choices(one.D, id)),
     ),
     ...section("Facts", [
-      ...facts((design ?? work)?.statements.E ?? []),
-      ...coded.flatMap(([id, one]) => facts(one.E, id)),
+      ...factsOf((design ?? work)?.statements.E ?? []),
+      ...coded.flatMap(([id, one]) => factsOf(one.E, id)),
     ]),
     ...section(
       "Architecture",
