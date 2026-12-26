@@ -43,7 +43,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | review asks for a rework, or a command does not give what was announced (CG-1A) | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
 | `analysing` 5 | checks and review pass | `supervising` | WV-44 |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
-| `analysing` n | the version delivered cannot go on: no diagnosis, no question, or no run yet (`docs/roadmap.md`, section 3) | `closing` | the reason is said; no agent is launched |
+| `analysing` n | the version delivered cannot go on: no diagnosis, or no question (`docs/roadmap.md`, section 3) | `closing` | the reason is said; no agent is launched |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
@@ -202,7 +202,7 @@ In this order:
 | WV-91 | S | **Nothing blocks a closing.** A loop that stops there calls no diagnosis: its result is dropped and noted. An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
-| WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, and the folder of the wave (CG-07). A wave that changed nothing else makes none: its folder waits for the next one |
+| WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, and the folder of the wave (CG-07). A wave whose runs made no commit makes none: its folder waits for the next one |
 | WV-96 | S | **[later]** With `branch: run`, the closing works on the branches joined in a separate copy, and its commit is on a branch of its own, to be merged last |
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 

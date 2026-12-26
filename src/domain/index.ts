@@ -37,7 +37,7 @@ export {
   type Result,
 } from "./result.ts";
 export { filesSaid, type Work } from "./run/code.ts";
-export { type Action, DONE } from "./run/decide.ts";
+export type { Action } from "./run/decide.ts";
 export { type Answered, type Given, type Held, readAnswered, readGiven, readHeld } from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";
 export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
@@ -59,5 +59,14 @@ export { type Check, nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen }
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
-export { reviewOf, type State, stateAfter, stepOf, type Wave } from "./wave/state.ts";
+export {
+  leavesNothing,
+  linesOf,
+  moving,
+  reviewOf,
+  type State,
+  stateAfter,
+  stepOf,
+  type Wave,
+} from "./wave/state.ts";
 export { judgeStep, type Step } from "./wave/steps.ts";

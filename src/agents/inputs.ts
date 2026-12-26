@@ -25,6 +25,10 @@ export function stepText({ statements, fields }: Accepted): string {
   ].join("\n");
 }
 
+/** The line of the roadmap that a run does, and what it promises (WV-42). */
+export const runText = (line: Statement<"r">, promised: readonly Statement<"C">[]): string =>
+  `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}\n\nWhat it must make true, of all that the wave promises:\n\n${lines(promised)}`;
+
 /** Not refused: only a reader can say if it is wrong (CG-C3). */
 export const doubtsText = (doubts: readonly string[]): string =>
   doubts.map((one) => `- ${one}`).join("\n") || "Nothing.";

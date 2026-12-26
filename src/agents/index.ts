@@ -16,6 +16,7 @@ export {
   readAgainText,
   readingsText,
   reworkText,
+  runText,
   stepText,
   taskAgainText,
   taskText,

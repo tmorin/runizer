@@ -8,12 +8,13 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 6;
+export const JOURNAL_FORM = 7;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
+const runName = z.string().regex(/^r\d\d$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
 
@@ -37,8 +38,8 @@ export const PHASES = [...PLAN, "code", "verification", "closing"] as const;
 const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, of a wave, then of a task. */
 const anyState = z.enum([
-  ...(["not-started", "running", "given-up", "done", "analysing", "closing", "closed"] as const),
-  ...(["pending", "passed"] as const),
+  ...(["not-started", "running", "given-up", "done", "analysing", "supervising", "closing"] as const),
+  ...(["closed", "pending", "passed"] as const),
 ]);
 
 /** The steps of a wave that one reader reads together. */
@@ -100,12 +101,15 @@ const state = z.strictObject({
   kind: z.literal("state"),
   of: z.enum(["run", "wave", "task"]),
   task: taskName.optional(),
+  /** Begins a run of a wave, at this commit: the lines that follow are of this run, until its end. */
+  run: runName.optional(),
+  commit: z.string().optional(),
   from: anyState,
   to: anyState,
   phase: phase.optional(),
   /** Of a wave that is `analysing`: from 1 to 5. */
   step: z.int().min(1).max(STEPS.length).optional(),
-  /** Of a wave that is `closed`; its runs are not delivered yet. */
+  /** Of a wave that is `closed`; its criteria are not looked at yet. */
   result: z.literal("not-reached").optional(),
   why: z.string(),
   subject: z.string().optional(),
@@ -244,7 +248,7 @@ const contents = [
   }),
   z.strictObject({
     kind: z.literal("noted"),
-    what: z.literal("submodules"),
+    what: z.enum(["submodules", "commit-refused"]),
     text: z.string(),
   }),
 ] as const;

@@ -24,7 +24,7 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 /** The text of a file, or nothing if it does not exist. */
 export function read(path: string): string | undefined {
@@ -72,6 +72,14 @@ const written = (path: string, time: string): boolean => (lookAt(path)?.ctime.to
 export function names(folder: string): string[] {
   return existsSync(folder) ? readdirSync(folder).sort() : [];
 }
+
+/** All that is under a folder, by its path from there. No link is followed. */
+export const allIn = (folder: string): string[] =>
+  existsSync(folder)
+    ? readdirSync(folder, { recursive: true, withFileTypes: true }).map((one) =>
+        relative(folder, join(one.parentPath, one.name)),
+      )
+    : [];
 
 /** Writes a whole file: a reader sees the old one or the new one, never a part. */
 export function write(path: string, text: string): void {

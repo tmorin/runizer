@@ -1,5 +1,5 @@
 // What only shows. Nothing is written here (DR-0B).
-import { type Held, isOver, type Line, type State, stateAfter } from "../domain/index.ts";
+import { type Held, isOver, type Line, leavesNothing, type State, stateAfter } from "../domain/index.ts";
 import { type Journal, lockOf } from "../journal/index.ts";
 import { isAlive, sleep } from "../process/index.ts";
 
@@ -33,9 +33,11 @@ export async function follow(
     for (const line of lines.filter((one) => one.n > up_to)) show(line);
     up_to = lines.at(-1)?.n ?? up_to;
     const state = stateAfter(lines);
-    // Its last line comes before its commit: done, it has also freed the folder.
-    const unfinished = state?.state === "done" && lockOf(top)?.wave === worker.wave;
-    if (state && gone) return { state, stopped: !isOver(state) || unfinished };
+    // Its last line comes before its commit: once all is done, it has also freed the folder.
+    if (state && gone) {
+      const unfinished = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
+      return { state, stopped: !isOver(state) || unfinished };
+    }
     await sleep(LOOK_EVERY_MS);
   }
 }

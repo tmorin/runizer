@@ -8,8 +8,8 @@ export const page = (project: Project, name = "result") =>
   project.read(`${project.runs().at(-1)}/${name}.md`);
 export const status = (project: Project) => project.status();
 /** The lines that the human copies from the page: they start with four spaces. */
-export const toType = (project: Project) =>
-  [...page(project).matchAll(/^ {4}(?!- )(.+)$/gm)].map((one) => one[1] ?? "");
+export const toType = (project: Project, name = "result") =>
+  [...page(project, name).matchAll(/^ {4}(?!- )(.+)$/gm)].map((one) => one[1] ?? "");
 export const type = (project: Project, line = "false") =>
   execFileSync("sh", ["-c", line], { cwd: project.top, env: project.env, stdio: "pipe" });
 export const hook = (project: Project, name: string, text: string) => {

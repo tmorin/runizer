@@ -4,13 +4,14 @@ import {
   type Line,
   type Named,
   type Results,
+  type Run,
   reached,
   STEPS,
   type Statement,
   type Wave,
 } from "../domain/index.ts";
 import { aroundOf, sourcesOf } from "./documents.ts";
-import { figures, leftBy, meanwhile } from "./page.ts";
+import { afterwards, figures, leftBy, meanwhile, stateOf } from "./page.ts";
 import { code, section, told } from "./words.ts";
 
 export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results): string {
@@ -35,7 +36,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     `# ${told(created.title)}`,
     `**${end}** ${told(why)}`,
     "",
-    `Wave \`${created.id}\`, profile ${created.settings.profile}, with ${created.harness}. It looked at ${code(main.origin)} at ${main.commit}. Runizer made no branch and no commit.`,
+    `Wave \`${created.id}\`, profile ${created.settings.profile}, with ${created.harness}. It looked at ${code(main.origin)} at ${main.commit}. ${commitsOf(wave)}`,
     ...section("What was asked", [`> ${told(created.need)}`]),
     ...section("Why it is so today", (cause?.statements.U ?? []).map(row)),
     ...section(
@@ -45,7 +46,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
           `- ${one.id}, ${one.id === solution?.fields.chosen ? "**chosen**" : "set aside"}. ${told(one.text)}`,
       ),
     ),
-    ...section("The runs, in order", runs(roadmap?.statements.r ?? [])),
+    ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave)),
     ...section(
       "What must be true at the end",
       (objective?.statements.C ?? []).map((one) => {
@@ -80,6 +81,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),
     ...section("Time and tokens", figures(lines)),
+    ...section("To keep the work, or to drop it", afterwards(wave)),
   ].join("\n");
 }
 
@@ -90,16 +92,32 @@ const TODAY: Record<string, string> = {
 };
 
 /** How it ended, then why. */
-export const endOf = ({ ready, reason }: Wave): [string, string] => [
-  ready ? "The roadmap is ready." : "Closed, objective not reached:",
-  reason ?? "",
-];
+export const endOf = ({ all_done, reason, state }: Wave): [string, string] => {
+  if (state === "supervising") return ["Under way:", "its runs are made one after the other."];
+  return [all_done ? "All its runs are done." : "Closed, objective not reached:", reason ?? ""];
+};
 
-function runs(all: readonly Statement<"r">[]): string[] {
+/** What git holds of it. */
+export function commitsOf({ runs, created, state, not_closed_in_git }: Wave): string {
+  const count = runs.filter((one) => one.committed).length;
+  if (count === 0) return "Runizer committed nothing.";
+  const closing = state === "closed" && !not_closed_in_git ? ", then that of the closing" : "";
+  const of = count === 1 ? "the commit of one run" : `the commits of ${count} runs`;
+  return `On the branch ${code(created.repositories.main.branch)}: ${of}${closing}.`;
+}
+
+function endOfRun(run: Run | undefined): string {
+  if (!run?.within) return "Not started.";
+  const how = `${stateOf(run)} ${told(run.reason ?? "")}`.trim();
+  return `${how}${/[.!?]$/.test(how) ? "" : "."} See [its page](runs/${run.within.run}/result.md).`;
+}
+
+function runs(all: readonly Statement<"r">[], wave: Wave): string[] {
   const each = all.map((run) => {
     const after = run.after.map((one) => `\n  - after ${told(one.run)}: ${told(one.why)}`);
     const why = run.not_light ? `: ${told(run.not_light)}` : "";
-    return `- ${run.id}. ${told(run.text)}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${run.run_form}${why}${after.join("")}`;
+    const made = wave.runs.find((one) => one.within?.run === run.id);
+    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(made)}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${run.run_form}${why}${after.join("")}`;
   });
   if (each.length === 0) return [];
   return [

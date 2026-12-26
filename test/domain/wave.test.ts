@@ -54,6 +54,36 @@ test("WV-10 a wave takes no move that its table does not hold", () => {
     assert.throws(() => after(created, ...lines), /is impossible while the wave is/, what);
 });
 
+test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and the numbers go on", () => {
+  const roadmap = [...toTheEnd, moves("analysing", "supervising")];
+  const begins = (run: string, commit = "c1") =>
+    ({ ...exampleOf("state"), run, commit, why: "its-turn" }) as LineOf<"state">;
+  const ends = (to: "done" | "given-up") =>
+    ({ kind: "state", of: "run", from: "running", to, why: "x" }) as LineOf<"state">;
+  const needs = by("needs", "L8");
+  const state = after(created, ...roadmap, begins("r01"), ...needs, ends("done"), begins("r02", "c2"));
+  assert.ok(state?.what === "wave");
+  const [first_run, second] = state.runs;
+  assert.deepEqual([state.launches, second?.launches, first_run?.state], [8, 8, "done"]);
+  assert.equal(second?.created.repositories.main.commit, "c2");
+  assert.match(second?.created.id ?? "", /-91bd-r02$/);
+  assert.ok(!second?.accepted.needs && first_run?.accepted.needs);
+  const REFUSED: [string, LineContent[]][] = [
+    ["before the end of the roadmap", [...toTheEnd.slice(0, -1), moves("analysing", "supervising")]],
+    ["a run before the runs", [...toTheEnd, begins("r01")]],
+    ["two runs at a time", [...roadmap, begins("r01"), begins("r02")]],
+    ["a run done again", [...roadmap, begins("r01"), ends("done"), begins("r01")]],
+    ["a run after one given up", [...roadmap, begins("r01"), ends("given-up"), begins("r02")]],
+    ["closed while a run moves", [...roadmap, begins("r01"), moves("supervising", "closing")]],
+    ["a run without its commit", [...roadmap, { ...begins("r01"), commit: undefined } as LineOf<"state">]],
+    ["a number given again", [...roadmap, begins("r01"), ...by("needs", "L1")]],
+    ["back to the steps", [...roadmap, moves("supervising", "analysing", { step: 5 })]],
+    ["a run after the closing", [...roadmap, moves("supervising", "closing"), begins("r01")]],
+  ];
+  for (const [what, lines] of REFUSED)
+    assert.throws(() => after(created, ...lines), /is impossible while the (wave|run) is/, what);
+});
+
 test("CG-A3 the tests are for before the first agent, and a criterion is looked for once the objective is accepted", () => {
   const {
     "tests-started": started,

@@ -8,6 +8,8 @@ export type Phase = (typeof PHASES)[number];
 
 export interface Run extends Common, Tested {
   readonly what: "run";
+  /** Of a wave: its name in the roadmap, and the name of the wave, whose folder holds it. */
+  readonly within: { readonly wave: string; readonly run: string } | null;
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
   readonly full: boolean;
@@ -37,10 +39,10 @@ export interface Task {
   readonly found: string | null;
 }
 
-export const newRun = (created: LineOf<"created">): Run => ({
+export const newRun = (created: LineOf<"created">, within: Run["within"] = null): Run => ({
   ...newly(created),
   ...UNTESTED,
-  ...{ what: "run", phase: null, full: false, changed: null, committed: false },
+  ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
   ...{ task: null, tasks: {}, added: [], began: null, departure: null, before: {} },
 });
 

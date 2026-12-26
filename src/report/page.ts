@@ -1,19 +1,23 @@
 // How a run ended (RN-70), with its other pages, the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
   beforeCode,
+  isOver,
   type Line,
   type LineOf,
   LOCAL,
   leadsTo,
+  linesOf,
   type Named,
   type Needs,
   nameOf,
   plannedFiles,
   type Results,
   type Run,
+  type State,
   type Statement,
   type Statements,
   WAVES,
+  type Wave,
   type Work,
   workOf,
 } from "../domain/index.ts";
@@ -28,10 +32,11 @@ export function pagesOf(lines: readonly Line[], run: Run, results: Results): Map
   return new Map(
     [...pages].map(([name, rows]) => {
       const others = [...pages.keys()].filter((one) => one !== name).map((one) => `[${one}](${one}.md)`);
+      const of = run.within ? `, of a [wave](../../wave.md)` : "";
       const head = [
         `# ${told(title)}: ${name}`,
         "",
-        `Run \`${id}\`${others.length > 0 ? `. Also: ${others.join(", ")}` : ""}.`,
+        `Run \`${id}\`${of}${others.length > 0 ? `. Also: ${others.join(", ")}` : ""}.`,
         "",
       ];
       return [`${name}.md`, `${[...head, ...rows].join("\n")}\n`];
@@ -39,7 +44,9 @@ export function pagesOf(lines: readonly Line[], run: Run, results: Results): Map
   );
 }
 
-function resultOf(lines: readonly Line[], run: Run, results: Results): string[] {
+/** `every`: of the whole wave, as the tests before the change may be those of the run before. */
+function resultOf(every: readonly Line[], run: Run, results: Results): string[] {
+  const lines = linesOf(every, run);
   // What a rework had not done again yet is shown as it was.
   const all: Results = { ...results.earlier, ...results };
   const { needs, design, planning } = all;
@@ -71,7 +78,7 @@ function resultOf(lines: readonly Line[], run: Run, results: Results): string[] 
     ...(run.state === "given-up"
       ? [
           "",
-          `If a program is the cause, its words are on the machine that ran it: ${code(`${LOCAL}/waves/${created.id}/words.txt`)}.`,
+          `If a program is the cause, its words are on the machine that ran it: ${code(`${LOCAL}/waves/${folderOf(run)}/words.txt`)}.`,
         ]
       : []),
     ...warnings(run, results),
@@ -83,12 +90,15 @@ function resultOf(lines: readonly Line[], run: Run, results: Results): string[] 
       "Each demand, and its proof",
       needs ? demandsOf(lines, run, needs, tasks) : ["No check was written."],
     ),
-    ...section("Tests", testsRun(lines, run)),
+    ...section("Tests", testsRun(every, run)),
     ...section("What changed", [
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
       ...(files.length > 0 ? files : ["No file."]),
       ...(committed
-        ? ["", `One commit, on the branch ${code(main.branch)}; its last line is \`${runMark(created)}\`.`]
+        ? [
+            "",
+            `One commit, on the branch ${code(main.branch)}; its last line is \`${markOf(created, "run")}\`.`,
+          ]
         : files.length > 0
           ? ["", "Nothing is committed."]
           : []),
@@ -103,7 +113,8 @@ function resultOf(lines: readonly Line[], run: Run, results: Results): string[] 
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
-      afterwards(run),
+      // Those of a wave are on its own page.
+      run.within ? [] : afterwards(run),
     ),
   ];
 }
@@ -338,54 +349,78 @@ export function total(each: readonly (number | null)[]): number | null {
 export const tokensSaid = (count: number | null | undefined): string =>
   count?.toString().replace(/\B(?=(\d{3})+$)/g, ",") ?? "unknown";
 
-/** The lines to type. Runizer types none of them. */
-export function afterwards(run: Run): string[] {
-  const { id, repositories } = run.created;
-  const { origin, branch } = repositories.main;
-  // Without its lock, a run is over for the next start; its journal, its page and its copies stay (CG-85).
-  const free = `rm ${LOCAL}/lock`;
-  const go = `git switch ${typed(origin)}`;
-  if (run.state === "done" && !run.committed)
-    return [
-      "Nothing to keep nor to drop, but the branch:",
-      "",
-      `    ${go} && git branch -d ${typed(branch)}`,
-    ];
-  const drop = `${go} && git branch -D ${typed(branch)}`;
-  if (run.state === "done")
-    return [
-      `To keep it:`,
-      "",
-      `    ${go} && git merge --no-edit ${typed(branch)}`,
-      "",
-      "To drop it:",
-      "",
-      `    ${drop}`,
-    ];
+/** The folder that holds a run: its own, or that of its wave. */
+const folderOf = ({ created, within }: Run): string => within?.wave ?? created.id;
+
+type Main = LineOf<"created">["repositories"]["main"];
+const goingBack = ({ origin }: Main) => `git switch ${typed(origin)}`;
+const dropping = (main: Main) => `${goingBack(main)} && git branch -D ${typed(main.branch)}`;
+/** What a work that is done leaves on its branch. */
+const toKeep = (main: Main, committed: boolean): string[] =>
+  committed
+    ? [
+        "To keep it:",
+        "",
+        `    ${goingBack(main)} && git merge --no-edit ${typed(main.branch)}`,
+        "",
+        "To drop it:",
+        "",
+        `    ${dropping(main)}`,
+      ]
+    : [
+        "Nothing to keep nor to drop, but the branch:",
+        "",
+        `    ${goingBack(main)} && git branch -d ${typed(main.branch)}`,
+      ];
+
+/** The lines to type, once all is over. Runizer types none of them. */
+export function afterwards(work: State): string[] {
+  const last = work.what === "wave" ? work.runs.at(-1) : work;
+  if (!last || !isOver(work)) return [];
+  const { main } = work.created.repositories;
+  const runs = work.what === "wave" ? work.runs : [work];
+  const committed = runs.some((one) => one.committed);
+  // Only a run that did not end well leaves files; and its commit, or the closing, may not hold our folder as it is.
+  const leaves = last.state !== "done" && !beforeCode(last);
+  const ours = work.what === "wave" ? committed && work.not_closed_in_git : committed && leaves;
   // Before the code there is no branch, and nothing to drop.
-  if (beforeCode(run)) return [];
-  const { files = [], count = 0, saved = null, yours = [] } = run.changed ?? {};
+  if (!leaves && !ours) return runs.every(beforeCode) ? [] : toKeep(main, committed);
+  // The branch of a wave also holds the runs that are done.
+  const keeps = work.what === "wave" && committed;
+  const kept = keeps ? ["", ...toKeep(main, true)] : [];
+  const { files = [], count = 0, saved = null, yours = [] } = (leaves && last.changed) || {};
   // A line to type must work: git refuses a file that is nowhere, and a name must be one that can be typed.
   const left = files
-    .filter((one) => one.how !== "removed" || !(run.committed || yours.includes(one.path)))
+    .filter((one) => one.how !== "removed" || !(last.committed || yours.includes(one.path)))
     .map((one) => one.path);
   if (count > files.length || [...left, ...yours].some((path) => path !== shown(path)))
     return [
-      `The files are left on the branch ${code(branch)}. They are too many, or the name of one of them cannot be typed: drop them by hand.`,
+      `The files are left on the branch ${code(main.branch)}. They are too many, or the name of one of them cannot be typed: drop them by hand.`,
+      ...kept,
     ];
   // By the index: given names, `stash` stumbles on a file that is new, or that is not there any more.
-  const names = left.map(typed).join(" ");
   const stage = [
-    ...(left.length > 0 ? [`git --literal-pathspecs add -A -- ${names}`] : []),
-    // Its commit holds them, unless the project ignores them, and what came after changed them. A recent git refuses to
+    ...(left.length > 0 ? [`git --literal-pathspecs add -A -- ${left.map(typed).join(" ")}`] : []),
+    // The commit holds them, unless the project ignores them, and what came after changed them. A recent git refuses to
     // `add` a folder where it knows nothing.
-    ...(run.committed ? [`git ls-files -m -z -- ${WAVES}/${id} | git update-index --remove -z --stdin`] : []),
+    ...(ours
+      ? [`git ls-files -m -z -- ${WAVES}/${work.created.id} | git update-index --remove -z --stdin`]
+      : []),
   ];
-  const aside = stage.map((one) => `${one} && `).join("");
+  const line = [
+    ...stage,
+    ...(stage.length > 0 ? ["git stash push --staged"] : []),
+    ...(keeps ? [] : [dropping(main)]),
+    // Without its lock, a work is over for the next start; its journal, its pages and its copies stay (CG-85).
+    ...(leaves ? [`rm ${LOCAL}/lock`] : []),
+  ].join(" && ");
+  const why = leaves
+    ? "with what the run left there. No other run starts in this folder before it is dropped"
+    : "where the last pages are in no commit";
   return [
-    `The project is on the branch ${code(branch)}, with what the run left there. No other run starts in this folder before it is dropped. This line drops it; what is not committed, it leaves aside in git (\`git stash list\`):`,
+    `The project is on the branch ${code(main.branch)}, ${why}. This line drops it; what is not committed, it leaves aside in git (\`git stash list\`):`,
     "",
-    `    ${aside}${aside ? "git stash push --staged && " : ""}${drop} && ${free}`,
+    `    ${line}`,
     ...(saved
       ? [
           "",
@@ -394,25 +429,32 @@ export function afterwards(run: Run): string[] {
           `    (cd ${typed(saved)} && cp -an --parents -- ${yours.map(typed).join(" ")} "$OLDPWD")`,
         ]
       : []),
+    ...kept,
   ];
 }
 /** One word of a line to type. */
 const typed = (text: string): string =>
   /^[\w./@+-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 
-/** By this line, git finds the commit of a run (CG-84). */
-export const runMark = ({ id }: LineOf<"created">): string => `Runizer: ${id} run`;
+/** By this line, git finds the commit of a run, or of the closing of a wave (CG-84, FM-30). */
+export const markOf = ({ id }: LineOf<"created">, kind: "run" | "closing"): string =>
+  `Runizer: ${id} ${kind}`;
+const lastLines = (created: LineOf<"created">, kind: "run" | "closing"): string =>
+  [...(created.settings.commit_trailer ? [created.settings.commit_trailer] : []), markOf(created, kind)].join(
+    "\n",
+  );
+export const closingMessage = ({ created }: Wave): string =>
+  `closing of ${shown(created.title)}\n\n${lastLines(created, "closing")}`;
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
 export function commitMessage(run: Run, needs: Needs, work: Work): string {
   const { created } = run;
-  const read = unproven(run, needs).map(shown);
+  // Out of its wave, the name of a check is written with that of its run (FM-08).
+  const read = unproven(run, needs).map((one) => shown(run.within ? `${run.within.run}/${one}` : one));
   return [
     shown(work.fields.subject),
     ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),
-    [...(created.settings.commit_trailer ? [created.settings.commit_trailer] : []), runMark(created)].join(
-      "\n",
-    ),
+    lastLines(created, "run"),
   ].join("\n\n");
 }
 

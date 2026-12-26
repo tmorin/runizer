@@ -13,6 +13,7 @@ import {
   readAgainText,
   readingsText,
   reworkText,
+  runText,
   SET_UP,
   stepText,
   taskAgainText,
@@ -33,6 +34,7 @@ import {
   LOCAL,
   mayChange,
   modelFor,
+  moving,
   namesTaken,
   ofPart,
   type Part,
@@ -58,9 +60,18 @@ import { makeFolder, readInside } from "../files/index.ts";
 import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
-import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
-import { type Begun, branchOf, doCompare, doOthers, firstOf, setUpChanged, YOURS } from "./compare.ts";
-import { doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+import { between, onNewBranch, takePoint, uncommitted } from "../workspace/index.ts";
+import {
+  type Begun,
+  branchOf,
+  doCompare,
+  doOthers,
+  firstOf,
+  movedTo,
+  setUpChanged,
+  YOURS,
+} from "./compare.ts";
+import { doBegin, doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
 
 export async function work(begun: Begun): Promise<void> {
   const { journal } = begun;
@@ -68,29 +79,30 @@ export async function work(begun: Begun): Promise<void> {
     keepLock(begun.top, begun.held);
     const state = stateAfter(journal.read().lines);
     if (!state) throw new Error("the journal is empty");
-    const results = resultsOf(state);
-    const action = decide(state, results);
+    const action = decide(state, resultsOf);
     if (!action) break;
+    const now = moving(state);
     // Not before what a launch wrote is put back, nor once the end is decided.
-    const wrong = action.do === "compare" || state.state === "closing" ? [] : setUpChanged(begun);
+    const wrong = action.do === "compare" || now.state === "closing" ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
       const names = firstOf(wrong, (path) => path).slice(0, 10);
       journal.add(
         stopped(
-          state,
+          now,
           "set-up-changed",
           `set-up files changed since the start: ${names.join(", ")}. Put them back, and remove those that are new, before another start`,
         ),
       );
       continue;
     }
-    await act(begun, state, results, action);
+    await act(begun, state, now, action);
   }
   finish(begun, resultsOf);
 }
 
-/** One action is one call to a piece that acts, then its lines. */
-function act(begun: Begun, state: State, results: Results, action: Action): Promise<void> | void {
+/** One action is one call to a piece that acts, then its lines. `now`: what moves, of the work that `whole` is. */
+function act(begun: Begun, whole: State, state: State, action: Action): Promise<void> | void {
+  const results = resultsOf(state);
   switch (action.do) {
     case "write":
       begun.journal.add(action.line);
@@ -98,7 +110,7 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
-      return doLaunch(begun, state, results, action);
+      return doLaunch(begun, state, results, action, whole);
     case "judge":
       return doJudge(begun, state.created.need, results, action);
     case "test":
@@ -112,12 +124,14 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
     case "branch":
       return doBranch(begun, asRun(state), action);
     case "commit":
-      return doCommit(begun, asRun(state), resultsOf);
+      return doCommit(begun, state, action.line, resultsOf);
+    case "begin":
+      return doBegin(begun, whole, action.run, resultsOf);
   }
 }
 
 function asRun(state: State): Run {
-  if (state.what !== "run") throw new Error("a wave has no branch and no commit yet");
+  if (state.what !== "run") throw new Error("a wave makes its branch by its runs");
   return state;
 }
 
@@ -154,15 +168,15 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
 }
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
-async function doBranch({ top, journal }: Begun, { created }: Run, { line }: Of<"branch">) {
-  const { origin, commit, branch } = created.repositories.main;
-  const now = await position(top);
-  if (now.branch !== origin || now.commit !== commit) {
-    const moved = `the project was on ${origin} at ${commit}, and is now on ${now.branch ?? "no branch"} at ${now.commit}`;
+async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch">) {
+  const { origin, branch } = run.created.repositories.main;
+  const moved = await movedTo(top, run);
+  if (moved) {
     journal.add(givenUp("project-moved", moved));
     return;
   }
-  await onNewBranch(top, branch);
+  // The runs of a wave are on one branch, which the first of them has made.
+  if (origin !== branch) await onNewBranch(top, branch);
   journal.add(line);
 }
 
@@ -171,6 +185,7 @@ async function doLaunch(
   state: State,
   results: Results,
   { launch: name, activity, why, attempt }: Of<"launch">,
+  whole: State,
 ) {
   const { top, journal } = begun;
   const { id, harness, need, settings, repositories, models } = state.created;
@@ -190,6 +205,7 @@ async function doLaunch(
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
+      ...(run?.within ? [lineOfRun(run.within.run, resultsOf(whole))] : []),
       ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
@@ -345,6 +361,14 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
   );
   const text = taskAgainText(round.mine, round.findings, failures);
   return [{ title: "The round before", text }];
+}
+
+/** What a run of a wave does of it (WV-42). */
+function lineOfRun(name: string, { roadmap, objective }: Results): Input {
+  const line = roadmap?.statements.r.find((one) => one.id === name);
+  if (!line) throw new Error(`the run ${name} is not in the roadmap`);
+  const promised = (objective?.statements.C ?? []).filter((one) => line.from.includes(one.id));
+  return { title: "This run", text: runText(line, promised) };
 }
 
 type Input = Job["inputs"][number];

@@ -20,8 +20,10 @@ export type Action =
   | TestAction
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
-  /** Writes the line that ends the run and the page, then commits them with what was verified. */
-  | { readonly do: "commit" };
+  /** Writes the line that ends the work and the pages, then commits them with what was verified, if there is anything. */
+  | { readonly do: "commit"; readonly line: LineContent }
+  /** Begins this run of the wave where the project is, if nobody moved it. */
+  | { readonly do: "begin"; readonly run: string };
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
@@ -41,7 +43,7 @@ export function decide(run: Run, results: Results): Action | null {
     return seen ?? (verdict ? afterVerdict(run, needs, results, verdict) : launch(run, "verification"));
   }
   // Nothing to change: no commit (RN-71).
-  return run.changed?.count ? { do: "commit" } : write(DONE);
+  return run.changed?.count ? { do: "commit", line: DONE } : write(DONE);
 }
 
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
@@ -226,7 +228,7 @@ const checked = (check: string, answer: LineOf<"checked">["answer"], test: strin
 });
 
 /** The end of a run that is verified. */
-export const DONE: LineContent = {
+const DONE: LineContent = {
   ...{ kind: "state", of: "run", from: "running", to: "done", why: "verified" },
 };
 

@@ -387,7 +387,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
 | `answered` | the token; `accepted`, `refused` with the id, `dropped` (CG-B5) | closes what was asked |
 | `decided` | for a direction, its `subject` (CG-53); `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
-| `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave `closed`: its `result` | the tables of states |
+| `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave `closed`: its `result`. For a run of a wave that begins: its name in the roadmap, `run`, and `commit`, where it starts; until 0.7, when runs go side by side, the lines that follow are of this run, down to its end | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `taken_out`, what nobody named and was put back (RN-51); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
@@ -410,7 +410,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

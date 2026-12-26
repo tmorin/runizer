@@ -1,6 +1,6 @@
 // Git, and the files of the project.
 export { branchTaken, onNewBranch, type Position, position, unstage } from "./branch.ts";
-export { type Committed, commit } from "./commit.ts";
+export { type Committed, commit, endsWith } from "./commit.ts";
 export { files, follows, hideLocal, kept, look, type Project, uncommitted, unseenSince } from "./look.ts";
 export {
   between,

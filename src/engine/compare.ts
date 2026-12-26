@@ -108,11 +108,14 @@ export function branchOf(state: State): string {
   return state.what === "wave" || beforeCode(state) ? origin : branch;
 }
 
-/** Where the project went, if it is not any more where this work is. */
-export async function movedTo(top: string, state: State): Promise<string | null> {
-  const { commit } = state.created.repositories.main;
+/** Where the project went, if it is not any more where this work is. `commit`: another one than that of its start. */
+export async function movedTo(
+  top: string,
+  state: State,
+  commit: string | null = state.created.repositories.main.commit,
+): Promise<string | null> {
   const now = await position(top);
-  return now.branch === branchOf(state) && now.commit === commit
+  return now.branch === branchOf(state) && now.commit !== null && now.commit === commit
     ? null
     : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
 }

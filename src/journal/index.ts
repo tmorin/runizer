@@ -12,7 +12,7 @@ import {
   UnknownKind,
   WAVES,
 } from "../domain/index.ts";
-import { append, isNoFolder, kindOf, names, read, remove, removeFolder, write } from "../files/index.ts";
+import { allIn, append, isNoFolder, kindOf, read, remove, removeFolder, write } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
 export { freeLock, keepLock, lockOf, takeLock } from "./lock.ts";
@@ -43,8 +43,8 @@ export class Journal {
   #last: number | undefined;
   /** What the file holds, once this process has written: nobody else changes it (FM-53). */
   #held: string | undefined;
-  /** The files that this process wrote beside it: there is nothing else in this folder. */
-  readonly #pages = new Set([JOURNAL]);
+  /** The pages that this process wrote beside it, and as they are now: there is nothing else in this folder. */
+  readonly #pages = new Map<string, { readonly made: string; readonly now: string }>();
 
   constructor(top: string, id: string, now: () => string) {
     this.kept = join(top, WAVES, id);
@@ -97,19 +97,40 @@ export class Journal {
     // Behind a link, all would be read and written elsewhere.
     const link = [dirname(this.kept), this.kept].find(isNoFolder);
     const moved = link !== undefined;
-    const strange = moved ? [] : names(this.kept).filter((name) => !this.#pages.has(name));
-    if (!moved && strange.length === 0 && kindOf(this.#path) === "file" && read(this.#path) === held)
-      return null;
+    const ours = [JOURNAL, ...this.#pages.keys()];
+    const strange = moved
+      ? []
+      : allIn(this.kept).filter((name) => !ours.some((one) => one === name || one.startsWith(`${name}/`)));
     if (moved) remove(link);
     for (const name of strange) removeFolder(join(this.kept, name));
-    write(this.#path, held);
-    return strange.length > 0 ? `${this.kept}, where ${strange.join(", ")} was put,` : this.#path;
+    const texts = [
+      [JOURNAL, held],
+      ...[...this.#pages].map(([name, { now }]) => [name, now] as const),
+    ] as const;
+    const other = texts.filter(([name, text]) => !this.#holds(name, text));
+    for (const [name, text] of other) write(join(this.kept, name), text);
+    if (strange.length > 0) return `${this.kept}, where ${strange.join(", ")} was put,`;
+    if (moved) return this.#path;
+    return other.length > 0 ? other.map(([name]) => join(this.kept, name)).join(", ") : null;
   }
 
-  /** A page made from the journal, beside it. */
+  #holds(name: string, text: string): boolean {
+    const path = join(this.kept, name);
+    return kindOf(path) === "file" && read(path) === text;
+  }
+
+  /** A page made from the journal, beside it. Made the same again, it stays as the project has put it (RN-72). */
   keepPage(name: string, text: string): void {
-    this.#pages.add(name);
+    if (this.#pages.get(name)?.made === text) return;
     write(join(this.kept, name), text);
+    this.#pages.set(name, { made: text, now: text });
+  }
+  /** Just after a commit: a hook may have put the pages in the form of the project. */
+  takePages(): void {
+    for (const [name, { made }] of this.#pages) {
+      const now = kindOf(join(this.kept, name)) === "file" ? read(join(this.kept, name)) : undefined;
+      if (now !== undefined) this.#pages.set(name, { made, now });
+    }
   }
 
   /** What a launch received and gave back. */

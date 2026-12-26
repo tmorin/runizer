@@ -53,7 +53,6 @@ export async function commit(
   const touched = (
     await done(top, ["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${now}^`, now])
   ).split("\0");
-  const trailers = await done(top, ["log", "-1", "--format=%(trailers)"]);
   const after = (await changedSince(top, verified)).map((one) => one.path);
   const other = [
     ...after.filter((path) => paths.includes(path) && !apart.includes(path)),
@@ -62,7 +61,7 @@ export async function commit(
       (path) => made.get(path) !== wanted.get(path) && !(apart.includes(path) && path.endsWith(".md")),
     ),
     ...touched.filter((path) => path !== "" && !paths.includes(path)),
-    ...(trailers.split("\n").includes(mark) ? [] : ["the last line of its message"]),
+    ...((await endsWith(top, mark)) ? [] : ["the last line of its message"]),
   ];
   // A hook may have changed our files and left them so: they are here as the commit holds them.
   const held = apart.filter((path) => made.has(path));
@@ -70,6 +69,10 @@ export async function commit(
   await done(top, ["checkout-index", "--force", "-z", "--stdin"], held.map((path) => `${path}\0`).join(""));
   return other.length > 0 ? { commit: now, other: [...new Set(other)] } : { commit: now };
 }
+
+/** Whether the last commit is the one of this mark (CG-84). */
+export const endsWith = async (top: string, mark: string): Promise<boolean> =>
+  (await done(top, ["log", "-1", "--format=%(trailers)"])).split("\n").includes(mark);
 
 /** Each name is given as `literal`: a star in it is a star. A variable would say it too, but to the hooks as well. */
 const FROM_INPUT = ["--pathspec-from-file=-", "--pathspec-file-nul"];

@@ -12,10 +12,10 @@ import {
   WAVES,
 } from "../domain/index.ts";
 import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
-import { endOf } from "./wave.ts";
+import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
-export { commitMessage, pagesOf, runMark } from "./page.ts";
+export { closingMessage, commitMessage, markOf, pagesOf } from "./page.ts";
 export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
@@ -31,17 +31,9 @@ export function willDo({
   return [
     `${what === "run" ? "Run" : "Wave"} ${id}`,
     `  harness     ${harness}, profile ${settings.profile}: the model ${shown(models[size])}, with ${effort === "high" ? "a high" : "a medium"} effort`,
-    ...(what === "run"
-      ? [
-          `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
-          "  commits     one, at the end; nothing is pushed",
-          `  written     ${WAVES}/, with the commit; ${LOCAL}/, never committed`,
-        ]
-      : [
-          `  looks at    ${shown(main.origin)} at ${main.commit.slice(0, 7)}, as far as the roadmap: its runs are not done yet`,
-          "  commits     none, and no branch",
-          `  written     ${WAVES}/, that goes with the next commit of a run; ${LOCAL}/, never committed`,
-        ]),
+    `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
+    `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; nothing is pushed`,
+    `  written     ${WAVES}/, with each commit; ${LOCAL}/, never committed`,
     `  tests       ${shown(settings.test.run)}${settings.test.in === "." ? "" : `, in ${shown(settings.test.in)}`}`,
     `  one test    ${shown(settings.test.one)}, seen in ${shown(settings.test.report)}`,
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
@@ -107,7 +99,9 @@ function saidChanged(line: LineOf<"changed">): string | null {
   const said = `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}`;
   return out ? `${said}\n${out}` : said + copies;
 }
-function sayState({ of, task, to, phase, step, why }: LineOf<"state">): string {
+function sayState({ of, task, run, to, phase, step, why }: LineOf<"state">): string {
+  if (run) return `${run} begins: ${phase}`;
+  if (to === "supervising") return "step 6, the runs";
   if (of === "task")
     return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
   const again = why === "rework" ? ", again: refused by its reader" : why === "returned" ? ", again" : "";
@@ -126,23 +120,22 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
 /** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
 export function ending(run: State, defect: string | null, last: string): string {
   const { id } = run.created;
-  const over = run.what === "wave" ? run.ready : run.reason === null;
+  const over = run.what === "wave" ? run.all_done : run.reason === null;
   const heard =
     over || !last.trim()
       ? ""
       : ["\nThe last program said:", ...last.trim().split("\n").map(shown)].join("\n  ");
-  if (run.what === "wave")
-    return `${endOf(run).map(shown).join(" ")}\nRunizer committed nothing.\nThe page: ${WAVES}/${id}/wave.md${heard}${words(defect)}`;
-  const said = run.committed
-    ? `One commit, on the branch ${run.created.repositories.main.branch}.`
-    : "Nothing is committed.";
-  const lines = afterwards(run).filter((row) => row !== "");
-  const page = `The page: ${WAVES}/${id}/result.md`;
-  return (
-    [`${stateOf(run)} ${shown(run.reason ?? "")}`.trim(), said, page, ...lines].join("\n") +
-    heard +
-    words(defect)
-  );
+  const { branch } = run.created.repositories.main;
+  const rows =
+    run.what === "wave"
+      ? [endOf(run).map(shown).join(" "), commitsOf(run), `The page: ${WAVES}/${id}/wave.md`]
+      : [
+          `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
+          run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
+          `The page: ${WAVES}/${id}/result.md`,
+        ];
+  const lines = afterwards(run);
+  return [...rows, ...lines.filter((row) => row !== "")].join("\n") + heard + words(defect);
 }
 
 /** A refusal shows all that is wrong, each with what to type (CG-B6). */
@@ -155,7 +148,12 @@ export function refused(id: string, problems: readonly Problem[]): string {
 
 /** The work stopped before its end. */
 export function stopped(state: State | null, defect: string | null): string {
-  const at = state?.what === "wave" ? `step ${state.step}` : (state?.phase ?? "its start");
+  const run = state?.what === "wave" ? state.runs.at(-1) : state;
+  const at = run
+    ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? `around its commit: see if ${run.created.repositories.main.branch} has it, with git log -1` : (run.phase ?? "its start")}`
+    : state?.what === "wave"
+      ? `step ${state.step}`
+      : "its start";
   const where = state ? `${state.created.id} stopped in ${at}` : "The work stopped before it began";
   return `${where}. To go on after a stop is not delivered yet.${words(defect)}`;
 }

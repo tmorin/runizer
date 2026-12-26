@@ -79,8 +79,11 @@ function underWay(top: string): Seen["under_way"] {
   return { id: held.wave, where: at, moves: isAlive(held) };
 }
 const where = (state: State): string => {
-  if (state.what === "wave")
+  if (state.what === "wave") {
+    const last = state.runs.at(-1);
+    if (last && state.state === "supervising") return `${last.within?.run}, ${where(last)}`;
     return `${state.state}, step ${state.step}${state.reason ? `: ${state.reason}` : ""}`;
+  }
   if (state.committed)
     return `cut around its commit: see if ${state.created.repositories.main.branch} has it, with git log -1`;
   return state.reason !== null ? `given up: ${state.reason}` : `${state.state}, ${state.phase ?? "no phase"}`;
