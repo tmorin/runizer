@@ -1,8 +1,11 @@
 // What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1).
 import { withoutAnswer } from "../around.ts";
 import { type Seen, withoutEvidence } from "../evidence.ts";
+import { isAgainst } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
+import { wrongAnswers } from "../run/verdict.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
+import { byReading } from "./closing.ts";
 import type { Results } from "./judge.ts";
 import type { Step } from "./steps.ts";
 
@@ -58,7 +61,33 @@ const REFUSED: {
       ...(one.run_form === "light" && one.sensitive ? [`${one.id}: run_form: a sensitive run is full`] : []),
     ]),
   ],
+  observation: ({ fields: { answers } }, { objective }, { textOf }) => {
+    const asked = byReading(objective?.statements.C ?? []).map((one) => one.id);
+    return [
+      ...wrongAnswers(answers, asked, "a criterion seen by reading"),
+      // What is said to be there can be opened by the human (CG-CA).
+      ...answers
+        .filter(({ answer, place }) => answer === "yes" && !isThere(place, textOf))
+        .map(
+          ({ check, place }) =>
+            `fields.answers: ${check}: place: starts with a file of the project; found: ${place}`,
+        ),
+    ];
+  },
+  "review-observation": ({ statements: { F } }, { objective }) => {
+    const names = [...byReading(objective?.statements.C ?? []).map((one) => one.id), "to_try"];
+    return F.filter((one) => isAgainst(one) && !names.includes(one.on ?? "")).map(
+      (one) => `${one.id}: on: ${one.on ?? "missing"}; one of: ${names.join(", ")}`,
+    );
+  },
 };
+/** `<file>`, `<file>:<line>` or `<file>:<line>-<line>`, with words after it, and perhaps between marks of code. */
+function isThere(place: string, textOf: Seen["textOf"]): boolean {
+  const bare = place.replace(/^`+/, "");
+  const [, name = "", line = "1"] = /^([^:`]+)(?::(\d+))?/.exec(bare) ?? [];
+  const text = textOf(name.trim()) ?? textOf(name.split(/[\s,]/)[0] ?? "");
+  return text !== undefined && Number(line) <= text.split("\n").length;
+}
 
 export function refusedBy<A extends WaveActivity>(
   activity: A,

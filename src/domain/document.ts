@@ -131,13 +131,19 @@ export function roundBefore<R extends Parts>(activity: Activity, results: R & Ro
       };
 }
 
-/** The names of the statements that a rework changed, added or took out: what a reader looks at first (CG-42). */
+/** The names of the statements, and of the fields, that a rework changed, added or took out: what a reader looks at
+ * first (CG-42). */
 function changedSince(parts: readonly Part[], now: Results): string[] {
   const texts = (results: Parts | undefined) =>
     new Map(
       parts
         .filter((part) => now.earlier?.[part])
-        .flatMap((part) => everyOne(results?.[part]?.statements).map((one) => [one.id, JSON.stringify(one)])),
+        .flatMap((part) => [
+          ...everyOne(results?.[part]?.statements).map((one) => [one.id, JSON.stringify(one)] as const),
+          ...Object.entries(results?.[part]?.fields ?? {}).map(
+            ([name, value]) => [`${part}, ${name}`, JSON.stringify(value)] as const,
+          ),
+        ]),
     );
   const before = texts(now.earlier);
   const after = texts(now);

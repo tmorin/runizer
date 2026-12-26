@@ -1,5 +1,5 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
-import { type Line, type LineOf, STEPS, type WaveActivity } from "../line.ts";
+import { type Line, type LineContent, type LineOf, STEPS, type WaveActivity } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import type { Statement } from "../statements.ts";
@@ -11,8 +11,15 @@ export interface Wave extends Common, Tested {
   readonly step: number;
   /** Its runs that have begun, in order: only the last one may still move. */
   readonly runs: readonly Run[];
-  /** All of them are done. */
-  readonly all_done: boolean;
+  /** None of them is left to begin: the wave did not stop before. */
+  readonly runs_over: boolean;
+  /** Where the last run left the project, seen when the closing began. */
+  readonly closes_at: string | null;
+  /** Why the closing stopped looking at the criteria, if it did (WV-91). */
+  readonly unseen: string | null;
+  /** What the tests passed before the first agent said of each criterion; `checks` holds what the closing says. */
+  readonly today: Tested["checks"];
+  readonly result: LineOf<"state">["result"];
   /** Its closing is in no commit: its journal and its page are changed since the last one. */
   readonly not_closed_in_git: boolean;
 }
@@ -34,7 +41,11 @@ function evolve(state: State | null, line: Line): State {
         what: "wave",
         step: 0,
         runs: [],
-        all_done: false,
+        runs_over: false,
+        closes_at: null,
+        unseen: null,
+        today: {},
+        result: undefined,
         not_closed_in_git: false,
       };
 }
@@ -47,9 +58,15 @@ export function reviewOf(wave: Wave): "review-analysis" | "review-roadmap" | nul
   return stepOf(wave) === "solution" ? "review-analysis" : null;
 }
 
-/** What is to be launched at this step: its author, then its reader (CG-45). */
+/** What is to be launched at this step, or at the closing: its author, then its reader (CG-45). */
 export function awaited(wave: Wave): WaveActivity | null {
-  const all = wave.state === "analysing" ? [stepOf(wave), reviewOf(wave)] : [];
+  const { state, unseen } = wave;
+  const all: readonly (WaveActivity | null | undefined)[] =
+    state === "analysing"
+      ? [stepOf(wave), reviewOf(wave)]
+      : state === "closing" && unseen === null
+        ? ["observation", "review-observation"]
+        : [];
   return all.find((one) => one && !wave.accepted[one]) ?? null;
 }
 
@@ -87,7 +104,11 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   return (
     isOver(state) &&
     !(last && leavesFiles(last)) &&
-    !lines.some((one) => one.kind === "state" && one.why === "set-up-changed")
+    !lines.some(
+      (one) =>
+        (one.kind === "state" && one.why === "set-up-changed") ||
+        (one.kind === "noted" && one.what === "set-up-changed"),
+    )
   );
 }
 
@@ -133,22 +154,29 @@ function evolveWave(wave: Wave, line: Line): Wave {
     return evolveLoop(wave, line);
   }
   if (isOfTests(line)) {
-    // Before its first agent only: nothing changes afterwards, until its runs.
-    if (wave.state !== "analysing" || wave.launches > 0) throw impossible(wave, line);
+    // Before its first agent, then at its closing: nothing changes in between, but by its runs.
+    if (wave.state !== "closing" && (wave.state !== "analysing" || wave.launches > 0))
+      throw impossible(wave, line);
     return evolveTests(wave, line);
   }
   switch (line.kind) {
     case "state":
       if (!mayMove(wave, line)) throw impossible(wave, line);
-      return line.to === "analysing"
-        ? toStep(wave, line.step ?? 0)
-        : { ...ended(wave, line), state: line.to };
+      return line.to === "analysing" ? toStep(wave, line.step ?? 0) : further(wave, line);
     case "noted":
-      return line.what === "commit-refused" ? { ...wave, not_closed_in_git: true } : wave;
+      if (line.what === "commit-refused") return { ...wave, not_closed_in_git: true };
+      if (line.what !== "not-observed" && line.what !== "set-up-changed") return wave;
+      if (wave.state !== "closing") throw impossible(wave, line);
+      return { ...wave, unseen: line.text, launch: null, refused: null };
     case "foreign-change":
       return wave;
     case "checked":
-      if (stepOf(wave) !== "objective" || awaited(wave)) throw impossible(wave, line);
+      if (
+        wave.launch ||
+        wave.tests ||
+        (wave.state !== "closing" && (stepOf(wave) !== "objective" || awaited(wave)))
+      )
+        throw impossible(wave, line);
       return { ...wave, checks: { ...wave.checks, [line.check]: line.answer } };
     case "created":
     case "statement-written":
@@ -156,8 +184,22 @@ function evolveWave(wave: Wave, line: Line): Wave {
   }
 }
 
-const ended = (wave: Wave, { to, subject, why }: LineOf<"state">): Wave =>
-  to === "closing" ? { ...wave, reason: subject ?? "", all_done: why === "runs-done" } : wave;
+/** Out of the steps, then to the closing, which may be done again for its reader, then to the end. */
+function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<"state">): Wave {
+  if (from === "closing")
+    return to === "closing" ? backTo(wave, "observation") : { ...wave, state: to, result };
+  const now = { ...wave, state: to, ...(from === "analysing" ? { today: wave.checks, checks: {} } : {}) };
+  if (to !== "closing") return now;
+  const over = {
+    reason: subject ?? "",
+    runs_over: why === "runs-over",
+    closes_at: commit ?? null,
+    readings: 0,
+    earlier: {},
+  };
+  // Something was committed since the pass of the start: it says nothing any more (CG-8B).
+  return { ...now, ...over, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
+}
 
 /** Forward, or back for a rework (WV-10). Another document begins with the last step. */
 function toStep(wave: Wave, step: number): Wave {
@@ -173,12 +215,29 @@ function toStep(wave: Wave, step: number): Wave {
 function mayMove(wave: Wave, { of, from, to, step = 0, result }: LineOf<"state">): boolean {
   if (of !== "wave" || from !== wave.state || isOver(wave)) return false;
   if (moving(wave) !== wave) return false;
-  if (to === "closing") return from === "analysing" || from === "supervising";
+  if (to === "closing")
+    return from !== "closing" || (!wave.launch && wave.accepted["review-observation"] !== undefined);
   if (to === "supervising") return wave.step === STEPS.length && !wave.launch && !awaited(wave);
-  if (to === "closed") return from === "closing" && result !== undefined;
+  if (to === "closed") {
+    const true_all = Object.values(wave.checks).every((one) => one === "yes");
+    return (
+      from === "closing" &&
+      !wave.launch &&
+      !wave.tests &&
+      (result === "reached" ? true_all : result !== undefined)
+    );
+  }
   if (to !== "analysing" || from === "closing" || from === "supervising" || wave.launch || awaited(wave))
     return false;
   // Back only once its reader has spoken: within the same document.
   const first = stepOf(wave) === "roadmap" ? STEPS.length : 1;
   return step === wave.step + 1 || (reviewOf(wave) !== null && step >= first && step <= wave.step);
 }
+
+type Move = Pick<LineOf<"state">, "to" | "why" | "step" | "result">;
+export const moves = (wave: Wave, move: Move): LineContent => ({
+  kind: "state",
+  of: "wave",
+  from: wave.state,
+  ...move,
+});

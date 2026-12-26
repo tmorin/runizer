@@ -5,14 +5,30 @@ import { type Result, wrongFields } from "../result.ts";
 import { namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import type { Needs } from "./needs.ts";
 
+/** What a reader answers to each check, or criterion, that no test can say. */
+export const answersForm = z.array(
+  z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: text }),
+);
+type Answer = z.infer<typeof answersForm>[number];
+/** Each one asked is answered, once, and no other. */
+export const wrongAnswers = (
+  answers: readonly Answer[],
+  asked: readonly string[],
+  what: string,
+): string[] => [
+  ...asked
+    .filter((id) => answers.filter((one) => one.check === id).length !== 1)
+    .map((id) => `fields.answers: ${id} must be answered, once`),
+  ...answers
+    .filter((one) => !asked.includes(one.check))
+    .map((one) => `fields.answers: ${one.check} is not ${what}; those are: ${asked.join(", ") || "none"}`),
+];
+
 const fields = z.strictObject({
-  answers: z.array(
-    z.strictObject({ check: text, answer: z.enum(["yes", "no", "cannot-tell"]), place: text }),
-  ),
+  answers: answersForm,
   ...notRead,
   renamed: z.unknown().optional(),
 });
-type Answer = z.infer<typeof fields>["answers"][number];
 
 export interface Verdict {
   readonly passed: boolean;
@@ -35,15 +51,7 @@ export function readVerdict(result: Result, needs: Needs): Verdict | { errors: s
     ...wrong,
     ...namesTwice(findings),
     ...closedAtOnce(findings),
-    ...asked
-      .filter((id) => answers.filter((one) => one.check === id).length !== 1)
-      .map((id) => `fields.answers: ${id} must be answered, once`),
-    ...answers
-      .filter((one) => !asked.includes(one.check))
-      .map(
-        (one) =>
-          `fields.answers: ${one.check} is not a check by reading; those are: ${asked.join(", ") || "none"}`,
-      ),
+    ...wrongAnswers(answers, asked, "a check by reading"),
     ...disagreement(result, findings, no),
   ];
   return errors.length > 0 ? { errors } : { passed: result.outcome === "pass", answers, findings };

@@ -5,6 +5,7 @@ import { around } from "../around.ts";
 import { AUTHOR, type Form, type JudgedAs, REVIEW, type Read, readAs } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
 import { otherNeeds } from "../run/needs.ts";
+import { answersForm } from "../run/verdict.ts";
 import { text } from "../statements.ts";
 
 const FORMS = {
@@ -34,6 +35,12 @@ const FORMS = {
   },
   "review-analysis": REVIEW,
   "review-roadmap": REVIEW,
+  observation: {
+    outcomes: AUTHOR,
+    kinds: [],
+    fields: z.strictObject({ answers: answersForm, to_try: z.array(text) }),
+  },
+  "review-observation": REVIEW,
 } as const satisfies Record<WaveActivity, Form>;
 
 /** What one of them returns, once read. */

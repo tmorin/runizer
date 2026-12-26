@@ -15,10 +15,12 @@ import {
 } from "../domain/index.ts";
 import { imprint, isFolder, remove, removeFolder } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
+import { markOf } from "../report/index.ts";
 import {
   between,
   type Change,
   changedSince,
+  endsWith,
   look,
   namesFollowed,
   type Point,
@@ -76,7 +78,7 @@ export async function doOthers(
   const changed = state.what === "run" ? state.changed : null;
   const ours = [join(test.in, test.report), ...(changed?.files.map((one) => one.path) ?? [])];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
-  if (await movedTo(top, state)) return;
+  if (await movedSince(top, state)) return;
   // First: an ignored file that was staged by force would pass for a file of the project.
   await unstage(top);
   const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
@@ -105,7 +107,21 @@ export async function doOthers(
 
 export function branchOf(state: State): string {
   const { origin, branch } = state.created.repositories.main;
-  return state.what === "wave" || beforeCode(state) ? origin : branch;
+  if (state.what === "run") return beforeCode(state) ? origin : branch;
+  const last = state.runs.at(-1);
+  return last ? branchOf(last) : origin;
+}
+
+/** Where the project went, if it is not where this work, or the last run of this wave, left it. */
+export async function movedSince(top: string, work: State): Promise<string | null> {
+  const last = work.what === "wave" ? work.runs.at(-1) : undefined;
+  // The commit of a run is not in the journal, that it holds: git finds it by its mark (CG-84).
+  if (!last?.committed) return movedTo(top, last ?? work);
+  // Seen once, when the closing began: the same mark may be on another commit since.
+  if (work.what === "wave" && work.closes_at) return movedTo(top, last, work.closes_at);
+  const { commit } = await position(top);
+  const there = await endsWith(top, markOf(last.created, "run"));
+  return movedTo(top, last, there ? commit : null);
 }
 
 /** Where the project went, if it is not any more where this work is. `commit`: another one than that of its start. */
@@ -137,7 +153,7 @@ export async function doCompare(
   // An agent that runs the tests leaves it: it is no part of the change.
   if (!isFolder(report)) remove(report);
   // On another branch, these files are not those of before: writing the old ones there would spoil it.
-  const moved = await movedTo(top, state);
+  const moved = await movedSince(top, state);
   // First: an ignored file that was staged by force would pass for a file of the project.
   if (!moved) await unstage(top);
   let after = await takePoint(top, restore);

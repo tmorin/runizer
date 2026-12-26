@@ -2,58 +2,21 @@ import assert from "node:assert/strict";
 import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { K, needs, PLAN_OF_RUN, STEPS_OF_WAVE, task as taskOf, verdict, work } from "../tools/results.ts";
+import { PLAN_OF_RUN, task as taskOf, verdict, work } from "../tools/results.ts";
+import { END, ROADMAP, roadmap, run, STOP } from "../tools/wave.ts";
 
-const { findings, cause, objective: before, solution, roadmap: cut } = STEPS_OF_WAVE;
-/** Each run makes one criterion true, seen by the test that it adds. */
-const PROMISES = { one: ["C4", "r01"], two: ["C1", "r02"], three: ["C2", "r03"] } as const;
-type Name = keyof typeof PROMISES;
-const testOf = (name: string) => `test/${name}.test.js › the file of ${name}`;
-const changed = <T extends { statements: object[] }>(step: T, at: 0 | 1, by: (name: Name) => object): T => ({
-  ...step,
-  statements: step.statements.map((one) => {
-    const name = (Object.keys(PROMISES) as Name[]).find((key) => "id" in one && PROMISES[key][at] === one.id);
-    return name ? { ...one, ...by(name) } : one;
-  }),
-});
-const objective = changed(before, 0, (name) => ({ see: { test: testOf(name) } }));
-const roadmap = changed(cut, 1, (name) => ({
-  ...{ from: [PROMISES[name][0]], run_form: "light", not_light: "" },
-}));
-const PASS = { ...EXAMPLES["review-analysis"], outcome: "pass", statements: [] };
-const ROADMAP = [findings, cause, objective, solution, PASS, roadmap, PASS].map((result) => ({ result }));
-
-const STOP = { result: { ...needs(), outcome: "handed-back", reason: "enough", statements: [] } };
-/** A light run that adds a file and its test. */
-function run(name: Name): [Answer, Answer, Answer] {
-  const file = `test/${name}.test.js`;
-  const check = { ...K, from: [PROMISES[name][0]], see: { test: testOf(name) } };
-  const fields = { run_form: "light", files: [`src/${name}.js`, file] };
-  return [
-    { result: needs({ statements: [check], fields }) },
-    {
-      result: work({ subject: `feat: ${name}` }),
-      files: {
-        [`src/${name}.js`]: `export const name = "${name}";\n`,
-        [file]: `import assert from "node:assert";\nimport { test } from "node:test";\nimport { name } from "../src/${name}.js";\n\ntest("the file of ${name}", () => assert.equal(name, "${name}"));\n`,
-      },
-    },
-    { result: verdict() },
-  ];
-}
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
 const filesOf = (project: Project, commit: string) =>
   project.git("show", "--format=", "--name-only", commit).split("\n").sort();
 
 test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit each, that holds its pages, then one for the closing", (t) => {
   const project = new Project(t);
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"));
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
   const { stdout } = project.wave();
-  assert.match(stdout, /All its runs are done\. Whether the need is reached is for you to see/);
+  assert.match(stdout, /^Closed, objective reached\.$/m);
   const [folder = ""] = project.runs();
   const wave = folder.slice(folder.lastIndexOf("/") + 1);
   assert.match(stdout, /step 6, the runs[\s\S]*r01 begins: needs[\s\S]*r02 begins: needs[\s\S]*r03 begins/);
@@ -81,15 +44,15 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   assert.equal(project.git("status", "--porcelain"), "");
   assert.equal(project.held(), null);
 
-  // All the tests once at the start, then once for each run: a run begins with what the one before showed.
+  // All the tests once at the start, then for each run, which begins with what the one before showed, then at the end.
   const passes = lines(project, "tests-started");
   assert.deepEqual(
     passes.map((one) => `${one["tests"]} ${one["scope"]}`),
-    [...["P1 complete", "P2 sample", "P3 complete", "P4 complete", "P5 complete"]],
+    [...["P1 complete", "P2 sample", "P3 complete", "P4 complete", "P5 complete", "P6 complete"]],
   );
   assert.deepEqual(
     lines(project, "launch-started").map((one) => one["launch"]),
-    [...Array(16).keys()].map((one) => `L${one + 1}`),
+    [...Array(18).keys()].map((one) => `L${one + 1}`),
   );
   const starts = project.journal().filter((one) => one["run"]);
   assert.deepEqual(
@@ -171,10 +134,10 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   ].map((result) => ({ result }));
   const own = { ...choice, id: "D4", from: ["D3"] };
   const done = { ...wrote, result: { ...taskOf(), statements: [own] } };
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP);
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP, ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /r03 was given up/);
-  assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L17", stdout);
+  assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L19", stdout);
   const folder = `${project.runs()[0]}/runs/r02`;
   assert.match(project.read(`${folder}/result.md`), /^Full form/m);
   assert.match(project.read(`${folder}/design.md`), /\*\*D3\.[\s\S]*\*\*D4\./);
@@ -182,7 +145,7 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   // No demand of its own: nothing is said of the words of the need, which the wave has answered.
   assert.match(briefs[13] ?? "", /Seen by the script, for you to judge/);
   assert.doesNotMatch(briefs[13] ?? "", /no demand quotes/);
-  assert.match(briefs.at(-1) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
+  assert.match(briefs.at(-3) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
 });
 
 /** r03 does not need r02; r04 does. */
@@ -200,9 +163,10 @@ test("WV-50 WV-51 a run given up is put back with a copy; those that need it are
   const before = project.read("src/total.js");
   const [asked, wrote] = run("two");
   // The rule goes away with the rest: what it hid would be taken for the human's.
-  const hidden = { ".gitignore": "junit.xml\nsecret.txt\n", "secret.txt": "key" };
+  const many = Object.fromEntries(Array.from({ length: 25 }, (_, n) => [`hid/${n}.txt`, "x"]));
+  const hidden = { ".gitignore": "junit.xml\nhid/\nsecret.txt\n", "secret.txt": "key", ...many };
   const files: Record<string, string | null> = { ...wrote.files, "src/total.js": "spoilt\n", ...hidden };
-  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files }, ...run("three"));
+  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files }, ...run("three"), ...END);
   const { stdout } = project.wave();
   assert.match(
     stdout,
@@ -210,7 +174,7 @@ test("WV-50 WV-51 a run given up is put back with a copy; those that need it are
   );
   assert.match(
     stdout,
-    /objective not reached: r02 was given up: light-work: .*it cannot be made; r04 was not started: it needs r02/,
+    /partly reached: r02 was given up: light-work: .*it cannot be made; r04 was not started: it needs r02; false: C1$/m,
   );
   assert.match(stdout, /the commits of 2 runs, then that of the closing/);
   const [folder = ""] = project.runs();
@@ -230,7 +194,7 @@ test("WV-50 WV-51 a run given up is put back with a copy; those that need it are
     ...["src/three.js", "test/three.test.js"],
   ]);
   assert.match(
-    project.launches().at(-1)?.brief ?? "",
+    project.launches().at(-3)?.brief ?? "",
     /Tried before, and given up: r02[\s\S]*it cannot be made/,
   );
   // Compared with the tests of the first run, that are still there.
@@ -299,7 +263,7 @@ test("WV-51 a run whose criterion was already true, and refused by its reader, h
     severity: "serious",
   };
   const no = { result: { ...Object(read.result), outcome: "rework", statements: [F1] } };
-  project.agentsAnswer(...FOUR, ...run("one"), asked, no, ...run("three"));
+  project.agentsAnswer(...FOUR, ...run("one"), asked, no, ...run("three"), ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /r02 was given up: the reader of the change refuses it: F1.*; r04 was not started/);
   assert.match(stdout, /the commits of 2 runs/);
@@ -309,7 +273,7 @@ test("CG-14 a hook that refuses the commit and moves the project: nothing is put
   const project = new Project(t);
   const mine = "git commit -q --allow-empty -m mine --no-verify";
   hook(project, "commit-msg", `if grep -q two $1; then ${mine}; exit 1; fi`);
-  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"));
+  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"), ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /objective not reached: the project is now on/);
   assert.equal(project.read("src/two.js"), run("two")[1].files?.["src/two.js"]);
@@ -319,7 +283,7 @@ test("CG-14 a hook that refuses the commit and moves the project: nothing is put
 test("RN-72 a commit that a hook refuses: the run is put back, and the next one is made", (t) => {
   const project = new Project(t);
   hook(project, "commit-msg", "! grep -q 'two' $1");
-  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"));
+  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"), ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /r02 was given up: the project refuses the commit; r04/);
   assert.equal(project.git("log", "-1", "--format=%s", "HEAD~1"), "feat: three");
@@ -374,7 +338,7 @@ test("CG-B8 the lines to type work, whatever is left: the closing refused, the f
     [
       "the closing is refused",
       (project) => hook(project, "commit-msg", "! grep -q '^closing' $1"),
-      [...run("one"), STOP],
+      [...run("one"), STOP, ...END],
       "feat: one",
     ],
     [
@@ -391,7 +355,7 @@ test("CG-B8 the lines to type work, whatever is left: the closing refused, the f
         project.git("add", ".");
         project.git("commit", "-qm", "already there");
       },
-      [run("one")[0], { result: verdict() }, asked, stops],
+      [run("one")[0], { result: verdict() }, asked, stops, ...END],
       "already there",
     ],
   ];

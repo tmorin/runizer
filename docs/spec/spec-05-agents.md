@@ -74,7 +74,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | AG-27 | S, A | **A technical analysis (S-142)** is asked by `solution` or `design` when it cannot choose without measuring, and the choice is hard to undo, binds several runs or commands the rest. It hands back with `analysis_asked`: one question, and why. The script launches `tech-analysis`, has it reviewed, then launches again the one that asked; no round is counted. Once accepted, the analysis is an input of every later `solution` or `design` of the wave or run, parts of a split included. Two for a wave, two for each run |
 | AG-28 | S | It works in a copy: the repository of the one that asked, at its commit, without a branch; `prepare` is run if known, otherwise the agent makes it ready; other repositories are read in place. In this copy nothing is watched nor put back, for the analysis and its review; outside, CG-14 applies. What it measured with, and the output, are kept in `raw/<launch>/`: its commands are never run again by the script. The copy is removed when the analysis is accepted or dropped, or at the next start if nobody waits for it |
 | AG-29 | S | **It never blocks:** no copy, no result, handed back, not accepted at the maximum of its reviews, or none left to ask: the one that asked is launched again with what exists, and chooses by the principles, or asks the human if a wrong guess is costly (RN-21) |
-| AG-23 | S | If `review-observation` still asks for a rework at the maximum of the profile, the criterion is "not observed". There is no diagnosis (WV-91) |
+| AG-23 | S | If `review-observation` still asks for a rework at the maximum of the profile, the criterion that its serious finding names is "not observed"; one on what to try refuses no criterion, and is on the page. There is no diagnosis (WV-91) |
 
 ## 3. The validators
 
@@ -90,7 +90,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | `verification` | the change not read yet, the checks by reading, the list of the script | RN-52, RN-53 | an answer for each statement `K`, by its id, and not for the questions of the brief; the new name of a test |
 | `review-repair` | the change of a `repair` | are the two intentions kept? was a test made weaker? | |
 | `review-knowledge` | the operations | KN-21 to KN-23, KN-25, KN-32, KN-34, RN-62 | the commands judged harmless (KN-12) |
-| `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | the run at fault (spec-02 §6) |
+| `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | `on`, for a serious finding: a criterion by reading, or `to_try`; once a run can be added, the run at fault (spec-02 §6) |
 | `review-request` | one request | the question of its kind, below | for a scope, the runs to correct (WV-61) |
 
 **The kinds of request,** each with its own criteria:

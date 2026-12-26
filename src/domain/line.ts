@@ -46,7 +46,10 @@ const anyState = z.enum([
 export const ANALYSIS = ["findings", "cause", "objective", "solution"] as const;
 /** The steps of a wave that an agent makes, in order. */
 export const STEPS = [...ANALYSIS, "roadmap"] as const;
-const OF_WAVE = [...STEPS, "review-analysis", "review-roadmap"] as const;
+const OF_WAVE = [
+  ...STEPS,
+  ...(["review-analysis", "review-roadmap", "observation", "review-observation"] as const),
+] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
 const OF_RUN = [
   ...(["needs", "design", "planning", "review-plan"] as const),
@@ -62,9 +65,11 @@ const DOCUMENTS: readonly Document[] = [
   { parts: ["roadmap"], reader: "review-roadmap" },
   { parts: PLAN, reader: "review-plan" },
   { parts: ["task"], reader: "read-task" },
+  { parts: ["observation"], reader: "review-observation" },
 ];
-export type Reader = "review-analysis" | "review-roadmap" | "review-plan" | "read-task";
-export type Part = (typeof STEPS)[number] | (typeof PLAN)[number] | "task";
+export type Reader =
+  "review-analysis" | "review-roadmap" | "review-plan" | "read-task" | "review-observation";
+export type Part = (typeof STEPS)[number] | (typeof PLAN)[number] | "task" | "observation";
 interface Document {
   readonly parts: readonly [Part, ...Part[]];
   readonly reader: Reader;
@@ -75,7 +80,7 @@ export function documentOf(activity: Activity): Document | undefined {
   return DOCUMENTS.find(({ parts, reader }) => [...parts, reader].some((one) => one === activity));
 }
 export const ofPart = (activity: Activity): activity is Part =>
-  [...STEPS, ...PLAN, "task"].some((one) => one === activity);
+  [...STEPS, ...PLAN, "task", "observation"].some((one) => one === activity);
 export const isReader = (one: Activity): one is Reader => documentOf(one)?.reader === one;
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
@@ -101,7 +106,8 @@ const state = z.strictObject({
   kind: z.literal("state"),
   of: z.enum(["run", "wave", "task"]),
   task: taskName.optional(),
-  /** Begins a run of a wave, at this commit: the lines that follow are of this run, until its end. */
+  /** Begins a run of a wave: the lines that follow are of this run, until its end. `commit`: where the project is then,
+   * or when a wave closes. */
   run: runName.optional(),
   commit: z.string().optional(),
   from: anyState,
@@ -109,8 +115,8 @@ const state = z.strictObject({
   phase: phase.optional(),
   /** Of a wave that is `analysing`: from 1 to 5. */
   step: z.int().min(1).max(STEPS.length).optional(),
-  /** Of a wave that is `closed`; its criteria are not looked at yet. */
-  result: z.literal("not-reached").optional(),
+  /** Of a wave that is `closed`. */
+  result: z.enum(["reached", "partly", "not-reached"]).optional(),
   why: z.string(),
   subject: z.string().optional(),
 });
@@ -232,7 +238,7 @@ const contents = [
   z.strictObject({
     kind: z.literal("checked"),
     check: z.string(),
-    answer: z.enum(["not-yet", "already-true", "yes", "no"]),
+    answer: z.enum(["not-yet", "already-true", "yes", "no", "cannot-tell"]),
     proof: z.string(),
   }),
   /** A task made by the script, for what the verification of the whole refused (RN-55). */
@@ -248,7 +254,7 @@ const contents = [
   }),
   z.strictObject({
     kind: z.literal("noted"),
-    what: z.enum(["submodules", "commit-refused", "put-back"]),
+    what: z.enum(["submodules", "commit-refused", "put-back", "not-observed", "set-up-changed"]),
     text: z.string(),
   }),
 ] as const;

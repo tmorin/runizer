@@ -102,6 +102,8 @@ function saidChanged(line: LineOf<"changed">): string | null {
 function sayState({ of, task, run, to, phase, step, why }: LineOf<"state">): string {
   if (run) return `${run} begins: ${phase}`;
   if (to === "supervising") return "step 6, the runs";
+  if (of === "wave" && to === "closing")
+    return `step 7, the closing${why === "rework" ? ", again: refused by its reader" : ""}`;
   if (of === "task")
     return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
   const again = why === "rework" ? ", again: refused by its reader" : why === "returned" ? ", again" : "";
@@ -120,7 +122,7 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
 /** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
 export function ending(run: State, defect: string | null, last: string): string {
   const { id } = run.created;
-  const over = run.what === "wave" ? run.all_done : run.reason === null;
+  const over = run.what === "wave" ? run.result === "reached" : run.reason === null;
   const heard =
     over || !last.trim()
       ? ""
@@ -128,7 +130,7 @@ export function ending(run: State, defect: string | null, last: string): string 
   const { branch } = run.created.repositories.main;
   const rows =
     run.what === "wave"
-      ? [endOf(run).map(shown).join(" "), commitsOf(run), `The page: ${WAVES}/${id}/wave.md`]
+      ? [endOf(run).map(shown).join(" ").trim(), commitsOf(run), `The page: ${WAVES}/${id}/wave.md`]
       : [
           `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
@@ -148,12 +150,15 @@ export function refused(id: string, problems: readonly Problem[]): string {
 
 /** The work stopped before its end. */
 export function stopped(state: State | null, defect: string | null): string {
-  const run = state?.what === "wave" ? state.runs.at(-1) : state;
-  const at = run
-    ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? `around its commit: see if ${run.created.repositories.main.branch} has it, with git log -1` : (run.phase ?? "its start")}`
-    : state?.what === "wave"
-      ? `step ${state.step}`
-      : "its start";
+  const run = state?.what === "wave" ? (state.state === "closing" ? null : state.runs.at(-1)) : state;
+  const at =
+    state?.what === "wave" && state.state === "closing"
+      ? "its closing"
+      : run
+        ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? `around its commit: see if ${run.created.repositories.main.branch} has it, with git log -1` : (run.phase ?? "its start")}`
+        : state?.what === "wave"
+          ? `step ${state.step}`
+          : "its start";
   const where = state ? `${state.created.id} stopped in ${at}` : "The work stopped before it began";
   return `${where}. To go on after a stop is not delivered yet.${words(defect)}`;
 }

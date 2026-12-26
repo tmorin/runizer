@@ -3,6 +3,7 @@ import { basename, join, normalize } from "node:path";
 import {
   briefOf,
   changeText,
+  criteriaText,
   doubtsText,
   type Failure,
   type Job,
@@ -32,6 +33,7 @@ import {
   isDelicate,
   isReadAlone,
   judge,
+  type LineContent,
   LOCAL,
   mayChange,
   modelFor,
@@ -47,6 +49,7 @@ import {
   roundBefore,
   STEPS,
   type State,
+  saidBy,
   sampleOf,
   stateAfter,
   stopped,
@@ -61,13 +64,14 @@ import { makeFolder, readInside } from "../files/index.ts";
 import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
-import { between, onNewBranch, takePoint, uncommitted } from "../workspace/index.ts";
+import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
 import {
   type Begun,
   branchOf,
   doCompare,
   doOthers,
   firstOf,
+  movedSince,
   movedTo,
   setUpChanged,
   YOURS,
@@ -83,8 +87,9 @@ export async function work(begun: Begun): Promise<void> {
     const action = decide(state, resultsOf);
     if (!action) break;
     const now = moving(state);
-    // Not before what a launch wrote is put back, nor once the end is decided.
-    const wrong = action.do === "compare" || now.state === "closing" ? [] : setUpChanged(begun);
+    // Not before what a launch wrote is put back, nor once the end is decided: nothing takes effect any more.
+    const acts = now.state !== "closing" || ["test", "look-up", "launch"].includes(action.do);
+    const wrong = action.do === "compare" || !acts ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
       const names = firstOf(wrong, (path) => path).slice(0, 10);
       journal.add(
@@ -94,6 +99,12 @@ export async function work(begun: Begun): Promise<void> {
           `set-up files changed since the start: ${names.join(", ")}. Put them back, and remove those that are new, before another start`,
         ),
       );
+      continue;
+    }
+    // The criteria are those of the project as the last run left it (WV-90).
+    const moved = now.state === "closing" && acts ? await movedSince(begun.top, now) : null;
+    if (moved) {
+      journal.add(stopped(now, "project-moved", moved));
       continue;
     }
     await act(begun, now, action);
@@ -106,8 +117,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
   const results = resultsOf(state);
   switch (action.do) {
     case "write":
-      begun.journal.add(action.line);
-      return;
+      return doWrite(begun, state, action.line);
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
@@ -118,7 +128,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doTests(begun, state, action);
     case "look-up": {
       const { check, tests } = action;
-      const answer = passedIn(begun.journal.raw(tests)).includes(check.name) ? "already-true" : "not-yet";
+      const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
       begun.journal.add({ kind: "checked", check: check.id, answer, proof: `test: ${check.test}` });
       return;
     }
@@ -131,6 +141,17 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "put-back":
       return doPutBack(begun, state);
   }
+}
+
+/** The closing of a wave looks at the project where its last run left it: this place is kept (WV-90). */
+async function doWrite({ top, journal }: Begun, state: State, line: LineContent): Promise<void> {
+  const closes = line.kind === "state" && state.state === "supervising" && line.to === "closing";
+  if (!closes || (await movedSince(top, state))) {
+    journal.add(line);
+    return;
+  }
+  const { commit } = await position(top);
+  journal.add({ ...line, ...(commit ? { commit } : {}) });
 }
 
 function asRun(state: State): Run {
@@ -250,8 +271,13 @@ function shortOf(to: string, what: string): string {
   return `${tool} ${/^(\/|~|\.\.)/.test(rest) ? `${basename(rest)}, outside the project` : rest}`;
 }
 
-/** All the steps made before this one (WV-20). */
+/** All the steps made before this one (WV-20); at the closing, what is to be seen, and not what the runs said. */
 function stepsOf(activity: Activity, results: Results, { created, checks }: State): Input[] {
+  if (activity === "observation" || activity === "review-observation")
+    return [
+      { title: "What must be true", text: criteriaText(results, checks) },
+      ...(activity === "observation" ? [] : accepted("observation", results)),
+    ];
   const steps = STEPS.flatMap((step) => accepted(step, results));
   if (activity === "review-analysis") steps.push(doubtful(results, created.need, checks));
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];

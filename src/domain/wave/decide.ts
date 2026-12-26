@@ -1,13 +1,14 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
 import { afterReading } from "../document.ts";
-import { type LineContent, type LineOf, STEPS } from "../line.ts";
+import { STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import { leavesFiles, type Run } from "../run/state.ts";
 import type { Statement } from "../statements.ts";
 import { beforeWork, lookUp, seenByTest } from "../tests.ts";
+import { close } from "./closing.ts";
 import type { Results } from "./judge.ts";
-import { awaited, missing, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
+import { awaited, missing, moves, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
 
 /** The next action, or nothing: all is over. `resultsOf` gives those accepted so far, by a run or by the wave itself. */
 export function decide(state: State, resultsOf: (one: State) => Results): Action | null {
@@ -19,11 +20,7 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
 function decideWave(wave: Wave, results: Results): Action | null {
   if (isOver(wave)) return null;
   if (wave.state === "supervising") return supervise(wave, results.roadmap?.statements.r ?? []);
-  if (wave.state === "closing") {
-    const line = moves(wave, { to: "closed", why: "closed", result: "not-reached" });
-    // Without any commit before it, what is kept waits for the next one (WV-95).
-    return wave.runs.some((one) => one.committed) ? { do: "commit", line } : write(line);
-  }
+  if (wave.state === "closing") return close(wave, results);
   if (wave.launch) return afterLaunch(wave, wave.launch);
   const step = stepOf(wave);
   if (!step) return write(moves(wave, { to: "analysing", step: 1, why: "launch-accepted" }));
@@ -57,11 +54,7 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
     ...wave.runs.filter((one) => one.state !== "done").map(givenUp),
     ...left.map((one) => `${one.id} was not started: it needs ${missing(wave, one).join(", ")}`),
   ];
-  return write(
-    lost.length > 0
-      ? stopped(wave, "runs-over", lost.join("; ").slice(0, 1000))
-      : stopped(wave, "runs-done", NOT_LOOKED_AT),
-  );
+  return write(stopped(wave, "runs-over", lost.join("; ").slice(0, 1000)));
 }
 const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${reason}`;
 
@@ -78,9 +71,6 @@ const isItsOwn = ({ why, changed }: Run): boolean =>
   // All that it changed is known by name, and nothing of it was of the human.
   (!changed || (changed.yours.length === 0 && changed.files.length === changed.count));
 
-const NOT_LOOKED_AT =
-  "Whether the need is reached is for you to see: this version of Runizer does not look at the criteria again.";
-
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
 function refused(wave: Wave, results: Results): LoopAction | null {
   const reader = reviewOf(wave);
@@ -90,11 +80,3 @@ function refused(wave: Wave, results: Results): LoopAction | null {
   const step = STEPS.indexOf(said.again as (typeof STEPS)[number]) + 1;
   return write(moves(wave, { to: "analysing", step, why: "rework" }));
 }
-
-type Move = Pick<LineOf<"state">, "to" | "why" | "step" | "result">;
-const moves = (wave: Wave, move: Move): LineContent => ({
-  kind: "state",
-  of: "wave",
-  from: wave.state,
-  ...move,
-});

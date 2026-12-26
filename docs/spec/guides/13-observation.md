@@ -23,8 +23,6 @@ Usual size: one line for each criterion, 1 to 5 things to try.
 
 ## Verify
 
-**You also return,** for a criterion that is false or a test newly red, the finished run that promised or broke it, or none.
-
 | Question | Serious when |
 | --- | --- |
 | Does the place show this criterion, and all of it? | the answer would change |

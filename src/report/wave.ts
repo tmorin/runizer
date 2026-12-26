@@ -32,7 +32,11 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
         ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
         : [],
     );
-  const found = [...leftBy(all["review-analysis"]), ...leftBy(all["review-roadmap"])];
+  const found = [
+    ...leftBy(all["review-analysis"]),
+    ...leftBy(all["review-roadmap"]),
+    ...leftBy(all["review-observation"]),
+  ];
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
   const others = STEPS.flatMap((step) => all[step]?.fields.other_needs ?? []);
@@ -56,8 +60,12 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
       "What must be true at the end",
       (objective?.statements.C ?? []).map((one) => {
         const seen = "test" in one.see ? `a test, ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
-        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}${TODAY[wave.checks[one.id] ?? ""] ?? ""}`;
+        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}${atTheEnd(one.id, wave, lines)}`;
       }),
+    ),
+    ...section(
+      "To try by hand",
+      (all.observation?.fields.to_try ?? []).map((one) => `- ${told(one)}`),
     ),
     ...section(
       "Around the change, asked by nobody",
@@ -96,10 +104,37 @@ const TODAY: Record<string, string> = {
   "not-yet": "; not yet, the script saw no test of this name pass",
 };
 
+/** What the closing saw of a criterion, and by whom (CG-CA). */
+function atTheEnd(id: string, { checks, accepted, runs }: Wave, lines: readonly Line[]): string {
+  const answer = checks[id];
+  const line = lines.findLast((one) => one.kind === "checked" && one.check === id);
+  if (!answer || line?.kind !== "checked") return "";
+  const by = line.proof.startsWith("test: ")
+    ? `by the script, in all the tests${runs.some((one) => one.committed) ? ", at the end" : " of the start: nothing is committed since"}`
+    : line.proof.startsWith("read: ")
+      ? `judged by an agent (${accepted.observation?.launch}), ${told(line.proof.replace("read: ", ""))}`
+      : told(line.proof);
+  return `\n  - at the end: **${SEEN[answer]}**, ${by}`;
+}
+const SEEN: Partial<Record<string, string>> = { yes: "true", no: "false", "cannot-tell": "not observed" };
+
 /** How it ended, then why. */
-export const endOf = ({ all_done, reason, state }: Wave): [string, string] => {
+export const endOf = (wave: Wave): [string, string] => {
+  const { reason, state, result, unseen, complete, checks } = wave;
   if (state === "supervising") return ["Under way:", "its runs are made one after the other."];
-  return [all_done ? "All its runs are done." : "Closed, objective not reached:", reason ?? ""];
+  const those = (answer: string) => Object.keys(checks).filter((id) => checks[id] === answer);
+  const [no, unknown] = [those("no"), those("cannot-tell")];
+  const why = [
+    reason,
+    complete?.problem && `at the end, ${complete.problem}`,
+    unseen,
+    no.length > 0 && `false: ${no.join(", ")}`,
+    unknown.length > 0 && `not observed: ${unknown.join(", ")}`,
+  ].filter(Boolean);
+  const how = { reached: "reached", partly: "partly reached", "not-reached": "not reached" }[
+    result ?? "not-reached"
+  ];
+  return [`Closed, objective ${how}${why.length > 0 ? ":" : "."}`, why.join("; ")];
 };
 
 /** What git holds of it. */

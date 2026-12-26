@@ -178,7 +178,10 @@ test("CG-42 CG-45 CG-47 a finding on the design: the design and the planning are
   assert.match(author, /### The needs/);
   assert.doesNotMatch(author, /### Accepted/);
   assert.match(author, /### The round before[\s\S]*"id":"F3"[\s\S]*Your result:[\s\S]*`approach`/);
-  assert.match(reader, /Found before:[\s\S]*"id":"F3"[\s\S]*taken out:\*\* none/);
+  assert.match(
+    reader,
+    /Found before:[\s\S]*"id":"F3"[\s\S]*Changed since, added or taken out,\*\* statements then fields: none$/m,
+  );
   assert.match(
     page(project),
     /^- L4, review-plan: \*\*refused\*\*\n {2}- F\d+, serious: [\s\S]*^- L7, review-plan: passed\n {2}- F\d+, noted: /m,

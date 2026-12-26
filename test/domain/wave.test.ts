@@ -8,6 +8,7 @@ import {
   judgeStep,
   type LineContent,
   type LineOf,
+  saidBy,
 } from "../../src/domain/index.ts";
 import { exampleOf, ONE_OF_EACH } from "../tools/lines.ts";
 import { NOWHERE } from "../tools/results.ts";
@@ -76,11 +77,19 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
   assert.doesNotThrow(() => after(created, ...roadmap, begins("r01"), ends("given-up"), begins("r02")));
   const state = after(created, ...roadmap, begins("r01"), ...needs, ends("done"), begins("r02", "c2"));
   assert.ok(state?.what === "wave");
-  const [first_run, second] = state.runs;
-  assert.deepEqual([state.launches, second?.launches, first_run?.state], [8, 8, "done"]);
-  assert.equal(second?.created.repositories.main.commit, "c2");
-  assert.match(second?.created.id ?? "", /-91bd-r02$/);
-  assert.ok(!second?.accepted.needs && first_run?.accepted.needs);
+  const [first_run, second_run] = state.runs;
+  assert.deepEqual([state.launches, second_run?.launches, first_run?.state], [8, 8, "done"]);
+  assert.equal(second_run?.created.repositories.main.commit, "c2");
+  assert.match(second_run?.created.id ?? "", /-91bd-r02$/);
+  assert.ok(!second_run?.accepted.needs && first_run?.accepted.needs);
+  const ending = [...roadmap, moves("supervising", "closing")];
+  const again = moves("closing", "closing", { why: "rework" });
+  const closed = moves("closing", "closed", { result: "partly" });
+  const false_one = { ...exampleOf("checked"), check: "C1", answer: "no" } as const;
+  const nothing = { kind: "noted", what: "not-observed", text: "x" } as const;
+  const looked = [...by("observation", "L8"), ...by("review-observation", "L9")];
+  const second = after(created, ...ending, ...looked, again);
+  assert.ok(second?.what === "wave" && second.readings === 1 && !second.accepted.observation);
   const REFUSED: [string, LineContent[]][] = [
     ["before the end of the roadmap", [...toTheEnd.slice(0, -1), moves("analysing", "supervising")]],
     ["a run before the runs", [...toTheEnd, begins("r01")]],
@@ -90,6 +99,16 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
     ["closed while a run moves", [...roadmap, begins("r01"), moves("supervising", "closing")]],
     ["a run without its commit", [...roadmap, { ...begins("r01"), commit: undefined } as LineOf<"state">]],
     ["a number given again", [...roadmap, begins("r01"), ...by("needs", "L1")]],
+    ["who looks at the end, before the end", [...roadmap, ...by("observation", "L8")]],
+    ["closed during a launch", [...ending, ...by("observation", "L8").slice(0, 1), closed]],
+    [
+      "reached, against a criterion",
+      [...ending, false_one, moves("closing", "closed", { result: "reached" })],
+    ],
+    ["answered during a launch", [...ending, ...by("observation", "L8").slice(0, 1), false_one]],
+    ["looked at after it was given up", [...ending, nothing, ...by("observation", "L8")]],
+    ["looked at again without its reader", [...ending, ...by("observation", "L8"), again]],
+    ["nothing observed, before the end", [...roadmap, nothing]],
     ["back to the steps", [...roadmap, moves("supervising", "analysing", { step: 5 })]],
     ["a run after the closing", [...roadmap, moves("supervising", "closing"), begins("r01")]],
   ];
@@ -196,4 +215,48 @@ test("CG-14 CG-24 WV-51 what stopped a run stops the wave, unless it is of its o
   for (const why of others) assert.equal(next(why, one), "closes", why);
   assert.equal(next("handed-back", { ...one, count: 2 }), "closes");
   assert.equal(next("handed-back", { ...one, yours: ["a"] }), "closes");
+});
+
+test("CG-A0 CG-CA what a pass says of a test: at the end, a red one of the same name is enough", () => {
+  const pass = (passed: string[], failed: string[]) => ({ passed, failed, words: "" });
+  const said = (passed: string[], failed: string[] = []) =>
+    [false, true].map((end) => saidBy(pass(passed, failed), "a", end));
+  assert.deepEqual(said(["a"]), ["already-true", "yes"]);
+  assert.deepEqual(said(["b"]), ["not-yet", "no"]);
+  assert.deepEqual(said(["a"], ["a"]), ["already-true", "no"]);
+  assert.deepEqual(said([]), ["not-yet", "cannot-tell"]);
+});
+
+test("CG-15 AG-23 the place of a yes is a file that is there, and a serious finding names what it refuses", () => {
+  const { objective } = EXAMPLES;
+  const read = judgeStep("objective", objective);
+  assert.ok("returned" in read);
+  const before = { objective: read.returned };
+  const errors = (activity: Activity, value: object) => {
+    const judged = judge(activity, value, before, {
+      ...NOWHERE,
+      textOf: (path) => (path === "a b.js" ? "1\n2" : NOWHERE.textOf(path)),
+    });
+    return "errors" in judged ? judged.errors.join() : "";
+  };
+  const at = (place: string) =>
+    errors("observation", {
+      ...EXAMPLES.observation,
+      fields: { answers: [{ check: "C2", answer: "yes", place }], to_try: [] },
+    });
+  for (const place of [
+    "src/total.js",
+    "`src/total.js:1`: it",
+    "src/total.js: it",
+    "src/total.js, line 1",
+    "a b.js:2-3",
+  ])
+    assert.equal(at(place), "", place);
+  for (const place of ["nowhere.js", "src/total.js:9", "the page"])
+    assert.match(at(place), /C2: place/, place);
+  const review = EXAMPLES["review-observation"];
+  const on = (name: string) =>
+    errors("review-observation", { ...review, statements: [{ ...review.statements[0], on: name }] });
+  assert.deepEqual([on("C2"), on("to_try")], ["", ""]);
+  assert.match(on("C1"), /F1: on: C1; one of: C2, to_try/);
 });

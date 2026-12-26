@@ -56,8 +56,9 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { type Check, nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./tests.ts";
+export { type Check, nameOf, saidBy, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./tests.ts";
 export { VERSION } from "./version.ts";
+export { byReading } from "./wave/closing.ts";
 export { decide } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";

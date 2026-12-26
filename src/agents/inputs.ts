@@ -4,6 +4,7 @@ import {
   everyOne,
   type LineOf,
   type Needs,
+  type Results,
   type Returned,
   type Run,
   reached,
@@ -91,6 +92,21 @@ export function runText({
   ].join("\n\n");
 }
 
+/** What is looked at when a wave closes: what the script has seen is said, and is not to be answered. */
+export function criteriaText({ findings, objective }: Results, checks: Run["checks"]): string {
+  const { C: all = [], X = [], D = [] } = objective?.statements ?? {};
+  // What was true before the work would mislead who looks at it now.
+  const C = all.map(({ today: _, ...one }) => one);
+  const read = C.filter(({ see }) => "read" in see);
+  const seen = C.filter(({ see }) => "test" in see);
+  return [
+    `**To be answered, by reading the project as it is now:**\n\n${lines(read)}`,
+    `**Answered by the script,** which looked for the test of each one among those that pass:\n\n${lines(seen.map((one) => ({ ...one, answer: checks[one.id] })))}`,
+    `**The demands and the choices they come from:**\n\n${lines([...(findings?.statements.N ?? []), ...D.filter(({ id }) => C.some((one) => one.from.includes(id)))])}`,
+    `**Left out, and not to be tried:**\n\n${lines(X)}`,
+  ].join("\n\n");
+}
+
 /** Not refused: only a reader can say if it is wrong (CG-C3). */
 export const doubtsText = (doubts: readonly string[]): string =>
   doubts.map((one) => `- ${one}`).join("\n") || "Nothing.";
@@ -138,7 +154,7 @@ export const readAgainText = (findings: Statements["F"], changed: readonly strin
   [
     "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step or its phase. Then read what changed. New findings are numbered after the last one.",
     `**Found before:**\n\n${lines(findings)}`,
-    `**Statements changed since, added or taken out:** ${changed.join(", ") || "none"}`,
+    `**Changed since, added or taken out,** statements then fields: ${changed.join(", ") || "none"}`,
   ].join("\n\n");
 
 const lines = (all: readonly object[]): string =>

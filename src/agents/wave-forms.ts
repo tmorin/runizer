@@ -144,6 +144,28 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
   ),
   "review-analysis": REVIEW,
   "review-roadmap": REVIEW,
+  observation: result([], {
+    answers: [
+      { check: "C2", answer: "yes", place: "src/pages/invoices.html:41: a real button, with its name" },
+    ],
+    to_try: ["Open the page of invoices, choose Export with the keyboard: the file has one line for each"],
+  }),
+  "review-observation": result(
+    [
+      {
+        type: "F",
+        id: "F1",
+        text: "The button is hidden when the list is empty: C2 is not true there. Right when the answer is no",
+        from: [],
+        place: "src/pages/invoices.html:38",
+        severity: "serious",
+        status: "open",
+        on: "C2",
+      },
+    ],
+    {},
+    "rework",
+  ),
 };
 
 const NEW_FACTS = "A new fact is an `E`, with its `sources`, numbered after the last one";
@@ -188,6 +210,13 @@ ${SOURCES}
     ", or its step (`findings`, `cause`, `objective`, `solution`) when something is missing there: that step is done again, and those after it. A serious finding always has it",
   ),
   "review-roadmap": reviewRules(""),
+  observation: `- **Statements allowed:** none.
+- **\`answers\`:** one for each criterion to be answered, and no other; an empty list if there is none. \`check\` is its name; \`answer\` is \`yes\`, \`no\` or \`cannot-tell\`; \`place\` says where, and what is seen there. For a \`yes\`, it starts with the path of a file of the project, its line after \`:\`.
+- **\`to_try\`:** a list of texts, each one thing to try; empty only if nothing can be tried by hand.
+- **Hand back** only if the project cannot be read.`,
+  "review-observation": reviewRules(
+    ": the name of a criterion, or `to_try`. A serious finding always has it. A criterion answered by the script is not yours",
+  ),
 };
 
 export const formOf = (activity: WaveActivity): string =>

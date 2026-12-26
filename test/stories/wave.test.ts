@@ -211,7 +211,10 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     /What was found:\*\*\n\n- [^\n]*"id":"F3"[^\n]*\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"[\s\S]*Your result:[\s\S]*"id":"C9"/,
   );
   assert.match(author, /given in the rounds before[^\n]*:\*\* D2, O1, O2/);
-  assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out:\*\* C9$/m);
+  assert.match(
+    reader,
+    /Found before:\*\*\n\n- [^\n]*"id":"F3"[\s\S]*taken out,\*\* statements then fields: C9$/m,
+  );
   // What the reader left open goes on, without its name, at each round of the roadmap; nothing that is closed.
   const left = project
     .launches()

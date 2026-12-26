@@ -139,11 +139,17 @@ export const launch = (
   why: LineOf<"launch-started">["why"] = attempt > 1 ? "rework" : "first",
 ): LoopAction => ({ do: "launch", launch: `L${launches + 1}`, activity, attempt, why });
 
-/** The line that ends the work there: `why` in one word, then what the human reads (roadmap, section 3). */
-export const stopped = ({ created, state }: Common, why: string, subject: string): LineContent => ({
-  ...{ kind: "state", of: created.what, from: state },
-  ...{ to: created.what === "run" ? "given-up" : "closing", why, subject },
-});
+/**
+ * The line that ends the work there: `why` in one word, then what the human reads (roadmap, section 3). Nothing
+ * blocks a closing: what stops there is noted, and the criteria left are not observed (WV-91).
+ */
+export const stopped = ({ created, state }: Common, why: string, subject: string): LineContent =>
+  state === "closing"
+    ? { kind: "noted", what: why === "set-up-changed" ? why : "not-observed", text: subject }
+    : {
+        ...{ kind: "state", of: created.what, from: state },
+        ...{ to: created.what === "run" ? "given-up" : "closing", why, subject },
+      };
 
 /** A wrong form is asked once more (CG-15). No diagnosis: another failure stops all, and says why. */
 export function afterLaunch(state: Common, { started, ended, changed, judged }: Launch): LoopAction {

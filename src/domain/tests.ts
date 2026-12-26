@@ -1,4 +1,5 @@
 // What a pass of the tests says (CG-A0): a test is seen only if its name is among those that passed.
+import { failedIn, passedIn } from "./json.ts";
 import type { Line, LineOf } from "./line.ts";
 import { type Common, impossible, type LoopAction, stopped, write } from "./loop.ts";
 import type { Named, See } from "./statements.ts";
@@ -41,7 +42,7 @@ export type TestAction =
       readonly scope: LineOf<"tests-started">["scope"];
       readonly names: readonly string[];
     }
-  /** Says if the test of a check was among those that passed at the start: none is run for it (RN-11). */
+  /** Says if the test of a check was among those that passed in this complete pass: none is run for it (RN-11). */
   | { readonly do: "look-up"; readonly check: Check; readonly tests: string };
 
 export const tests = (
@@ -63,6 +64,16 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   return stop("one-test-not-seen", tried);
 }
 
+/** What a complete pass says of one test: at the end of a wave, a red one of this name is enough to refuse it. */
+export function saidBy(pass: unknown, name: string, at_the_end: boolean): LineOf<"checked">["answer"] {
+  const passed = passedIn(pass);
+  const seen = passed.includes(name);
+  if (!at_the_end) return seen ? "already-true" : "not-yet";
+  const { failed } = failedIn(pass);
+  if (passed.length + failed.length === 0) return "cannot-tell";
+  return seen && !failed.includes(name) ? "yes" : "no";
+}
+
 /** What a test answers, with the name that the runner knows. */
 export interface Check {
   readonly id: string;
@@ -72,7 +83,7 @@ export interface Check {
 export const seenByTest = (all: readonly (Named & { readonly see: See })[]): Check[] =>
   all.flatMap(({ id, see }) => ("test" in see ? [{ id, test: see.test, name: nameOf(see.test) }] : []));
 
-/** The first that nothing was said of yet is looked for in the complete pass made at the start. */
+/** The first that nothing was said of yet is looked for in the last complete pass. */
 export function lookUp({ complete, checks }: Tested, all: readonly Check[]): TestAction | null {
   const next = all.find((one) => !checks[one.id]);
   return next && complete ? { do: "look-up", check: next, tests: complete.tests } : null;

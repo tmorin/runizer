@@ -21,26 +21,16 @@ import {
   type Change,
   changedSince,
   commit,
-  endsWith,
   kept,
   position,
   putBack,
   takePoint,
+  unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { type Begun, movedTo, setUpChanged } from "./compare.ts";
+import { type Begun, movedSince, movedTo, setUpChanged } from "./compare.ts";
 
 type ResultsOf = (state: State) => Results;
-
-/** Where the project went, if it is not where the last run left it, or where the wave found it. */
-async function movedSince(top: string, wave: Wave): Promise<string | null> {
-  const last = wave.runs.at(-1);
-  // The commit of a run is not in the journal, that it holds: git finds it by its mark (CG-84).
-  if (!last?.committed) return movedTo(top, last ?? wave);
-  const { commit } = await position(top);
-  const there = await endsWith(top, markOf(last.created, "run"));
-  return movedTo(top, last, there ? commit : null);
-}
 
 /** A run of a wave starts from the commit of the one before (WV-50). */
 export async function doBegin(begun: Begun, state: State, run: string, resultsOf: ResultsOf): Promise<void> {
@@ -69,8 +59,10 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
     return;
   }
   const { run } = last.within;
-  const { restore } = last.began;
-  const { files = [], ignored = [] } = last.changed ?? {};
+  const { restore, at } = last.began;
+  const { files = [], after = restore } = last.changed ?? {};
+  // All of them: the journal holds the first ones only.
+  const { ignored } = await unseenSince(top, at, after);
   const copies = join(journal.folder, "saved", run);
   await putBack(top, restore, files, copies);
   // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.

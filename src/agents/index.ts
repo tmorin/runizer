@@ -8,6 +8,7 @@ export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN, SET_UP } fro
 export { briefOf, type Job } from "./brief.ts";
 export {
   changeText,
+  criteriaText,
   doubtsText,
   type Failure,
   leftText,

@@ -26,7 +26,11 @@ export function judge(activity: Activity, value: unknown, before: Results, seen:
 
 /** What is wrong once compared with the results before it: all at once, as it is asked once more only (CG-15). */
 function disagrees(activity: Activity, returned: Results, before: Results, seen: Seen): string[] {
-  if (isReader(activity)) return wrongFindings(activity, returned[activity]?.statements.F ?? [], before);
+  if (isReader(activity))
+    return [
+      ...wrongFindings(activity, returned[activity]?.statements.F ?? [], before),
+      ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
+    ];
   if (activity === "light-work") return wrongNames(activity, everyOne(returned.work?.statements), before);
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];

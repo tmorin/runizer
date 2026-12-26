@@ -1,0 +1,71 @@
+// The closing of a wave (spec-02, section 6): each criterion is looked at again, whatever the runs said (WV-90).
+import { afterReading } from "../document.ts";
+import { isAgainst } from "../form.ts";
+import type { LineContent, LineOf } from "../line.ts";
+import { afterLaunch, launch, write } from "../loop.ts";
+import type { Action } from "../run/decide.ts";
+import type { Statement, Statements } from "../statements.ts";
+import { lookUp, seenByTest, tests } from "../tests.ts";
+import type { Results } from "./judge.ts";
+import { awaited, moves, type Wave } from "./state.ts";
+
+/** What only a reader can see. */
+export const byReading = (all: Statements["C"]) =>
+  all.flatMap(({ id, text, see }) => ("read" in see ? [{ id, text, read: see.read }] : []));
+
+/** What the tests show, then what is read, then the end. */
+export function close(wave: Wave, results: Results): Action {
+  if (wave.launch) return afterLaunch(wave, wave.launch);
+  const C = wave.runs.length > 0 ? (results.objective?.statements.C ?? []) : [];
+  const next = C.length > 0 ? look(wave, results, C) : null;
+  if (next) return next;
+  const line = moves(wave, { to: "closed", why: "closed", result: resultOf(wave, C) });
+  // Without any commit before it, what is kept waits for the next one (WV-95).
+  return wave.runs.some((one) => one.committed) ? { do: "commit", line } : write(line);
+}
+
+function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
+  const left = C.find((one) => !wave.checks[one.id]);
+  const not_observed = (why: string) =>
+    left ? write(answered(left, "cannot-tell", `not looked at: ${why}`)) : null;
+  // Nothing was put back: what is in the folder is not what the wave made (WV-50).
+  if (!wave.runs_over) return not_observed("the wave stopped before the end of its runs");
+  if (wave.unseen !== null) return not_observed(wave.unseen);
+  const by_test = seenByTest(C);
+  if (!wave.complete)
+    return tests(
+      wave,
+      "complete",
+      by_test.map((one) => one.name),
+    );
+  const test = lookUp(wave, by_test);
+  if (test) return test;
+  if (!wave.runs.some((one) => one.state === "done"))
+    return not_observed("no run is done, and nothing has changed since the start");
+  const who = awaited(wave);
+  if (who) return launch(wave, who, wave.readings + 1);
+  const said = afterReading(wave, results, "review-observation");
+  if (said && "again" in said) return write(moves(wave, { to: "closing", why: "rework" }));
+  if (!left) return null;
+  // Its reader was never satisfied: nobody knows (AG-23).
+  const against = results["review-observation"]?.statements.F.find(
+    (one) => isAgainst(one) && one.on === left.id,
+  );
+  if (against) return not_observed(`its reader refuses the answer: ${against.text}`);
+  const answer = results.observation?.fields.answers.find((one) => one.check === left.id);
+  if (!answer) throw new Error(`${left.id} has no answer`);
+  return write(answered(left, answer.answer, `read: ${answer.place}`));
+}
+
+/** "Not observed" counts as not true (spec-02, section 6). */
+function resultOf({ checks }: Wave, C: Statements["C"]): LineOf<"state">["result"] {
+  const count = C.filter((one) => checks[one.id] === "yes").length;
+  if (count === 0) return "not-reached";
+  return count === C.length ? "reached" : "partly";
+}
+
+const answered = (
+  { id }: Statement<"C">,
+  answer: LineOf<"checked">["answer"],
+  proof: string,
+): LineContent => ({ kind: "checked", check: id, answer, proof });
