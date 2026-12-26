@@ -1,8 +1,8 @@
 // The form of what an activity returns: its outcomes, the statements allowed, its fields (FM-40).
 import { z } from "zod";
 import { type Instead, type Result, readAnswer, wrongFields } from "./result.ts";
-import { namesRefused } from "./run/tests.ts";
 import { everyOne, type Kind, namesTwice, type Statements, statementsOf } from "./statements.ts";
+import { namesRefused } from "./tests.ts";
 
 export interface Form {
   readonly outcomes: readonly Result["outcome"][];

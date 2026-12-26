@@ -2,8 +2,9 @@
 import { type Line, type LineOf, STEPS, type WaveActivity } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 import { evolve as evolveRun, newRun, type Run } from "../run/state.ts";
+import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 
-export interface Wave extends Common {
+export interface Wave extends Common, Tested {
   readonly what: "wave";
   /** The step that moves, or the last one that did: from 1 to 5, and 0 before the first. */
   readonly step: number;
@@ -20,7 +21,9 @@ export function stateAfter(lines: readonly Line[]): State | null {
 function evolve(state: State | null, line: Line): State {
   if (state) return state.what === "run" ? evolveRun(state, line) : evolveWave(state, line);
   if (line.kind !== "created") throw new Error(`line ${line.n}: ${line.kind} before the journal is created`);
-  return line.what === "run" ? newRun(line) : { ...newly(line), what: "wave", step: 0, ready: false };
+  return line.what === "run"
+    ? newRun(line)
+    : { ...newly(line), ...UNTESTED, what: "wave", step: 0, ready: false };
 }
 
 export const stepOf = ({ step }: Wave) => STEPS[step - 1];
@@ -42,6 +45,11 @@ function evolveWave(wave: Wave, line: Line): Wave {
     if (line.kind === "launch-started" && line.activity !== awaited(wave)) throw impossible(wave, line);
     return evolveLoop(wave, line);
   }
+  if (isOfTests(line)) {
+    // Before its first agent only: nothing changes afterwards, until its runs.
+    if (wave.state !== "analysing" || wave.launches > 0) throw impossible(wave, line);
+    return evolveTests(wave, line);
+  }
   switch (line.kind) {
     case "state":
       if (!mayMove(wave, line)) throw impossible(wave, line);
@@ -51,11 +59,11 @@ function evolveWave(wave: Wave, line: Line): Wave {
     case "foreign-change":
     case "noted":
       return wave;
-    // Nothing is tested nor committed before the runs.
-    case "created":
-    case "tests-started":
-    case "tests-ended":
     case "checked":
+      if (stepOf(wave) !== "objective" || awaited(wave)) throw impossible(wave, line);
+      return { ...wave, checks: { ...wave.checks, [line.check]: line.answer } };
+    // Nothing is committed before the runs.
+    case "created":
     case "statement-written":
       throw impossible(wave, line);
   }
@@ -68,7 +76,9 @@ const ended = (wave: Wave, { to, subject, why }: LineOf<"state">): Wave =>
 function toStep(wave: Wave, step: number): Wave {
   const now = { ...wave, state: "analysing", step } as const;
   const part = STEPS[step - 1];
-  if (step <= wave.step && part) return backTo(now, part);
+  // The criteria may change: they are looked for again.
+  const checks = step <= STEPS.indexOf("objective") + 1 ? {} : wave.checks;
+  if (step <= wave.step && part) return { ...backTo(now, part), checks };
   return step === STEPS.length ? { ...now, readings: 0, earlier: {} } : now;
 }
 

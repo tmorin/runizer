@@ -1,10 +1,10 @@
 // The tasks of a run that is not light (spec-03, section 5): one after the other, each with its check.
 import type { Profile } from "../model.ts";
 import type { Statement } from "../statements.ts";
+import { type Check, nameOf } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
-import { type Check, checksByTest, type Needs } from "./needs.ts";
-import { nameOf } from "./tests.ts";
+import { checksByTest, type Needs } from "./needs.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
 export const TRIES: Record<Profile, number> = { LOW: 2, HIGH: 3 };

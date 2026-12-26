@@ -10,7 +10,6 @@ import {
   listOfTexts,
   plannedFiles,
   type Results,
-  type Run,
   type State,
   TRIES_IN,
 } from "../domain/index.ts";
@@ -70,13 +69,14 @@ type Compare = Extract<Action, { do: "compare" }>;
  */
 export async function doOthers(
   { top, journal }: Begun,
-  run: Run,
+  state: State,
   { tests, before }: { tests: string; before: Point },
 ): Promise<void> {
-  const { test } = run.created.settings;
-  const ours = [join(test.in, test.report), ...(run.changed?.files.map((one) => one.path) ?? [])];
+  const { test } = state.created.settings;
+  const changed = state.what === "run" ? state.changed : null;
+  const ours = [join(test.in, test.report), ...(changed?.files.map((one) => one.path) ?? [])];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
-  if (await movedTo(top, run)) return;
+  if (await movedTo(top, state)) return;
   // First: an ignored file that was staged by force would pass for a file of the project.
   await unstage(top);
   const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));

@@ -50,7 +50,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
       "What must be true at the end",
       (objective?.statements.C ?? []).map((one) => {
         const seen = "test" in one.see ? `a test, ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
-        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}`;
+        return `${row(one)}\n  - ${askedBy(one, all)}\n  - seen by: ${seen}\n  - today: ${told(one.today)}${TODAY[wave.checks[one.id] ?? ""] ?? ""}`;
       }),
     ),
     ...section(
@@ -82,6 +82,12 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
     ...section("Time and tokens", figures(lines)),
   ].join("\n");
 }
+
+/** What the tests passed at the start said of a criterion. */
+const TODAY: Record<string, string> = {
+  "already-true": "; **already true**, the script saw this test pass",
+  "not-yet": "; not yet, the script saw no test of this name pass",
+};
 
 /** How it ended, then why. */
 export const endOf = ({ ready, reason }: Wave): [string, string] => [

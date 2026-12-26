@@ -3,7 +3,7 @@ import { z } from "zod";
 import { around } from "../around.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { path, type Statements, statementsOf, text, texts } from "../statements.ts";
-import { nameOf } from "./tests.ts";
+import { type Check, seenByTest } from "../tests.ts";
 
 /** What an author met on the way. */
 export const otherNeeds = z.array(z.strictObject({ title: text, text })).optional();
@@ -36,16 +36,7 @@ export function readNeeds(result: Result): Needs | { errors: string[] } {
   return errors.length > 0 || !read.success ? { errors } : { statements, fields: read.data };
 }
 
-/** A check that a test answers, with the name that the runner knows. */
-export interface Check {
-  readonly id: string;
-  readonly test: string;
-  readonly name: string;
-}
-export const checksByTest = ({ statements }: Pick<Needs, "statements">): Check[] =>
-  statements.K.flatMap(({ id, see }) =>
-    "test" in see ? [{ id, test: see.test, name: nameOf(see.test) }] : [],
-  );
+export const checksByTest = ({ statements }: Pick<Needs, "statements">): Check[] => seenByTest(statements.K);
 
 /** Why a run cannot be light (RN-14), or nothing. */
 export function whyNotLight({ fields: { run_form, not_light, files } }: Needs): string | null {

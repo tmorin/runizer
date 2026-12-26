@@ -104,6 +104,37 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   }
 });
 
+test("CG-A3 a criterion whose test already passes is on the page, and its reader is told", (t) => {
+  const project = new Project(t);
+  const already = { ...C9, see: { test: "test/total.test.js › total of nothing" } };
+  const kept = { ...objective, statements: [already, ...objective.statements] };
+  // The one that stays, C4, is seen by a test that passes already.
+  const last = objective.statements.map((one) => (one.id === "C4" ? { ...already, id: "C4" } : one));
+  project.agentsAnswer(
+    ...all.slice(0, 2),
+    ...[{ result: kept }, { result: solution }, rework({ on: "objective" })],
+    ...[{ result: { ...objective, statements: last } }, { result: solution }],
+    { result: { ...PASS, statements: [{ ...F1, on: "objective", status: "closed" }] } },
+    { result: { ...objective, outcome: "handed-back", reason: "enough", statements: [] } },
+  );
+  const { stdout } = project.wave();
+  assert.match(stdout, /P1: 2 passed, 0 failed[\s\S]*C9: already true[\s\S]*C1: not yet/);
+  const [, , , , first = "", , , second = ""] = project.launches().map((one) => one.brief);
+  assert.match(first, /for you to judge\n\n[^#]*- C9: its test already passes today/);
+  assert.doesNotMatch(first, /C1: its test/);
+  assert.match(second, /- C4: its test already passes today/);
+  assert.doesNotMatch(second, /C9: its test/);
+  // Of what the rework took out, nothing is left; what stays is looked for again.
+  const checked = project.journal().flatMap((one) => (one.kind === "checked" ? [one["check"]] : []));
+  assert.deepEqual(checked, ["C9", "C1", "C4", "C1", "C4"]);
+  const page = project.read(`${project.runs()[0]}/wave.md`);
+  assert.match(
+    page,
+    /^- C1\. .*\n.*\n.*\n {2}- today: .*; not yet, the script saw no test of this name pass$/m,
+  );
+  assert.match(page, /^- C4\. .*\n.*\n.*\n {2}- today: .*; \*\*already true\*\*, the script saw this/m);
+});
+
 test("CG-06 a wave that closed leaves the folder free", (t) => {
   const project = new Project(t);
   project.agentsAnswer({

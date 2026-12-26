@@ -46,11 +46,12 @@ const ENDS: [string, (project: Project) => void, RegExp][] = [
   ],
 ];
 for (const [what, prepare, said] of ENDS)
-  test(`CG-A0 ${what}: the run ends before any agent, and the next one may start`, (t) => {
+  test(`CG-A0 CG-A3 ${what}: a run, or a wave, ends before any agent, and the next one may start`, (t) => {
     const project = new Project(t);
     prepare(project);
     project.commit();
     assert.match(project.runizer("start", "--run", "x").stdout, said);
+    assert.match(project.wave().stdout, said);
     assert.deepEqual(project.launches(), []);
     assert.match(project.runizer("start", "--run", "x").stdout, said);
   });

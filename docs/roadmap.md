@@ -60,7 +60,6 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Actions that cannot be undone | 0.4 | refused at the roadmap and at the needs |
 | Going on after a stop | 0.4 | nothing is lost: the commits made stay, the work cut stays in the folder, and the next `start` says so |
 | Knowledge | 0.5 | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |
-| All the tests at the start of a wave (CG-A3), and whether each criterion is "not yet" or "already true" (`spec/spec-02-wave.md`, step 3); return to the code (CG-44) | WP-06, WP-27 | a need to a roadmap changes nothing, so nothing is compared; the maximum of readings stops the loop |
 | Limits of cost or duration | 0.5 | refused in the settings |
 | Origin taken in | 0.6 | not taken in; the page says so |
 | Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |

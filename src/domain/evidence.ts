@@ -47,6 +47,8 @@ export function doubts(
     readonly [P in "objective" | "needs"]?: { readonly fields: { readonly around: Around } };
   },
   need: string,
+  /** What the tests passed at the start say of each criterion. */
+  today: Readonly<Record<string, string>> = {},
 ): string[] {
   const parts = [...STEPS, ...PLAN].flatMap((part) => results[part]?.statements ?? []);
   const of = <K extends keyof Statements>(kind: K) => parts.flatMap((one): Statements[K] => one[kind]);
@@ -61,6 +63,9 @@ export function doubts(
     ...of("E")
       .filter((one) => !cited.includes(one.id))
       .map((one) => `${one.id} is used by nothing`),
+    ...of("C")
+      .filter((one) => today[one.id] === "already-true")
+      .map((one) => `${one.id}: its test already passes today: would it see the work not done?`),
     ...of("K")
       .filter((one) => !served.includes(one.id))
       .map((one) => `${one.id}: no task makes this check true`),

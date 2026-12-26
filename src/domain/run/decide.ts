@@ -5,21 +5,19 @@ import { type LineContent, type LineOf, ofPhase, type PLAN } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
 import type { Statement, Statements } from "../statements.ts";
+import { beforeWork, type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
-import { type Check, checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
+import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
 import { checksOfTask, plannedFiles, RETURNS, TRIES } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
-type Scope = LineOf<"tests-started">["scope"];
 
 export type Action =
   | LoopAction
-  | { readonly do: "test"; readonly tests: string; readonly scope: Scope; readonly names: readonly string[] }
-  /** Says if the test of a check was among those that passed before the code: none is run for it (RN-11). */
-  | { readonly do: "look-up"; readonly check: Check; readonly tests: string }
+  | TestAction
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
   /** Writes the line that ends the run and the page, then commits them with what was verified. */
@@ -46,24 +44,13 @@ export function decide(run: Run, results: Results): Action | null {
   return run.changed?.count ? { do: "commit" } : write(DONE);
 }
 
-/** The tests are green, and one can be run alone: seen before any token is spent. */
-function beforeWork({ complete, sample, passes }: Run): Action | null {
-  if (!complete) return tests(passes, "complete", []);
-  if (complete.problem) return givenUp("tests-not-green", `before any change, ${complete.problem}`);
-  if (!sample) return tests(passes, "sample", [complete.sample ?? ""]);
-  if (sample.ended.problem) return givenUp("one-test-not-run", sample.ended.problem);
-  if (sample.ended.seen.length > 0) return null;
-  const tried = `test.one does not show the test it is asked for; tried with: ${sample.name}`;
-  return givenUp("one-test-not-seen", tried);
-}
-
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
 function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action {
   const { needs } = results;
   if (!results[phase]) return launch(run, phase, run.readings + 1);
   if (phase === "needs" && needs) {
-    const next = checksByTest(needs).find((one) => !run.checks[one.id]);
-    if (next && run.complete) return { do: "look-up", check: next, tests: run.complete.tests };
+    const next = lookUp(run, checksByTest(needs));
+    if (next) return next;
     if (needs.statements.K.every((one) => run.checks[one.id] === "already-true"))
       return { do: "branch", line: begins("running", "verification", "nothing-to-change") };
     return run.full || whyNotLight(needs)
@@ -136,8 +123,9 @@ function returned(run: Run, results: Results, why: string, refused: readonly str
 }
 
 /** The test of one check, run alone; then what it answers. */
-function seenAlone({ tests: now, passes }: Run, { id, test, name }: Check): Action {
-  if (!now?.ended) return tests(passes, "check", [name]);
+function seenAlone(run: Run, { id, test, name }: Check): Action {
+  const { tests: now } = run;
+  if (!now?.ended) return tests(run, "check", [name]);
   if (now.ended.problem) return givenUp("check-not-run", `${id}: ${now.ended.problem}`);
   return write(checked(id, now.ended.seen.includes(name) ? "yes" : "no", test));
 }
@@ -169,13 +157,13 @@ function afterFiles({ changed, full }: Run): Action | null {
 
 /** All the tests on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
 function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
-  const { complete, passes, checks, before, changed } = run;
+  const { complete, checks, before, changed } = run;
   const { planning } = results;
   const own = planning?.statements.T.filter((one) => !("length" in one.check)) ?? [];
   const asked = [...checksByTest(needs), ...own.flatMap((one) => checksOfTask(one, needs))];
   if (!complete)
     return tests(
-      passes,
+      run,
       "complete",
       asked.map((one) => one.name),
     );
@@ -229,13 +217,6 @@ function afterVerdict(
 }
 
 const foundIn = ({ id, text, place }: Statements["F"][number]): string => `${id}: ${text} (${place})`;
-
-const tests = (passes: number, scope: Scope, names: readonly string[]): Action => ({
-  do: "test",
-  tests: `P${passes + 1}`,
-  scope,
-  names,
-});
 
 const checked = (check: string, answer: LineOf<"checked">["answer"], test: string): LineContent => ({
   kind: "checked",

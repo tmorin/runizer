@@ -54,9 +54,32 @@ test("WV-10 a wave takes no move that its table does not hold", () => {
     assert.throws(() => after(created, ...lines), /is impossible while the wave is/, what);
 });
 
-test("WV-10 no test, no check, no commit in a wave yet", () => {
-  for (const line of ONE_OF_EACH.filter((one) => /^(tests-|checked|committed)/.test(one.kind)))
-    assert.throws(() => after(created, first, line), /is impossible while the wave is analysing/);
+test("CG-A3 the tests are for before the first agent, and a criterion is looked for once the objective is accepted", () => {
+  const {
+    "tests-started": started,
+    "tests-ended": ended,
+    checked,
+  } = Object.fromEntries(ONE_OF_EACH.map((one) => [one.kind, one]));
+  assert.ok(started && ended && checked);
+  const refused = (...lines: LineContent[]) =>
+    assert.throws(() => after(created, ...lines), /is impossible while the wave is/);
+  assert.equal(after(created, first, started, ended)?.what, "wave");
+  refused(started);
+  refused(first, ended);
+  refused(first, ...found, started);
+  refused(first, checked);
+  const objective = [first, ...found, step(2), ...by("cause", "L2"), step(3), ...by("objective", "L3")];
+  const seen = after(created, ...objective, checked);
+  assert.deepEqual(seen?.what === "wave" && Object.keys(seen.checks).length, 1);
+  refused(...objective.slice(0, -1), checked);
+  const read = [step(4), ...by("solution", "L4"), ...by("review-analysis", "L5")];
+  const kept = (back: number) => {
+    const state = after(created, ...objective, checked, ...read, step(back));
+    return state?.what === "wave" && Object.keys(state.checks).length;
+  };
+  // The criteria that a rework may change are looked for again.
+  assert.deepEqual([kept(5), kept(4), kept(3), kept(1)], [1, 1, 0, 0]);
+  refused(...objective, ...read, checked);
 });
 
 test("CG-29 a reader of a wave closes only what was found before", () => {

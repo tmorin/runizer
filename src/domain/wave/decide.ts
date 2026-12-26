@@ -3,6 +3,7 @@ import { afterReading } from "../document.ts";
 import { type LineContent, type LineOf, STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
+import { beforeWork, lookUp, seenByTest, type TestAction } from "../tests.ts";
 import type { Results } from "./judge.ts";
 import { awaited, reviewOf, type State, stepOf, type Wave } from "./state.ts";
 
@@ -11,16 +12,19 @@ export const decide = (state: State, results: Results): Action | null =>
   state.what === "run" ? decideRun(state, results) : decideWave(state, results);
 
 /** From the need to the roadmap, one step after the other. Its runs are not delivered yet: it closes there. */
-function decideWave(wave: Wave, results: Results): LoopAction | null {
+function decideWave(wave: Wave, results: Results): LoopAction | TestAction | null {
   if (isOver(wave)) return null;
   if (wave.state === "closing")
     return write(moves(wave, { to: "closed", why: "closed", result: "not-reached" }));
   if (wave.launch) return afterLaunch(wave, wave.launch);
-  const next = awaited(wave);
-  if (next) return launch(wave, next, wave.readings + 1);
   const step = stepOf(wave);
   if (!step) return write(moves(wave, { to: "analysing", step: 1, why: "launch-accepted" }));
+  const red = beforeWork(wave);
+  if (red) return red;
+  const next = awaited(wave);
+  if (next) return launch(wave, next, wave.readings + 1);
   return (
+    lookUp(wave, seenByTest(results.objective?.statements.C ?? [])) ??
     refused(wave, results) ??
     (wave.step === STEPS.length
       ? write(stopped(wave, "not-delivered", NOT_DELIVERED))

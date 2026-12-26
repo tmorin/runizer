@@ -102,7 +102,7 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
     case "judge":
       return doJudge(begun, state.created.need, results, action);
     case "test":
-      return doTests(begun, asRun(state), action);
+      return doTests(begun, state, action);
     case "look-up": {
       const { check, tests } = action;
       const answer = passedIn(begun.journal.raw(tests)).includes(check.name) ? "already-true" : "not-yet";
@@ -117,27 +117,27 @@ function act(begun: Begun, state: State, results: Results, action: Action): Prom
 }
 
 function asRun(state: State): Run {
-  if (state.what !== "run") throw new Error("a wave has no branch, no test and no commit yet");
+  if (state.what !== "run") throw new Error("a wave has no branch and no commit yet");
   return state;
 }
 
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
-async function doTests(begun: Begun, run: Run, { tests, scope, names }: Of<"test">) {
+async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"test">) {
   const { top, journal } = begun;
   // Compared with what the code left, or before the code with what is there now.
-  const before = run.changed?.after ?? (await takePoint(top));
+  const before = (state.what === "run" && state.changed?.after) || (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
   const ran = await runTests(
     top,
-    run.created.settings.test,
+    state.created.settings.test,
     scope === "complete" ? null : (names[0] ?? ""),
-    `${run.created.id}/${tests}`,
+    `${state.created.id}/${tests}`,
   );
   const seen = journal.clean(ran);
   const duration_ms = elapsed();
-  await doOthers(begun, run, { tests, before });
+  await doOthers(begun, state, { tests, before });
   journal.keepRaw(tests, seen);
   const problem =
     (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null;
@@ -190,7 +190,7 @@ async function doLaunch(
     settings,
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
-      ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, need)),
+      ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
@@ -234,9 +234,9 @@ function shortOf(to: string, what: string): string {
 }
 
 /** All the steps made before this one (WV-20). */
-function stepsOf(activity: Activity, results: Results, need: string): Input[] {
+function stepsOf(activity: Activity, results: Results, { created, checks }: State): Input[] {
   const steps = STEPS.flatMap((step) => accepted(step, results));
-  if (activity === "review-analysis") steps.push(doubtful(results, need));
+  if (activity === "review-analysis") steps.push(doubtful(results, created.need, checks));
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
   if (left.length > 0) steps.push({ title: "Left open by the reader of the analysis", text: leftText(left) });
   return steps;
@@ -348,9 +348,9 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
 }
 
 type Input = Job["inputs"][number];
-const doubtful = (results: Results, need: string): Input => ({
+const doubtful = (results: Results, need: string, today?: State["checks"]): Input => ({
   title: "Seen by the script, for you to judge",
-  text: doubtsText(doubts(results, need)),
+  text: doubtsText(doubts(results, need, today)),
 });
 const accepted = (part: Part, { [part]: found }: Results): Input[] =>
   found ? [{ title: `Accepted: ${part}`, text: stepText(found) }] : [];

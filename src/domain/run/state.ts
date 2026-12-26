@@ -2,19 +2,15 @@
 import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 import type { Statement } from "../statements.ts";
+import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 
 export type Phase = (typeof PHASES)[number];
-type TestsStarted = LineOf<"tests-started">;
-type TestsEnded = LineOf<"tests-ended">;
 
-export interface Run extends Common {
+export interface Run extends Common, Tested {
   readonly what: "run";
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
   readonly full: boolean;
-  /** How many passes of tests there were. */
-  readonly passes: number;
-  readonly tests: { readonly started: TestsStarted; readonly ended: TestsEnded | null } | null;
   /** The task under way: how many times it was asked, and its checks that were not true, with the pass that says it. */
   readonly task: Task | null;
   /** What each task that has passed gave. */
@@ -29,11 +25,6 @@ export interface Run extends Common {
   readonly committed: boolean;
   /** The complete pass made before the code. */
   readonly departure: string | null;
-  /** The last complete pass on the files as they are, and the try of the way to run one test. */
-  readonly complete: TestsEnded | null;
-  readonly sample: { readonly name: string; readonly ended: TestsEnded } | null;
-  /** What each check answered, on the files as they are (CG-8B). */
-  readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
   /** What they answered before the code. */
   readonly before: Run["checks"];
 }
@@ -48,9 +39,9 @@ export interface Task {
 
 export const newRun = (created: LineOf<"created">): Run => ({
   ...newly(created),
+  ...UNTESTED,
   ...{ what: "run", phase: null, full: false, changed: null, committed: false },
-  ...{ passes: 0, tests: null, complete: null, sample: null, checks: {}, before: {} },
-  ...{ task: null, tasks: {}, added: [], began: null, departure: null },
+  ...{ task: null, tasks: {}, added: [], began: null, departure: null, before: {} },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -58,6 +49,11 @@ export function evolve(run: Run, line: Line): Run {
   if (isOfLoop(line)) {
     if (line.kind === "launch-started" && run.state !== "running") throw impossible(run, line);
     return withFiles(run, evolveLoop(run, line), line);
+  }
+  if (isOfTests(line)) {
+    if (run.state !== "running") throw impossible(run, line);
+    const now = evolveTests(run, line);
+    return { ...now, departure: now.departure ?? now.complete?.tests ?? null };
   }
   switch (line.kind) {
     case "created":
@@ -67,12 +63,6 @@ export function evolve(run: Run, line: Line): Run {
     case "foreign-change":
     case "noted":
       return run;
-    case "tests-started":
-      if (run.tests || run.launch || run.state !== "running" || line.tests !== `P${run.passes + 1}`)
-        throw impossible(run, line);
-      return { ...run, passes: run.passes + 1, tests: { started: line, ended: null } };
-    case "tests-ended":
-      return testsEnded(run, line);
     case "checked":
       return checked(run, line);
     case "statement-written":
@@ -108,16 +98,6 @@ function checked(run: Run, { check, answer }: LineOf<"checked">): Run {
     ...{ tests: null, checks: { ...run.checks, [check]: answer } },
     task: task && { ...task, failed: [...task.failed, ...no] },
   };
-}
-
-/** The pass of a check waits for the line that says what it answers. */
-function testsEnded(run: Run, line: TestsEnded & Line): Run {
-  if (run.tests?.started.tests !== line.tests || run.tests.ended) throw impossible(run, line);
-  const { scope, names } = run.tests.started;
-  if (scope === "complete")
-    return { ...run, tests: null, complete: line, departure: run.departure ?? line.tests };
-  if (scope === "sample") return { ...run, tests: null, sample: { name: names[0] ?? "", ended: line } };
-  return { ...run, tests: { ...run.tests, ended: line } };
 }
 
 function moved(run: Run, line: LineOf<"state"> & Line): Run {

@@ -40,12 +40,11 @@ export { filesSaid, type Work } from "./run/code.ts";
 export { type Action, DONE } from "./run/decide.ts";
 export { type Answered, type Given, type Held, readAnswered, readGiven, readHeld } from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";
-export { type Check, checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
+export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
 export { beforeCode, type Run } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
-export { nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./run/tests.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export {
   everyOne,
@@ -56,6 +55,7 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
+export { type Check, nameOf, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./tests.ts";
 export { VERSION } from "./version.ts";
 export { decide } from "./wave/decide.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";

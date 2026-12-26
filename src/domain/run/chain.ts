@@ -3,10 +3,10 @@ import { withoutAnswer } from "../around.ts";
 import { type Seen, withoutEvidence } from "../evidence.ts";
 import type { PLAN } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
+import { namesRefused } from "../tests.ts";
 import type { Returned } from "./judge.ts";
 import type { Needs } from "./needs.ts";
 import type { Planned } from "./plan.ts";
-import { namesRefused } from "./tests.ts";
 
 export function refusedInPlan(
   activity: (typeof PLAN)[number],
