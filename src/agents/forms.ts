@@ -100,13 +100,18 @@ export const EXAMPLE_WITHIN = {
       from: ["C2"],
       see: { read: "src/pages/invoices.html", why: "no test here opens a page" },
     },
+    {
+      ...{ type: "D", id: "D3", text: "The titles are those of the page", from: ["C1"], principle: 2 },
+      ...{ set_aside: ["other words for the file"], confirmed: false },
+    },
     { type: "X", id: "X2", text: "To choose the columns", from: ["C1"], why: "nobody asked for it" },
   ],
   fields: {
     run_form: "full",
     not_light: "a format of data",
     files: [],
-    changed_on_purpose: [],
+    changed_on_purpose: ["The page of invoices has one more button"],
+    other_needs: EXAMPLE_OF_NEEDS.fields.other_needs,
   },
 };
 
@@ -135,7 +140,7 @@ const needsRules = ({
 ${SOURCES}${sources}
 - **The chain:** ${chain}.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / + = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. A command is not possible: what a command would show is asked of a named test that runs it.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; ${fields}\`changed_on_purpose\`, today's behaviours that change; \`other_needs\`, what you met on the way. What you could not observe is said in the \`text\` of a fact.${around}
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, the list of the paths, and nothing more, of all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; ${fields}\`changed_on_purpose\`, a list of texts, today's behaviours that change; ${OTHER}. What you could not observe is said in the \`text\` of a fact.${around}
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {

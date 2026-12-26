@@ -318,7 +318,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **`from`, `sources`, `ruled_out`, `set_aside`, `against`, `changed_on_purpose`** are lists; the last four hold plain texts. `files_added` holds objects, `file` and `reason`.
 
-**Fields, by activity.** Every author may also return `other_needs`, what it met on the way: a list, each with a title and a text.
+**Fields, by activity.** Every author may also return `other_needs`, what it met on the way: a list, each with a title and a text. Only the pages read it: one written in another way is shown as it is, and never refused.
 
 | Activity | `fields` |
 | --- | --- |

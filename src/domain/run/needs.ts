@@ -5,8 +5,20 @@ import { type Result, wrongFields } from "../result.ts";
 import { path, type Statements, statementsOf, text, texts } from "../statements.ts";
 import { type Check, seenByTest } from "../tests.ts";
 
-/** What an author met on the way. */
-export const otherNeeds = z.array(z.strictObject({ title: text, text })).optional();
+/** What an author met on the way. Only the pages read it: whatever its form, it never loses the work beside it. */
+export const otherNeeds = z.preprocess(
+  (all) => (all === undefined || Array.isArray(all) ? all : all === null ? [] : [all]),
+  z
+    .array(
+      z.strictObject({ title: text, text }).or(
+        z.unknown().transform((one) => ({
+          title: "In the words of the agent",
+          text: typeof one === "string" ? one : JSON.stringify(one),
+        })),
+      ),
+    )
+    .optional(),
+);
 
 const fields = z.strictObject({
   run_form: z.enum(["light", "full"]),

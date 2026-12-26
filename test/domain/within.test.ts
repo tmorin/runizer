@@ -5,6 +5,7 @@ import { EXAMPLE_OF_NEEDS, EXAMPLE_WITHIN } from "../../src/agents/forms.ts";
 import { runText } from "../../src/agents/index.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { givenTo } from "../../src/domain/index.ts";
+import { otherNeeds } from "../../src/domain/run/needs.ts";
 import { E, N, needsWithin, readSteps, STEPS_OF_WAVE } from "../tools/results.ts";
 
 const [, , U] = EXAMPLE_OF_NEEDS.statements;
@@ -88,4 +89,15 @@ test("CG-C1 a run that promises no criterion works for its own line", () => {
   assert.match(said({}, "r02", steps), /K1: nobody asked/);
   const statements = [{ ...all[1], from: ["r02"] }];
   assert.equal(said({ statements }, "r02", steps), "");
+});
+
+test("what was met on the way never loses the work beside it, whatever its form", () => {
+  const fields = { ...EXAMPLE_WITHIN.fields, other_needs: ["a wrong total", { what: "no price" }] };
+  assert.equal(said({ fields }), "");
+  assert.deepEqual(
+    otherNeeds.parse(fields.other_needs)?.map((one) => one.text),
+    ["a wrong total", '{"what":"no price"}'],
+  );
+  for (const other_needs of ["none", null, { title: "a", text: "b" }, undefined])
+    assert.equal(said({ fields: { ...EXAMPLE_WITHIN.fields, other_needs } }), "");
 });

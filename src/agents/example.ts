@@ -15,7 +15,7 @@ export const OTHER =
   "`other_needs`, what you met on the way and that is not this need: a list of `title` and `text`; it may be left out";
 
 /** The script looks for the words quoted (CG-C1). */
-export const SOURCES = `- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find.`;
+export const SOURCES = `- **\`sources\`:** \`resource\` is \`human\`, \`repo:\` and a path, or \`command:\` and the command; \`quote\` holds the exact words, in one piece and without "...": the script looks for them, and refuses those that it does not find. A command may add \`in\`, its folder, and \`exit\`, the number it ended with. No other key.`;
 
 /** What nobody asked (CG-C9). `asked`: the statement that a thing found gives. */
 export const AROUND = (asked: string) =>
