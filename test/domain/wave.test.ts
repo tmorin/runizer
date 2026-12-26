@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { type Activity, judge, judgeStep, type LineContent, type LineOf } from "../../src/domain/index.ts";
+import {
+  type Activity,
+  decide,
+  judge,
+  judgeStep,
+  type LineContent,
+  type LineOf,
+} from "../../src/domain/index.ts";
 import { exampleOf, ONE_OF_EACH } from "../tools/lines.ts";
 import { NOWHERE } from "../tools/results.ts";
 import { after } from "../tools/state.ts";
@@ -61,6 +68,12 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
   const ends = (to: "done" | "given-up") =>
     ({ kind: "state", of: "run", from: "running", to, why: "x" }) as LineOf<"state">;
   const needs = by("needs", "L8");
+  const code = { kind: "state", of: "run", from: "running", to: "running", phase: "code", why: "x" } as const;
+  const writes = by("light-work", "L8").slice(0, 3);
+  const left = [begins("r01"), code, ...writes, ends("given-up")];
+  const put_back = { kind: "noted", what: "put-back", text: "x" } as const;
+  assert.doesNotThrow(() => after(created, ...roadmap, ...left, put_back, begins("r02")));
+  assert.doesNotThrow(() => after(created, ...roadmap, begins("r01"), ends("given-up"), begins("r02")));
   const state = after(created, ...roadmap, begins("r01"), ...needs, ends("done"), begins("r02", "c2"));
   assert.ok(state?.what === "wave");
   const [first_run, second] = state.runs;
@@ -73,7 +86,7 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
     ["a run before the runs", [...toTheEnd, begins("r01")]],
     ["two runs at a time", [...roadmap, begins("r01"), begins("r02")]],
     ["a run done again", [...roadmap, begins("r01"), ends("done"), begins("r01")]],
-    ["a run after one given up", [...roadmap, begins("r01"), ends("given-up"), begins("r02")]],
+    ["a run after one that left files", [...roadmap, ...left, begins("r02")]],
     ["closed while a run moves", [...roadmap, begins("r01"), moves("supervising", "closing")]],
     ["a run without its commit", [...roadmap, { ...begins("r01"), commit: undefined } as LineOf<"state">]],
     ["a number given again", [...roadmap, begins("r01"), ...by("needs", "L1")]],
@@ -137,4 +150,50 @@ test("CG-42 a finding still open keeps the statement that it was on, even taken 
     "returned" in judge("review-analysis", on("C1"), { earlier: { objective: read.returned } }, NOWHERE),
   );
   assert.ok("errors" in judge("review-analysis", on("C1"), {}, NOWHERE));
+});
+
+test("CG-14 CG-24 WV-51 what stopped a run stops the wave, unless it is of its own work", () => {
+  const its_own = [
+    ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
+    ...["tests-not-green", "check-not-seen", "commit-refused"],
+  ];
+  const others = [
+    ...["harness-unavailable", "right-missing", "git-moved", "set-up-changed", "foreign-changed"],
+    ...["too-many-files", "project-moved", "changed-since", "commit-changed", "check-not-run"],
+    ...["one-test-not-run", "one-test-not-seen", "change-not-seen"],
+  ];
+  const { statements } = EXAMPLES.roadmap;
+  const free = { ...EXAMPLES.roadmap, statements: statements.map((one) => ({ ...one, after: [] })) };
+  const read = judgeStep("roadmap", free);
+  assert.ok("returned" in read);
+  const next = (why: string, changed: object | null) => {
+    const code = {
+      kind: "state",
+      of: "run",
+      from: "running",
+      to: "running",
+      phase: "code",
+      why: "x",
+    } as const;
+    const begins = { ...exampleOf("state"), run: "r01", commit: "c1", why: "its-turn" } as LineOf<"state">;
+    const wrote = [
+      { ...launched, activity: "light-work", launch: "L8", may_change: true },
+      { ...exampleOf("launch-ended"), launch: "L8" },
+      { ...exampleOf("changed"), launch: "L8", ...changed },
+    ] as LineContent[];
+    const ends = { kind: "state", of: "run", from: "running", to: "given-up", why, subject: "x" } as const;
+    const start = [...toTheEnd, moves("analysing", "supervising"), begins];
+    const state = after(created, ...start, ...(changed ? [code, ...wrote] : []), ends);
+    assert.ok(state);
+    const action = decide(state, () => ({ roadmap: read.returned }));
+    return action?.do === "write" ? "closes" : action?.do;
+  };
+  const one = { yours: [], files: [{ path: "a", how: "added" }], count: 1 };
+  for (const why of its_own) {
+    assert.equal(next(why, null), "begin", why);
+    assert.equal(next(why, one), "put-back", why);
+  }
+  for (const why of others) assert.equal(next(why, one), "closes", why);
+  assert.equal(next("handed-back", { ...one, count: 2 }), "closes");
+  assert.equal(next("handed-back", { ...one, yours: ["a"] }), "closes");
 });

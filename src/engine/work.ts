@@ -72,7 +72,7 @@ import {
   setUpChanged,
   YOURS,
 } from "./compare.ts";
-import { doBegin, doCommit, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+import { doBegin, doCommit, doPutBack, finish, givenUp, LONGEST_WORDS } from "./end.ts";
 
 export async function work(begun: Begun): Promise<void> {
   const { journal } = begun;
@@ -128,6 +128,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doCommit(begun, state, action.line, resultsOf);
     case "begin":
       return doBegin(begun, state, action.run, resultsOf);
+    case "put-back":
+      return doPutBack(begun, state);
   }
 }
 
@@ -419,8 +421,11 @@ function resultsOf(state: State): Results {
   if (!within) return ownOf(state);
   const wave = { ...readAll(within.accepted), used: usedIn(within.replaced) };
   const done = within.before.filter((one) => one.state === "done");
+  const given_up = within.before
+    .filter((one) => one.state === "given-up")
+    .map((one) => ({ run: one.within?.run ?? "", why: one.reason ?? "" }));
   const before = done.map((one) => ({ run: one.within?.run ?? "", results: ownOf(one) }));
-  return { ...ownOf(state), within: givenTo(within.run, wave, before) };
+  return { ...ownOf(state), within: givenTo(within.run, wave, before, given_up) };
 }
 function ownOf(state: State): Results {
   const now = readAll(state.accepted);

@@ -43,7 +43,7 @@ export type { Returned } from "./run/judge.ts";
 export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
-export { beforeCode, type Run } from "./run/state.ts";
+export { beforeCode, leavesFiles, type Run } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { namesOf, type Within } from "./run/within.ts";
@@ -64,6 +64,7 @@ export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/j
 export {
   leavesNothing,
   linesOf,
+  missing,
   moving,
   reviewOf,
   type State,

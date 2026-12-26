@@ -54,7 +54,7 @@ test("CG-08 WV-42 what a run receives names what the wave took out, and the test
   ];
   const roadmap = { ...EXAMPLES.roadmap, statements };
   const steps = readSteps({ ...STEPS_OF_WAVE, roadmap });
-  const text = runText(givenTo("r01", { ...steps, used: ["D7", "C1"] }, []));
+  const text = runText(givenTo("r01", { ...steps, used: ["D7", "C1"] }, [], []));
   assert.match(text, /Highest names taken by the wave:\*\* E3, X1, D7\./);
   assert.match(text, /Left to a later run,\*\* that promises it too: the test of C1\./);
   // All that is cited is there, but the criteria of the others.
@@ -66,7 +66,7 @@ test("CG-08 WV-42 what a run receives names what the wave took out, and the test
     cited.filter((id) => !shown.includes(id) && !id.startsWith("C")),
     [],
   );
-  assert.doesNotMatch(runText(givenTo("r02", steps, [])), /Left to a later run/);
+  assert.doesNotMatch(runText(givenTo("r02", steps, [], [])), /Left to a later run/);
 });
 
 test("RN-10 a criterion that a later run promises too: its test is owed by the last one", () => {

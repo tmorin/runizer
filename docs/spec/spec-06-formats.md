@@ -410,7 +410,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -428,7 +428,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 {"at":"2026-12-22T10:01:00.000Z","kind":"asked","token":"a91c","worker":"9c1e-4121","by":"assistant","command":"pause","options":{"now":false}}
 ```
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A; `try/`, at the top, the tries of the launch under way (AG-14); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

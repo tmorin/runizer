@@ -1,7 +1,8 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
 import { type Line, type LineOf, STEPS, type WaveActivity } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
-import { beforeCode, evolve as evolveRun, newRun, type Run } from "../run/state.ts";
+import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
+import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 
 export interface Wave extends Common, Tested {
@@ -58,6 +59,12 @@ export function moving(state: State): State {
   return last && !isOver(last) ? last : state;
 }
 
+/** The runs that this one needs, and that are not done: it waits for them, or is lost with them (WV-40). */
+export const missing = ({ runs }: Wave, { after }: Statement<"r">): string[] =>
+  after
+    .map((one) => one.run)
+    .filter((id) => !runs.some((one) => one.within?.run === id && one.state === "done"));
+
 const begins = (line: Line): line is Line & LineOf<"state"> & { readonly run: string } =>
   line.kind === "state" && line.run !== undefined;
 const isOfWave = (line: Line) => line.kind === "state" && line.of === "wave";
@@ -79,18 +86,21 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   const last = state.what === "wave" ? state.runs.at(-1) : state;
   return (
     isOver(state) &&
-    (!last || last.state === "done" || beforeCode(last)) &&
+    !(last && leavesFiles(last)) &&
     !lines.some((one) => one.kind === "state" && one.why === "set-up-changed")
   );
 }
 
-/** Its journal goes on: the numbers of launches and of passes too (FM-08), and what the last pass showed. */
+/** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, accepted, replaced, runs, launches, passes, complete, sample } = wave;
+  const { created, accepted, replaced, runs, launches, passes, sample } = wave;
+  // What the last pass showed on the files as they are: those of a run given up are not there any more.
+  const { complete } = runs.findLast((one) => one.state === "done") ?? wave;
   const { main } = created.repositories;
   const last = runs.at(-1);
   const taken = runs.some((one) => one.within?.run === line.run);
-  if (line.commit === undefined || taken || (last && last.state !== "done")) throw impossible(wave, line);
+  if (line.commit === undefined || taken || (last && (!isOver(last) || leavesFiles(last))))
+    throw impossible(wave, line);
   // The branch is made by the first run whose code begins.
   const origin = runs.some((one) => !beforeCode(one)) ? main.branch : main.origin;
   const mine: LineOf<"created"> = {
@@ -108,8 +118,8 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
 function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
-  const { launches, passes, complete, sample } = run;
-  return { ...wave, launches, passes, complete, sample, runs: [...wave.runs.slice(0, -1), run] };
+  const { launches, passes } = run;
+  return { ...wave, launches, passes, runs: [...wave.runs.slice(0, -1), run] };
 }
 
 function evolveWave(wave: Wave, line: Line): Wave {

@@ -38,7 +38,10 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(wave.stdout, /profile LOW: the model sonnet, with a high effort/);
   assert.deepEqual(project.launches()[0]?.args.slice(-4), ["--model", "sonnet", "--effort", "high"]);
   assert.match(wave.stdout, /step 5, roadmap/);
-  assert.match(wave.stdout, /not reached: r01 was given up: needs: .*enough\nRunizer committed nothing/);
+  assert.match(
+    wave.stdout,
+    /not reached: r01 was given up: needs: .*enough; r02 was not started: it needs r01; r03 .*\nRunizer committed nothing/,
+  );
   assert.deepEqual(moves(project), [
     ...["analysing 1 launch-accepted", "analysing 2 result-accepted", "analysing 3 result-accepted"],
     ...[
@@ -47,7 +50,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
       "supervising result-accepted",
       "running its-turn",
       "given-up handed-back",
-      "closing run-given-up",
+      "closing runs-over",
       "closed closed",
     ],
   ]);

@@ -1,5 +1,5 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import {
   type LineContent,
   type LineOf,
@@ -17,12 +17,14 @@ import { removeFolder, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
 import { closingMessage, commitMessage, markOf, pageOfWave, pagesOf } from "../report/index.ts";
 import {
+  between,
   type Change,
   changedSince,
   commit,
   endsWith,
   kept,
   position,
+  putBack,
   takePoint,
   unstage,
 } from "../workspace/index.ts";
@@ -55,6 +57,31 @@ export async function doBegin(begun: Begun, state: State, run: string, resultsOf
           ...{ from: "not-started", to: "running", phase: "needs", why: "its-turn" },
         },
   );
+}
+
+/** What a run given up left goes away with a copy: the next one starts from the last commit (WV-50, WV-51). */
+export async function doPutBack({ top, journal }: Begun, state: State): Promise<void> {
+  const last = state.what === "wave" ? state.runs.at(-1) : undefined;
+  if (state.what !== "wave" || !last?.within || !last.began) throw new Error("nothing to put back");
+  const moved = await movedSince(top, state);
+  if (moved !== null) {
+    journal.add(stopped(state, "project-moved", moved));
+    return;
+  }
+  const { run } = last.within;
+  const { restore } = last.began;
+  const { files = [], ignored = [] } = last.changed ?? {};
+  const copies = join(journal.folder, "saved", run);
+  await putBack(top, restore, files, copies);
+  // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.
+  const shown = (await between(top, restore, await takePoint(top, restore))).filter(
+    ({ how, path }) => how === "added" && ignored.includes(path),
+  );
+  if (shown.length > 0) await putBack(top, restore, shown, `${copies}-hidden`);
+  const copied = files.some((one) => one.how !== "removed");
+  const what = files.length > 0 ? `What ${run} left is put back` : `${run} left nothing`;
+  const text = `${what}${copied ? `; a copy is in ${relative(top, copies)}` : ""}.`;
+  journal.add({ kind: "noted", what: "put-back", text });
 }
 
 /** The commit holds the journal: `line`, that ends the work, comes just before it (CG-03). */

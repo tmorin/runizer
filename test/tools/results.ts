@@ -134,4 +134,4 @@ export const readSteps = (steps: Readonly<Record<(typeof STEPS)[number], object>
 
 /** The needs of a run of a wave, judged with what it receives. */
 export const needsWithin = (value: unknown, run: string, steps: Parameters<typeof readSteps>[0]) =>
-  judge("needs", value, { within: givenTo(run, readSteps(steps), []) }, NOWHERE);
+  judge("needs", value, { within: givenTo(run, readSteps(steps), [], []) }, NOWHERE);

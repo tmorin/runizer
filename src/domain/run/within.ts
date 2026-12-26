@@ -18,6 +18,8 @@ export interface Within {
   readonly around: Around;
   /** The runs done before it, in order. */
   readonly before: readonly Before[];
+  /** Those given up, and why: what they left is not there any more. */
+  readonly given_up: readonly { readonly run: string; readonly why: string }[];
 }
 export interface Before {
   readonly run: string;

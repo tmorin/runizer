@@ -31,6 +31,10 @@ export interface Run extends Common, Tested {
   readonly changed: LineOf<"changed"> | null;
   /** Its commit holds the journal, so it is made just after the line that ends the run (CG-03). */
   readonly committed: boolean;
+  /** Why it was given up, in one word. */
+  readonly why: string | null;
+  /** What it left is put back: the project is as its last commit again. */
+  readonly put_back: boolean;
   /** The complete pass made before the code. */
   readonly departure: string | null;
   /** What they answered before the code. */
@@ -50,6 +54,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   ...UNTESTED,
   ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
   ...{ task: null, tasks: {}, added: [], began: null, departure: null, before: {} },
+  ...{ why: null, put_back: false },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -69,8 +74,9 @@ export function evolve(run: Run, line: Line): Run {
     case "state":
       return moved(run, line);
     case "foreign-change":
-    case "noted":
       return run;
+    case "noted":
+      return line.what === "put-back" ? { ...run, put_back: true } : run;
     case "checked":
       return checked(run, line);
     case "statement-written":
@@ -112,7 +118,10 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (line.of === "task") return movedTask(run, line);
   // The project refused the commit, or changed it.
   if (line.of === "run" && run.committed && line.from === "done" && line.to === "given-up")
-    return { ...run, state: line.to, reason: line.subject ?? "", committed: line.why === "commit-changed" };
+    return {
+      ...{ ...run, state: line.to, reason: line.subject ?? "", why: line.why },
+      committed: line.why === "commit-changed",
+    };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
   const back = PLAN.find(
     (one, index) => one === line.phase && PLAN.slice(index).some((now) => now === run.phase),
@@ -123,10 +132,12 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
     return { ...backTo(run, back), phase: back, checks: back === "needs" ? {} : run.checks };
   }
   const full = run.full || line.phase === "design";
-  const reason = line.to === "given-up" ? (line.subject ?? "") : null;
+  const given_up = line.to === "given-up";
+  const reason = given_up ? (line.subject ?? "") : null;
+  const why = given_up ? line.why : null;
   // Nothing to change: no commit (RN-71).
   const committed = line.to === "done" && (run.changed?.count ?? 0) > 0;
-  const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason, committed };
+  const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason, why, committed };
   if (line.phase === "code" && run.phase === "verification") {
     const { verification: _, ...accepted } = run.accepted;
     return { ...now, accepted };
@@ -151,6 +162,10 @@ function movedTask(run: Run, line: LineOf<"state"> & Line): Run {
   if (to !== "passed") throw impossible(run, line);
   return { ...run, accepted: others, earlier: {}, task: null, tasks: { ...tasks, [id]: gave } };
 }
+
+/** Files of its code are still in the project, and in no commit. */
+export const leavesFiles = ({ state, began, put_back }: Run): boolean =>
+  state === "given-up" && began !== null && !put_back;
 
 /** Its branch is made just before its code: until then, the project is where it was. */
 export const beforeCode = ({ phase }: Run): boolean => phase === null || ofPhase(phase);

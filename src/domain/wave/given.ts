@@ -7,6 +7,7 @@ export function givenTo(
   run: string,
   { findings, cause, objective, solution, roadmap, used = [] }: Results,
   before: readonly { readonly run: string; readonly results: Results }[],
+  given_up: Within["given_up"],
 ): Within {
   const runs = roadmap?.statements.r ?? [];
   const line = runs.find((one) => one.id === run);
@@ -24,7 +25,7 @@ export function givenTo(
     ...{ line, given, put_aside: used.filter((id) => !held.includes(id)) },
     promised: C.filter(({ id }) => line.from.includes(id)),
     later: line.from.filter((id) => later.includes(id)),
-    around: objective.fields.around,
+    ...{ around: objective.fields.around, given_up },
     before: before.map(({ run, results }) => {
       const { needs, "review-plan": plan, verdict } = results;
       const work = workOf(results);

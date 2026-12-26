@@ -49,7 +49,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
 | Test command found | 0.2 | it is written in the settings, or the start is refused |
-| Diagnosis, change of the plan; a loop that no longer progresses (CG-41): the maximum stops it | 0.3 | a loop that stops, an author that hands back, a light run that is not light after all, a commit that a hook refuses: a run is `given-up`, with those that depend on it, the others go on, and the closing says what is reached; in the steps of the wave, the wave closes there, with the reason |
+| Diagnosis, change of the plan; a loop that no longer progresses (CG-41): the maximum stops it | 0.3 | a loop that stops, an author that hands back, a light run that is not light after all, a commit that a hook refuses: a run is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, the wave closes there, with the reason |
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
 | A command written by an agent (CG-1A) | 0.2 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command of the settings is run as before |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |

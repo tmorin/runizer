@@ -3,10 +3,11 @@ import { afterReading } from "../document.ts";
 import { type LineContent, type LineOf, STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
+import { leavesFiles, type Run } from "../run/state.ts";
 import type { Statement } from "../statements.ts";
 import { beforeWork, lookUp, seenByTest } from "../tests.ts";
 import type { Results } from "./judge.ts";
-import { awaited, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
+import { awaited, missing, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
 
 /** The next action, or nothing: all is over. `resultsOf` gives those accepted so far, by a run or by the wave itself. */
 export function decide(state: State, resultsOf: (one: State) => Results): Action | null {
@@ -39,16 +40,43 @@ function decideWave(wave: Wave, results: Results): Action | null {
   );
 }
 
-/** The first run of the roadmap that can start (WV-40, WV-41). One that does not end well closes the wave. */
+/**
+ * The first run of the roadmap that can start (WV-40, WV-41). One given up does not end the wave, but for those that
+ * need it; unless what stopped it would stop the next one too.
+ */
 function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
   const last = wave.runs.at(-1);
-  if (last && last.state !== "done")
-    return write(stopped(wave, "run-given-up", `${last.within?.run} was given up: ${last.reason}`));
-  const done = (id: string) => wave.runs.some(({ within }) => within?.run === id);
-  // Each waits only for runs listed before it (WV-30): their order is enough.
-  const next = roadmap.find(({ id }) => !done(id));
-  return next ? { do: "begin", run: next.id } : write(stopped(wave, "runs-done", NOT_LOOKED_AT));
+  if (last?.state === "given-up") {
+    if (!isItsOwn(last)) return write(stopped(wave, "run-given-up", givenUp(last)));
+    if (leavesFiles(last)) return { do: "put-back" };
+  }
+  const left = roadmap.filter(({ id }) => !wave.runs.some(({ within }) => within?.run === id));
+  const next = left.find((one) => missing(wave, one).length === 0);
+  if (next) return { do: "begin", run: next.id };
+  const lost = [
+    ...wave.runs.filter((one) => one.state !== "done").map(givenUp),
+    ...left.map((one) => `${one.id} was not started: it needs ${missing(wave, one).join(", ")}`),
+  ];
+  return write(
+    lost.length > 0
+      ? stopped(wave, "runs-over", lost.join("; ").slice(0, 1000))
+      : stopped(wave, "runs-done", NOT_LOOKED_AT),
+  );
 }
+const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${reason}`;
+
+/**
+ * Of its own work: the next run may do better. Anything else, the harness, a right, the project or the files of the
+ * human, would strike it too (CG-14, CG-24): all stops there, and nothing is put back.
+ */
+const OWN = [
+  ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
+  ...["tests-not-green", "check-not-seen", "commit-refused"],
+];
+const isItsOwn = ({ why, changed }: Run): boolean =>
+  OWN.includes(why ?? "") &&
+  // All that it changed is known by name, and nothing of it was of the human.
+  (!changed || (changed.yours.length === 0 && changed.files.length === changed.count));
 
 const NOT_LOOKED_AT =
   "Whether the need is reached is for you to see: this version of Runizer does not look at the criteria again.";

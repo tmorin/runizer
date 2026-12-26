@@ -6,6 +6,7 @@ import {
   type LineOf,
   LOCAL,
   leadsTo,
+  leavesFiles,
   linesOf,
   type Named,
   type Needs,
@@ -381,7 +382,7 @@ export function afterwards(work: State): string[] {
   const runs = work.what === "wave" ? work.runs : [work];
   const committed = runs.some((one) => one.committed);
   // Only a run that did not end well leaves files; and its commit, or the closing, may not hold our folder as it is.
-  const leaves = last.state !== "done" && !beforeCode(last);
+  const leaves = leavesFiles(last);
   const ours = work.what === "wave" ? committed && work.not_closed_in_git : committed && leaves;
   // Before the code there is no branch, and nothing to drop.
   if (!leaves && !ours) return runs.every(beforeCode) ? [] : toKeep(main, committed);

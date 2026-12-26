@@ -185,35 +185,145 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   assert.match(briefs.at(-1) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
 });
 
-test("the first run that does not end well closes the wave: what was done before it stays", (t) => {
+/** r03 does not need r02; r04 does. */
+const FOUR = ROADMAP.map(({ result }) => {
+  if (result !== roadmap) return { result };
+  const [r01, r02, r03] = roadmap.statements;
+  const after = (run: string) => [{ run, why: "its file" }];
+  const r04 = { ...r03, id: "r04", from: [], after: after("r02") };
+  return { result: { ...roadmap, statements: [r01, r02, { ...r03, after: after("r01") }, r04] } };
+});
+const NO = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+
+test("WV-50 WV-51 a run given up is put back with a copy; those that need it are lost, the others are made", (t) => {
   const project = new Project(t);
+  const before = project.read("src/total.js");
   const [asked, wrote] = run("two");
-  const no = { ...wrote, result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
-  project.agentsAnswer(...ROADMAP, ...run("one"), asked, no);
+  // The rule goes away with the rest: what it hid would be taken for the human's.
+  const hidden = { ".gitignore": "junit.xml\nsecret.txt\n", "secret.txt": "key" };
+  const files: Record<string, string | null> = { ...wrote.files, "src/total.js": "spoilt\n", ...hidden };
+  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files }, ...run("three"));
   const { stdout } = project.wave();
-  assert.match(stdout, /Closed, objective not reached: r02 was given up: light-work: .*it cannot be made/);
-  assert.match(stdout, /the commit of one run, then that of the closing/);
-  assert.equal(project.launches().length, 12);
-  const said = page(project, "wave");
-  assert.match(said, /- r02\. .*\n {2}- Given up: .*See \[its page\]\(runs\/r02\/result\.md\)/);
-  assert.match(said, /- r03\. .*\n {2}- Not started\./);
-  const [folder] = project.runs();
-  assert.deepEqual(filesOf(project, "HEAD"), [
-    ...["journal.jsonl", "runs/r02/needs.md", "runs/r02/result.md", "wave.md"].map(
+  assert.match(
+    stdout,
+    /What r02 left is put back; a copy is in \.runizer\/local\/waves\/.*\/saved\/r02\.\n.*r03 begins/,
+  );
+  assert.match(
+    stdout,
+    /objective not reached: r02 was given up: light-work: .*it cannot be made; r04 was not started: it needs r02/,
+  );
+  assert.match(stdout, /the commits of 2 runs, then that of the closing/);
+  const [folder = ""] = project.runs();
+  const saved = `.runizer/local/${folder.slice(".runizer/".length)}/saved/r02`;
+  assert.equal(project.read(`${saved}/src/total.js`), "spoilt\n");
+  assert.equal(project.read(`${saved}/src/two.js`), files["src/two.js"]);
+  assert.equal(project.read(`${saved}-hidden/secret.txt`), "key");
+  assert.equal(project.read("src/total.js"), before);
+  // The third starts from the commit of the first, and its commit holds the pages of the second.
+  const third = project.journal().find((one) => one["run"] === "r03");
+  assert.equal(third?.["commit"], project.git("rev-parse", "HEAD~2"));
+  assert.deepEqual(filesOf(project, "HEAD~1"), [
+    ...["journal.jsonl", "runs/r02/needs.md", "runs/r02/result.md"].map((one) => `${folder}/${one}`),
+    ...["runs/r03/design.md", "runs/r03/needs.md", "runs/r03/result.md", "wave.md"].map(
       (one) => `${folder}/${one}`,
     ),
+    ...["src/three.js", "test/three.test.js"],
   ]);
-  assert.equal(project.git("status", "--porcelain"), "?? src/two.js\n?? test/two.test.js");
-  // Its files are left: the line that puts them aside keeps the branch, and what is on it.
-  assert.notEqual(project.held(), null);
-  const [aside, keep] = toType(project, "wave");
-  assert.ok(!aside?.includes("branch -D"), aside);
-  type(project, aside);
+  assert.match(
+    project.launches().at(-1)?.brief ?? "",
+    /Tried before, and given up: r02[\s\S]*it cannot be made/,
+  );
+  // Compared with the tests of the first run, that are still there.
+  assert.match(
+    project.read(`${folder}/runs/r03/result.md`),
+    /Before the change: 3 passed, 0 failed; on the change: 4/,
+  );
+  assert.match(
+    project.read(`${folder}/runs/r02/result.md`),
+    /^\*\*Given up[\s\S]*What r02 left is put back/m,
+  );
+  const said = page(project, "wave");
+  assert.match(said, /- r04\. .*\n {2}- Not started: it needs r02\./);
+  assert.doesNotMatch(said, /Left by an agent/);
   assert.equal(project.git("status", "--porcelain"), "");
-  assert.equal(project.git("log", "--format=%s", "main..HEAD").split("\n").at(-1), "feat: one");
   assert.equal(project.held(), null);
-  type(project, keep);
+  type(project, toType(project, "wave")[0]);
   assert.equal(project.git("branch", "--show-current"), "main");
+});
+
+test("CG-14 CG-B9 what would stop the next run too closes the wave at once, and nothing is put back", (t) => {
+  const [asked, wrote] = run("two");
+  const cases: [string, object, RegExp][] = [
+    ["the harness goes away", { status: 429 }, /r02 was given up: the harness is unavailable/],
+    [
+      "a right is missing",
+      { ...NO, refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] },
+      /r02 was given up: the harness does not let an agent/,
+    ],
+    [
+      "a file of the human is touched",
+      { ...NO, files: { ...wrote.files, "notes.txt": "gone" } },
+      /r02 was given up/,
+    ],
+  ];
+  for (const [what, answer, expected] of cases) {
+    const project = new Project(t);
+    project.write("notes.txt", "mine");
+    project.agentsAnswer(...FOUR, ...run("one"), asked, { files: wrote.files ?? {}, ...answer });
+    const { stdout } = project.wave();
+    assert.match(stdout, expected, what);
+    assert.equal(project.launches().length, 12, what);
+    assert.ok(project.git("status", "--porcelain").includes("src/two.js"), what);
+    assert.notEqual(project.held(), null, what);
+    // The line that puts its files aside keeps the branch, and what is on it.
+    const [aside, keep] = toType(project, "wave").slice(0, 2);
+    assert.ok(!aside?.includes("branch -D"), aside);
+    type(project, aside);
+    assert.equal(project.held(), null, what);
+    if (what.startsWith("the harness")) type(project, keep);
+  }
+});
+
+test("WV-51 a run whose criterion was already true, and refused by its reader, has nothing to put back", (t) => {
+  const project = new Project(t);
+  const [asked, wrote, read] = run("two");
+  for (const [path, text] of Object.entries(wrote.files ?? {})) project.write(path, text ?? "");
+  project.git("add", ".");
+  project.git("commit", "-qm", "two");
+  const F1 = {
+    type: "F",
+    id: "F1",
+    text: "it is not that",
+    from: [],
+    place: "src/two.js",
+    severity: "serious",
+  };
+  const no = { result: { ...Object(read.result), outcome: "rework", statements: [F1] } };
+  project.agentsAnswer(...FOUR, ...run("one"), asked, no, ...run("three"));
+  const { stdout } = project.wave();
+  assert.match(stdout, /r02 was given up: the reader of the change refuses it: F1.*; r04 was not started/);
+  assert.match(stdout, /the commits of 2 runs/);
+});
+
+test("CG-14 a hook that refuses the commit and moves the project: nothing is put back", (t) => {
+  const project = new Project(t);
+  const mine = "git commit -q --allow-empty -m mine --no-verify";
+  hook(project, "commit-msg", `if grep -q two $1; then ${mine}; exit 1; fi`);
+  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"));
+  const { stdout } = project.wave();
+  assert.match(stdout, /objective not reached: the project is now on/);
+  assert.equal(project.read("src/two.js"), run("two")[1].files?.["src/two.js"]);
+  assert.notEqual(project.held(), null);
+});
+
+test("RN-72 a commit that a hook refuses: the run is put back, and the next one is made", (t) => {
+  const project = new Project(t);
+  hook(project, "commit-msg", "! grep -q 'two' $1");
+  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"));
+  const { stdout } = project.wave();
+  assert.match(stdout, /r02 was given up: the project refuses the commit; r04/);
+  assert.equal(project.git("log", "-1", "--format=%s", "HEAD~1"), "feat: three");
+  assert.equal(project.git("status", "--porcelain"), "");
 });
 
 test("CG-02 FM-53 an agent changes the page of a run already done: it is put back, and the work stops", (t) => {

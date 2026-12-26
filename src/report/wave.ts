@@ -1,7 +1,9 @@
 // The page of a wave (CG-02), and what is said of it when it ends.
 import {
   everyOne,
+  isOver,
   type Line,
+  missing,
   type Named,
   type Results,
   type Run,
@@ -22,11 +24,14 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results)
   const all: Results = { ...results.earlier, ...results };
   const { findings, cause, objective, solution, roadmap } = all;
   // Once the project went elsewhere, nothing is put back (CG-14).
-  const left = lines.flatMap((one) =>
-    one.kind === "changed" && one.count > 0 && !one.undone
-      ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
-      : [],
-  );
+  const first = lines.findIndex((one) => one.kind === "state" && one.run);
+  const left = lines
+    .slice(0, first < 0 ? undefined : first)
+    .flatMap((one) =>
+      one.kind === "changed" && one.count > 0 && !one.undone
+        ? [`- ${one.launch}: ${one.files.map((file) => code(file.path)).join(", ")}`]
+        : [],
+    );
   const found = [...leftBy(all["review-analysis"]), ...leftBy(all["review-roadmap"])];
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
   const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
@@ -106,8 +111,9 @@ export function commitsOf({ runs, created, state, not_closed_in_git }: Wave): st
   return `On the branch ${code(created.repositories.main.branch)}: ${of}${closing}.`;
 }
 
-function endOfRun(run: Run | undefined): string {
-  if (!run?.within) return "Not started.";
+function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): string {
+  const lost = isOver(wave) ? missing(wave, asked) : [];
+  if (!run?.within) return lost.length > 0 ? `Not started: it needs ${lost.join(", ")}.` : "Not started.";
   const how = `${stateOf(run)} ${told(run.reason ?? "")}`.trim();
   return `${how}${/[.!?]$/.test(how) ? "" : "."} See [its page](runs/${run.within.run}/result.md).`;
 }
@@ -117,7 +123,7 @@ function runs(all: readonly Statement<"r">[], wave: Wave): string[] {
     const after = run.after.map((one) => `\n  - after ${told(one.run)}: ${told(one.why)}`);
     const why = run.not_light ? `: ${told(run.not_light)}` : "";
     const made = wave.runs.find((one) => one.within?.run === run.id);
-    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(made)}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${run.run_form}${why}${after.join("")}`;
+    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, made)}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${run.run_form}${why}${after.join("")}`;
   });
   if (each.length === 0) return [];
   return [

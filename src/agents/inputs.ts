@@ -28,7 +28,16 @@ export function stepText({ statements, fields }: Accepted): string {
 }
 
 /** All that a run receives of its wave (WV-42): its line, what it promises, and what others have settled. */
-export function runText({ line, promised, later, given, put_aside, around, before }: Within): string {
+export function runText({
+  line,
+  promised,
+  later,
+  given,
+  put_aside,
+  around,
+  before,
+  given_up,
+}: Within): string {
   const { N, E, U, X, O, D } = given;
   const origins = reached(
     [
@@ -69,6 +78,10 @@ export function runText({ line, promised, later, given, put_aside, around, befor
           ? [`Its readers left open:\n\n${lines(open.map(({ text, place }) => ({ text, place })))}`]
           : []),
       ].join("\n\n"),
+    ),
+    ...given_up.map(
+      ({ run, why }) =>
+        `**Tried before, and given up: ${run}.** What it wrote is not in the project any more. Do not do its work; learn from what stopped it:\n\n${quoted(why)}`,
     ),
     ...(proofs.length > 0
       ? [

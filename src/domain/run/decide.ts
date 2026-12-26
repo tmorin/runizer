@@ -23,7 +23,9 @@ export type Action =
   /** Writes the line that ends the work and the pages, then commits them with what was verified, if there is anything. */
   | { readonly do: "commit"; readonly line: LineContent }
   /** Begins this run of the wave where the project is, if nobody moved it. */
-  | { readonly do: "begin"; readonly run: string };
+  | { readonly do: "begin"; readonly run: string }
+  /** Puts back what the run given up left, with a copy, for the next one (WV-51). */
+  | { readonly do: "put-back" };
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
