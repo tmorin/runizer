@@ -81,7 +81,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-27 | **From the roadmap to the closing** (finished, `ana/ana-20261226-wp-27.md`) | the runs one after the other, each with its commit; what a run receives; observation of the criteria; the page, that shows the chain (`trace` waits, S-177) | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **Decided: a need is well cut and followed, go on** (S-180) | | |
 | | **0.2 The first use** | | |
-| WP-28 | **The first use** | the test command found, judged and tried; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
+| WP-28 | **The first use** (finished, `ana/ana-20261227-wp-28.md`) | the test command found, judged and tried; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
 | WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7); before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
@@ -145,7 +145,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? **Yes, once** (`ana/ana-20261224-wp-26.md`) |
 | WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly. And why it was made so is not kept in the project** (`ana/ana-20261225-wp-06.md`) |
 | WP-27, end of 0.1 | wave 1 without its way back, to its closing | does each demand lead to its proof, with no hand of ours, and can someone who only has the project find why each thing is there? **Yes for the chain, through three runs; but the wave was restarted once by our hand** (`ana/ana-20261226-wp-27.md`) |
-| 0.2 | the start of a run, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |
+| 0.2 | the start of a run, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? **Yes, and two more; then 16 tests red because of the machine stopped it** (`ana/ana-20261227-wp-28.md`) |
 | 0.3 | what failed before, played again | does it find another way by itself? |
 | 0.5 | wave 2: links to decisions and rules, points of access | does what wave 1 learnt serve? |
 
