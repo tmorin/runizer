@@ -1,6 +1,16 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
 import { type Activity, type Line, type LineContent, type LineOf, STEPS } from "../line.ts";
-import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly, searchedBy } from "../loop.ts";
+import {
+  backTo,
+  type Common,
+  evolveLoop,
+  evolvePaused,
+  impossible,
+  isOfLoop,
+  isOver,
+  newly,
+  searchedBy,
+} from "../loop.ts";
 import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
@@ -107,19 +117,35 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   return (
     isOver(state) &&
     !(last && leavesFiles(last)) &&
-    !lines.some(
-      (one) =>
-        (one.kind === "state" && one.why === "set-up-changed") ||
-        (one.kind === "noted" && one.what === "set-up-changed"),
-    )
+    !lines.some((one) => one.kind === "noted" && one.what === "set-up-changed")
   );
 }
 
-export const isPaused = (lines: readonly Line[]): boolean => lines.at(-1)?.kind === "paused";
-/** How many times the work went on at the place where it is: in the same launch, or the same tests (CG-91). */
+/** Why it is paused, if it is: its last line says it. */
+export function pausedBy(lines: readonly Line[]): (Line & LineOf<"paused">) | null {
+  const last = lines.at(-1);
+  return last?.kind === "paused" ? last : null;
+}
+/** With no program left: while the harness is unavailable, one is there, asleep (CG-92). */
+export function isPaused(lines: readonly Line[]): boolean {
+  const by = pausedBy(lines);
+  return by !== null && by.reason !== "harness-unavailable";
+}
+/** The last thing that was done, whatever stopped the work since. */
+export const beforePause = (lines: readonly Line[]): Line | undefined =>
+  lines.findLast((one) => one.kind !== "paused");
+/**
+ * How many times the work went on at the place where it is, in the same launch or the same tests (CG-91): one that
+ * lacked a right is begun again there. The program that waited for the harness was not stopped.
+ */
 export function stopsHere(lines: readonly Line[]): number {
-  const since = lines.findLastIndex((one) => ["launch-ended", "tests-ended", "state"].includes(one.kind));
-  return lines.slice(since + 1).filter((one) => one.kind === "resumed").length;
+  const since = lines.findLastIndex((one) => ["accepted", "tests-ended", "state"].includes(one.kind));
+  const here = lines.slice(since + 1);
+  return here.filter((one, index) => {
+    const before = here[index - 1];
+    const slept = before?.kind === "paused" && before.reason === "harness-unavailable";
+    return one.kind === "resumed" && !slept;
+  }).length;
 }
 
 /** The files are as it left them: those of a run given up are not there any more. */
@@ -191,7 +217,7 @@ function evolveWave(wave: Wave, line: Line): Wave {
     case "foreign-change":
       return wave;
     case "paused":
-      return wave;
+      return evolvePaused(wave, line);
     case "resumed":
       return goneOn(wave);
     case "checked":

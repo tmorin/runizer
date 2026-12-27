@@ -3,7 +3,8 @@ import { type Answered, Refusal, readGiven } from "../domain/index.ts";
 import { signOfLife } from "../journal/index.ts";
 import { answerOnce, endWith, everyMinute, PauseAsked, pauseWhenAsked, readInput } from "../process/index.ts";
 import { begin } from "./begin.ts";
-import { keepOurs, mend, pause, work } from "./work.ts";
+import { keepOurs, pause } from "./compare.ts";
+import { mend, work } from "./work.ts";
 
 const answer = (what: Answered) => answerOnce(JSON.stringify(what));
 
@@ -25,7 +26,7 @@ async function main(): Promise<void> {
   try {
     if (from > 0) await mend(begun);
     await work(begun).catch((error: unknown) => {
-      if (error instanceof PauseAsked) return pause(begun);
+      if (error instanceof PauseAsked) return pause(begun, "asked", "asked");
       throw error;
     });
   } catch (error) {

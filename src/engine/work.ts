@@ -35,6 +35,7 @@ import {
   everyOne,
   failedIn,
   givenTo,
+  halted,
   isDelicate,
   isInVain,
   isOver,
@@ -54,7 +55,9 @@ import {
   newlyRed,
   ofPart,
   type Part,
+  pausedBy,
   plannedFiles,
+  RESTORE,
   type Results,
   type Run,
   readAgain,
@@ -69,7 +72,6 @@ import {
   sampleOf,
   stateAfter,
   stepStuck,
-  stopped,
   type TestsSeen,
   TRIES_IN,
   together,
@@ -83,9 +85,9 @@ import {
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
-import { isFolder, makeFolder, readInside } from "../files/index.ts";
-import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
-import { isPauseAsked, PauseAsked, stopwatch } from "../process/index.ts";
+import { isFolder, makeFolder, readInside, write } from "../files/index.ts";
+import { type Journal, LONGEST_LINE } from "../journal/index.ts";
+import { isPauseAsked, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
 import {
@@ -104,16 +106,16 @@ import {
   branchOf,
   doCompare,
   doOthers,
-  firstOf,
-  keepSetUp,
+  keepOurs,
+  LONGEST_WORDS,
   movedSince,
-  movedTo,
   noLonger,
-  RESTORE,
+  pause,
+  pausedAway,
   setUpChanged,
   YOURS,
 } from "./compare.ts";
-import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./end.ts";
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
@@ -137,28 +139,27 @@ export async function mend(begun: Begun): Promise<void> {
   );
   const saved = await endCommit(begun, state, resultsOf);
   // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
-  const now = stateAfter(journal.read().lines);
-  if (now && !isOver(now)) journal.add({ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved });
-}
-
-/** What a launch may have written over in `local/`: the next program would believe it (CG-06, CG-24). */
-export function keepOurs(begun: Begun): void {
-  keepLock(begun.top, begun.held);
-  keepSetUp(begun);
-}
-
-/** What was cut goes on at the next start, as after any stop (CG-93). */
-export async function pause(begun: Begun): Promise<void> {
-  const { top, journal } = begun;
+  const after = journal.read().lines;
+  const now = stateAfter(after);
+  const paused_again = isPaused(after) && after.length > lines.length;
+  if (!now || isOver(now) || paused_again) return;
+  // Those that the human lets in are known before the line that says so (CG-24).
   keepOurs(begun);
-  journal.add({ kind: "paused", reason: "asked", files: await takePoint(top) });
+  journal.add({ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved });
 }
 
 export async function work(begun: Begun): Promise<void> {
   const { journal } = begun;
   for (;;) {
     keepOurs(begun);
-    const state = stateAfter(journal.read().lines);
+    const { lines } = journal.read();
+    if (isPaused(lines)) return;
+    if (pausedBy(lines)) {
+      await sleepUnlessPaused(TRY_AGAIN_MS);
+      journal.add({ kind: "resumed", after: "pause", saved: null });
+      continue;
+    }
+    const state = stateAfter(lines);
     if (!state) throw new Error("the journal is empty");
     const action = decide(state, resultsOf);
     if (!action) break;
@@ -168,27 +169,32 @@ export async function work(begun: Begun): Promise<void> {
     const acts = now.state !== "closing" || ["test", "look-up", "launch"].includes(action.do);
     const wrong = action.do === "compare" || !acts ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
-      const names = firstOf(wrong, (path) => path).slice(0, 10);
-      journal.add(
-        stopped(
-          now,
-          "set-up-changed",
-          `set-up files changed since the start: ${names.join(", ")}. Put them back, and remove those that are new, before another start`,
-        ),
-      );
+      const names = wrong.slice(0, 10).join(", ").slice(0, 500);
+      const all = join(journal.folder, "set-up-changed.txt");
+      // None takes effect without a name (CG-24).
+      write(all, `${wrong.join("\n")}\n`);
+      const more = wrong.length > 10 || wrong.join(", ").length > 500;
+      const rest = more ? ` (${wrong.length} in all, listed in ${relative(begun.top, all)})` : "";
+      const text = `set-up files changed since the start: ${names}${rest}. If it was not you, put them back and remove those that are new: the next start takes them as they are`;
+      // Both at once: a right missing may just have been given.
+      const both = action.do === "pause" && action.reason === "right-missing" ? action : null;
+      const why = both ? `${text}; ${both.text}` : text;
+      await act(begun, now, halted(now, both?.reason ?? "set-up-changed", why));
       continue;
     }
-    // The criteria are those of the project as the last run left it (WV-90); and nobody writes code elsewhere.
-    const writes = action.do === "launch" && mayChange(action.activity);
-    const moved = writes || (now.state === "closing" && acts) ? await movedSince(begun.top, now) : null;
+    // The criteria are those of the project as the last run left it (WV-90); and nobody works elsewhere.
+    const looks = ["test", "launch"].includes(action.do) || (now.state === "closing" && acts);
+    const moved = looks ? await movedSince(begun.top, now) : null;
     if (moved) {
-      journal.add(stopped(now, "project-moved", moved));
+      await act(begun, now, halted(now, "project-moved", moved));
       continue;
     }
     await act(begun, now, action);
   }
   finish(begun, resultsOf);
 }
+/** While the harness is unavailable (CG-92). */
+const TRY_AGAIN_MS = 30 * 60_000;
 
 /** One action is one call to a piece that acts, then its lines. `state`: what moves, the wave or its run. */
 function act(begun: Begun, state: State, action: Action): Promise<void> | void {
@@ -196,6 +202,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
   switch (action.do) {
     case "write":
       return doWrite(begun, state, action.line);
+    case "pause":
+      return pause(begun, action.reason, action.text);
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
@@ -275,6 +283,8 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     unstable: suites.flatMap((one) => one.known?.unstable ?? []),
   };
   const duration_ms = elapsed();
+  // They may have read the files of another branch: they are run again once the project is back.
+  if (await pausedAway(begun, state)) return;
   const put_back = await doOthers(begun, state, { tests, before });
   // The first that did not end well says it for all, one that did not end at all before the others.
   const bad = suites.find((one) => one.exit === null) ?? suites.find((one) => one.exit !== 0);
@@ -318,16 +328,13 @@ function rewrites({ accepted, sample, tried }: State, put_back: readonly string[
 }
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
-async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch">) {
+async function doBranch(begun: Begun, run: Run, { line }: Of<"branch">) {
+  const { top, journal } = begun;
   const { origin, branch, commit } = run.created.repositories.main;
   // A stop between the branch and its line: it is made, and the project is on it.
   const at = await position(top);
   const made = beforeCode(run) && at.branch === branch && at.commit === commit;
-  const moved = made ? null : await movedTo(top, run);
-  if (moved) {
-    journal.add(givenUp("project-moved", moved));
-    return;
-  }
+  if (!made && (await pausedAway(begun, run))) return;
   // The runs of a wave are on one branch, which the first of them has made; a run that goes back has its own already.
   if (!made && origin !== branch && beforeCode(run)) await onNewBranch(top, branch);
   journal.add(line);
@@ -346,7 +353,9 @@ async function doLaunch(
   const again = state.launch;
   const run = state.what === "run" ? state : null;
   const began = mayChange(activity) ? run?.began : null;
-  const restore = again?.started.restore ?? (await takePoint(top));
+  // But what a reader wrote is put back already, and what the human gave since is not its own.
+  const same = again && (mayChange(activity) || !again.changed) ? again.started.restore : null;
+  const restore = same ?? (await takePoint(top));
   // One that was cut gave nothing to correct: what it was itself told is said again.
   const once = again?.cut ? state.refused : again;
   const begunBy = again?.cut && mayChange(activity) ? await changedSince(top, restore) : null;

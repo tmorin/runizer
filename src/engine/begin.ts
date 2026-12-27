@@ -12,6 +12,7 @@ import {
   leavesNothing,
   notOurs,
   type Problem,
+  pausedBy,
   Refusal,
   type Seen,
   type Suite,
@@ -69,7 +70,9 @@ async function goOn(place: string): ReturnType<typeof begin> {
     ]);
   }
   journal.forgetDefect();
-  const set_up = keptSetUp(top);
+  // To give a right is to change one: once named, they are taken as they are (CG-24).
+  const named = ["set-up-changed", "right-missing"].includes(pausedBy(lines)?.reason ?? "");
+  const set_up = named ? setUpOf(top, journal) : keptSetUp(top);
   if (!set_up)
     throw new Refusal("CG-24", [
       {

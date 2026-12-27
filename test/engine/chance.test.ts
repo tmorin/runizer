@@ -119,6 +119,11 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
   switch (action.do) {
     case "write":
       return [action.line];
+    case "pause":
+      return [
+        { ...exampleOf("paused"), reason: action.reason, text: action.text },
+        { ...exampleOf("resumed"), after: "pause" },
+      ];
     case "branch":
       return [action.line];
     case "commit":

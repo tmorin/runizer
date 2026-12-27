@@ -113,13 +113,20 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   );
   project.write(".gitignore", "junit.xml\njunit.xml.d\n");
   project.commit();
-  const { stdout } = project.wave();
+  const at = project.git("rev-parse", "HEAD");
+  assert.match(
+    project.wave().stdout,
+    /To put right: the project is now on main at \w+, and this work on main at \w+: .*git reset --soft/,
+  );
+  project.git("reset", "-q", "--soft", at);
+  project.agentsAnswer({ result: { ...findings, outcome: "handed-back", reason: "no" } });
+  const { stdout } = project.runizer("start");
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /L1: 1 files that git ignores were written.*junit\.xml\.d\/a/);
   assert.match(page, /L1: `src\/total\.js`; a copy is in/);
-  assert.match(page, /Left by an agent\n\n- L2: `src\/x\.js`/);
+  assert.match(page, /- L2: `src\/x\.js`; a copy is in/);
+  assert.doesNotMatch(page, /local\/lock/);
   for (const text of [page, stdout]) {
-    assert.match(text, /the project is now on main at/);
     assert.doesNotMatch(text, /[Nn]othing is changed|changed nothing/);
   }
 });

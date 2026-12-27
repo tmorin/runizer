@@ -71,7 +71,7 @@ One change, one reading by a fresh agent, one commit (DR-20, DR-21). The program
 
 **The hardest is change 1,** and it holds the version: 2 to 6 are ways to stop, that all go on by it. The kills are a script with the false harness, played whole at the end of **each** change, as each one adds kinds of lines; a part of them, taken by chance, is in the ordinary checks.
 
-**Removed on the way:** the list of causes that close a wave though its work is not at fault; the start refused "until the lock is removed by hand", with its advice; the page that says "given up, and here is the question".
+**Removed on the way:** the causes that close a wave and only have to be put right; those left of this list go with the questions (change 4); the start refused "until the lock is removed by hand", with its advice; the page that says "given up, and here is the question".
 
 ## 4. The real trials (S-165)
 

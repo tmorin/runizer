@@ -49,7 +49,7 @@ function end(outcome: Outcome): void {
   if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
   else if (outcome.outcome === "ended")
     say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));
-  else if (outcome.outcome === "paused") say(paused(outcome.state));
+  else if (outcome.outcome === "paused") say(paused(outcome.state, outcome.lines, outcome.words));
   else say(stopped(outcome.state, outcome.defect));
   if ("defect" in outcome && outcome.defect !== null) process.exitCode = EXIT.defect;
   else

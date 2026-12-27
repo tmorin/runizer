@@ -4,12 +4,15 @@ import { SET_UP } from "../agents/index.ts";
 import {
   type Action,
   beforeCode,
+  beforePause,
   filesSaid,
   type Held,
   LOCAL,
   listOfTexts,
+  type Pause,
   passedIn,
   plannedFiles,
+  RESTORE,
   type Results,
   type Run,
   readHalfDone,
@@ -18,7 +21,7 @@ import {
   TRIES_IN,
 } from "../domain/index.ts";
 import { imprint, read, removeFolder, removeWhole, write } from "../files/index.ts";
-import type { Journal } from "../journal/index.ts";
+import { type Journal, keepLock } from "../journal/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
 import {
@@ -59,8 +62,6 @@ export function setUpChanged({ top, journal, set_up }: Begun): string[] {
   return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
 }
 
-/** The restore points, and what a stop in the middle of a change needs. */
-export const RESTORE = join(LOCAL, "restore");
 const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");
 /** On disk, as a stop must not make those that an agent changed pass for those of the human (CG-24). Written
  * again before each action, as an agent can write there. */
@@ -73,21 +74,51 @@ export const keptSetUp = (top: string): Begun["set_up"] | undefined => readSetUp
 /** Whole or not at all: its absence says that the work is over. */
 export const forgetRestore = (top: string): void => removeWhole(join(top, RESTORE));
 
+/** What a launch may have written over in `local/`: the next program would believe it (CG-06, CG-24). */
+export function keepOurs(begun: Begun): void {
+  // First: a lock that is not ours any more stops all.
+  keepSetUp(begun);
+  keepLock(begun.top, begun.held);
+}
+
+/** The work stops at this line, and goes on at the next start (CG-91, CG-93). */
+export async function pause(begun: Begun, reason: Pause["reason"], text: string): Promise<void> {
+  keepOurs(begun);
+  begun.journal.add({
+    ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS) },
+    files: await takePoint(begun.top),
+  });
+}
+/** The rest is in the raw output. */
+export const LONGEST_WORDS = 1000;
+
+/** Somebody went to another branch or commit: the work waits until the project is back. Nothing blocks a closing (WV-91). */
+export async function pausedAway(begun: Begun, state: State): Promise<boolean> {
+  const moved = state.state === "closing" ? null : await movedSince(begun.top, state);
+  if (moved !== null) await pause(begun, "project-moved", moved);
+  return moved !== null;
+}
+
 /** Files are about to be moved: a stop in the middle, and they are as they were at `point` again (EN-37). */
 export async function aboutToMove(begun: Begun, point: Point, paths: readonly string[]): Promise<void> {
   const { top, journal, held } = begun;
-  const n = journal.read().lines.at(-1)?.n;
+  const n = beforePause(journal.read().lines)?.n;
   write(halfDone(top), JSON.stringify({ wave: held.wave, n, ...(await position(top)), point, paths }));
 }
 
 /** The files that the last program was moving when it was cut are as before again. Returns where the copies are, if one was made. */
-export async function undoHalfDone({ top, journal, held }: Begun): Promise<string | null> {
+export async function undoHalfDone(begun: Begun, state: State): Promise<string | null> {
+  const { top, journal, held } = begun;
   const half = readHalfDone(read(halfDone(top)) ?? "");
-  if (half?.wave !== held.wave || half.n !== journal.read().lines.at(-1)?.n) return null;
+  if (half?.wave !== held.wave || half.n !== beforePause(journal.read().lines)?.n) return null;
   const { point, paths, branch, commit } = half;
   // Somebody went elsewhere since: these files are not those of before (CG-14).
   const at = await position(top);
-  if (at.branch !== branch || at.commit !== commit) return null;
+  if (at.branch !== branch || at.commit !== commit) {
+    if (state.state !== "closing" && state.state !== "closed")
+      await pause(begun, "project-moved", awayFrom(at, branch, commit));
+    return null;
+  }
   const moved = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
   const copies = journal.copiesOf(`cut-${half.n}`);
   await putBack(top, point, moved, copies);
@@ -164,16 +195,24 @@ export async function movedSince(top: string, work: State): Promise<string | nul
 }
 
 /** Where the project went, if it is not any more where this work is. `commit`: another one than that of its start. */
-export async function movedTo(
+async function movedTo(
   top: string,
   state: State,
   commit: string | null = state.created.repositories.main.commit,
 ): Promise<string | null> {
   const now = await position(top);
-  return now.branch === branchOf(state) && now.commit !== null && now.commit === commit
+  const branch = branchOf(state);
+  return now.branch === branch && now.commit !== null && now.commit === commit
     ? null
-    : `the project is now on ${now.branch ?? "no branch"} at ${now.commit}`;
+    : awayFrom(now, branch, commit);
 }
+type Position = Awaited<ReturnType<typeof position>>;
+const awayFrom = (now: Position, branch: string | null, commit: string | null): string =>
+  `the project is now on ${now.branch ?? "no branch"} at ${now.commit}, and this work on ${branch ?? "no branch"}${commit ? ` at ${commit}` : ""}: ${
+    now.branch !== branch
+      ? `git switch ${branch}`
+      : `keep what was committed since if you need it (git branch <a name>), then git reset --soft ${commit}, which changes no file`
+  }`;
 
 /** What moved during a launch: undone if it had to change nothing (CG-14), with a copy (CG-8A). */
 export async function doCompare(
@@ -183,6 +222,8 @@ export async function doCompare(
   { launch: name, restore, undo: mayUndo, ...action }: Compare,
 ) {
   const { top, journal } = begun;
+  // What it wrote is looked at once the project is back.
+  if (await pausedAway(begun, state)) return;
   // What the code changes is seen as a whole, from its first launch.
   const { began, changed: before } =
     state.what === "run" && !mayUndo ? state : { began: null, changed: null };
@@ -200,16 +241,20 @@ export async function doCompare(
   const seen = mayUndo ? null : await unseenSince(top, since, after);
   const during = began ? (await between(top, restore, after)).map((one) => one.path) : [];
   const ours = [...during, ...(before?.files.map((one) => one.path) ?? [])];
+  // Not a part of the change, and not put back either: the human may have given a right. They are named next (CG-24).
+  const set_up = [...begun.set_up.keys(), ...setUpOf(top, journal).keys()];
   let changes = all.filter(
     ({ how, path }) =>
+      !set_up.includes(path) &&
       // What moved between two launches is of the tests or of somebody else, and was said.
-      (!began || ours.includes(path)) && (how !== "added" || !seen?.ignored.includes(path)),
+      (!began || ours.includes(path)) &&
+      (how !== "added" || !seen?.ignored.includes(path)),
   );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
   const unnamed = mayUndo
     ? []
-    : namedByNobody(begun, changes, [
+    : namedByNobody(top, changes, [
         ...plannedFiles(results),
         ...(before?.files.map((one) => one.path) ?? []),
         ...(filesSaid(journal.raw(name)) ?? changes.map((one) => one.path)),
@@ -275,17 +320,14 @@ export async function doCompare(
 }
 
 /**
- * What a build or a try left (RN-51): changed, and neither planned nor said. What sets up an agent stops the run
- * (CG-24); a rule of what git ignores would let out what it hid.
+ * What a build or a try left (RN-51): changed, and neither planned nor said. A rule of what git ignores would let out
+ * what it hid.
  */
-function namedByNobody(begun: Begun, changes: readonly Change[], named: readonly string[]): Change[] {
-  const names = named.map((one) => relative(begun.top, resolve(begun.top, one)));
-  const set_up = setUpChanged(begun);
+function namedByNobody(top: string, changes: readonly Change[], named: readonly string[]): Change[] {
+  const names = named.map((one) => relative(top, resolve(top, one)));
   return changes.filter(
     ({ path }) =>
-      basename(path) !== ".gitignore" &&
-      !set_up.includes(path) &&
-      !names.some((one) => path === one || path.startsWith(`${one}/`)),
+      basename(path) !== ".gitignore" && !names.some((one) => path === one || path.startsWith(`${one}/`)),
   );
 }
 

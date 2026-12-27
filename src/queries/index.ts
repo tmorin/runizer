@@ -6,6 +6,7 @@ import {
   isPaused,
   type Line,
   leavesNothing,
+  RESTORE,
   type State,
   stateAfter,
 } from "../domain/index.ts";
@@ -15,7 +16,17 @@ import { now, sleep } from "../process/index.ts";
 
 import { statusOf } from "../report/index.ts";
 
-export { ending, followed, goesOn, paused, refused, stopped, whereIs, willDo } from "../report/index.ts";
+export {
+  ending,
+  followed,
+  goesOn,
+  lastWords,
+  paused,
+  refused,
+  stopped,
+  whereIs,
+  willDo,
+} from "../report/index.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;
@@ -37,7 +48,7 @@ export function status(place: string): string {
   const journal = new Journal(top, held.wave, now);
   const { lines } = journal.read();
   const defect = journal.defect ?? null;
-  return statusOf({ id: held.wave, lines, works: works(top, held), defect });
+  return statusOf({ id: held.wave, lines, works: works(top, held), defect, words: journal.words });
 }
 
 export interface Followed {
@@ -69,7 +80,8 @@ export async function follow(
     const state = stateAfter(lines);
     // Its last line comes before its commit: once all is done, it has also freed the folder.
     if (state && gone) {
-      const unfinished = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
+      const kept = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
+      const unfinished = kept || exists(join(top, RESTORE));
       const over = isOver(state) && !unfinished;
       return { state, lines, how: over ? "over" : isPaused(lines) && up_to > from ? "paused" : "cut" };
     }

@@ -168,10 +168,11 @@ for (const [what, answers] of SET_UP)
     const { stdout } = project.runizer("start", "--run", "x");
     assert.match(stdout, /set-up files changed since the start: (\.runizer|\.claude|\.mcp\.json)/);
     assert.equal(project.launches().length, answers.length + 1);
-    assert.match(stdout, /Nothing is committed/);
+    assert.match(stdout, /is paused in /);
+    assert.equal(project.git("log", "--all", "--format=%s"), "First commit\nFirst commit");
   });
 
-test("CG-24 a set-up file left by an agent that hands back is said, and is not taken for that of the next start", (t) => {
+test("CG-24 a set-up file left by an agent that hands back is said, and taken only by a second start", (t) => {
   const project = new Project(t);
   const back = { ...needs(), outcome: "handed-back", reason: "no" };
   project.write(".gitignore", "junit.xml\n.claude\n");
@@ -181,7 +182,8 @@ test("CG-24 a set-up file left by an agent that hands back is said, and is not t
     project.runizer("start", "--run", "x").stdout,
     /set-up files changed.*\.claude\/settings\.json/,
   );
-  assert.match(project.runizer("start", "--run", "x").stdout, /left its files.*set-up files changed/);
+  assert.match(project.runizer("start", "--run", "x").stdout, /Refused[\s\S]*is not over in this folder/);
+  assert.match(project.runizer("start").stdout, /Given up: needs: handed back: no/);
 });
 
 test("CG-24 what a tool leaves deeper, or in the working folders of others, sets nothing up", (t) => {

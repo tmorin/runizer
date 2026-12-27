@@ -62,7 +62,7 @@ test("CG-14 the human goes to another branch during the needs: none of its files
     runs: ["sh", "-c", "git switch -q feature; echo > staged; git add staged"],
   });
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /Given up: needs: the project is now on feature/);
+  assert.match(run.stdout, /To put right: the project is now on feature/);
   assert.equal(project.status(), "A  staged");
   assert.equal(project.read("only-there.txt"), "x");
 });
@@ -74,10 +74,7 @@ test("EN-39 the human goes to another branch while the tests run: none of its fi
   project.commit();
   project.git("switch", "-q", "main");
   project.agentsAnswer({ result: needs() });
-  assert.match(
-    project.runizer("start", "--run", "x").stdout,
-    /Given up: needs: the project is now on feature/,
-  );
+  assert.match(project.runizer("start", "--run", "x").stdout, /To put right: the project is now on feature/);
   assert.equal(project.status(), "");
   assert.equal(project.read("snapshot.txt"), "of the feature");
 });

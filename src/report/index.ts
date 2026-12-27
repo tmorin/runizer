@@ -12,6 +12,7 @@ import {
   moving,
   nameOf,
   type Problem,
+  pausedBy,
   STEPS,
   type State,
   stateAfter,
@@ -80,7 +81,7 @@ function sayContent(line: LineContent): string | null {
     case "noted":
       return shown(line.text);
     case "paused":
-      return "paused, as asked";
+      return line.reason === "asked" ? "paused, as asked" : `paused: ${shown(line.text)}${waits(line)}`;
     case "resumed":
       return `goes on, after a ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}`;
     case "statement-written":
@@ -103,6 +104,8 @@ function sayContent(line: LineContent): string | null {
       return null;
   }
 }
+const waits = ({ reason }: LineOf<"paused">): string =>
+  reason === "harness-unavailable" ? "; it is tried again every 30 minutes" : "";
 /** Said before any of them is run: it is so outside the rights that the harness gives to its agents. */
 function saidFound({ result }: LineOf<"accepted">): string {
   const each = suitesIn(result).flatMap((one) => [
@@ -158,14 +161,14 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
   return all === null ? "tokens unknown" : `${tokensSaid(all)} tokens written`;
 }
 
+export const lastWords = (last: string): string =>
+  last.trim() ? ["\nThe last program said:", ...last.trim().split("\n").map(shown)].join("\n  ") : "";
+
 /** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
 export function ending(run: State, every: readonly Line[], defect: string | null, last: string): string {
   const { id } = run.created;
   const over = run.what === "wave" ? run.result === "reached" : run.reason === null;
-  const heard =
-    over || !last.trim()
-      ? ""
-      : ["\nThe last program said:", ...last.trim().split("\n").map(shown)].join("\n  ");
+  const heard = over ? "" : lastWords(last);
   const { branch } = run.created.repositories.main;
   const rows =
     run.what === "wave"
@@ -199,7 +202,13 @@ export function stopped(state: State | null, defect: string | null): string {
   return `${where}${words(defect)}`;
 }
 const GO_ON = "`runizer start`, without a need, goes on with it.";
-export const paused = (state: State): string => `${state.created.id} is paused ${placeOf(state)}. ${GO_ON}`;
+/** What is to be put right, with the words of the harness if they say how (CG-B9). */
+export function paused(state: State, lines: readonly Line[], last: string): string {
+  const by = pausedBy(lines);
+  const what = by && by.reason !== "asked" ? `\nTo put right: ${shown(by.text)}.` : "";
+  const heard = by?.reason === "right-missing" ? lastWords(last) : "";
+  return `${state.created.id} is paused ${placeOf(state)}.${what}${heard}${what ? "\nThen " : " "}${GO_ON}`;
+}
 
 /** To be read after "stopped", "works". */
 function placeOf(state: State): string {
@@ -217,7 +226,13 @@ export const whereIs = (state: State): string =>
 
 /** Where it is; what is awaited, with the line to type; what moves; time and tokens (spec-06, section 7). */
 export function statusOf(
-  work: { id: string; lines: readonly Line[]; works: boolean; defect: string | null } | null,
+  work: {
+    readonly id: string;
+    readonly lines: readonly Line[];
+    readonly works: boolean;
+    readonly defect: string | null;
+    readonly words: string;
+  } | null,
 ): string {
   if (!work) return 'No work in this folder. To begin one: runizer start "<what you need>"';
   const { id, lines, works } = work;
@@ -231,10 +246,17 @@ export function statusOf(
     const where = left
       ? `${id} is over, and left its files in this folder. ${howToGoOn(true)}`
       : isPaused(lines)
-        ? paused(state)
+        ? paused(state, lines, work.words)
         : stopped(state, work.defect);
     return [where, ...stopsSaid(lines), inAll(lines)].join("\n");
   }
+  const by = pausedBy(lines);
+  if (by?.reason === "harness-unavailable")
+    return [
+      `${id} waits, ${placeOf(state)}, since ${by.at.slice(11, 19)}: ${by.text}${waits(by)}.${lastWords(work.words)}`,
+      "To try at once: runizer pause, then runizer start.",
+      inAll(lines),
+    ].join("\n");
   const { launch, tests } = moving(state);
   const moves =
     launch && !launch.ended

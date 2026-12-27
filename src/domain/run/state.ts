@@ -1,6 +1,15 @@
 // The state of a run, computed from the lines alone (CG-01).
 import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from "../line.ts";
-import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
+import {
+  backTo,
+  type Common,
+  evolveLoop,
+  evolvePaused,
+  impossible,
+  isOfLoop,
+  isOver,
+  newly,
+} from "../loop.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, type Tested, UNTESTED } from "../tests.ts";
@@ -99,7 +108,7 @@ export function evolve(run: Run, line: Line): Run {
     case "foreign-change":
       return run;
     case "paused":
-      return run;
+      return evolvePaused(run, line);
     case "resumed":
       return goneOn(run);
     case "noted":

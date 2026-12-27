@@ -7,9 +7,11 @@ import {
   isInVain,
   judge,
   judgeStep,
+  type Line,
   type LineContent,
   type LineOf,
   saidBy,
+  stopsHere,
 } from "../../src/domain/index.ts";
 import { exampleOf, ONE_OF_EACH } from "../tools/lines.ts";
 import { ASK, NOWHERE } from "../tools/results.ts";
@@ -239,8 +241,8 @@ test("CG-14 CG-24 WV-51 what stopped a run stops the wave, unless it is of its o
     ...["tests-not-green", "check-not-seen", "commit-refused"],
   ];
   const others = [
-    ...["harness-unavailable", "right-missing", "git-moved", "set-up-changed", "foreign-changed"],
-    ...["too-many-files", "project-moved", "changed-since", "commit-changed", "check-not-run"],
+    ...["git-moved", "foreign-changed"],
+    ...["too-many-files", "changed-since", "commit-changed", "check-not-run"],
     ...["one-test-not-run", "one-test-not-seen", "change-not-seen"],
   ];
   const { statements } = EXAMPLES.roadmap;
@@ -332,4 +334,14 @@ test("WV-90 a criterion is in vain only if some runs promise it, and none of the
   assert.equal(vain([done, lost], promises("r01", "r02")), false);
   assert.equal(vain([done, lost], promises("r02", "r03")), true);
   assert.equal(vain([done, lost], []), false);
+});
+
+test("CG-91 the stops at one place are counted, those of a wait for the harness left out", () => {
+  const paused = exampleOf("paused");
+  const resumed = exampleOf("resumed");
+  const busy = { ...paused, reason: "harness-unavailable" };
+  const count = (...all: object[]) => stopsHere(all.map((one, n) => ({ n, at: "", ...one }) as Line));
+  assert.equal(count(paused, resumed, resumed), 2);
+  assert.equal(count(paused, resumed, busy, resumed), 1);
+  assert.equal(count(paused, resumed, exampleOf("accepted"), resumed), 1);
 });

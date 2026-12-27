@@ -16,6 +16,7 @@ export {
   ofPart,
   ofWave,
   type Part,
+  RESTORE,
   type RunActivity,
   readLine,
   reads,
@@ -29,7 +30,7 @@ export {
   WAVES,
   type WaveActivity,
 } from "./line.ts";
-export { type Common, isOver, stopped, suitesIn } from "./loop.ts";
+export { type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
@@ -93,16 +94,18 @@ export {
   whyNotSeen,
 } from "./tests.ts";
 export { VERSION } from "./version.ts";
-export { byReading, isInVain, notMade } from "./wave/closing.ts";
+export { byReading, isInVain, makesCommit, notMade } from "./wave/closing.ts";
 export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
+  beforePause,
   isPaused,
   leavesNothing,
   linesOf,
   missing,
   moving,
+  pausedBy,
   reviewOf,
   type State,
   stateAfter,

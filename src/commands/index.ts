@@ -9,7 +9,7 @@ import {
 } from "../domain/index.ts";
 import { Journal, works } from "../journal/index.ts";
 import { askToPause, isAlive, launchAround, now, startApart } from "../process/index.ts";
-import { type Followed, follow, goesOn, whereIs, workAt } from "../queries/index.ts";
+import { type Followed, follow, goesOn, lastWords, whereIs, workAt } from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
 const ENGINE = new URL(
@@ -28,7 +28,12 @@ export type Outcome =
       readonly defect: string | null;
       readonly words: string;
     }
-  | { readonly outcome: "paused"; readonly state: State }
+  | {
+      readonly outcome: "paused";
+      readonly state: State;
+      readonly lines: readonly Line[];
+      readonly words: string;
+    }
   /** The work stopped before its end: `defect`, if it could say why. */
   | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
 
@@ -50,11 +55,16 @@ export async function start(
     const before = journal.read().lines.filter((one) => one.n <= answer.from);
     say(answer.goes_on ? goesOn(answer.held.wave, before) : `${answer.held.wave} works: followed here.`);
   }
-  return asOutcome(journal, await follow(answer.top, journal, answer.held, answer.from, show));
+  const tell = (line: Line) => {
+    show(line);
+    // Nobody types anything: these words are all that says how long it may last (CG-92).
+    if (line.kind === "paused" && line.reason === "harness-unavailable") say(lastWords(journal.words).trim());
+  };
+  return asOutcome(journal, await follow(answer.top, journal, answer.held, answer.from, tell));
 }
 
 function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {
-  if (how === "paused") return { outcome: "paused", state };
+  if (how === "paused") return { outcome: "paused", state, lines, words: journal.words };
   if (how === "cut") return { outcome: "stopped", state, defect: journal.defect ?? null };
   return { outcome: "ended", state, lines, defect: journal.defect ?? null, words: journal.words };
 }

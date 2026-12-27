@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { lstatSync, readdirSync } from "node:fs";
+import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hook, page, toType, type } from "../tools/ends.ts";
@@ -232,37 +232,31 @@ test("WV-50 WV-51 a run given up is put back, its work kept in git; those that n
   assert.equal(project.git("branch", "--show-current"), "main");
 });
 
-test("CG-14 CG-B9 what would stop the next run too closes the wave at once, and nothing is put back", (t) => {
+test("CG-14 a run given up that touched a file of the human closes the wave at once, and nothing is put back", (t) => {
   const [asked, wrote] = run("two");
-  const cases: [string, object, RegExp][] = [
-    ["the harness goes away", { status: 429 }, /r02 was given up: the harness is unavailable/],
-    [
-      "a right is missing",
-      { ...NO, refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] },
-      /r02 was given up: the harness does not let an agent/,
-    ],
-    [
-      "a file of the human is touched",
-      { ...NO, files: { ...wrote.files, "notes.txt": "gone" } },
-      /r02 was given up/,
-    ],
-  ];
-  for (const [what, answer, expected] of cases) {
-    const project = new Project(t);
-    project.write("notes.txt", "mine");
-    project.agentsAnswer(...FOUR, ...run("one"), asked, { files: wrote.files ?? {}, ...answer });
-    const { stdout } = project.wave();
-    assert.match(stdout, expected, what);
-    assert.equal(project.launches().length, 12, what);
-    assert.ok(project.git("status", "--porcelain").includes("src/two.js"), what);
-    assert.notEqual(project.held(), null, what);
-    // The line that puts its files aside keeps the branch, and what is on it.
-    const [aside, keep] = toType(project, "wave").slice(0, 2);
-    assert.ok(!aside?.includes("branch -D"), aside);
-    type(project, aside);
-    assert.equal(project.held(), null, what);
-    if (what.startsWith("the harness")) type(project, keep);
-  }
+  const project = new Project(t);
+  project.write("notes.txt", "mine");
+  const files = { ...wrote.files, "notes.txt": "gone" };
+  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files });
+  assert.match(project.wave().stdout, /r02 was given up/);
+  assert.equal(project.launches().length, 12);
+  assert.ok(project.git("status", "--porcelain").includes("src/two.js"));
+  assert.notEqual(project.held(), null);
+  // The line that puts its files aside keeps the branch, and what is on it.
+  const [aside] = toType(project, "wave");
+  assert.ok(!aside?.includes("branch -D"), aside);
+  type(project, aside);
+  assert.equal(project.held(), null);
+});
+
+test("CG-B9 CG-91 a right is missing in a run: given, this run goes on, and those after it are made", (t) => {
+  const [asked, wrote, read] = run("two");
+  const project = new Project(t);
+  const refused = [{ tool_name: "Bash", tool_input: { command: "make" } }];
+  const no = { ...NO, files: wrote.files ?? {}, refused };
+  project.agentsAnswer(...ROADMAP, ...run("one"), asked, no, wrote, read, ...run("three"), ...END);
+  assert.match(project.wave().stdout, /is paused in code of r02\.\nTo put right: the harness does not let/);
+  assert.match(project.runizer("start").stdout, /the commits of 3 runs, then that of the closing/);
 });
 
 test("WV-51 a run whose criterion was already true, and refused by its reader, has nothing to put back", (t) => {
@@ -286,13 +280,13 @@ test("WV-51 a run whose criterion was already true, and refused by its reader, h
   assert.match(stdout, /the commits of 2 runs/);
 });
 
-test("CG-14 a hook that refuses the commit and moves the project: nothing is put back", (t) => {
+test("CG-14 CG-91 a hook that refuses the commit and moves the project: nothing is put back until it is back", (t) => {
   const project = new Project(t);
   const mine = "git commit -q --allow-empty -m mine --no-verify";
   hook(project, "commit-msg", `if grep -q two $1; then ${mine}; exit 1; fi`);
   project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"), ...END);
   const { stdout } = project.wave();
-  assert.match(stdout, /objective not reached: the project is now on/);
+  assert.match(stdout, /To put right: the project is now on/);
   assert.equal(project.read("src/two.js"), run("two")[1].files?.["src/two.js"]);
   assert.notEqual(project.held(), null);
 });
@@ -368,10 +362,13 @@ test("CG-24 WV-95 what an agent changes in the folder of another work is in no c
   project.write(`${other}/result.md`, "Done.\n");
   project.git("add", ".");
   project.git("commit", "-qm", "an older work");
-  const [asked, wrote] = run("two");
+  const [asked, wrote, read] = run("two");
   const runs = ["sh", "-c", `echo false >> ${other}/result.md; echo new > ${other}/wave.md`];
-  project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, runs });
-  assert.match(project.wave().stdout, /set-up files changed since the start: .*result\.md/);
+  project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, runs }, read, ...run("three"), ...END);
+  assert.match(project.wave().stdout, /To put right: set-up files changed since the start: .*result\.md/);
+  project.git("checkout", "--", other);
+  rmSync(join(project.top, other, "wave.md"));
+  assert.match(project.runizer("start").stdout, /the commits of 3 runs/);
   assert.match(project.git("log", "-1", "--format=%s"), /^closing of/);
   assert.equal(project.git("show", `HEAD:${other}/result.md`), "Done.");
   assert.doesNotMatch(project.git("ls-tree", "-r", "--name-only", "HEAD"), /1234\/wave\.md/);

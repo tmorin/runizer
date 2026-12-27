@@ -137,6 +137,26 @@ export function pauseWhenAsked(): void {
     for (const stop of moving) stop();
   });
 }
+/** A pause ends it. The clock is looked at each minute: the time when the machine slept counts too (EN-40). */
+export async function sleepUnlessPaused(duration_ms: number): Promise<void> {
+  const until = Date.now() + duration_ms;
+  for (let left = duration_ms; left > 0; left = until - Date.now())
+    await new Promise<void>((resolve, reject) => {
+      if (pause_asked) return reject(new PauseAsked());
+      const stop = () => {
+        clearTimeout(timer);
+        reject(new PauseAsked());
+      };
+      const timer = setTimeout(
+        () => {
+          moving.delete(stop);
+          resolve();
+        },
+        Math.min(left, 60_000),
+      );
+      moving.add(stop);
+    });
+}
 export const askToPause = ({ pid }: Living): void => void orGone(() => process.kill(pid, "SIGTERM"));
 
 const MARK = "RUNIZER_LAUNCH";

@@ -1,15 +1,16 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
 import { join, relative } from "node:path";
 import {
+  beforePause,
   type Line,
   type LineContent,
   type LineOf,
   leavesNothing,
+  makesCommit,
   type Results,
   type Run,
   type State,
   stateAfter,
-  stopped,
   type Wave,
   workOf,
 } from "../domain/index.ts";
@@ -36,9 +37,10 @@ import {
   type Begun,
   forgetRestore,
   keepSetUp,
+  LONGEST_WORDS,
   movedSince,
-  movedTo,
   noLonger,
+  pausedAway,
   setUpChanged,
   setUpOf,
   undoHalfDone,
@@ -51,16 +53,13 @@ export async function doBegin(begun: Begun, state: State, run: string, resultsOf
   if (state.what !== "wave") throw new Error("only a wave has runs");
   // One that ended without a commit has its pages here, before the next one.
   writePages(begun, resultsOf);
-  const moved = await movedSince(begun.top, state);
+  if (await pausedAway(begun, state)) return;
   const { commit } = await position(begun.top);
-  begun.journal.add(
-    moved !== null || commit === null
-      ? stopped(state, "project-moved", moved ?? "the project has no commit any more")
-      : {
-          ...{ kind: "state", of: "run", run, commit },
-          ...{ from: "not-started", to: "running", phase: "needs", why: "its-turn" },
-        },
-  );
+  if (commit === null) throw new Error("the project has no commit any more");
+  begun.journal.add({
+    ...{ kind: "state", of: "run", run, commit },
+    ...{ from: "not-started", to: "running", phase: "needs", why: "its-turn" },
+  });
 }
 
 /** What a run given up left goes away with a copy: the next one starts from the last commit (WV-50, WV-51). */
@@ -68,11 +67,7 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const { top, journal } = begun;
   const last = state.what === "wave" ? state.runs.at(-1) : state;
   if (!last?.began) throw new Error("nothing to put back");
-  const moved = await movedSince(top, state);
-  if (moved !== null) {
-    journal.add(stopped(state, "project-moved", moved));
-    return;
-  }
+  if (await pausedAway(begun, state)) return;
   // The second time, beside the first.
   const run = `${last.within?.run ?? "work"}${last.directions.length > 0 ? `-${last.directions.length + 1}` : ""}`;
   const { restore, at } = last.began;
@@ -116,12 +111,7 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
   const { top, journal } = begun;
   const { changed } = run;
   if (!changed) throw new Error("a commit without a change that was read");
-
-  const away = await movedTo(top, run);
-  if (away) {
-    journal.add(givenUp("project-moved", away));
-    return;
-  }
+  if (await pausedAway(begun, run)) return;
   // The tests have told theirs; what is left comes from somebody else (CG-88).
   const said = journal.read().lines.flatMap((one) => (one.kind === "foreign-change" ? one.files : []));
   const more = (await others(top, changed)).map((one) => one.path).filter((path) => !said.includes(path));
@@ -215,10 +205,10 @@ function saidOfWave({ journal }: Begun, made: Committed): void {
  */
 export async function endCommit(begun: Begun, state: State, resultsOf: ResultsOf): Promise<string | null> {
   const { top, journal } = begun;
-  const last = journal.read().lines.at(-1);
+  const last = beforePause(journal.read().lines);
   const work = state.what === "wave" && state.state !== "closed" ? state.runs.at(-1) : state;
   const ended = last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
-  if (!ended || !work || (work.what === "run" && !work.committed)) return undoHalfDone(begun);
+  if (!ended || !work || !makesCommit(work)) return undoHalfDone(begun, state);
   const { commit: start } = work.created.repositories.main;
   const from = work.what === "run" ? start : (work.closes_at ?? start);
   const paths = work.what === "run" ? (work.changed?.files ?? []).map((one) => one.path) : [];
@@ -231,10 +221,9 @@ export async function endCommit(begun: Begun, state: State, resultsOf: ResultsOf
     else saidOfWave(begun, found.made);
     return null;
   }
-  const saved = await undoHalfDone(begun);
-  const moved = work.what === "run" ? await movedTo(top, work) : null;
-  if (moved) journal.add(givenUp("project-moved", moved, "done"));
-  else if (work.what === "run") await makeRun(begun, work, resultsOf);
+  if (work.what === "run" && (await pausedAway(begun, work))) return null;
+  const saved = await undoHalfDone(begun, state);
+  if (work.what === "run") await makeRun(begun, work, resultsOf);
   else await makeWave(begun, work);
   return saved;
 }
@@ -283,9 +272,6 @@ export const givenUp = (why: string, subject: string, from: "running" | "done" =
   ...{ kind: "state", of: "run", from, to: "given-up", why },
   subject: subject.slice(0, LONGEST_WORDS),
 });
-/** The rest is in the raw output. */
-export const LONGEST_WORDS = 1000;
-
 /** All the pages of these runs, and of their wave, by their names. */
 export function everyPage(
   lines: readonly Line[],

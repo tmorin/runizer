@@ -105,6 +105,8 @@ export const reads = (one: Activity): boolean => /^(review-|read-|verification$)
 export const LOCAL = ".runizer/local";
 /** What the project keeps of each wave, or run alone: the journal, and the pages made from it (S-173). */
 export const WAVES = ".runizer/waves";
+/** The restore points, and what a stop in the middle of a change needs: gone, all is done, its page too. */
+export const RESTORE = `${LOCAL}/restore`;
 /** Where any agent may try something, and write its logs: made for each launch, and removed after it (AG-14). */
 export const TRIES_IN = `${LOCAL}/try`;
 export const mayChange = (one: Activity): boolean => one === "task" || one === "light-work";
@@ -274,7 +276,14 @@ const contents = [
     saved: z.string().nullable(),
   }),
   /** Asked by a signal, `pause` or that of the machine (CG-93). `files`: their state, as somebody may work here meanwhile (CG-89). */
-  z.strictObject({ kind: z.literal("paused"), reason: z.enum(["asked"]), files: z.string() }),
+  z.strictObject({
+    kind: z.literal("paused"),
+    /** Asked, or something is to be put right (CG-91). */
+    reason: z.enum(["asked", "right-missing", "project-moved", "set-up-changed", "harness-unavailable"]),
+    /** What is to be put right. */
+    text: z.string(),
+    files: z.string(),
+  }),
   /** The work goes on after a stop (CG-91): what has no line of its end was cut (FM-52). */
   z.strictObject({
     kind: z.literal("resumed"),

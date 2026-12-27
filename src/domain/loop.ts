@@ -156,6 +156,7 @@ export const impossible = ({ created, state }: Common, line: Line): Error =>
   new Error(`line ${line.n}: ${line.kind} is impossible while the ${created.what} is ${state}`);
 
 export type LoopAction =
+  | Pause
   | { readonly do: "write"; readonly line: LineContent }
   | {
       readonly do: "launch";
@@ -175,6 +176,12 @@ export type LoopAction =
   /** Reads what a launch gave back, then writes if it is accepted. */
   | { readonly do: "judge"; readonly launch: string; readonly activity: Activity };
 
+/** The work stops at a line, for `reason`, with its files where they are (CG-91). */
+export interface Pause {
+  readonly do: "pause";
+  readonly reason: LineOf<"paused">["reason"];
+  readonly text: string;
+}
 export const write = (line: LineContent): LoopAction => ({ do: "write", line });
 
 /** `attempt`: one more than the readings that refused it (CG-10). */
@@ -197,6 +204,17 @@ export const stopped = ({ created, state }: Common, why: string, subject: string
         ...{ to: created.what === "run" ? "given-up" : "closing", why, subject },
       };
 
+/** What the human only has to put right closes nothing; at a closing, it is noted as the rest (WV-91). */
+export const halted = (state: Common, reason: Pause["reason"], text: string): LoopAction =>
+  state.state === "closing" ? write(stopped(state, reason, text)) : { do: "pause", reason, text };
+
+/** The launch that lacked a right, or a harness, is done again: another one goes on with its work (CG-46). */
+export function evolvePaused<S extends Common>(state: S, { reason }: LineOf<"paused">): S {
+  const { launch } = state;
+  const again = reason === "right-missing" || launch?.ended?.ended === "unavailable";
+  return again && launch ? { ...state, launch: { ...launch, cut: true } } : state;
+}
+
 /** A wrong form is asked once more (CG-15). Another failure stops the work, and says why. */
 export function afterLaunch(state: Common, launched: Launch): LoopAction {
   const { started, since, cut, ended, changed, judged } = launched;
@@ -207,20 +225,21 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
   // Whatever the launch says of itself, the files are looked at first.
   if (!changed) return { do: "compare", launch: name, since, restore, undo: !may_change };
   if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
-  if (ended.ended === "unavailable") return stop("harness-unavailable", "the harness is unavailable");
+  if (ended.ended === "unavailable")
+    return halted(state, "harness-unavailable", "the harness is unavailable");
   const onceMore = (why: string, gave: string) =>
     state.refused
       ? stop(why, `${activity}, asked twice, gave ${gave}`)
       : launch(state, activity, started.attempt, "malformed");
   const missing = rightMissing(ended);
   if (ended.ended === "no-result")
-    return missing ? stop("right-missing", missing) : onceMore("no-result", "no result");
+    return missing ? halted(state, "right-missing", missing) : onceMore("no-result", "no result");
   if (!judged) return { do: "judge", launch: name, activity };
   if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
   // A stop between this line and that of the result: it is judged again (EN-37).
   if (judged.instead === undefined) return { do: "judge", launch: name, activity };
   const instead = `${activity}: ${judged.instead}`;
-  return missing ? stop("right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
+  return missing ? halted(state, "right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
 }
 
 /** The agent did not end its work, and the harness stopped it (CG-B9). */

@@ -1,6 +1,6 @@
 // The verification of the whole, and the way back from it (spec-03, section 6).
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
@@ -98,8 +98,9 @@ test("AG-14 CG-B9 tries have a folder, emptied each time; the first agent writes
   const { stdout } = project.runizer("start", "--run", "x");
   assert.match(
     stdout,
-    /Given up: the harness does not let an agent write \(Write \.\/\.runizer\/local\/try\/first\.txt\)/,
+    /To put right: the harness does not let an agent write \(Write \.\/\.runizer\/local\/try\/first\.txt\)/,
   );
+  rmSync(join(project.top, ".runizer/local/lock"));
   project.agentsAnswer(
     { result: needs(), files },
     { result: work(), files: FILES, runs: ["cp", ".runizer/local/try/first.txt", "found.txt"] },

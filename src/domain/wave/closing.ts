@@ -7,7 +7,7 @@ import type { Action } from "../run/decide.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { lookUp, seenByTest, tests } from "../tests.ts";
 import type { Results } from "./judge.ts";
-import { awaited, moves, type Wave } from "./state.ts";
+import { awaited, moves, type State, type Wave } from "./state.ts";
 
 /** What only a reader can see. */
 export const byReading = (all: Statements["C"]) =>
@@ -20,9 +20,11 @@ export function close(wave: Wave, results: Results): Action {
   const next = C.length > 0 ? look(wave, results, C) : null;
   if (next) return next;
   const line = moves(wave, { to: "closed", why: "closed", result: resultOf(wave, C) });
-  // Without any commit before it, what is kept waits for the next one (WV-95).
-  return wave.runs.some((one) => one.committed) ? { do: "commit", line } : write(line);
+  return makesCommit(wave) ? { do: "commit", line } : write(line);
 }
+/** Without any commit of its runs, what is kept waits for the next one (WV-95). */
+export const makesCommit = (work: State): boolean =>
+  work.what === "run" ? work.committed : work.runs.some((one) => one.committed);
 
 function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
   const left = C.find((one) => !wave.checks[one.id]);

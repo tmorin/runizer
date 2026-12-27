@@ -68,11 +68,6 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
     /needs, asked twice, gave no result; and no direction.*\n[\s\S]*program said:\n {2}All is done!/,
   ],
   [
-    "CG-92 a harness unavailable",
-    { status: 429, words: "Limit reached" },
-    /unavailable\n[\s\S]*program said:\n {2}Limit reached/,
-  ],
-  [
     "CG-B9 a right missing",
     {
       words: "I may not",
@@ -96,7 +91,7 @@ test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words 
 });
 
 for (const [what, answer, said] of ENDS)
-  test(`${what} ends the run, which says why`, (t) => {
+  test(`${what} stops the run, which says why`, (t) => {
     const project = new Project(t);
     project.agentsAnswer(answer, answer, answer, answer);
     const run = project.runizer("start", "--run", "x");

@@ -68,12 +68,26 @@ const GAMES: Readonly<Record<string, Game>> = {
   },
 };
 
-/** Types `start` again until the work is over, as a human would. Returns how many times. */
-async function played(project: Project, folder: string, { form }: Game, at: readonly number[]) {
+/** Somebody is elsewhere when the work goes on, then back: nothing is lost (CG-91). Nothing waits at a closing (WV-91). */
+async function goesAway(project: Project) {
+  const branch = project.git("branch", "--show-current");
+  // As they are: the last line may be cut in its middle, and is promised in `next.json`.
+  const texts = [`${project.runs()[0]}/journal.jsonl`, `${project.local()}/next.json`];
+  const said = texts.map((one) => (project.has(one) ? project.read(one) : "")).join("");
+  if (!branch || !project.held() || !/"kind"/.test(said) || /to\\?":\\?"closing/.test(said)) return;
+  project.git("checkout", "-q", "--detach");
+  const { stdout } = project.runizer("start");
+  assert.match(stdout, / is paused [\s\S]*the project is now on no branch/);
+  project.git("checkout", "-q", branch);
+}
+
+/** Types `start` again until the work is over, as a human would. Returns how many times. `away`: once, after the first stop. */
+async function played(project: Project, folder: string, { form }: Game, at: readonly number[], away = false) {
   writeFileSync(join(folder, "asked.json"), JSON.stringify(at));
   rmSync(join(folder, "seen"), { force: true });
   let said = "";
   for (let times = 1; times <= 5; times += 1) {
+    if (times === 2 && away) await goesAway(project);
     const begun = project.runs().length > 0 || project.held() !== null;
     const child = project.runizerLeft("start", ...(begun ? [] : [...form, NEED]));
     child.stdout.setEncoding("utf8").on("data", (part) => {
@@ -149,18 +163,28 @@ for (const [name, game] of Object.entries(GAMES))
     assert.match(whole.project.read(`${whole.project.runs()[0]}/${game.page}`), game.ends);
     const moments = readFileSync(join(whole.folder, "seen"), "utf8").trim().split("\n");
     const by_chance = () => 1 + Math.floor(Math.random() * moments.length);
-    const stops = EVERY
-      ? // A pause waits for the end of the action: less often is enough.
-        moments.flatMap((_, index) => (index % 3 === 0 ? [[index + 1], [-index - 1]] : [[index + 1]]))
-      : // Then a second one, while it goes on after the first.
-        [1, -1, 1, -1].map((how) => [how * by_chance(), 1 + Math.floor(Math.random() * 60)]);
+    const stops: { at: number[]; away?: boolean }[] = EVERY
+      ? // A pause waits for the end of the action: less often is enough. Nor does all depend on where the project is.
+        moments.flatMap((_, index) => [
+          { at: [index + 1] },
+          ...(index % 3 === 0 ? [{ at: [-index - 1] }] : []),
+          ...(index % 3 === 1 ? [{ at: [index + 1], away: true }] : []),
+        ])
+      : [
+          // Then a second one, while it goes on after the first.
+          ...[1, -1, 1].map((how) => ({ at: [how * by_chance(), 1 + Math.floor(Math.random() * 60)] })),
+          { at: [by_chance()], away: true },
+        ];
     await Promise.all(
-      stops.map((at) =>
-        t.test(`${at.join(", then ")}: ${moments[Math.abs(at[0] ?? 1) - 1]}`, async (one) => {
-          const { project, folder } = prepared(one, game);
-          const { said } = await played(project, folder, game, at);
-          assert.deepEqual(endOf(project), awaited, said);
-        }),
+      stops.map(({ at, away }) =>
+        t.test(
+          `${at.join(", then ")}${away ? ", then away" : ""}: ${moments[Math.abs(at[0] ?? 1) - 1]}`,
+          async (one) => {
+            const { project, folder } = prepared(one, game);
+            const { said } = await played(project, folder, game, at, away);
+            assert.deepEqual(endOf(project), awaited, said);
+          },
+        ),
       ),
     );
   });
