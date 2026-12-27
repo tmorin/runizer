@@ -41,7 +41,11 @@ const pass = (line: string, name = "") => {
     const first = words.findIndex((word) => !/^[A-Z_]+=/.test(word));
     const [program = "", ...rest] = words.slice(first);
     if (!PROGRAMS.includes(program)) throw new Error(`not in the list of programs: ${program}`);
-    const env = { PATH, HOME, JAVA_HOME, LANG, ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))) };
+    // A project may be run by these programs; a text written by the agent may not.
+    const steers = words.slice(0, first).find((word) => /^(PATH|HOME|JAVA_HOME|LD_\w+|\w*OPTIONS|\w*OPTS|PYTHONSTARTUP)=/.test(word));
+    const text = rest.find((word) => /^(-[ecpr]|-pe|--eval|--print|--require|--import|--call)(=|$)/.test(word));
+    if (steers || text) throw new Error(`not played: ${steers ?? text}`);
+    const env = { PATH, HOME, JAVA_HOME, LANG, npm_config_yes: "false", ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))) };
     const ended = spawnSync(program, rest, { cwd: folder, env, encoding: "utf8", maxBuffer: 1 << 28, timeout: 20 * 60_000 });
     exit = ended.status ?? 1;
     out += ended.stdout + ended.stderr;
