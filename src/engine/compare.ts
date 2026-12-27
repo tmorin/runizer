@@ -70,21 +70,21 @@ type Compare = Extract<Action, { do: "compare" }>;
 
 /**
  * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows
- * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left.
+ * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left. Returns what is put back.
  */
 export async function doOthers(
   { top, journal }: Begun,
   state: State,
   { tests, before }: { tests: string; before: Point },
-): Promise<void> {
+): Promise<string[]> {
   const changed = state.what === "run" ? state.changed : null;
   const ours = changed?.files.map((one) => one.path) ?? [];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
-  if (await movedSince(top, state)) return;
+  if (await movedSince(top, state)) return [];
   // First: an ignored file that was staged by force would pass for a file of the project.
   await unstage(top);
   const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
-  if (since.length === 0) return;
+  if (since.length === 0) return [];
   const followed = new Set(await namesFollowed(top));
   const say = async (changes: Change[], put_back: boolean) => {
     if (changes.length === 0) return;
@@ -97,14 +97,13 @@ export async function doOthers(
       ...{ put_back, saved: changes.some((one) => one.how !== nothing) ? relative(top, copies) : null },
     });
   };
-  await say(
-    since.filter((one) => followed.has(one.path)),
-    true,
-  );
+  const theirs = since.filter((one) => followed.has(one.path));
+  await say(theirs, true);
   await say(
     since.filter((one) => !followed.has(one.path)),
     false,
   );
+  return theirs.map((one) => one.path);
 }
 
 export function branchOf(state: State): string {

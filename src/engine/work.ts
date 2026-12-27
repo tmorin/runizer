@@ -196,13 +196,13 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const suites = ran.map((one) => journal.clean(one));
   const seen = together(suites);
   const duration_ms = elapsed();
-  await doOthers(begun, state, { tests, before });
+  const put_back = await doOthers(begun, state, { tests, before });
   // The first that did not end well says it for all.
   const { exit, words } = suites.find((one) => one.exit !== 0) ?? { exit: 0, words: "" };
   journal.keepRaw(tests, { ...seen, words });
   const whys = suites.map(scope === "complete" ? whyNotGreen : whyNotSeen);
   const at = whys.findIndex((why) => why !== null);
-  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? absent;
+  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? absent ?? rewrites(state, put_back);
   journal.leaveWords(suites[at]?.words ?? "");
   journal.add({
     ...{ kind: "tests-ended", tests, duration_ms, exit },
@@ -218,6 +218,12 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     problem,
   });
 }
+
+/** At its first try, a command that an agent found: its tests would be green on files that no commit has (EN-39). */
+const rewrites = ({ accepted, sample }: State, put_back: readonly string[]): string | null =>
+  accepted["test-command"] && !sample && put_back.length > 0
+    ? `the test command changes files that git follows: ${put_back.slice(0, 5).join(", ")}`
+    : null;
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
 async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch">) {

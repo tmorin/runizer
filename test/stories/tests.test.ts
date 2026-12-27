@@ -211,6 +211,22 @@ test("CG-B7 what was found is shown before it is run, and its lines, once in the
   assert.doesNotMatch(next.stdout, /look for the test command again/);
 });
 
+test("EN-39 CG-1A a command found by an agent that rewrites a file of the project goes back to its author", (t) => {
+  const project = untold(t);
+  const run = `echo 'export const total = () => 0;' > src/other.js; ${SEARCHED.run}`;
+  project.write("src/other.js", "");
+  project.commit();
+  project.agentsAnswer(
+    ...[command({ suites: [{ ...SEARCHED, run }] }), pass, command(), pass, needs()].map((one) => ({
+      result: one,
+    })),
+  );
+  project.runizer("start", "--run", "x");
+  assert.match(project.launches()[2]?.brief ?? "", /changes files that git follows: src\/other\.js/);
+  assert.equal(activities(project)[4], "needs first");
+  assert.equal(project.read("src/other.js"), "");
+});
+
 test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", (t) => {
   const project = untold(t);
   project.write("src/total.js", "export const total = () => 1;\n");

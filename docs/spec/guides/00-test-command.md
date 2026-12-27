@@ -26,8 +26,8 @@
 | Question | Serious when |
 | --- | --- |
 | Is every suite of the project run, or left out with a true reason? | one is missing, and nobody says it |
-| Can each command be repeated without harm? | it writes outside the project, in a file that git follows, or to a service that others use |
+| Can each command be repeated without harm? | it writes outside the project, in a file that git follows, or to a service that others use; or `report`, whose files are removed at each pass, can name a file that is not a result |
 | Does it test the project as it is now, and not an old build? | a change would not be seen |
-| Would a red test be seen? | the command hides a failure, or runs a part of the tests only and does not say it |
+| Would a red test be seen? | the command hides a failure, or runs a part of the tests only, or leaves some aside, and does not say it |
 
 **Usual defects:** a script `test` that tests nothing; an option that lists each file as a test that passed.
