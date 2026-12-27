@@ -240,13 +240,13 @@ test("CG-B8 a name that cannot be typed is not in a line to type; CG-84 a subjec
 
   const other = new Project(t);
   other.git("config", "commit.cleanup", "strip");
-  other.write(".gitignore", "");
-  other.commit();
   const run = ["sh", "-c", "echo '<x/>' > junit.xml"];
   const work42 = { result: work({ subject: "#42 round\u001b the total" }), files: FILES, runs: run };
   other.agentsAnswer({ result: needs() }, work42, { result: verdict() });
   assert.match(other.runizer("start", "--run", "x").stdout, /Done\./);
   assert.equal(other.git("log", "-1", "--format=%s"), "#42 round  the total");
+  // Left by an agent that ran the tests: nobody is told of it.
+  assert.doesNotMatch(page(other), /that git ignores were written/);
 });
 
 test("CG-C2 a check that was true and is not any more is said so", (t) => {

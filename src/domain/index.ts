@@ -29,7 +29,7 @@ export {
   WAVES,
   type WaveActivity,
 } from "./line.ts";
-export { type Common, isOver, stopped } from "./loop.ts";
+export { type Common, isOver, stopped, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
@@ -63,6 +63,7 @@ export { suiteForm } from "./suite.ts";
 export {
   ABSENT,
   type Check,
+  isTried,
   nameOf,
   saidBy,
   sampleOf,

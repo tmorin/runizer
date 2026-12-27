@@ -11,7 +11,7 @@ import {
   type Suite,
   stateAfter,
 } from "../domain/index.ts";
-import { isFolder, read } from "../files/index.ts";
+import { isFolder, isWithin, read } from "../files/index.ts";
 import { Journal, lockOf, takeLock } from "../journal/index.ts";
 import { isAlive, myself, now, random, system } from "../process/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
@@ -71,9 +71,10 @@ export async function wrongReports(top: string, test: readonly Suite[]): Promise
     if (isFolder(join(top, path))) no(`${report} is a folder`);
     else if (await follows(top, path))
       no(`git follows ${report}`, `git rm --cached ${path}, and add it to .gitignore`);
-    // A `*` may take more than what the tests write.
-    else if (report.includes("*") && !(await ignores(top, path.replaceAll("*", "x"))))
-      no(`git does not ignore ${report}, and these files are removed`, `Add ${path} to .gitignore`);
+    else if (!isWithin(top, join(top, path))) no(`${report} leads out of the project`);
+    // A file of the human that git does not know would be lost.
+    else if (!(await ignores(top, path.replaceAll("*", "x"))))
+      no(`git does not ignore ${report}, and it is removed at each pass`, `Add ${path} to .gitignore`);
   }
   return problems;
 }

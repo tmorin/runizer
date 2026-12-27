@@ -9,9 +9,11 @@ import {
   type Problem,
   STEPS,
   type State,
+  suitesIn,
   WAVES,
 } from "../domain/index.ts";
 import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
+import { toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
@@ -35,7 +37,7 @@ export function willDo({
     `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; nothing is pushed`,
     `  written     ${WAVES}/, with each commit; ${LOCAL}/, never committed`,
     ...(settings.test.length === 0
-      ? ["  tests       not known: an agent looks for how to run them first, and another one judges it"]
+      ? ["  tests       not known: looked for first, by an agent, then judged by another and tried"]
       : []),
     ...settings.test.flatMap((one) => [
       `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
@@ -79,6 +81,8 @@ function sayContent(line: LineContent): string | null {
       return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}`;
     case "checked":
       return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
+    case "accepted":
+      return line.activity === "test-command" ? saidFound(line) : null;
     case "launch-started":
       return `  ${line.activity}: an agent works (${line.launch})`;
     case "launch-ended":
@@ -86,6 +90,14 @@ function sayContent(line: LineContent): string | null {
     default:
       return null;
   }
+}
+/** Said before any of them is run: it is so outside the rights that the harness gives to its agents. */
+function saidFound({ result }: LineOf<"accepted">): string {
+  const each = suitesIn(result).flatMap((one) => [
+    `  tests found: ${shown(one.run)}, in ${shown(one.in)}`,
+    `    one test: ${shown(one.one)}, seen in ${shown(one.report)}`,
+  ]);
+  return each.join("\n");
 }
 function saidChanged(line: LineOf<"changed">): string | null {
   const { launch, count, files, undone, saved, taken_out } = line;
@@ -104,7 +116,7 @@ function saidChanged(line: LineOf<"changed">): string | null {
   const said = `  ${launch}: ${count} files ${undone ? "changed, and put back" : "changed"}: ${names}`;
   return out ? `${said}\n${out}` : said + copies;
 }
-function sayState({ of, task, run, to, phase, step, why }: LineOf<"state">): string {
+function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"state">): string {
   if (run) return `${run} begins: ${phase}`;
   if (to === "supervising") return "step 6, the runs";
   if (of === "wave" && to === "closing")
@@ -112,6 +124,8 @@ function sayState({ of, task, run, to, phase, step, why }: LineOf<"state">): str
   if (of === "task")
     return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
   const again = why === "rework" ? ", again: refused by its reader" : why === "returned" ? ", again" : "";
+  if (why === "rework" && !phase && !step)
+    return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;
   }
@@ -145,7 +159,7 @@ export function ending(run: State, every: readonly Line[], defect: string | null
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
           `The page: ${WAVES}/${id}/result.md`,
         ];
-  const lines = afterwards(run, every);
+  const lines = [...afterwards(run, every), ...toSettle(run)];
   return [...rows, ...lines.filter((row) => row !== "")].join("\n") + heard + words(defect);
 }
 

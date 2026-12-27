@@ -25,6 +25,7 @@ import {
 } from "../domain/index.ts";
 import { documentsOf, warnings } from "./documents.ts";
 import { isTrue, readingsIn } from "./readings.ts";
+import { searchOf } from "./suites.ts";
 import { code, seconds, section, shown, told } from "./words.ts";
 
 /** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
@@ -93,6 +94,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
       needs ? demandsOf(lines, run, needs, tasks, results.within?.promised) : ["No check was written."],
     ),
     ...section("Tests", testsRun(every, run)),
+    ...searchOf(run, all),
     ...section("What changed", [
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
       ...(files.length > 0 ? files : ["No file."]),

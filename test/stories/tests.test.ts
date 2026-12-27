@@ -128,6 +128,7 @@ const SEARCHED = {
 };
 const command = (fields: object = {}) =>
   result([], { suites: [SEARCHED], from: "package.json", left_out: [], tried: ["2 passed"], ...fields });
+const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
 const pass = result([], {}, "pass");
 const refusal = result(
   [
@@ -161,7 +162,7 @@ test("CG-A0 S-181 nobody gave the test command: it is found, read, corrected, re
     })),
   );
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /tests {7}not known: an agent looks/);
+  assert.match(run.stdout, /tests {7}not known: looked for first/);
   assert.deepEqual(activities(project).slice(0, 5), [
     ...["test-command first", "review-test-command first", "test-command rework"],
     ...["review-test-command rework", "needs first"],
@@ -191,12 +192,31 @@ test("CG-1A a command that does not do what was said of it goes back to its auth
   assert.match(run.stdout, /P3/);
 });
 
+test("CG-B7 what was found is shown before it is run, and its lines, once in the settings, spare the next work the search", (t) => {
+  const project = untold(t);
+  const left_out = [{ suite: "the browser", why: "none here" }];
+  project.agentsAnswer({ result: command({ left_out }) }, { result: pass }, { result: needs() });
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.ok(stdout.indexOf("tests found: node --test") > 0);
+  assert.ok(stdout.indexOf("tests found: node --test") < stdout.indexOf("tests: all"));
+  const lines = /in `\.runizer\/settings\.yaml`;.*\n+((?: {4}.*\n)+)/.exec(stdout)?.[1] ?? "";
+  const said = page(project);
+  assert.ok(said.includes(lines.trimEnd()));
+  assert.match(said, /\*\*Left out:\*\* the browser\. none here/);
+  project.write(".runizer/settings.yaml", `profile: LOW\n${lines.replace(/^ {4}/gm, "")}`);
+  project.commit();
+  project.agentsAnswer({ result: needs() });
+  const next = project.runizer("start", "--run", "x");
+  assert.doesNotMatch(project.launches()[0]?.brief ?? "", /Before any work/);
+  assert.doesNotMatch(next.stdout, /look for the test command again/);
+});
+
 test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", (t) => {
   const project = untold(t);
   project.write("src/total.js", "export const total = () => 1;\n");
   project.commit();
   project.agentsAnswer({ result: command() }, { result: pass });
-  assert.match(project.runizer("start", "--run", "x").stdout, /tests are red/);
+  assert.match(project.runizer("start", "--run", "x").stdout, /tests are red[\s\S]*one test was not tried/);
   assert.equal(project.launches().length, 2);
 });
 
@@ -235,6 +255,16 @@ test("CG-A0 a wave looks for the test command before its first step, and only on
   assert.match(wave.stdout, /P2: 1 passed/);
 });
 
+test("a result file that git does not know nor ignore could be of the human: refused, and still there", (t) => {
+  const project = untold(t);
+  project.write("notes.xml", "of the human");
+  project.agentsAnswer(
+    ...[1, 2].map(() => ({ result: command({ suites: [{ ...SEARCHED, report: "notes.xml" }] }) })),
+  );
+  assert.match(project.runizer("start", "--run", "x").stdout, /git does not ignore notes\.xml/);
+  assert.equal(project.read("notes.xml"), "of the human");
+});
+
 const NOT_FOUND: [string, object[], RegExp][] = [
   [
     "a project without tests",
@@ -264,6 +294,7 @@ for (const [what, results, said] of NOT_FOUND)
     project.commit();
     project.agentsAnswer(...results.map((one) => ({ result: one })));
     assert.match(project.runizer("start", "--run", "x").stdout, said);
+    assert.match(page(project), /To give it yourself[\s\S]*repos:/);
     assert.equal(project.launches().length, results.length);
     assert.equal(project.status(), "");
   });

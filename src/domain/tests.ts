@@ -60,11 +60,16 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   if (!sample) return tests(state, "sample", complete.samples);
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
   // One for each suite: each has its own way to run one test.
-  if (sample.ended.seen.length === sample.names.length) return null;
+  if (isTried(state)) return null;
   const missing = sample.names.filter((name) => !sample.ended.seen.includes(name));
   const tried = `test.one does not show the test it is asked for; tried with: ${(missing.length > 0 ? missing : sample.names).join(", ")}`;
   return stop("one-test-not-seen", tried);
 }
+
+/** The command works here: its tests may be red. */
+export const isTried = ({ complete, sample }: Tested): boolean =>
+  (complete?.failed ?? 0) > 0 ||
+  (sample !== null && !sample.ended.problem && sample.ended.seen.length === sample.names.length);
 
 /** What a complete pass says of one test: at the end of a wave, a red one of this name is enough to refuse it. */
 export function saidBy(pass: unknown, name: string, at_the_end: boolean): LineOf<"checked">["answer"] {

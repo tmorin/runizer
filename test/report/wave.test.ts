@@ -5,7 +5,13 @@ import { sourcesOf } from "../../src/report/documents.ts";
 import { pageOfWave } from "../../src/report/wave.ts";
 
 const created = {
-  ...{ id: "w", title: "a need", need: "a need", harness: "claude-code", settings: { profile: "LOW" } },
+  ...{
+    id: "w",
+    title: "a need",
+    need: "a need",
+    harness: "claude-code",
+    settings: { profile: "LOW", test: [{}] },
+  },
   repositories: { main: { origin: "main", commit: "abc", branch: "b" } },
 };
 const wave = (more: object = {}): Wave =>

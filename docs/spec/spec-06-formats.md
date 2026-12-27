@@ -80,7 +80,7 @@ models:
 | `.test.one` | a command that runs one named test; `{test}` receives its name, as the report writes it. In the `see` of a check, `<file> › <name>`, only what follows the first ` › ` is given | found; without it, CG-AE |
 | `.test.related` | a command; `{files}` receives the files changed | none |
 | `.test.fast` | a command | none |
-| `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git never follows it, and ignores it if it has a `*` | found; without it, CG-AE |
+| `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git ignores it | found; without it, CG-AE |
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
 | `.prepare.run` | the command that makes a copy ready | found |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |

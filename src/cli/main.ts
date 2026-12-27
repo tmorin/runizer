@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { start } from "../commands/index.ts";
 import { type Line, VERSION } from "../domain/index.ts";
 import { ending, followed, refused, stopped, willDo } from "../queries/index.ts";
+import { HELP } from "./help.ts";
 
 /** Spec-06, section 7. */
 const EXIT = { defect: 1, refused: 2, stopped: 4 };
@@ -12,6 +13,7 @@ const say = (text: string) => process.stdout.write(`${text}\n`);
 const program = new Command("runizer")
   .description("Takes a software change from the need to a verified result.")
   .version(VERSION)
+  .addHelpText("after", HELP)
   .exitOverride((error) => process.exit(error.exitCode === 0 ? 0 : EXIT.refused));
 
 program

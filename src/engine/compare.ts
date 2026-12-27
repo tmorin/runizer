@@ -77,12 +77,8 @@ export async function doOthers(
   state: State,
   { tests, before }: { tests: string; before: Point },
 ): Promise<void> {
-  const { test } = state.created.settings;
   const changed = state.what === "run" ? state.changed : null;
-  const ours = [
-    ...test.map((one) => join(one.in, one.report)),
-    ...(changed?.files.map((one) => one.path) ?? []),
-  ];
+  const ours = changed?.files.map((one) => one.path) ?? [];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
   if (await movedSince(top, state)) return;
   // First: an ignored file that was staged by force would pass for a file of the project.
@@ -154,9 +150,8 @@ export async function doCompare(
   const { began, changed: before } =
     state.what === "run" && !mayUndo ? state : { began: null, changed: null };
   const since = began?.at ?? action.since;
-  const { test } = state.created.settings;
   // An agent that runs the tests leaves it: it is no part of the change.
-  for (const suite of test) removeResults(top, suite);
+  for (const suite of state.created.settings.test) removeResults(top, suite);
   // On another branch, these files are not those of before: writing the old ones there would spoil it.
   const moved = await movedSince(top, state);
   // First: an ignored file that was staged by force would pass for a file of the project.
