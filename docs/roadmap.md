@@ -81,8 +81,8 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.2 The first use** | | |
 | WP-28 | **The first use** (finished, `ana/ana-20261227-wp-28.md`) | the test command found, judged and tried; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
-| WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
-| WP-04 | **Another way** | diagnosis: `retry`, a check corrected, `ask`; two directions at most, the large model after the first `retry` (CG-32); chance plays the rules of the engine. Before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05, up to its third step and without its split |
+| WP-05 | **Tests that prove** (finished, `ana/ana-20261227-wp-04.md`) | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
+| WP-04 | **Another way** (finished, the same report) | diagnosis: `retry`, a check corrected, `ask`; two directions at most, the large model after the first `retry` (CG-32); chance plays the rules of the engine. Before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05, up to its third step and without its split |
 | | **0.4 Stop and wait** | | |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
 | WP-03 | **The link with Claude Code** | rights, quota, a silent agent (CG-16), login, protected files; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
@@ -145,7 +145,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly. And why it was made so is not kept in the project** (`ana/ana-20261225-wp-06.md`) |
 | WP-27, end of 0.1 | wave 1 without its way back, to its closing | does each demand lead to its proof, with no hand of ours, and can someone who only has the project find why each thing is there? **Yes for the chain, through three runs; but the wave was restarted once by our hand** (`ana/ana-20261226-wp-27.md`) |
 | 0.2 | the start of a run, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? **Yes, and two more; then 16 tests red because of the machine stopped it** (`ana/ana-20261227-wp-28.md`) |
-| 0.3 | what failed before, played again | does it find another way by itself? |
+| 0.3 | not played: two runs of the small shop, built to be stuck, in its place | does it find another way by itself? **Yes, twice of two; the start was prepared** (`ana/ana-20261227-wp-04.md`) |
 | 0.5 | wave 2: links to decisions and rules, points of access | does what wave 1 learnt serve? |
 
 **Played again as Runizer grows:** always the same need, from the same commit of ArchiCode, in a new copy. Each trial keeps the version of Runizer, the model, the roadmap or the change obtained, the time, the tokens, and what failed. Two trials of the same version differ too: one better result proves nothing, a defect that comes back does. The guides end up fitting a need played too often: before 1.0, another need, never seen, says whether they hold elsewhere.

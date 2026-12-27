@@ -1,6 +1,6 @@
 # When a work is stuck
 
-The trials of version 0.3 (`docs/dev/version-0.3.md`, section 5). Each step is written here before its first launch.
+The trials of version 0.3 (report: `docs/ana/ana-20261227-wp-04.md`). Each step is written here before its first launch.
 
 ## Step 1: does the diagnosis see the true cause?
 
