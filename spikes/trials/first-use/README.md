@@ -66,7 +66,7 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 | The suites | **both are found, and two more:** the integration tests in Java, and one test of duration. 5,657 tests. Left out, each with its reason: Rust, the browser, the native image, the scripts of release |
 | The reader | refused once, for two reasons: for a name that does not exist, the way to run one JavaScript test ends well; 16 integration tests are red because of this machine |
 | The try by the script | 5,641 passed, 16 failed: the work ended there, with the names, and the lines for the settings. One more was red for the author, that the script did not see |
-| Were they right? | yes: without the two variables that this machine gives to Java, the 64 integration tests pass (tried by hand) |
+| Were they right? | yes: played again without a model, without the two variables that this machine gives to Java and with a locale in UTF-8: 5,656 passed, none red, in 8 min; then one test of each suite, asked by its name, was seen, in 9 min. The Java commands were those of the agent, that of JavaScript a plain one of ours; the test of duration was left out. The name that does not exist was not tried: the script does it only for a command that an agent found |
 
 **No false answer. One of the failures written before did happen:** while the author looked, one of its tries rewrote a file that git follows; it put the file back, dropped that form, and said so. The refusal for the name that does not exist was for nothing: the script never believes how a command ends, it looks for the name. To please this reader, the author wrote a long line of code that nobody can read. The guide did not say it.
 
