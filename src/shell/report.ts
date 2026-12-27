@@ -9,7 +9,12 @@ export function readReport(text: string): { passed: string[]; failed: string[] }
   for (const [, attributes = "", alone, inside = ""] of plain.matchAll(CASE)) {
     const name = decoded(attributes.match(/(?:^|\s)name\s*=\s*("[^"]*"|'[^']*')/)?.[1]?.slice(1, -1) ?? "");
     if (alone !== "/" && /<(failure|error)[\s/>]/.test(inside)) failed.add(name);
-    else if (alone !== "/" && /<skipped[\s/>]/.test(inside)) aside.add(name);
+    // GoogleTest says so of a test that it was told to leave.
+    else if (
+      (alone !== "/" && /<skipped[\s/>]/.test(inside)) ||
+      /\sstatus\s*=\s*["']notrun["']/.test(attributes)
+    )
+      aside.add(name);
     else passed.add(name);
   }
   return {

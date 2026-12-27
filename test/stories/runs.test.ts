@@ -299,6 +299,22 @@ test("RN-72 a commit that a hook refuses: the run is put back, and the next one 
   assert.equal(project.git("status", "--porcelain"), "");
 });
 
+test("CG-84 a hook adds a file to the closing: its commit is there, and it is said", (t) => {
+  const project = new Project(t);
+  hook(
+    project,
+    "pre-commit",
+    "git diff --cached --name-only | grep -v waves || { echo > more; git add more; }",
+  );
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  const { stdout } = project.wave();
+  assert.match(stdout, /A hook changed the commit of the closing: more\./);
+  assert.match(stdout, /then that of the closing/);
+  assert.doesNotMatch(stdout, /in no commit:/);
+  for (const line of toType(project, "wave").slice(0, -1)) type(project, line);
+  assert.match(project.git("log", "-1", "--format=%s", "main"), /^closing of/);
+});
+
 test("CG-02 FM-53 an agent changes the page of a run already done: it is put back, and the work stops", (t) => {
   const project = new Project(t);
   const [asked, wrote] = run("two");

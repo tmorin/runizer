@@ -17,7 +17,7 @@ test("CG-A0 a report: the names that passed, those that failed, none left aside"
     <testcase classname="n" name='single'></testcase>
     <testcase name="red"><failure message="no"><![CDATA[<testcase name="invented"/>]]></failure></testcase>
     <testcase name="&#x110000;"/><testcase name="broken"><error/></testcase>
-    <testcase name="later"><skipped/></testcase>
+    <testcase name="later"><skipped/></testcase><testcase name="DISABLED" status="notrun" />
     <testcase name="twice"/><testcase name="twice"><failure/></testcase>
     <testcase name="half"/><testcase name="half"><skipped/></testcase>
     <!-- <testcase name="in a comment"/> -->
@@ -47,4 +47,10 @@ test("CG-A0 a report left by another pass never speaks, and none is left", async
   writeFileSync(join(top, "given.xml"), '<testcase name="new"/>');
   assert.deepEqual((await runTests(top, settings, "x", "x/T1")).passed, ["new"]);
   assert.deepEqual(readdirSync(top).sort(), ["given.xml", "seen"]);
+  for (const run of ["true", "mkdir j.xml"])
+    assert.deepEqual(await runTests(top, { ...settings, run }, null, "x/T1"), {
+      ...{ exit: run === "true" ? 0 : null, passed: [], failed: [], reported: false },
+      words: run === "true" ? "" : "j.xml is a folder",
+    });
+  assert.equal((await runTests(top, settings, null, "x/T1")).exit, null);
 });

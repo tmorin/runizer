@@ -122,9 +122,9 @@ export function whyNotSeen({ exit }: TestsSeen): string | null {
 
 /**
  * A name that may be given to a command: an agent wrote it. Quotes protect it from the shell, but not from
- * what the shell starts, which may read it a second time; and a hyphen in front would make it an option.
+ * what the shell starts, which may read it a second time, as a pattern for `+`; and a hyphen in front would make it an option.
  */
-export const SPEAKABLE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.,:/+=@%›-]*$/u;
+export const SPEAKABLE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.,:/=@%›-]*$/u;
 
 /** The tests named by a criterion or a check that no command may be given. */
 export const namesRefused = (all: readonly (Named & { readonly see: See })[]): string[] =>
@@ -132,7 +132,7 @@ export const namesRefused = (all: readonly (Named & { readonly see: See })[]): s
     .filter(({ see }) => "test" in see && !SPEAKABLE.test(nameOf(see.test)))
     .map(
       ({ id }) =>
-        `${id}: see.test: a name starts with a letter or a figure, and holds only letters, figures, spaces and _ . , : / + = @ % -`,
+        `${id}: see.test: a name starts with a letter or a figure, and holds only letters, figures, spaces and _ . , : / = @ % -`,
     );
 
 /** One known test, by which the way to run one test is tried: a name of plain words, if there is one. */

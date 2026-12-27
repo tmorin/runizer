@@ -72,7 +72,10 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
     page(project, "design"),
     /not confirmed\n\n- \*\*D1\.\*\* Rounded at the end only\n {2}- from N1/,
   );
-  assert.match(project.git("log", "-1", "--format=%B"), /Not proven: K2 is read by an agent, not by a test/);
+  assert.match(
+    project.git("log", "-1", "--format=%B"),
+    /^Not proven: K2 is read by an agent, not by a test$/m,
+  );
   type(project, toType(project)[0]);
   assert.equal(project.git("branch", "--show-current"), "main");
   assert.match(project.git("log", "--format=%s", "main"), /fix: round the total/);

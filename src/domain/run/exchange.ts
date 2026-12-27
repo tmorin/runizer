@@ -15,7 +15,7 @@ export interface Given extends Asked {
 }
 export const readGiven = (text: string): Given => given.parse(JSON.parse(text));
 
-const held = z.strictObject({ wave: z.string(), pid: z.int(), boot: z.string() });
+const held = z.strictObject({ wave: z.string(), pid: z.int(), boot: z.string(), since: z.string() });
 /** What the lock of a folder says (CG-06): the work, and the process that does it. */
 export type Held = z.infer<typeof held>;
 export const readHeld = (text: string): Held | undefined => held.safeParse(fromJsonOrNothing(text)).data;

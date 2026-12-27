@@ -20,7 +20,7 @@ test("CG-A0 all the tests are green only with an exit 0, a report, a name that p
 test("spec-06 §8 the name of a test is what follows the first mark; the one tried first is of plain words", () => {
   assert.equal(nameOf("a.js › b › c"), "b › c");
   assert.equal(nameOf("alone"), "alone");
-  assert.equal(sampleOf(["x (y)", "a+b", "two words"]), "two words");
-  assert.equal(sampleOf(["x (y)", "a+b"]), "a+b");
+  assert.equal(sampleOf(["x (y)", "a/b", "two words"]), "two words");
+  assert.equal(sampleOf(["x (y)", "a+b", "a/b"]), "a/b");
   assert.equal(sampleOf(["$(x)"]), "");
 });

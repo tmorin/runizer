@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { isAlive, myself, run, sleep, startApart, stopwatch } from "../../src/process/index.ts";
+import { isAlive, myself, processOf, run, sleep, startApart, stopwatch } from "../../src/process/index.ts";
 
 const folder = tmpdir();
 const left = "sleep 60 & echo $!";
@@ -18,7 +18,7 @@ test("EN-39 CG-16 what a program leaves running is killed, and nobody waits for 
   await sleep(50);
   const pids = ended.out.trim().split("\n").map(Number);
   assert.deepEqual(
-    pids.map((pid) => isAlive({ ...myself(), pid })),
+    pids.map((pid) => isAlive(processOf(pid))),
     [false, false],
   );
 });
@@ -29,7 +29,7 @@ test("a program that leaves something running has ended all the same; without be
   assert.equal(ended.exit, 0);
   assert.ok(elapsed() < 5000);
   const pid = Number(ended.out);
-  assert.ok(isAlive({ ...myself(), pid }));
+  assert.ok(isAlive(processOf(pid)));
   process.kill(pid);
 });
 
@@ -41,9 +41,12 @@ test("a long output is read whole, though the program has ended", async () => {
 test("a process that is not there is not alive, one that is there is", () => {
   const free = Number(readFileSync("/proc/sys/kernel/pid_max", "utf8")) + 1;
   assert.equal(existsSync(`/proc/${free}`), false);
-  assert.equal(isAlive({ ...myself(), pid: free }), false);
+  assert.equal(isAlive(processOf(free)), false);
   assert.ok(isAlive(myself()));
 });
+
+test("CG-06 a number given again to another process is not the one that was known", () =>
+  assert.equal(isAlive({ ...myself(), since: "1" }), false));
 
 test("CG-B2 DR-08 a program apart answers and goes on; one that cannot start says why", async (t) => {
   const path = join(folder, `runizer-apart-${process.pid}.mjs`);

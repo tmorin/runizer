@@ -59,7 +59,7 @@ test("CG-06 a run that was cut keeps the folder: the next start says where it st
   project.write(`${folder}/journal.jsonl`, [created, state].map((line) => JSON.stringify(line)).join("\n"));
   // As its process left it: killed.
   const id = folder?.split("/").at(-1);
-  project.write(".runizer/local/lock", JSON.stringify({ wave: id, pid: 1, boot: "before" }));
+  project.write(".runizer/local/lock", JSON.stringify({ wave: id, pid: 1, boot: "before", since: "1" }));
   const second = project.runizer("start", "--run", "two");
   assert.equal(second.status, 2);
   assert.match(second.stdout, /one-\w{4} is not over in this folder: its journal ends at .*running, needs/);
@@ -71,7 +71,7 @@ test("CG-06 a lock without a journal, or that cannot be read, is never taken ove
   const wave = "20261222-x-91bd";
   for (const [text, said] of [
     [
-      JSON.stringify({ wave, pid: 1, boot: "before" }),
+      JSON.stringify({ wave, pid: 1, boot: "before", since: "1" }),
       /it has no journal yet[\s\S]*rm \.runizer\/local\/lock/,
     ],
     ["", /cannot be read[\s\S]*rm \.runizer\/local\/lock/],
@@ -109,7 +109,7 @@ test("DR-08 a defect of the working process is shown, not waited for", (t) => {
     '{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"noted","what":"submodules","text":"x"}\n',
   );
   const wave = project.runs()[0]?.split("/").at(-1);
-  project.write(".runizer/local/lock", JSON.stringify({ wave, pid: 1, boot: "before" }));
+  project.write(".runizer/local/lock", JSON.stringify({ wave, pid: 1, boot: "before", since: "1" }));
   const run = project.runizer("start", "--run", "two");
   assert.equal(run.status, 1);
   assert.match(run.stdout, /A defect of Runizer:[\s\S]*noted before the journal is created/);

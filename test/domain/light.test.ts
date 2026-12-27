@@ -21,8 +21,26 @@ test("CG-1A a name of test that a command could misread is refused", () => {
     return "errors" in judged ? judged.errors.join() : "";
   };
   assert.equal(named("l été: 1 › 2, a/b = 50%"), "");
-  for (const name of ["$(rm)", "a $HOME", "a `b`", "a\\", "a; b", 'a" ; b', "(a)", "l'a", "--all", "a\nb"])
+  for (const name of [
+    "$(rm)",
+    "a $HOME",
+    "a `b`",
+    "a\\",
+    "a; b",
+    'a" ; b',
+    "(a)",
+    "l'a",
+    "--all",
+    "a\nb",
+    "1 + 1",
+  ])
     assert.match(named(name), /see\.test/, name);
+});
+
+test("RN-30 a light run names no file that sets up a harness, nor knowledge", () => {
+  const seen = { ...NOWHERE, closed: (path: string) => path === ".claude/settings.json" };
+  const judged = judge("needs", fields({ files: ["a.js", ".claude/settings.json"] }), {}, seen);
+  assert.match("errors" in judged ? judged.errors.join() : "", /^fields: files: \.claude\/settings\.json/);
 });
 
 test("RN-14 RN-92 what a light run is, and what it is not", () => {

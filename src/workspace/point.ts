@@ -6,6 +6,7 @@ import {
   copy,
   isFolder,
   isLink,
+  isReadable,
   type Kind,
   kindOf,
   makeFolder,
@@ -118,13 +119,20 @@ export async function namesIn(top: string, point: Point, part = "files"): Promis
   return (await inRoom(top, args)).split("\0").filter((path) => path !== "");
 }
 
+/** We may not read it. A link is kept as a link: what it leads to is not read. */
+export const isClosed = (path: string): boolean => {
+  const kind = kindOf(path);
+  return kind !== null && kind !== "link" && !isReadable(path);
+};
+
 interface Found {
   readonly path: string;
   readonly kind: Kind;
 }
 const found = (top: string, listed: readonly string[]): Found[] =>
   [...new Set(listed)].flatMap((path) => {
-    const kind = isOurs(path) ? null : kindIn(top, path);
+    // One that cannot be read is in no point: `look` says it.
+    const kind = isOurs(path) || isClosed(join(top, path)) ? null : kindIn(top, path);
     return kind ? [{ path, kind }] : [];
   });
 
@@ -178,7 +186,7 @@ export async function putBack(
   for (const { path } of changes) {
     const place = join(top, path);
     if (!kindIn(top, path)) continue;
-    copy(place, join(saved, path));
+    if (!isClosed(place)) copy(place, join(saved, path));
     remove(place);
   }
   // A folder may have taken the place of a file: what it still holds, ignored by git for instance, is kept too.

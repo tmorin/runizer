@@ -29,7 +29,7 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { type Begun, movedSince, movedTo, noLonger, setUpChanged } from "./compare.ts";
+import { type Begun, movedSince, movedTo, noLonger, setUpChanged, setUpOf } from "./compare.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -157,7 +157,11 @@ async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf
   if ("refused" in made) {
     journal.leaveWords(made.refused);
     no("the project refuses it");
-  } else if ("other" in made) no(`a hook changed it: ${made.other.join(", ")}`);
+  } else if ("other" in made)
+    journal.add({
+      ...{ kind: "noted", what: "commit-changed" },
+      text: `A hook changed the commit of the closing: ${made.other.join(", ")}.`,
+    });
 }
 
 /** What is kept of this work, and of those before that made no commit: but for what somebody changed there (CG-24). */
@@ -177,7 +181,11 @@ async function commitWith(
   write(file, message);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
-  if ("commit" in made) journal.takePages();
+  if ("commit" in made) {
+    journal.takePages();
+    // Those of the works before, which this commit held.
+    for (const [path, now] of setUpOf(top, journal)) if (ours.includes(path)) begun.set_up.set(path, now);
+  }
   journal.putBack();
   // A hook that stages files leaves them so, whatever the commit holds.
   if ("commit" in made) await unstage(top);

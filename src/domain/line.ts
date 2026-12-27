@@ -257,6 +257,7 @@ const contents = [
     what: z.enum([
       "submodules",
       "commit-refused",
+      "commit-changed",
       "put-back",
       "not-observed",
       "set-up-changed",

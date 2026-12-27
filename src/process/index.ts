@@ -184,19 +184,27 @@ export function endWith(exit: number): void {
   process.exitCode = exit;
 }
 
-/** A process is known by its number and by the start of the machine: numbers are given again. */
+/** A process is known by its number, by its start and by that of the machine: numbers are given again. */
 export interface Living {
   readonly pid: number;
   readonly boot: string;
+  readonly since: string;
 }
 const boot = (): string => readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
-export const myself = (): Living => ({ pid: process.pid, boot: boot() });
+export const processOf = (pid: number): Living => ({ pid, boot: boot(), since: seen(pid)?.since ?? "" });
+export const myself = (): Living => processOf(process.pid);
 
-export function isAlive({ pid, boot: when }: Living): boolean {
-  if (when !== boot()) return false;
-  const seen = orGone(() => readFileSync(`/proc/${pid}/stat`, "utf8"));
+/** Nothing if it is not there. The name of a program may hold spaces and brackets: what is read comes after it. */
+function seen(pid: number): { state: string; since: string } | null {
+  const text = orGone(() => readFileSync(`/proc/${pid}/stat`, "utf8"));
+  const fields = text?.slice(text.lastIndexOf(") ") + 2).split(" ");
+  return fields ? { state: fields[0] ?? "", since: fields[19] ?? "" } : null;
+}
+
+export function isAlive({ pid, boot: when, since }: Living): boolean {
+  const now = when === boot() ? seen(pid) : null;
   // "Z": dead, but nobody has read its end yet.
-  return seen !== null && !/\) Z /.test(seen);
+  return now !== null && now.state !== "Z" && now.since === since;
 }
 
 /** It tells whose machine it is. */

@@ -65,6 +65,17 @@ test("CG-87 what no restore point can hold is named: another repository inside, 
   assert.deepEqual([...(await look(project.top)).out_of_reach].sort(), ["caf\ufffd", "nested/"]);
 });
 
+test("CG-87 a change that git was asked not to show is named, and a file left as it is is not", async (t) => {
+  const project = new Project(t);
+  project.git("update-index", "--skip-worktree", "src/total.js");
+  project.git("update-index", "--assume-unchanged", "package.json", "test/total.test.js");
+  assert.deepEqual((await look(project.top)).out_of_reach, []);
+  project.write("src/total.js", "// mine");
+  project.write("package.json", "{}");
+  assert.deepEqual((await look(project.top)).changed, []);
+  assert.deepEqual((await look(project.top)).out_of_reach, ["package.json", "src/total.js"]);
+});
+
 test("git is told nothing by the variables of the one who launched us", async (t) => {
   const project = new Project(t);
   process.env["GIT_DIR"] = "/nowhere";

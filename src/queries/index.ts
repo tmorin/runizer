@@ -10,6 +10,7 @@ const LOOK_EVERY_MS = 100;
 
 export interface Followed {
   readonly state: State;
+  readonly lines: readonly Line[];
   /** The working process is gone, and the work is not over. */
   readonly stopped: boolean;
 }
@@ -36,7 +37,7 @@ export async function follow(
     // Its last line comes before its commit: once all is done, it has also freed the folder.
     if (state && gone) {
       const unfinished = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
-      return { state, stopped: !isOver(state) || unfinished };
+      return { state, lines, stopped: !isOver(state) || unfinished };
     }
     await sleep(LOOK_EVERY_MS);
   }

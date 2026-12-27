@@ -1,7 +1,7 @@
 // The commands of the project: its tests, seen by their names (CG-A0).
 import { join } from "node:path";
 import type { SettingsRead, TestsSeen } from "../domain/index.ts";
-import { read, remove } from "../files/index.ts";
+import { isFolder, read, remove } from "../files/index.ts";
 import { type Ended, run } from "../process/index.ts";
 import { readReport } from "./report.ts";
 
@@ -17,9 +17,12 @@ export async function runTests(
   const folder = join(top, test.in);
   const report = join(folder, test.report);
   const command = name === null ? test.run : withName(test.one, name);
+  const barred = { exit: null, passed: [], failed: [], reported: false, words: `${test.report} is a folder` };
+  if (isFolder(report)) return barred;
   // A report left by another pass would speak for this one.
   remove(report);
   const ended = await run("sh", ["-c", command], { folder, mark });
+  if (isFolder(report)) return barred;
   const text = read(report);
   remove(report);
   const seen = text === undefined ? { passed: [], failed: [] } : readReport(text);

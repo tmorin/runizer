@@ -40,7 +40,7 @@ export interface Begun {
   readonly journal: Journal;
   readonly held: Held;
   /** The files that set up Runizer and the harnesses, as they were at the start. */
-  readonly set_up: ReadonlyMap<string, string>;
+  readonly set_up: Map<string, string>;
 }
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */
@@ -172,16 +172,22 @@ export async function doCompare(
   );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
-  const yours = changes.filter((one) => one.how !== "added" && mine.includes(one.path));
+  const unnamed = mayUndo
+    ? []
+    : namedByNobody(begun, changes, [
+        ...plannedFiles(results),
+        ...(before?.files.map((one) => one.path) ?? []),
+        ...(filesSaid(journal.raw(name)) ?? changes.map((one) => one.path)),
+      ]);
+  const of_tests = writtenByTests(journal);
+  const yours = changes.filter(
+    (one) =>
+      one.how !== "added" &&
+      mine.includes(one.path) &&
+      !(unnamed.includes(one) && of_tests.includes(one.path)),
+  );
   const copies = join(journal.folder, "saved", name);
-  const out =
-    mayUndo || moved || yours.length > 0 || seen?.shown.length
-      ? []
-      : namedByNobody(begun, changes, [
-          ...plannedFiles(results),
-          ...(before?.files.map((one) => one.path) ?? []),
-          ...(filesSaid(journal.raw(name)) ?? changes.map((one) => one.path)),
-        ]);
+  const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
   if (out.length > 0) {
     await putBack(top, began?.restore ?? restore, out, copies);
     after = await takePoint(top, restore);
@@ -238,6 +244,15 @@ function namedByNobody(begun: Begun, changes: readonly Change[], named: readonly
       !set_up.includes(path) &&
       !names.some((one) => path === one || path.startsWith(`${one}/`)),
   );
+}
+
+/** What the tests write, an agent that runs them writes again: a report, a cache. Nobody made it. */
+function writtenByTests(journal: Journal): string[] {
+  let running = false;
+  return journal.read().lines.flatMap((one) => {
+    if (one.kind === "tests-started" || one.kind === "tests-ended") running = one.kind === "tests-started";
+    return running && one.kind === "foreign-change" && !one.put_back ? one.files : [];
+  });
 }
 
 /** The files that hold work of the human when the code begins: they may have made some since the start. */

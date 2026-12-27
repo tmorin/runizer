@@ -6,6 +6,7 @@ import { z } from "zod";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
+import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 test("CG-07 CG-70 S-173 the commit holds the journal, whole: its launches, their figures, its end, no place of the machine", (t) => {
   const project = new Project(t);
@@ -45,6 +46,19 @@ test("CG-02 FM-53 an agent that writes in the journal stops the work, and the jo
   assert.match(run.stdout, /A defect of Runizer:[\s\S]*journal\.jsonl was changed by something else/);
   assert.ok(!project.read(`${project.runs()[0]}/journal.jsonl`).includes("{}\n"));
   assert.notEqual(project.held(), null);
+});
+
+test("CG-07 CG-24 a hook that formats the pages of a work before does not stop this one", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(STOP);
+  project.runizer("start", "--run", "x");
+  hook(
+    project,
+    "pre-commit",
+    "for one in $(git diff --cached --name-only | grep result.md); do echo >> $one; git add $one; done",
+  );
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  assert.match(project.wave().stdout, /the commits of 3 runs, then that of the closing/);
 });
 
 test("CG-24 what is kept of a work before is not changed by this one", (t) => {

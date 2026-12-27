@@ -1,10 +1,10 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
 import { LOCAL, WAVES } from "../domain/index.ts";
-import { append, changedAfter, isNoFolder, isReadable, kindOf, makePrivate, read } from "../files/index.ts";
+import { append, changedAfter, isNoFolder, kindOf, makePrivate, read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, said } from "./git.ts";
-import { isOurs, namesIn, type Point } from "./point.ts";
+import { isClosed, isOurs, namesIn, type Point } from "./point.ts";
 
 /** What a project is before a start. Nothing is changed by looking. */
 export interface Project {
@@ -41,15 +41,18 @@ export async function look(place: string): Promise<Project> {
   const top = found.out.replace(/\n$/, "");
   const author = await git(top, ["var", "GIT_AUTHOR_IDENT"]);
   const seen = files(await said(top, "status", "--porcelain=v2", "-z", "--untracked-files=all"));
-  const followed = (await said(top, "ls-files", "--stage", "-z")).split("\0");
+  const followed = await followedIn(top);
   return {
     top,
     ...(await position(top)),
     ...seen,
-    submodules: followed.some((one) => one.startsWith("160000 ")),
-    out_of_reach: [...followed.map((one) => one.slice(one.indexOf("\t") + 1)), ...seen.unknown].filter(
-      (path) => path.endsWith("/") || path.includes("\ufffd") || closed(join(top, path)),
-    ),
+    submodules: followed.some((one) => one.mode === "160000"),
+    out_of_reach: [
+      ...[...followed.map((one) => one.path), ...seen.unknown].filter(
+        (path) => path.endsWith("/") || path.includes("\ufffd") || isClosed(join(top, path)),
+      ),
+      ...(await hiddenEdits(top, followed)),
+    ],
     author: author.exit === 0,
     local_not_ours:
       [".runizer", WAVES, LOCAL, `${LOCAL}/waves`].some((folder) => isNoFolder(join(top, folder))) ||
@@ -59,11 +62,26 @@ export async function look(place: string): Promise<Project> {
   };
 }
 
-/** A link is kept as a link: what it leads to is not read. */
-const closed = (path: string): boolean => {
-  const kind = kindOf(path);
-  return kind !== null && kind !== "link" && !isReadable(path);
-};
+type Followed = Readonly<Record<"tag" | "mode" | "hash" | "path", string>>;
+async function followedIn(top: string): Promise<Followed[]> {
+  const rows = (await said(top, "ls-files", "-v", "--stage", "-z")).split("\0");
+  return rows.flatMap((row) => {
+    const [, tag = "", mode = "", hash = "", path = ""] =
+      row.match(/^(\S) (\d+) ([0-9a-f]+) \d\t([\s\S]*)$/) ?? [];
+    return path ? [{ tag, mode, hash, path }] : [];
+  });
+}
+
+/** Changes that somebody asked git not to show (`--skip-worktree`, `--assume-unchanged`): nothing would say whose they are. */
+async function hiddenEdits(top: string, followed: readonly Followed[]): Promise<string[]> {
+  const edits: string[] = [];
+  for (const { tag, hash, path } of followed) {
+    const kind = /[a-zS]/.test(tag) ? kindOf(join(top, path)) : null;
+    if (kind === null || kind === "link" || isClosed(join(top, path))) continue;
+    if ((await said(top, "hash-object", "--", path)).trim() !== hash) edits.push(path);
+  }
+  return edits;
+}
 
 /** What Runizer writes there while an agent works. Anything else is of nobody: a test could hide in it. */
 const OURS = [WAVES, ...["waves", "restore", "try"].map((name) => `${LOCAL}/${name}`)];

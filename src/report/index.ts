@@ -120,7 +120,7 @@ function tokensOut({ figures }: LineOf<"launch-ended">): string {
 }
 
 /** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
-export function ending(run: State, defect: string | null, last: string): string {
+export function ending(run: State, every: readonly Line[], defect: string | null, last: string): string {
   const { id } = run.created;
   const over = run.what === "wave" ? run.result === "reached" : run.reason === null;
   const heard =
@@ -140,7 +140,7 @@ export function ending(run: State, defect: string | null, last: string): string 
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
           `The page: ${WAVES}/${id}/result.md`,
         ];
-  const lines = afterwards(run);
+  const lines = afterwards(run, every);
   return [...rows, ...lines.filter((row) => row !== "")].join("\n") + heard + words(defect);
 }
 

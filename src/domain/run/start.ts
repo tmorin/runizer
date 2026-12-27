@@ -90,7 +90,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
   if (seen.out_of_reach.length > 0)
     problem(
       `Nothing here can be put back as it was: ${seen.out_of_reach.slice(0, 10).join(", ")}`,
-      "Another repository inside this one: add it to .gitignore. A name that is not UTF-8: rename it. A file that you may not read: change its rights, or add it to .gitignore",
+      "Another repository inside this one: add it to .gitignore. A name that is not UTF-8: rename it. A file that you may not read: change its rights, or add it to .gitignore. A change hidden from git: git update-index --no-skip-worktree --no-assume-unchanged <file>, then commit it or put it aside",
     );
   problems.push(...seen.settings_problems);
   const unknown = Object.keys(seen.settings?.models ?? {}).filter(

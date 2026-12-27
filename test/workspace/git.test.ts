@@ -3,6 +3,7 @@ import { chmodSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { commit, look, position, takePoint, unstage } from "../../src/workspace/index.ts";
+import { namesIn } from "../../src/workspace/point.ts";
 import { Project } from "../tools/project.ts";
 
 test("RN-72 a hook finds what it finds in the terminal of the human: its patterns, its language", async (t) => {
@@ -47,4 +48,8 @@ test("CG-87 a file that we may not read is out of reach; `root` may read them al
   chmodSync(join(project.top, "private.txt"), 0);
   const closed = process.getuid?.() === 0 ? [] : ["private.txt"];
   assert.deepEqual((await look(project.top)).out_of_reach, closed);
+  assert.equal(
+    (await namesIn(project.top, await takePoint(project.top))).includes("private.txt"),
+    !closed[0],
+  );
 });

@@ -35,6 +35,15 @@ test("EN-39 CG-8A what the tests change before the code: put back if git follows
   assert.match(page(project), /left alone: `notes\.txt`\. What they held before: `/);
 });
 
+test("EN-39 RN-51 what the tests made and an agent makes again by running them is of nobody: the run goes on", (t) => {
+  const project = withTests(t, "date +%N > coverage.out");
+  const [asked, , read] = ALL_WELL;
+  const files = { ...FILES, "coverage.out": "of the agent" };
+  project.agentsAnswer({ ...asked }, { result: work(), files, unnamed: ["coverage.out"] }, { ...read });
+  assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
+  assert.doesNotMatch(project.git("show", "--name-only", "--format=", "HEAD"), /coverage/);
+});
+
 test("EN-39 tests that leave a server running do not hold the run", (t) => {
   const project = withTests(t, "sleep 300 &");
   project.agentsAnswer(...ALL_WELL);

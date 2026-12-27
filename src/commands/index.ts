@@ -17,6 +17,7 @@ export type Outcome =
   | {
       readonly outcome: "ended";
       readonly state: State;
+      readonly lines: readonly Line[];
       readonly defect: string | null;
       readonly words: string;
     }
@@ -31,7 +32,7 @@ export async function start(given: Given, show: (line: Line) => void): Promise<O
   if (answer.outcome === "refused") return answer;
   if (answer.outcome === "defect") return { outcome: "stopped", state: null, defect: answer.text };
   const journal = new Journal(answer.top, answer.held.wave, now);
-  const { state, stopped } = await follow(answer.top, journal, answer.held, show);
+  const { state, lines, stopped } = await follow(answer.top, journal, answer.held, show);
   if (stopped) return { outcome: "stopped", state, defect: journal.defect ?? null };
-  return { outcome: "ended", state, defect: journal.defect ?? null, words: journal.words };
+  return { outcome: "ended", state, lines, defect: journal.defect ?? null, words: journal.words };
 }

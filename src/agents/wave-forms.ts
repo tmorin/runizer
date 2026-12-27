@@ -189,7 +189,7 @@ ${SOURCES}
 - **\`fields\`:** ${OTHER}.
 - **Hand back** only if no cause can be shown.`,
   objective: `- **Statements allowed:** \`C\`, \`X\`, \`D\` and \`E\`.
-- **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. A command is not possible. The name is made of letters, figures, spaces and \`_ . , : / + = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
+- **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. A command is not possible. The name is made of letters, figures, spaces and \`_ . , : / = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
 ${AROUND("the criterion")} ${NEW_FACTS}.
 ${SOURCES}
 - **One objective.** If there are several, keep the first: the others are exclusions, and go in \`other_needs\` too.

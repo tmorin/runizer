@@ -8,6 +8,7 @@ import {
   lastReading,
   leadsTo,
   leavesFiles,
+  leavesNothing,
   linesOf,
   type Named,
   type Needs,
@@ -115,7 +116,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
       // Those of a wave are on its own page.
-      run.within ? [] : afterwards(run),
+      run.within ? [] : afterwards(run, every),
     ),
   ];
 }
@@ -188,10 +189,13 @@ export function stateOf({ state, committed }: Run): string {
 }
 
 /** What no test has shown (RN-70): the page says it first, and the commit repeats it. */
-export function unproven({ checks }: Run, needs: Needs | undefined): string[] {
+export const unproven = (run: Run, needs: Needs | undefined): string[] =>
+  notShown(run, needs).map(({ said, text }) => `${said}: ${text}`);
+function notShown({ checks }: Run, needs: Needs | undefined): { said: string; text: string }[] {
   return (needs?.statements.K ?? []).flatMap(({ id, see, text }) => {
-    if (!isTrue(checks[id])) return [`${id} ${checks[id] ? "is not true" : "was not answered"}: ${text}`];
-    return "test" in see ? [] : [`${id} is read by an agent, not by a test: ${text}`];
+    if (!isTrue(checks[id]))
+      return [{ said: `${id} ${checks[id] ? "is not true" : "was not answered"}`, text }];
+    return "test" in see ? [] : [{ said: `${id} is read by an agent, not by a test`, text }];
   });
 }
 
@@ -384,7 +388,15 @@ const toKeep = (main: Main, committed: boolean): string[] =>
       ];
 
 /** The lines to type, once all is over. Runizer types none of them. */
-export function afterwards(work: State): string[] {
+export function afterwards(work: State, lines: readonly Line[]): string[] {
+  const last = work.what === "wave" ? work.runs.at(-1) : work;
+  const each = whatIsLeft(work);
+  if (!isOver(work) || leavesNothing(work, lines) || (last && leavesFiles(last))) return each;
+  const free =
+    "Once the set-up files are again as they should be, this line lets another start take this folder:";
+  return [...each, ...(each.length > 0 ? [""] : []), free, "", `    rm ${LOCAL}/lock`];
+}
+function whatIsLeft(work: State): string[] {
   const last = work.what === "wave" ? work.runs.at(-1) : work;
   if (!last || !isOver(work)) return [];
   const { main } = work.created.repositories;
@@ -392,7 +404,7 @@ export function afterwards(work: State): string[] {
   const committed = runs.some((one) => one.committed);
   // Only a run that did not end well leaves files; and its commit, or the closing, may not hold our folder as it is.
   const leaves = leavesFiles(last);
-  const ours = work.what === "wave" ? committed && work.not_closed_in_git : committed && leaves;
+  const ours = work.what === "wave" ? committed && work.closing_commit !== "whole" : committed && leaves;
   // Before the code there is no branch, and nothing to drop.
   if (!leaves && !ours) return runs.every(beforeCode) ? [] : toKeep(main, committed);
   // The branch of a wave also holds the runs that are done.
@@ -460,7 +472,8 @@ export const closingMessage = ({ created }: Wave): string =>
 export function commitMessage(run: Run, needs: Needs, work: Work): string {
   const { created } = run;
   // Out of its wave, the name of a check is written with that of its run (FM-08).
-  const read = unproven(run, needs).map((one) => shown(run.within ? `${run.within.run}/${one}` : one));
+  // Its text is on the page: the project may limit the length of a line.
+  const read = notShown(run, needs).map(({ said }) => (run.within ? `${run.within.run}/${said}` : said));
   return [
     shown(work.fields.subject),
     ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),

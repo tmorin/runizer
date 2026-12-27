@@ -183,6 +183,7 @@ test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last p
     assert.match(stdout, expected, what);
     assert.equal(closing(project).length, 0, what);
     assert.equal(project.held() === null, what === "elsewhere", what);
+    assert.equal(/^ {4}rm \.runizer\/local\/lock$/m.test(stdout), what === "set-up", what);
   }
 });
 

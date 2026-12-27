@@ -128,7 +128,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     ...section("Put back after an agent that had to change nothing", undone),
     ...section("Also", noted),
     ...section("Time and tokens", figures(lines, "run")),
-    ...section("To keep the work, or to drop it", afterwards(wave)),
+    ...section("To keep the work, or to drop it", afterwards(wave, lines)),
     "",
   ].join("\n");
 }
@@ -219,10 +219,10 @@ export const endOf = (wave: Wave): [string, string] => {
 };
 
 /** What git holds of it. */
-export function commitsOf({ runs, created, state, not_closed_in_git }: Wave): string {
+export function commitsOf({ runs, created, state, closing_commit }: Wave): string {
   const count = runs.filter((one) => one.committed).length;
   if (count === 0) return "Runizer committed nothing.";
-  const closing = state === "closed" && !not_closed_in_git ? ", then that of the closing" : "";
+  const closing = state === "closed" && closing_commit !== "refused" ? ", then that of the closing" : "";
   const of = count === 1 ? "the commit of one run" : `the commits of ${count} runs`;
   return `On the branch ${code(created.repositories.main.branch)}: ${of}${closing}.`;
 }

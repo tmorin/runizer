@@ -21,7 +21,7 @@ export interface Wave extends Common, Tested {
   readonly today: Tested["checks"];
   readonly result: LineOf<"state">["result"];
   /** Its closing is in no commit: its journal and its page are changed since the last one. */
-  readonly not_closed_in_git: boolean;
+  readonly closing_commit: "whole" | "changed" | "refused";
 }
 /** What one journal holds: a run alone, or a wave. */
 export type State = Run | Wave;
@@ -46,7 +46,7 @@ function evolve(state: State | null, line: Line): State {
         unseen: null,
         today: {},
         result: undefined,
-        not_closed_in_git: false,
+        closing_commit: "whole",
       };
 }
 
@@ -164,7 +164,8 @@ function evolveWave(wave: Wave, line: Line): Wave {
       if (!mayMove(wave, line)) throw impossible(wave, line);
       return line.to === "analysing" ? toStep(wave, line.step ?? 0) : further(wave, line);
     case "noted":
-      if (line.what === "commit-refused") return { ...wave, not_closed_in_git: true };
+      if (line.what === "commit-refused" || line.what === "commit-changed")
+        return { ...wave, closing_commit: line.what === "commit-refused" ? "refused" : "changed" };
       if (line.what !== "not-observed" && line.what !== "set-up-changed") return wave;
       if (wave.state !== "closing") throw impossible(wave, line);
       return { ...wave, unseen: line.text, launch: null, refused: null };

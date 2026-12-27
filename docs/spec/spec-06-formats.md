@@ -96,7 +96,7 @@ models:
 | --- | --- | --- |
 | FM-10 | S | What goes together is in `docs/ana/ana-20261222-settings.md`, section 2. A refusal names the key, its value, and what is allowed (CG-21) |
 | FM-11 | S | The type of a value is that of the table: `1.10` is not a text, `yes` is not `true`. A key given twice is refused |
-| FM-12 | S | `{files}` and `{test}` are replaced by the paths or the name, each one quoted for the shell. Without its mark, `related` or `one` is refused; so is a mark inside quotes, as the shell would read the name again. The name of a test written by an agent starts with a letter or a figure and holds only letters, figures, spaces and `_ . , : / + = @ % › -`: quotes protect it from the shell, not from `make`, which may read it a second time |
+| FM-12 | S | `{files}` and `{test}` are replaced by the paths or the name, each one quoted for the shell. Without its mark, `related` or `one` is refused; so is a mark inside quotes, as the shell would read the name again. The name of a test written by an agent starts with a letter or a figure and holds only letters, figures, spaces and `_ . , : / = @ % › -`: quotes protect it from the shell, not from `make`, which may read it a second time, nor from a runner that reads it as a pattern, where `+` is no `+` |
 
 **On the machine, not in the project:** `$XDG_CONFIG_HOME/runizer/config.yaml`, or `~/.config/runizer/config.yaml`. One key, `tell`: the command of CG-6A. The copies of parallel runs and of technical analyses are in `$XDG_STATE_HOME/runizer/copies/`, or `~/.local/state/runizer/copies/`.
 
@@ -410,7 +410,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `need-filed` | its name | the page |
 | `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` (the commit of the closing, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

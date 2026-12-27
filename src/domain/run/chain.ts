@@ -35,6 +35,7 @@ function inNeeds(needs: Needs, within: Within | undefined, seen: Seen): string[]
       .filter((one) => !leadsTo(one, [...asked, ...D], [...required, ...K]))
       .map((one) => nobodyAsked(one)),
     ...namesRefused(K),
+    ...closedIn("fields", fields.files, seen),
     ...(K.length === 0 ? ["no check (K): nothing would say that it is done"] : []),
     ...(within ? [] : N)
       .filter((one) => !cites([...required, ...K, ...X], one.id))
@@ -91,18 +92,20 @@ function inPlanning(
         .filter((name) => !T.slice(0, place).some((one) => one.id === name))
         .map((name) => `${id}: after: ${name} is not a task listed before it`),
       ...("length" in check ? unknownChecks(check, K).map((one) => `${id}: check: ${one}`) : []),
-      ...files
-        .filter(seen.closed)
-        .map(
-          (path) =>
-            `${id}: files: ${path} sets up Runizer or a harness, or is knowledge: no task may touch it`,
-        ),
+      ...closedIn(id, files, seen),
     ]),
     ...(document && !T.some(({ files }) => files.includes(document))
       ? [`no task changes ${document}, which the design says to change`]
       : []),
   ];
 }
+
+const closedIn = (where: string, files: readonly string[], seen: Seen): string[] =>
+  files
+    .filter(seen.closed)
+    .map(
+      (path) => `${where}: files: ${path} sets up Runizer or a harness, or is knowledge: no run may touch it`,
+    );
 
 const unknownChecks = (names: readonly string[], K: readonly Named[]): string[] =>
   names
