@@ -415,7 +415,7 @@ Every command accepts `--json`, which gives the same answer for a program.
 | CG-AD | S | The tests touched, removed, ignored or no longer run are listed for the validator. A repair corrects the cause, in the code or in the test; it never weakens, ignores or removes a test |
 | CG-AE | S | If tests cannot be named, the whole suite counts as one test, run at the moments of a complete pass. While it is red, no check is "proven by a command" through it, and the page says so |
 | CG-AF | A | A run writes the tests of its own change, and no more. A test that only describes today's behaviour says so, and a later run may change it with its reason |
-| CG-AG | S | A launch of the tests is stopped when it lasts more than three times what is expected (sum of the durations known, or last duration of the same kind of launch). Without any known duration: after 30 minutes with neither output nor use of the processor, or after 24 hours. It counts as a check that could not run (CG-46). Outside a loop, the second time, the wave goes on and the page says that the tests gave no result |
+| CG-AG | S | **Tests that never end are stopped:** each command of tests after three times the last complete pass that proved something, and never before ten minutes; after two hours when there was none (S-183). All that it started is killed. The page names the command, and how long it was given. Before the work, all ends there, or the command goes back to the agent that found it (CG-A0); a complete pass after the change is refused like any other (RN-55); the test of a check that never ends answers no |
 | CG-AH | S | The final page gives the duration of the suite, its growth, its slowest tests, the list, the misses and the debt |
 | CG-AI | S | Without any test, nothing is seen by the script: the work ends before it begins, and says what to add to the project (S-181) |
 
@@ -447,8 +447,7 @@ Not settled before, open to correction:
 - What authorises, loosens or raises is typed in an interactive terminal (CG-67).
 - The list of the set-up files of a harness belongs to its adapter (CG-24).
 - A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection. The same for the packages that a technical analysis tries: its copy is not a sandbox.
-- The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 24 hours for the longest command (CG-AG).
-- Tests: stopped at three times the expected duration.
+- The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 10 minutes and 2 hours for the tests (CG-AG).
 - The figures of CG-53: one `retry` for a subject, three directions without progress. To be corrected from the measures.
 - A broken chain is refused as a wrong form is: once more, then the loop stops (CG-15). One rule in place of two: on the 15 results of the try, the script refused none.
 - When only an exit code is known, the suite counts as one test (CG-AE).

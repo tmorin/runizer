@@ -1,22 +1,24 @@
 // The commands of the project: its tests, seen by their names (CG-A0).
 import { join } from "node:path";
-import { type Suite, type TestsSeen, together } from "../domain/index.ts";
+import { type Suite, type TestsSeen, together, wasStopped } from "../domain/index.ts";
 import { isFolder, isWithin, matching, read, remove } from "../files/index.ts";
 import { type Ended, run } from "../process/index.ts";
 import { readReport } from "./report.ts";
 
-/** All the tests of a suite, or the one that has this name. `mark`: on all that they start. */
+/** All the tests of a suite, or the one that has this name. `mark`: on all that they start; after `most_ms`, all of it is
+ * killed (CG-AG). */
 export async function runTests(
   top: string,
   suite: Suite,
   name: string | null,
   mark: string,
+  most_ms: number,
 ): Promise<TestsSeen> {
   const command = name === null ? suite.run : withName(suite.one, name);
   // A report left by another pass would speak for this one.
   const before = removeResults(top, suite);
   if (before) return before;
-  const ended = await run("sh", ["-c", command], { folder: join(top, suite.in), mark });
+  const ended = await run("sh", ["-c", command], { folder: join(top, suite.in), mark, most_ms });
   const texts = resultsOf(top, suite)
     .filter((path) => !isFolder(path) && isWithin(top, path))
     .flatMap((path) => read(path) ?? []);
@@ -24,8 +26,10 @@ export async function runTests(
   if (after) return after;
   return {
     exit: ended.exit,
-    ...together(texts.map(readReport)),
+    // What was written before it was stopped proves nothing.
+    ...together(ended.stopped ? [] : texts.map(readReport)),
     reported: texts.length > 0,
+    ...(ended.stopped ? { stopped: wasStopped(command, most_ms) } : {}),
     words: lastWords(ended),
   };
 }

@@ -48,5 +48,5 @@ export const isSearchedAgain = (state: Common & Tested, { from, to, why }: LineO
 export const searchedAgain = <S extends Common & Tested>(state: S, { subject }: LineOf<"state">): S => ({
   ...backTo(state, "test-command"),
   created: { ...state.created, settings: { ...state.created.settings, test: [] } },
-  ...{ complete: null, sample: null, tried: subject ?? null },
+  ...{ complete: null, sample: null, lasted_ms: null, tried: subject ?? null },
 });

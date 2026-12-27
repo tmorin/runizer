@@ -52,7 +52,6 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
 | A command written by an agent, other than that of the tests (CG-1A) | 0.5 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command is run |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |
-| Tests that never end | 0.3 | the human stops them by hand; `start` shows how long they have lasted |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
 | Which tests a change concerns | 0.6 | a run repairs only the tests of the list that one of its checks needs, or that it wrote or changed (CG-A8) |
 | Questions to the human | 0.4 | what would be asked is shown with its reason: in the steps of a wave, the wave closes there; in a run, the run is `given-up` |

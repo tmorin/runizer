@@ -38,6 +38,7 @@ import {
   judge,
   type LineContent,
   LOCAL,
+  longest,
   mayChange,
   modelFor,
   moving,
@@ -184,28 +185,34 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
   const ran: TestsSeen[] = [];
+  const most_ms = longest(state);
   let absent: string | null = null;
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
     const mark = `${state.created.id}/${tests}`;
-    const one = await runTests(top, suite, scope === "complete" ? null : name, mark);
+    const one = await runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
     ran.push(one);
-    absent ??= scope === "sample" ? whyNotAbsent(await runTests(top, suite, ABSENT, mark)) : null;
+    absent ??= scope === "sample" ? whyNotAbsent(await runTests(top, suite, ABSENT, mark, most_ms)) : null;
     if (scope === "check" && [...one.passed, ...one.failed].includes(name)) break;
   }
   const suites = ran.map((one) => journal.clean(one));
   const seen = together(suites);
   const duration_ms = elapsed();
   const put_back = await doOthers(begun, state, { tests, before });
-  // The first that did not end well says it for all.
-  const { exit, words } = suites.find((one) => one.exit !== 0) ?? { exit: 0, words: "" };
+  // The first that did not end well says it for all, one that did not end at all before the others.
+  const bad = suites.find((one) => one.exit === null) ?? suites.find((one) => one.exit !== 0);
+  const words = [bad?.stopped, bad?.words].filter(Boolean).join("\n");
   journal.keepRaw(tests, { ...seen, words });
-  const whys = suites.map(scope === "complete" ? whyNotGreen : whyNotSeen);
-  const at = whys.findIndex((why) => why !== null);
+  // Asked alone for a check, a test that never ends is not true: the work is refused, and not the command.
+  const whys = suites.map((one) =>
+    scope === "complete" ? whyNotGreen(one) : scope === "check" && one.stopped ? null : whyNotSeen(one),
+  );
+  const never = suites.findIndex((one, index) => one.stopped && whys[index]);
+  const at = never >= 0 ? never : whys.findIndex((why) => why !== null);
   const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? absent ?? rewrites(state, put_back);
   journal.leaveWords(suites[at]?.words ?? "");
   journal.add({
-    ...{ kind: "tests-ended", tests, duration_ms, exit },
+    ...{ kind: "tests-ended", tests, duration_ms, exit: bad ? bad.exit : 0 },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(scope === "complete"

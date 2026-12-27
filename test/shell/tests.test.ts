@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { runTests, withName } from "../../src/shell/index.ts";
 import { readReport } from "../../src/shell/report.ts";
 
+const LONG = 60_000;
+
 test("FM-12 the name is quoted for the shell, whatever it holds", () => {
   assert.equal(withName("t -n {test}", "a b"), "t -n 'a b'");
   assert.equal(withName("t --n={test}", "it's $(rm) $& `x`"), "t --n='it'\\''s $(rm) $& `x`'");
@@ -41,18 +43,18 @@ test("CG-A0 a report left by another pass never speaks, and none is left", async
     one: "echo {test} > seen; cp given.xml j.xml",
     report: "j.xml",
   };
-  assert.deepEqual(await runTests(top, settings, null, "x/T1"), {
+  assert.deepEqual(await runTests(top, settings, null, "x/T1", LONG), {
     ...{ exit: 3, passed: [], failed: [], reported: false, words: "said" },
   });
   writeFileSync(join(top, "given.xml"), '<testcase name="new"/>');
-  assert.deepEqual((await runTests(top, settings, "x", "x/T1")).passed, ["new"]);
+  assert.deepEqual((await runTests(top, settings, "x", "x/T1", LONG)).passed, ["new"]);
   assert.deepEqual(readdirSync(top).sort(), ["given.xml", "seen"]);
   for (const run of ["true", "mkdir j.xml"])
-    assert.deepEqual(await runTests(top, { ...settings, run }, null, "x/T1"), {
+    assert.deepEqual(await runTests(top, { ...settings, run }, null, "x/T1", LONG), {
       ...{ exit: run === "true" ? 0 : null, passed: [], failed: [], reported: false },
       words: run === "true" ? "" : "j.xml is a folder",
     });
-  assert.equal((await runTests(top, settings, null, "x/T1")).exit, null);
+  assert.equal((await runTests(top, settings, null, "x/T1", LONG)).exit, null);
 });
 
 test("CG-A0 a suite that writes many files is read whole, and nothing else is removed", async (t) => {
@@ -76,10 +78,28 @@ test("CG-A0 a suite that writes many files is read whole, and nothing else is re
     run: "cp given/1 a/out/TEST-x.xml; cp given/2 b/out/TEST-y.xml",
     ...{ in: ".", one: "echo {test}", report: "*/out/TEST-*.xml" },
   };
-  const { passed, failed, reported } = await runTests(top, suite, null, "x/T1");
+  const { passed, failed, reported } = await runTests(top, suite, null, "x/T1", LONG);
   assert.deepEqual([passed, failed, reported], [["one", "two"], ["both"], true]);
-  assert.equal((await runTests(top, suite, "x", "x/T1")).reported, false);
+  assert.equal((await runTests(top, suite, "x", "x/T1", LONG)).reported, false);
   assert.deepEqual(readdirSync(join(top, "a/out")), ["notes.xml"]);
   assert.deepEqual(readdirSync(join(top, "b/out")), ["deep"]);
   assert.deepEqual(readdirSync(join(outside, "out")), ["TEST-1.xml"]);
+});
+
+test("CG-AG a command that never ends is stopped with all that it started, and says so", async (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  // One child leaves its group: it would go on, and write, once its father is killed.
+  const run =
+    "echo '<testcase name=\"early\"/>' > j.xml; echo begun; (setsid sh -c 'sleep 2; touch late' &) ; sleep 60";
+  const suite = { run, one: run, in: ".", report: "j.xml" };
+  const from = performance.now();
+  const ended = await runTests(top, suite, null, "never/P1", 300);
+  assert.ok(performance.now() - from < 2000);
+  assert.equal(ended.exit, null);
+  assert.match(ended.stopped ?? "", /^stopped after .* min, as it did not end: echo/);
+  assert.equal(ended.words, "begun");
+  assert.deepEqual(ended.passed, []);
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  assert.deepEqual(readdirSync(top), []);
 });

@@ -145,6 +145,24 @@ test("CG-A3 the tests are for before the first agent, and a criterion is looked 
   refused(...objective, ...read, checked);
 });
 
+test("CG-AG only a pass that proved something says how long the tests take, from the wave to its runs and back", () => {
+  const pass = (tests: string, duration_ms: number, problem: string | null): LineContent[] => [
+    { ...exampleOf("tests-started"), tests },
+    { ...exampleOf("tests-ended"), tests, duration_ms, problem },
+  ];
+  const lasted = (...lines: LineContent[]) => {
+    const state = after(created, first, ...pass("P1", 9, null), ...toTheEnd.slice(1), ...lines);
+    return state?.what === "wave" && [state.lasted_ms, state.runs.at(-1)?.lasted_ms];
+  };
+  const run: LineContent[] = [
+    moves("analysing", "supervising"),
+    { ...exampleOf("state"), run: "r01", commit: "c1", why: "its-turn" },
+  ];
+  assert.deepEqual(lasted(...run), [9, 9]);
+  assert.deepEqual(lasted(...run, ...pass("P2", 1, "tests are red: a")), [9, 9]);
+  assert.deepEqual(lasted(...run, ...pass("P2", 20, null)), [20, 20]);
+});
+
 test("CG-29 a reader of a wave closes only what was found before", () => {
   const { statements, ...review } = EXAMPLES["review-roadmap"];
   const closed = {

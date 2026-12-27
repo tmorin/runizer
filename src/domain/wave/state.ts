@@ -115,7 +115,7 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
 
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, accepted, replaced, runs, launches, passes, sample } = wave;
+  const { created, accepted, replaced, runs, launches, passes, sample, lasted_ms } = wave;
   // What the last pass showed on the files as they are: those of a run given up are not there any more.
   const { complete } = runs.findLast((one) => one.state === "done") ?? wave;
   const { main } = created.repositories;
@@ -132,7 +132,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   };
   const run: Run = {
     ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
-    ...{ launches, passes, complete, sample, departure: complete?.tests ?? null },
+    ...{ launches, passes, complete, sample, lasted_ms, departure: complete?.tests ?? null },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
 }
@@ -140,8 +140,8 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
 function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
-  const { launches, passes } = run;
-  return { ...wave, launches, passes, runs: [...wave.runs.slice(0, -1), run] };
+  const { launches, passes, lasted_ms } = run;
+  return { ...wave, launches, passes, lasted_ms, runs: [...wave.runs.slice(0, -1), run] };
 }
 
 function evolveWave(wave: Wave, line: Line): Wave {

@@ -37,6 +37,8 @@ export interface Ended {
   readonly err: string;
   /** The program does not exist, or may not be run. */
   readonly missing: boolean;
+  /** It lasted too long, and was killed. */
+  readonly stopped: boolean;
 }
 
 export interface How {
@@ -47,6 +49,8 @@ export interface How {
   readonly plus?: Readonly<Record<string, string>>;
   /** Given to all that it starts, in their environment: what still bears it when the program ends is killed (EN-39). */
   readonly mark?: string;
+  /** With a mark: killed, with all that bears it, if it lasts more. */
+  readonly most_ms?: number;
 }
 
 /** What a program has written is read within this time once it has ended, even if a child of it keeps its output open. */
@@ -62,6 +66,15 @@ export function run(program: string, args: readonly string[], how: How): Promise
     });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
+    let stopped = false;
+    const { mark, most_ms } = how;
+    const longest =
+      mark !== undefined && most_ms !== undefined
+        ? setTimeout(() => {
+            stopped = true;
+            killMarked(mark);
+          }, most_ms)
+        : undefined;
     child.stdout.on("data", (part: Buffer) => out.push(part));
     child.stderr.on("data", (part: Buffer) => err.push(part));
     const end = (exit: number | null, missing: boolean) => {
@@ -69,13 +82,18 @@ export function run(program: string, args: readonly string[], how: How): Promise
       resolve({
         exit,
         missing,
+        stopped,
         bytes,
         out: bytes.toString("utf8"),
         err: Buffer.concat(err).toString("utf8"),
       });
     };
-    child.on("error", () => end(null, true));
+    child.on("error", () => {
+      clearTimeout(longest);
+      end(null, true);
+    });
     child.on("exit", (exit) => {
+      clearTimeout(longest);
       if (how.mark !== undefined) killMarked(how.mark);
       const late = setTimeout(() => {
         child.stdout.destroy();

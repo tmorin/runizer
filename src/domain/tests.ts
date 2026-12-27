@@ -13,10 +13,19 @@ export interface Tested {
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
   readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
+  /** How long the last complete pass that proved something took, whatever changed since. */
+  readonly lasted_ms: number | null;
   /** What each check, or each criterion of a wave, answered on the files as they are (CG-8B). */
   readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
 }
-export const UNTESTED: Tested = { passes: 0, tests: null, complete: null, sample: null, checks: {} };
+export const UNTESTED: Tested = {
+  passes: 0,
+  tests: null,
+  complete: null,
+  sample: null,
+  lasted_ms: null,
+  checks: {},
+};
 
 const TEST_KINDS = ["tests-started", "tests-ended"] as const;
 type TestsLine = Extract<Line, { kind: (typeof TEST_KINDS)[number] }>;
@@ -30,10 +39,25 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   }
   if (state.tests?.started.tests !== line.tests || state.tests.ended) throw impossible(state, line);
   const { scope, names } = state.tests.started;
-  if (scope === "complete") return { ...state, tests: null, complete: line };
+  if (scope === "complete") {
+    // One that broke at once says nothing of how long they take.
+    const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
+    return { ...state, tests: null, complete: line, lasted_ms };
+  }
   if (scope === "sample") return { ...state, tests: null, sample: { names, ended: line } };
   return { ...state, tests: { ...state.tests, ended: line } };
 }
+
+const MINUTE = 60_000;
+/** One command of tests is stopped after this time (CG-AG): it would never end. One suite, or one test, takes no more than
+ * a whole pass. */
+export function longest({ lasted_ms }: Pick<Tested, "lasted_ms">): number {
+  if (lasted_ms === null) return 120 * MINUTE;
+  if (lasted_ms * 3 < 10 * MINUTE) return 10 * MINUTE;
+  return lasted_ms * 3;
+}
+export const wasStopped = (command: string, most_ms: number): string =>
+  `stopped after ${(most_ms - (most_ms % MINUTE)) / MINUTE} min, as it did not end: ${command}`;
 
 export type TestAction =
   | {
@@ -103,6 +127,8 @@ export interface TestsSeen {
   readonly failed: readonly string[];
   /** The report was written. */
   readonly reported: boolean;
+  /** It did not end: said in words, with its command. */
+  readonly stopped?: string;
   /** The end of the output, for the human. */
   readonly words: string;
 }
@@ -121,7 +147,8 @@ export function nameOf(test: string): string {
 }
 
 /** The words of the command stay on the machine (FM-09). Why all the tests cannot be the departure of a run, or nothing. */
-export function whyNotGreen({ exit, passed, failed, reported }: TestsSeen): string | null {
+export function whyNotGreen({ exit, passed, failed, reported, stopped }: TestsSeen): string | null {
+  if (stopped) return stopped;
   if (exit === null || exit === 126 || exit === 127) return "the test command cannot run";
   if (!reported) return "the test command wrote no report";
   if (failed.length > 0) return `tests are red: ${failed.slice(0, 5).join(", ")}`;
@@ -132,11 +159,15 @@ export function whyNotGreen({ exit, passed, failed, reported }: TestsSeen): stri
 /** A name that no project has. */
 export const ABSENT = "runizer looks for a test that does not exist";
 /** Some runners say that a name they do not know has passed: a check would be proved before the work is done. */
-export const whyNotAbsent = ({ passed }: TestsSeen): string | null =>
-  passed.includes(ABSENT) ? "the command for one test says that a test that does not exist has passed" : null;
+export const whyNotAbsent = ({ passed, stopped }: TestsSeen): string | null =>
+  stopped ??
+  (passed.includes(ABSENT)
+    ? "the command for one test says that a test that does not exist has passed"
+    : null);
 
 /** Why one named test could not be looked for, or nothing. That it is absent, or fails, is an answer. */
-export function whyNotSeen({ exit }: TestsSeen): string | null {
+export function whyNotSeen({ exit, stopped }: TestsSeen): string | null {
+  if (stopped) return stopped;
   return exit === null || exit === 126 || exit === 127 ? "the command for one test cannot run" : null;
 }
 
