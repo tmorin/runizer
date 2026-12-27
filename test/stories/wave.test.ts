@@ -159,11 +159,10 @@ test("CG-A3 a criterion whose test already passes is on the page, and its reader
 
 test("CG-06 a wave that closed leaves the folder free", (t) => {
   const project = new Project(t);
-  project.agentsAnswer({
-    result: { ...findings, outcome: "handed-back", reason: "already met", statements: [] },
-  });
+  const met = { ...findings, outcome: "handed-back", reason: "already met", statements: [] };
+  project.agentsAnswer({ result: met }, { result: ASK });
   assert.match(project.wave().stdout, /objective not reached: findings: handed back: already met/);
-  assert.equal(project.launches().length, 1);
+  assert.equal(project.launches().length, 2);
   assert.match(project.runizer("start", "--run", "x").stdout, /^Run /);
 });
 
@@ -247,7 +246,11 @@ test("CG-40 S-166 the maximum: read three times and still refused, the wave clos
     ...[{ result: roadmap }, rework({}, { id: "F2" })],
     ...[{ result: roadmap }, rework({}, { id: "F2", status: "closed" })],
   );
-  assert.match(project.wave().stdout, /not reached: read 3 times, and still refused: F1: Nothing says/);
+  const { stdout } = project.wave();
+  assert.match(stdout, /not reached: read 3 times, and still refused: F1: Nothing says/);
+  // Said once, on the last line as on the page.
+  const last = stdout.split("not reached:")[1] ?? "";
+  assert.equal(last.match(/diagnosis, asked twice/g)?.length, 1);
   assert.deepEqual(activities(project).slice(5), [
     "roadmap 1",
     "review-roadmap 1",
@@ -255,6 +258,8 @@ test("CG-40 S-166 the maximum: read three times and still refused, the wave clos
     "review-roadmap 2",
     "roadmap 3",
     "review-roadmap 3",
+    // It gave nothing, twice: what stopped the work is what is said.
+    ...["diagnosis 1", "diagnosis 1"],
   ]);
   assert.match(
     project.read(`${project.runs()[0]}/wave.md`),
@@ -303,7 +308,7 @@ test("CG-40 CG-42 still refused on a statement that the rework took out: the wav
   assert.match(project.wave().stdout, /not reached: read 3 times, and still refused: F1/);
   const [told = "", again = ""] = project
     .launches()
-    .slice(-2)
+    .slice(-4, -2)
     .map((one) => one.brief);
   assert.match(told, /if the statement it is on was taken out, `on` names its step or its phase/);
   assert.match(again, /F1: on: C9; the name of a statement read, or one of: findings, cause/);
@@ -356,4 +361,57 @@ test("CG-08 CG-30 CG-40 in HIGH: the larger model; three rounds, and a name take
     project.read(`${project.runs()[0]}/journal.jsonl`),
     /"size_wanted":"large","size":"large","effort":"medium","model_asked":"opus"/,
   );
+});
+
+test("CG-32 CG-50 CG-53 CG-54 a roadmap refused three times is made again from the solution, and keeps its names", (t) => {
+  const project = new Project(t);
+  const no = rework({ on: "r01" });
+  const closed = { ...F1, status: "closed", on: "r01" };
+  const back = {
+    ...{ ...ASK.fields, direction: "retry", question: null, goes_on_at: "solution" },
+    ...{ different: "the file first", settled: [{ finding: "F1", how: "upheld", why: "it is so" }] },
+  };
+  project.agentsAnswer(
+    ...[...all.slice(0, 6), no, { result: roadmap }, no, { result: roadmap }, no],
+    ...[{ result: { ...ASK, fields: back } }, { result: solution }, { result: PASS }, { result: roadmap }],
+    ...[{ result: { ...PASS, statements: [closed] } }, STOP, { result: ASK }],
+  );
+  const { stdout } = project.wave();
+  assert.match(stdout, /step 4, solution, again: the diagnosis says so/);
+  assert.match(stdout, /step 6, the runs/);
+  assert.deepEqual(activities(project).slice(10, 16), [
+    ...[
+      "review-roadmap 3",
+      "diagnosis 1",
+      "solution 1",
+      "review-analysis 1",
+      "roadmap 1",
+      "review-roadmap 1",
+    ],
+  ]);
+  const launches = project.launches();
+  const told = launches[11]?.brief ?? "";
+  assert.match(
+    told,
+    /It may go on at:\*\* `findings`, `cause`, `objective`, `solution`, `roadmap`\. `replan` is not/,
+  );
+  assert.match(told, /upheld or closed:\*\*\n\n- [^\n]*"id":"F1"/);
+  assert.match(told, /^### Accepted: roadmap$/m);
+  for (const one of launches.slice(12, 16)) assert.match(one.brief, /the file first/);
+  // What was found, and the names given, are not lost on the way.
+  assert.match(launches[14]?.brief ?? "", /"id":"F1"[^\n]*"status":"open"/);
+  const models = launches.slice(11, 16).map((one) => one.args.at(-3));
+  assert.deepEqual(models, ["sonnet", "opus", "sonnet", "sonnet", "sonnet"]);
+  const page = project.read(`${project.runs()[0]}/wave.md`);
+  assert.match(page, /direction taken\n\n- \*\*roadmap, L12: retry, at solution\.\*\* read 3 times/);
+});
+
+test("CG-50 CG-56 CG-61 what a step asks of the human is a question on the page of the wave, with its options", (t) => {
+  const project = new Project(t);
+  const met = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };
+  project.agentsAnswer({ result: findings }, { result: met }, { result: ASK });
+  assert.match(project.wave().stdout, /not reached: cause: handed back: no cause.*The diagnosis: /);
+  assert.match(project.launches()[2]?.brief ?? "", /^### Accepted: findings$/m);
+  const page = project.read(`${project.runs()[0]}/wave.md`);
+  assert.match(page, /- \*\*cause, L3: ask\.\*\*[\s\S]*to be answered: [\s\S]*advised: /);
 });

@@ -9,7 +9,7 @@ import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
-import { isItsOwn, mayTurn } from "./direction.ts";
+import { askedBy, orDiagnosed } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
@@ -34,12 +34,7 @@ export type Action =
 export function decide(run: Run, results: Results): Action | null {
   const action = goesOn(run, results);
   if (action?.do !== "write" || action.line.kind !== "state" || action.line.to !== "given-up") return action;
-  const { line } = action;
-  // No diagnosis of a diagnosis: what stopped the work is what the human reads first.
-  if (run.stuck && !results.diagnosis && isItsOwn(line.why, run))
-    return givenUp(run.stuck.why, `${run.stuck.reason}; and no direction was given: ${line.subject}`);
-  if (!mayTurn(run, line)) return action;
-  return write({ ...line, to: "running", phase: "diagnosis" });
+  return orDiagnosed(run, action.line, results.diagnosis?.fields, { to: "running" });
 }
 
 function goesOn(run: Run, results: Results): Action | null {
@@ -69,10 +64,10 @@ function turn(run: Run, results: Results): Action {
   const { stuck } = run;
   if (!stuck) throw new Error("a diagnosis, and nothing is stuck");
   if (!diagnosis) return launch(run, "diagnosis");
-  const { goes_on_at, different, question, check_wrong } = diagnosis.fields;
+  const { goes_on_at, different, check_wrong } = diagnosis.fields;
   // A check is corrected where it was written, and read again with the plan, by another agent (CG-52).
-  const place = check_wrong ? "needs" : goes_on_at;
-  if (place === null) return givenUp(stuck.why, `${stuck.reason}. The diagnosis: ${question?.ask}`);
+  const place = (check_wrong ? "needs" : goes_on_at) as Phase | null;
+  if (place === null) return write(askedBy(run, diagnosis.fields));
   if (ofPhase(place) && run.began && !run.put_back) return { do: "put-back" };
   if (place === "code" && stuck.phase === "verification" && !repair(run))
     return write(oneMore(run, results, `Do what the diagnosis says, and nothing else:\n${different}`));

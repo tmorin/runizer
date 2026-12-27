@@ -43,7 +43,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | review asks for a rework, or a command does not give what was announced (CG-1A) | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
 | `analysing` 5 | checks and review pass | `supervising` | WV-44 |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
-| `analysing` n | the version delivered cannot go on: no diagnosis, or no question (`docs/roadmap.md`, section 3) | `closing` | the reason is said; no agent is launched |
+| `analysing` n | the version delivered cannot go on: no direction is left or given, or no question can be asked (`docs/roadmap.md`, section 3) | `closing` | the reason is said, with the question if there is one |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |

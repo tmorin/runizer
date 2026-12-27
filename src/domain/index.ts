@@ -82,7 +82,7 @@ export {
 } from "./tests.ts";
 export { VERSION } from "./version.ts";
 export { byReading, isInVain, notMade } from "./wave/closing.ts";
-export { decide } from "./wave/decide.ts";
+export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {

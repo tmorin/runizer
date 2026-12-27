@@ -269,3 +269,19 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
     /proof\n\n- \*\*C4\. .*\n {2}- K1\. /,
   );
 });
+
+test("WV-90 CG-54 a direction given to the steps is for them: neither the runs nor the closing receive it", (t) => {
+  const project = new Project(t);
+  const stop = { result: { ...roadmap, outcome: "handed-back", reason: "too large", statements: [] } };
+  const told = { direction: "retry", question: null, goes_on_at: "roadmap", different: "one run only" };
+  const direction = { result: { ...ASK, fields: { ...ASK.fields, ...told } } };
+  project.agentsAnswer(
+    ...[...SHORT.slice(0, 5), stop, direction, ...SHORT.slice(5), ...ONLY],
+    ...[C2("yes"), { result: PASS }],
+  );
+  assert.match(project.wave().stdout, /^Closed, objective reached\.$/m);
+  const received = project
+    .launches()
+    .flatMap(({ brief }, index) => (brief.includes("one run only") ? [index + 1] : []));
+  assert.deepEqual(received, [8, 9]);
+});

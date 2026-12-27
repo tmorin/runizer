@@ -19,7 +19,7 @@ import {
   workOf,
 } from "../domain/index.ts";
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
-import { afterwards, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
+import { afterwards, directionsOf, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
 import { readingsIn } from "./readings.ts";
 import { alreadySo, searchOf } from "./suites.ts";
 import { code, section, told } from "./words.ts";
@@ -104,6 +104,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     ),
     ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
     ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
+    ...section("Where it did not pass, and the direction taken", directionsOf(wave)),
     ...section("Refused on the way, and noted by the readers", found),
     ...section("Links that are missing between all this, seen by the script", missingLinks),
     ...section("Chosen without you, not confirmed", [
@@ -218,8 +219,7 @@ export const endOf = (wave: Wave): [string, string] => {
     result === "partly" && `${yes.join(", ")} confirmed`,
     reason,
     complete?.problem && `at the end, ${complete.problem}`,
-    // The same stop may end the steps, then keep the closing from looking.
-    unseen !== reason && unseen,
+    unseen,
     no.length > 0 && `not true: ${no.join(", ")}`,
     unknown.length > 0 && `not observed: ${unknown.join(", ")}`,
   ].filter(Boolean);

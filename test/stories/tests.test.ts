@@ -294,7 +294,14 @@ test("CG-A0 a wave looks for the test command before its first step, and only on
   project.agentsAnswer({ result: command() }, { result: pass }, {}, {});
   const wave = project.wave();
   assert.deepEqual(activities(project), [
-    ...["test-command first", "review-test-command first", "findings first", "findings malformed"],
+    ...[
+      "test-command first",
+      "review-test-command first",
+      "findings first",
+      "findings malformed",
+      "diagnosis first",
+      "diagnosis malformed",
+    ],
   ]);
   assert.match(wave.stdout, /P2: 1 passed/);
 });

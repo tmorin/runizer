@@ -1,6 +1,7 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
-import { type Line, type LineContent, type LineOf, STEPS, type WaveActivity } from "../line.ts";
+import { type Activity, type Line, type LineContent, type LineOf, STEPS } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly, searchedBy } from "../loop.ts";
+import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
@@ -60,10 +61,11 @@ export function reviewOf(wave: Wave): "review-analysis" | "review-roadmap" | nul
 }
 
 /** What is to be launched at this step, or at the closing: its author, then its reader (CG-45). */
-export function awaited(wave: Wave): WaveActivity | null {
+export function awaited(wave: Wave): Activity | null {
   const { state, unseen } = wave;
-  const all: readonly (WaveActivity | null | undefined)[] =
-    state === "analysing"
+  const all: readonly (Activity | null | undefined)[] = wave.stuck
+    ? ["diagnosis"]
+    : state === "analysing"
       ? [stepOf(wave), reviewOf(wave)]
       : state === "closing" && unseen === null
         ? ["observation", "review-observation"]
@@ -169,7 +171,9 @@ function evolveWave(wave: Wave, line: Line): Wave {
   switch (line.kind) {
     case "state":
       if (isSearchedAgain(wave, line)) return searchedAgain(wave, line);
+      if (line.phase === "diagnosis") return stuckAt(wave, line);
       if (!mayMove(wave, line)) throw impossible(wave, line);
+      if (wave.stuck && line.to === "analysing") return turned(wave, line);
       return line.to === "analysing" ? toStep(wave, line.step ?? 0) : further(wave, line);
     case "noted":
       if (line.what === "commit-refused" || line.what === "commit-changed")
@@ -197,7 +201,14 @@ function evolveWave(wave: Wave, line: Line): Wave {
 function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<"state">): Wave {
   if (from === "closing")
     return to === "closing" ? backTo(wave, "observation") : { ...wave, state: to, result };
-  const now = { ...wave, state: to, ...(from === "analysing" ? { today: wave.checks, checks: {} } : {}) };
+  const now = {
+    ...wave,
+    state: to,
+    // What stopped it in its steps is said once: the closing does not look at that launch again.
+    ...{ launch: null, refused: null },
+    enlarged: false,
+    ...(from === "analysing" ? { today: wave.checks, checks: {} } : {}),
+  };
   if (to !== "closing") return now;
   const over = {
     reason: subject ?? "",
@@ -211,6 +222,23 @@ function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<
   return { ...now, ...over, known, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
 }
 
+/** The step does not pass: a fresh agent is asked before the wave closes. */
+function stuckAt(wave: Wave, line: LineOf<"state"> & Line): Wave {
+  const phase = stepOf(wave);
+  const here = line.of === "wave" && line.from === wave.state && line.to === "analysing";
+  if (!phase || !here || wave.stuck || wave.state !== "analysing" || line.step !== wave.step)
+    throw impossible(wave, line);
+  const stuck = { phase, why: line.why, reason: line.subject ?? "" };
+  return { ...wave, launch: null, refused: null, stuck };
+}
+
+/** The step named, and all those after it, whatever document they are in. */
+function turned(wave: Wave, line: LineOf<"state"> & Line): Wave {
+  const next = followed(wave, { kept: null, needs: null });
+  if (!next) throw impossible(wave, line);
+  return toStep(stepOf(wave) === "roadmap" ? backTo(next, "roadmap") : next, line.step ?? 0);
+}
+
 /** Forward, or back for a rework (WV-10). Another document begins with the last step. */
 function toStep(wave: Wave, step: number): Wave {
   const now = { ...wave, state: "analysing", step } as const;
@@ -218,7 +246,13 @@ function toStep(wave: Wave, step: number): Wave {
   // The criteria may change: they are looked for again.
   const checks = step <= STEPS.indexOf("objective") + 1 ? {} : wave.checks;
   if (step <= wave.step && part) return { ...backTo(now, part), checks };
-  return step === STEPS.length ? { ...now, readings: 0, earlier: {} } : now;
+  if (step < STEPS.length) return now;
+  // Made before, if the diagnosis came back from it: its names and what was found hold.
+  const before = (["roadmap", "review-roadmap"] as const).flatMap((name) => {
+    const last = wave.replaced.findLast((one) => one.activity === name);
+    return last ? [[name, last]] : [];
+  });
+  return { ...now, readings: 0, enlarged: false, earlier: Object.fromEntries(before) };
 }
 
 /** The table of spec-02, section 2: any other move is refused (WV-10). */
@@ -240,6 +274,7 @@ function mayMove(wave: Wave, { of, from, to, step = 0, result }: LineOf<"state">
   if (to !== "analysing" || from === "closing" || from === "supervising" || wave.launch || awaited(wave))
     return false;
   // Back only once its reader has spoken: within the same document.
+  if (wave.stuck) return step >= 1 && step <= wave.step;
   const first = stepOf(wave) === "roadmap" ? STEPS.length : 1;
   return step === wave.step + 1 || (reviewOf(wave) !== null && step >= first && step <= wave.step);
 }

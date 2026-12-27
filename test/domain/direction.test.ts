@@ -61,7 +61,9 @@ test("CG-51 a direction holds what it needs, and nothing of another one", () => 
   const right = of({ direction: "replan", question: null, check_wrong: { ...check_wrong, check: "K1" } });
   assert.equal(said(right), "");
   const again = judge("diagnosis", right, { ...returned, stuck: { ...stuck, may_replan: false } }, NOWHERE);
-  assert.deepEqual("errors" in again && again.errors, ["fields.direction: `replan` was used once already"]);
+  assert.deepEqual("errors" in again && again.errors, [
+    "fields.direction: `replan` is not allowed: once for a run, never in the steps of a wave",
+  ]);
 });
 
 test("CG-51 CG-42 it goes on where it can, and each serious finding is upheld or closed", () => {

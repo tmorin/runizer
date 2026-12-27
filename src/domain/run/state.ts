@@ -4,7 +4,7 @@ import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } 
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
-import { directionOf, type Stuck } from "./direction.ts";
+import { followed, type Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
 
@@ -45,12 +45,6 @@ export interface Run extends Common, Tested {
   readonly departure: string | null;
   /** Its branch is made: until then, the project is where it was. */
   readonly branched: boolean;
-  /** While a diagnosis looks for another way (CG-50). */
-  readonly stuck: Stuck | null;
-  /** The directions followed, each with what stopped the work then. */
-  readonly directions: readonly Followed[];
-  /** After the first one, the authors have a large model until their loop ends (CG-32). */
-  readonly enlarged: boolean;
   /** The tasks added before the last direction: the returns are counted from there (CG-54). */
   readonly added_before: number;
   /** Names of tasks made by the script, for a code that is undone: never given again. */
@@ -58,15 +52,6 @@ export interface Run extends Common, Tested {
   /** What they answered before the code, and the complete pass that they were looked for in. */
   readonly before: Run["checks"];
   readonly complete_before: Run["complete"];
-}
-
-/** A direction followed: what stopped the work, and where what it put back is kept. */
-export interface Followed {
-  readonly stuck: Stuck;
-  readonly given: LineOf<"accepted">;
-  readonly kept: string | null;
-  /** When the needs are made again: what they were, for the reader to see what is asked no more (CG-52). */
-  readonly needs: LineOf<"accepted"> | null;
 }
 
 export interface Task {
@@ -92,7 +77,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     complete_before: null,
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
-  ...{ stuck: null, directions: [], enlarged: false, added_before: 0, gone: [] },
+  ...{ added_before: 0, gone: [] },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -203,26 +188,18 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   return { ...now, branched: true, enlarged: false, ...(run.began ? { checks: {} } : {}) };
 }
 
-/** A check that was wrong is no matter of difficulty (CG-32). */
-const isRetry = (given: LineOf<"accepted">): boolean => directionOf(given).direction === "retry";
-
 /** The work goes on where the diagnosis says, and its loop is counted again (CG-54). */
 function turned(run: Run, line: LineOf<"state"> & Line): Run {
   const { phase } = line;
-  const { diagnosis: given, ...accepted } = run.accepted;
   const { stuck, began, added } = run;
-  const needs = (phase === "needs" && accepted.needs) || null;
-  const kept = began && ofPhase(phase ?? "") ? run.kept_in : null;
-  if (!phase || !stuck || !given || run.launch) throw impossible(run, line);
-  const now: Run = {
-    ...{ ...run, phase, accepted, readings: 0, stuck: null, added_before: added.length },
-    ...{
-      directions: [...run.directions, { stuck, given, kept, needs }],
-      enlarged: isRetry(given) && !run.directions.some((one) => isRetry(one.given)),
-    },
-  };
+  const next = followed(run, {
+    needs: (phase === "needs" && run.accepted.needs) || null,
+    kept: began && ofPhase(phase ?? "") ? run.kept_in : null,
+  });
+  if (!phase || !stuck || !next) throw impossible(run, line);
+  const now = { ...next, phase, added_before: added.length };
   if (ofPhase(phase)) return replanned(now, phase, stuck);
-  const { verification: said, ...others } = accepted;
+  const { verification: said, ...others } = now.accepted;
   if (phase !== "code" && phase !== "verification") throw impossible(run, line);
   if (stuck.phase === "verification")
     return {

@@ -149,7 +149,7 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
       const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
       if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
       const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
-      if (activity === "diagnosis" && now.what === "run") mustBeRight(result, now);
+      if (activity === "diagnosis") mustBeRight(result, now);
       return passed ? [judged, { kind: "accepted", launch, activity, result }] : [judged];
     }
     case "test": {
@@ -174,8 +174,8 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
 }
 
 /** What chance says is what the script would accept. */
-function mustBeRight(result: object, run: Run): void {
-  const said = judge("diagnosis", result, resultsOf(run), null as never);
+function mustBeRight(result: object, now: State): void {
+  const said = judge("diagnosis", result, resultsOf(now), null as never);
   assert.ok("returned" in said, JSON.stringify(said));
 }
 

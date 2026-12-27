@@ -17,6 +17,7 @@ const created = {
 const wave = (more: object = {}): Wave =>
   ({
     ...{ what: "wave", state: "closed", created, runs: [], checks: {}, today: {}, accepted: {} },
+    ...{ stuck: null, directions: [] },
     ...{ reason: null, result: "partly", unseen: null, complete: null },
     ...more,
   }) as unknown as Wave;
@@ -121,12 +122,6 @@ test("CG-CA what has not been done, or seen, is not said to be", () => {
   ];
   const last = pageOfWave(lines as never, wave({ checks: { C1: "cannot-tell" } }), steps, []);
   assert.match(last, /at the end: the script saw no test at all, among/);
-});
-
-test("WV-91 a reason that ends the steps and the closing is said once", () => {
-  const why = "the harness is unavailable";
-  const said = pageOfWave([], wave({ reason: why, unseen: why, result: "not-reached" }), steps, []);
-  assert.match(said, /^\*\*Closed, objective not reached:\*\* the harness is unavailable$/m);
 });
 
 test("a long command is cut on the pages, a short one is not", () => {

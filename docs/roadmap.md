@@ -48,12 +48,12 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| A change of the plan other than a check; the diagnosis of a commit that a hook refuses | 0.6 | a run that two directions did not help, or whose commit is refused, is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, the wave closes there, with the reason |
+| A change of the plan other than a check; the diagnosis of a commit that a hook refuses | 0.6 | a run that two directions did not help, or whose commit is refused, is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, when two directions did not help either, the wave closes there, with the reason |
 | A command written by an agent, other than that of the tests (CG-1A) | 0.5 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command is run |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
 | Which tests a change concerns | 0.6 | all of them are run each time (CG-A3) |
-| Questions to the human | 0.4 | what would be asked is shown with its reason: in the steps of a wave, the wave closes there; in a run, the run is `given-up` |
+| Questions to the human | 0.4 | a stop asked by a step or a phase goes to the diagnosis, which is then the fresh agent of CG-61; its question, the options and its advice are on the page: in the steps of a wave, the wave closes there; in a run, the run is `given-up` |
 | Actions that cannot be undone | 0.4 | refused at the roadmap and at the needs |
 | Going on after a stop | 0.4 | nothing is lost: the commits made stay, the work cut stays in the folder, and the next `start` says so |
 | Knowledge | 0.5 | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |

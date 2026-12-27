@@ -11,6 +11,7 @@ import {
   SEARCH,
   settingsRead,
 } from "./line.ts";
+import type { Followed, Stuck } from "./run/direction.ts";
 
 /** A launch whose result is not accepted yet. */
 export interface Launch {
@@ -41,11 +42,18 @@ export interface Common {
   readonly replaced: readonly LineOf<"accepted">[];
   /** What the try of the test command that an agent found said against it. */
   readonly tried: string | null;
+  /** While a diagnosis looks for another way (CG-50). */
+  readonly stuck: Stuck | null;
+  /** The directions followed, each with what stopped the work then. */
+  readonly directions: readonly Followed[];
+  /** After the first `retry`, the authors have a large model until their loop ends (CG-32). */
+  readonly enlarged: boolean;
 }
 export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
   ...{ readings: 0, earlier: {}, replaced: [], tried: null },
+  ...{ stuck: null, directions: [], enlarged: false },
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
@@ -115,15 +123,18 @@ function known<S extends Common>(state: S): S {
 export function backTo<S extends Common>(state: S, part: Part): S {
   const { parts, reader } = documentOf(part);
   const again: readonly string[] = [...parts.slice(parts.indexOf(part)), reader];
-  const those = (mine: boolean): Common["accepted"] =>
-    Object.fromEntries(Object.entries(state.accepted).filter(([name]) => again.includes(name) === mine));
-  const aside = those(true);
-  // Refused by the script, before its reader: what this one had found before is still to be answered.
-  const found = state.earlier[reader];
-  const earlier = { ...(found ? { [reader]: found } : {}), ...aside };
+  const those = (all: Common["accepted"], mine = true): Common["accepted"] =>
+    Object.fromEntries(Object.entries(all).filter(([name]) => again.includes(name) === mine));
+  const aside = those(state.accepted);
+  // Stopped before all was done again: what is left of the round before still holds its names, and its findings.
+  const earlier = { ...those(state.earlier), ...aside };
   return {
     ...state,
-    ...{ accepted: those(false), earlier, replaced: [...state.replaced, ...Object.values(aside)] },
+    ...{
+      accepted: those(state.accepted, false),
+      earlier,
+      replaced: [...state.replaced, ...Object.values(aside)],
+    },
   };
 }
 

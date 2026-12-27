@@ -283,9 +283,21 @@ test("CG-55 CG-53 still refused: no other check is corrected, and the next reade
     ],
     ...[design, planning],
   );
-  assert.match(page(project), /`replan` was used once already/);
+  assert.match(page(project), /`replan` is not allowed: once for a run/);
   // No answer was prepared for it: it is asked twice, then all stops there.
   const reader = project.launches().at(-1)?.brief ?? "";
   assert.match(reader, /before, that are not the same now:\*\*\n\n[^\n]*total has no error/);
   assert.match(said, /Given up: review-plan, asked twice/);
+});
+
+test("CG-08 CG-54 the needs asked twice for nothing in a rework, then made again: their names are still theirs", (t) => {
+  const badly = { result: { ...PLAN_OF_RUN.needs, outcome: "ok" } };
+  const { said, project } = start(
+    t,
+    ...[{ result: PLAN_OF_RUN.needs }, design, planning, finds, badly, badly],
+    { result: retry("needs", { settled: [{ finding: "F1", how: "upheld", why: "it is so" }] }) },
+    ...[{ result: PLAN_OF_RUN.needs }, design, planning],
+  );
+  assert.match(said, /Given up: review-plan, asked twice/);
+  assert.match(project.launches()[7]?.brief ?? "", /K1 asks less than N1/);
 });

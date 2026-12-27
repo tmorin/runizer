@@ -65,6 +65,7 @@ import {
   saidBy,
   sampleOf,
   stateAfter,
+  stepStuck,
   stopped,
   type TestsSeen,
   TRIES_IN,
@@ -301,8 +302,11 @@ async function doLaunch(
       ...(isSearch(activity) && state.tried
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
         : []),
-      ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
-      ...(run ? turnedBy(run, activity, results) : []),
+      ...(run
+        ? await inputsOf(begun, run, activity, results)
+        : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
+      // At the closing of a wave, only the project says what is there.
+      ...(run || state.state === "analysing" ? turnedBy(state, activity, results) : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
@@ -313,7 +317,7 @@ async function doLaunch(
   const task = run?.task ? taskNamed(run.task.id, run, results) : null;
   const work = task?.work ?? hardest(run, results);
   // Its readers keep theirs.
-  const enlarged = run?.enlarged === true && !reads(activity) && activity !== "diagnosis";
+  const enlarged = state.enlarged && !reads(activity) && activity !== "diagnosis";
   const asked = modelFor(activity, settings.profile, work, enlarged);
   const model = models[asked.size];
   journal.add({
@@ -369,10 +373,7 @@ async function inputsOf(
 ): Promise<Input[]> {
   const { created, full, changed, task, began } = run;
   const { needs } = results;
-  const where =
-    activity === "diagnosis" && results.stuck
-      ? [{ title: "Where it is stuck", text: stuckText(results.stuck, said(journal, run)) }]
-      : [];
+  const where = stuckOf(activity, results, journal, run);
   if (!needs) return where;
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => checksOfTask(one, needs));
@@ -453,18 +454,26 @@ async function inputsOf(
   ];
 }
 
+/** What the diagnosis is told first, of a run or of the steps of a wave. */
+const stuckOf = (activity: Activity, { stuck }: Results, journal: Journal, state: State): Input[] =>
+  activity === "diagnosis" && stuck
+    ? [{ title: "Where it is stuck", text: stuckText(stuck, said(journal, state)) }]
+    : [];
+
 /** What was said against the work until now, and by its tests if they stopped it. */
-function said(journal: Journal, run: Run) {
-  const { complete, task } = run;
+function said(journal: Journal, state: State) {
+  const { complete } = state;
+  const run = state.what === "run" ? state : null;
+  const task = run?.task;
   const failed = task?.failed.at(-1)?.tests ?? (complete?.problem ? complete.tests : undefined);
   return {
-    rounds: readingsIn(linesOf(journal.read().lines, run)),
+    rounds: readingsIn(run ? linesOf(journal.read().lines, run) : journal.read().lines),
     words: failed ? failedIn(journal.raw(failed)).words : "",
   };
 }
 
 /** The last direction, for all that comes after it. */
-function turnedBy({ directions }: Run, activity: Activity, { needs }: Results): Input[] {
+function turnedBy({ directions }: State, activity: Activity, { needs }: Results): Input[] {
   const last = directions.at(-1);
   if (!last) return [];
   const { stuck, kept } = last;
@@ -579,7 +588,8 @@ function ownOf(state: State): Results {
   const read = state.what === "run" ? readBefore(state) : null;
   const found = read ? { found: readingOf(read.result).statements } : {};
   const now = readAll(state.accepted, found);
-  const stuck = state.what === "run" ? whereStuck(state, now) : undefined;
+  const before = { ...now, earlier: readAll(state.earlier) };
+  const stuck = state.what === "run" ? whereStuck(state, before) : stepStuck(state, before);
   const gone = state.what === "run" ? state.gone : [];
   const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
     const { task } = readAll({ task: one });
@@ -587,7 +597,7 @@ function ownOf(state: State): Results {
   });
   return {
     ...now,
-    ...{ earlier: readAll(state.earlier), used: [...usedIn(state.replaced), ...gone] },
+    ...{ earlier: before.earlier, used: [...usedIn(state.replaced), ...gone] },
     ...(stuck ? { stuck } : {}),
     tasks: Object.fromEntries(done),
   };

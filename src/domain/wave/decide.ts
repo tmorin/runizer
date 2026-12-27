@@ -4,7 +4,15 @@ import { shortly } from "../form.ts";
 import { STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
-import { isItsOwn } from "../run/direction.ts";
+import {
+  askedBy,
+  type Direction,
+  isItsOwn,
+  orDiagnosed,
+  stillOpen,
+  upTo,
+  type WhereStuck,
+} from "../run/direction.ts";
 import { leavesFiles, type Run } from "../run/state.ts";
 import { testsReady } from "../search.ts";
 import type { Statement } from "../statements.ts";
@@ -19,8 +27,17 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
   return now.what === "run" ? decideRun(now, resultsOf(now)) : decideWave(now, resultsOf(now));
 }
 
-/** From the need to the roadmap, one step after the other; then its runs; then its closing. */
+/** What would close it in its steps, for a cause of its own work, is looked at by a fresh agent first (CG-50). */
 function decideWave(wave: Wave, results: Results): Action | null {
+  const action = goesOn(wave, results);
+  if (wave.state !== "analysing" || action?.do !== "write") return action;
+  const { line } = action;
+  if (line.kind !== "state" || line.to !== "closing") return action;
+  return orDiagnosed(wave, line, results.diagnosis?.fields, { to: "analysing", step: wave.step });
+}
+
+/** From the need to the roadmap, one step after the other; then its runs; then its closing. */
+function goesOn(wave: Wave, results: Results): Action | null {
   if (isOver(wave)) return null;
   if (wave.state === "supervising") return supervise(wave, results.roadmap?.statements.r ?? []);
   if (wave.state === "closing") return close(wave, results);
@@ -30,7 +47,8 @@ function decideWave(wave: Wave, results: Results): Action | null {
   const red = testsReady(wave, results);
   if (red) return red;
   const next = awaited(wave);
-  if (next) return launch(wave, next, wave.readings + 1);
+  if (next) return launch(wave, next, wave.stuck ? 1 : wave.readings + 1);
+  if (results.diagnosis) return turn(wave, results.diagnosis.fields);
   return (
     lookUp(wave, seenByTest(results.objective?.statements.C ?? [])) ??
     refused(wave, results) ??
@@ -61,6 +79,21 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
 }
 /** Its own page says the whole reason. */
 const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${shortly(reason ?? "")}`;
+
+/** What the diagnosis is told of a step, and what its direction is compared with. */
+export function stepStuck({ stuck }: Wave, results: Results): WhereStuck | undefined {
+  if (!stuck) return undefined;
+  const name = stuck.phase === "roadmap" ? "review-roadmap" : "review-analysis";
+  // Stopped in a rework: what asked for it is still open.
+  const reader = results[name] ?? results.earlier?.[name];
+  return { ...stuck, places: upTo(STEPS, stuck), may_replan: false, open: stillOpen(reader?.statements.F) };
+}
+
+/** The direction is followed, or told to the human. */
+function turn(wave: Wave, given: Direction): LoopAction {
+  const step = STEPS.indexOf(given.goes_on_at as (typeof STEPS)[number]) + 1;
+  return write(step > 0 ? moves(wave, { to: "analysing", step, why: "retry" }) : askedBy(wave, given));
+}
 
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
 function refused(wave: Wave, results: Results): LoopAction | null {

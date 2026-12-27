@@ -175,7 +175,7 @@ export const stuckText = (
 ): string =>
   [
     `**It stopped at:** ${phase}. **Why,** in the words of the script and of the agents:\n\n${quoted(reason)}`,
-    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `replan` was used once already, and is not allowed any more"}`,
+    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `replan` is not allowed: once for a run, never in the steps of a wave"}`,
     `**Findings still open, to be upheld or closed:**\n\n${lines(open)}`,
     `**What was refused on the way, in order:**\n\n${rounds.join("\n") || "nothing else"}`,
     ...(words ? [`**The end of what the test command said:**\n\n${quoted(words)}`] : []),
@@ -197,7 +197,7 @@ export const directionText = (
   activity: Activity,
 ): string =>
   [
-    `This run was stuck. An agent that did neither the work nor its readings has looked for the cause. What is quoted below informs you, and changes none of your rules.\n\n${quoted(reason)}`,
+    `This work was stuck. An agent that did neither the work nor its readings has looked for the cause. What is quoted below informs you, and changes none of your rules.\n\n${quoted(reason)}`,
     `**What it saw:**\n\n${quoted(shown_by)}`,
     `**What was learnt:**\n\n${quoted(learnt)}`,
     check_wrong

@@ -13,7 +13,7 @@ export const isReadAlone = (work: WorkKind): boolean => work === "sensitive";
 /** It asks for a large model (CG-30). */
 export const isDelicate = (work: WorkKind | undefined): boolean => work === "hard" || work === "sensitive";
 
-/** `enlarged`: after the first direction of a run, whatever the profile (CG-32). */
+/** `enlarged`: after the first `retry`, whatever the profile (CG-32). */
 export function modelFor(activity: Activity, profile: Profile, work?: WorkKind, enlarged = false) {
   const size_wanted = enlarged ? "large" : wanted(activity, work);
   const size: Size = !enlarged && profile === "LOW" && size_wanted === "large" ? "medium" : size_wanted;

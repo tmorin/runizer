@@ -128,7 +128,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
 }
 
 /** What stopped the work, and what a fresh agent said of it (CG-50): followed, or left to the human. */
-function directionsOf({ directions, stuck, accepted }: Run): string[] {
+export function directionsOf({ directions, stuck, accepted }: State): string[] {
   const now = stuck && accepted.diagnosis ? [{ stuck, given: accepted.diagnosis }] : [];
   return [...directions, ...now].flatMap(({ stuck, given }) => {
     const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong, question } =

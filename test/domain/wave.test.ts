@@ -12,7 +12,7 @@ import {
   saidBy,
 } from "../../src/domain/index.ts";
 import { exampleOf, ONE_OF_EACH } from "../tools/lines.ts";
-import { NOWHERE } from "../tools/results.ts";
+import { ASK, NOWHERE } from "../tools/results.ts";
 import { after } from "../tools/state.ts";
 
 const created: LineContent = { ...exampleOf("created"), what: "wave" };
@@ -42,6 +42,16 @@ test("WV-10 a wave takes no move that its table does not hold", () => {
   assert.equal(after(created, first, closing, closed)?.state, "closed");
   const redone = after(created, ...toTheEnd, step(5));
   assert.ok(redone?.what === "wave" && redone.readings === 1 && !redone.accepted.roadmap);
+  const stuck = moves("analysing", "analysing", { step: 5, phase: "diagnosis" });
+  const { fields } = ASK;
+  const said = { ...ASK, fields: { ...fields, direction: "retry", goes_on_at: "objective", question: null } };
+  const number = after(created, ...toTheEnd)?.launches ?? 0;
+  const saying = (launch: string) =>
+    by("diagnosis", launch).map((one) => (one.kind === "accepted" ? { ...one, result: said } : one));
+  const direction = saying(`L${number + 1}`);
+  const turned = after(created, ...toTheEnd, stuck, ...direction, step(3));
+  assert.ok(turned?.what === "wave" && turned.enlarged && turned.readings === 0 && turned.step === 3);
+  assert.deepEqual(Object.keys(turned.accepted), ["findings", "cause"]);
   const REFUSED: [string, LineContent[]][] = [
     ["a step before it starts", [launched]],
     ["the second step first", [moves("not-started", "analysing", { step: 2 })]],
@@ -58,6 +68,13 @@ test("WV-10 a wave takes no move that its table does not hold", () => {
     ["created twice", [created]],
     ["back to a step without its reader", [first, ...found, step(1)]],
     ["back from the roadmap to the analysis", [...toTheEnd, step(3)]],
+    ["a diagnosis of something else", [first, { ...stuck, step: 1, of: "run" } as LineContent]],
+    ["a diagnosis of another step", [first, { ...stuck, step: 2 } as LineContent]],
+    ["back without a direction", [...toTheEnd, stuck, step(3)]],
+    [
+      "further than where it stopped",
+      [first, { ...stuck, step: 1 } as LineContent, ...saying("L1"), step(2)],
+    ],
   ];
   for (const [what, lines] of REFUSED)
     assert.throws(() => after(created, ...lines), /is impossible while the wave is/, what);
