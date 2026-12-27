@@ -13,35 +13,23 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 
 **`start` stays open and shows the work, as an ordinary program.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95).
 
-**Inside, the work is a process apart,** the working process. If `start` is cut, the work goes on, and `start` again follows it. If the work were inside `start`, three things would be lost:
+**Inside, the work is a process apart,** the working process. If `start` is cut, the work goes on, and `start` again follows it. If the work were inside `start`, this would be lost:
 
 | What would be lost | Why |
 | --- | --- |
-| **The rest goes on while a question waits** (CG-62) | to announce a question, `start` must end, and would stop the work that does not depend on it |
-| **A pause lets a launch finish** (CG-91) | the only way to pause would be to kill, and pay again for the work of the agents |
 | **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, none in a session open on the machine; in one without anybody, or in the cloud, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
 
 A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
-Only `answer`, `pause`, `resume`, `give-up` and `close` speak to a work that is moving; `confirm` and `remove` too, when one moves. They answer in about a second. The working process ends by itself when the work is over, or when only an answer or a `resume` is missing. During a pause for the quota it stays, asleep, and `start` stays with it (CG-B1, CG-92).
+The working process ends by itself when the work is over or stopped (CG-91). While the harness is unavailable it stays, asleep, and `start` stays with it (CG-B1, CG-92).
 
-**How a command reaches the working process** (S-99, CG-01):
+**No command waits for another program to read it** (S-185, CG-B4):
 
-```mermaid
-sequenceDiagram
-  participant C as Command
-  participant A as asked.jsonl
-  participant J as Journal
-  participant W as Working process
-  C->>A: asked: pause
-  opt no working process
-    C->>W: starts it
-  end
-  W->>A: sees the line, decides, acts
-  W->>J: outcome: accepted, or refused
-  J-->>C: outcome
-  Note over C: after a few seconds without outcome: "asked, not seen yet"
-```
+| Command | How it reaches the work |
+| --- | --- |
+| `start` with a need, `answer`, `close` | starts a working process, with what is asked on its standard input. It takes the lock, writes the line, goes on; or refuses, and the command says why |
+| `start` without a need | the same, or follows the one that works |
+| `pause` | a signal to the working process, which stops what moves, writes the line and ends |
 
 **What the working process survives** (tried): the end of the command, the harness killed with all its group, the terminal closed. **What it does not:** the end of the machine, of a container, of a cloud session or of a sandbox that takes its processes with it. Then nothing is lost: `start` goes on from the journal (CG-90).
 
@@ -83,7 +71,7 @@ flowchart LR
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then the loop stops (CG-15) |
 | 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
-| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, the wave pauses and says so (CG-8A, CG-91) |
+| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, a question is open (CG-8A, CG-89) |
 
 **An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
 
@@ -119,7 +107,7 @@ sequenceDiagram
   participant R as Runizer
   R-->>H: message: your answer is awaited
   R-->>A: start ends: question q-2
-  Note over R: what does not depend on it goes on
+  Note over R: the work is stopped, its files in the folder
   A-->>H: keep the old address? I advise yes
   alt ordinary question
     H->>A: yes
@@ -140,13 +128,12 @@ sequenceDiagram
   participant R as Runizer
   participant G as Agents
   H->>A: stop, I need my machine
-  A->>R: pause 20261222-export-csv-91bd --now
+  A->>R: pause
   R->>G: stopped, with all they started
   R-->>A: paused. 1 launch will be done again
-  H->>A: you can resume
-  A->>R: resume 20261222-export-csv-91bd
+  H->>A: you can go on
+  A->>R: start (goes on, and follows)
   R->>G: a new launch of the same work
-  A->>R: start (follows again)
 ```
 
 ### The conversation is closed, or the machine stops

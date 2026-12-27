@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.4
 type: plan
-status: draft
+status: accepted
 concern: In which small changes does Runizer stop, wait and go on, and what is left out until it is missed?
 ---
 
@@ -26,7 +26,7 @@ Counted in the journals of the trials that are still on this machine: 33 works, 
 
 ## 2. One idea: to wait is to be stopped
 
-In today's specifications, a wave may wait, be paused and move, all at once; commands are left in a file for a program that may be dead; a work is set aside, then taken again on a project that moved. **Six choices replace this. They need the agreement of the operator.**
+In today's specifications, a wave may wait, be paused and move, all at once; commands are left in a file for a program that may be dead; a work is set aside, then taken again on a project that moved. **Six choices replace this. They are accepted (S-185).**
 
 **A work moves, or it is stopped at a line of its journal, with its files in the folder.** Whatever stopped it, a power cut, the human, a question, a right missing, no program is left, and the same `start`, without a need, goes on. One way to stop and one way to go on: one thing to make right, and to test.
 

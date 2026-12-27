@@ -35,7 +35,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-02 | `domain` and `report` touch nothing: no clock, chance, environment, `globalThis`. Biome refuses names one by one and lets some through (tried: `Math.random`): a small test of ours accepts only the names on a list, `zod` included. Time and identifiers are given to them | T |
 | DR-03 | Every pair of a state and a kind of line, or a command, is treated: one forgotten does not compile. What is asked is accepted, or refused with the id of the requirement. Any other line that the state cannot take is a defect: the journal is damaged | T |
 | DR-04 | A piece uses only what `dev-01-c4.md` allows. A change of these limits is a change of that document, and is read as such | T, R |
-| DR-0B | What is typed is a command or a query. A query writes nothing: the folder is compared before and after each one. `commands` adds only `asked` and `announced`, and each `asked` gets one outcome, even after a kill | T |
+| DR-0B | What is typed is a command or a query. A query writes nothing: the folder is compared before and after each one. A command writes nothing itself, but `confirm` and `remove`: it starts the working process or stops it | T |
 | DR-0C | The clock and the timers come from `process` only, and are replaced in the tests: thirty minutes are not waited for | T |
 | DR-05 | What comes from outside (settings, journal, results, events of a harness) goes through a described form before use | R |
 | DR-06 | Only `process` starts processes, with a list of arguments. A line goes to a shell only if the human wrote it, or a validator accepted it (CG-1A) | T |

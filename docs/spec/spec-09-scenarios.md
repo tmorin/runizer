@@ -122,7 +122,7 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 | 4 | K3 fails again: a part is not split, and nothing in the plan is wrong. The second diagnosis, and the last, says `ask`: the human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
 | 6 | The human answers "go on", with an advice. The attempts start from zero | CG-64, spec-02 §5 |
-| 7 | K3 stops it again: "go on" is not offered any more | EN-51 |
+| 7 | K3 stops it again: the question says that it was already answered once at this place | CG-91 |
 | 8 | They give up r02b: r03 goes with it. Closing: every criterion is observed again; those of r02b and r03 are `false`. `partly`, a need is filed | WV-61, WV-92, CG-CA |
 
 **It cannot last for ever:** each number above is bounded, and starts again only from an answer of the human.
@@ -134,15 +134,15 @@ A wave of five runs, started at 6 p.m.
 | When | What happens | Rules |
 | --- | --- | --- |
 | 6.30 p.m. | the human closes the conversation: `start` dies, the work goes on | CG-B2 |
-| 9 p.m. | the quota is reached: paused, with the words of the harness; a message; the launch cut is no failure | CG-92, CG-46 |
-| 11 p.m. | the time given has come: the work goes on by itself | CG-92 |
+| 9 p.m. | the quota is reached: paused, with the words of the harness; the launch cut is no failure | CG-92, CG-46 |
+| 11 p.m. | it tries every 30 minutes; the quota is back, and the work goes on by itself | CG-92 |
 | 2.10 a.m. | an agent does nothing for 30 minutes: stopped with all it started, and another goes on with its work | CG-16 |
 | 3 a.m. | power cut, just after the commit of r03 but before its line | |
 | 8 a.m. | new conversation: "where are we?" `status`: r03, nothing works any more. "Go on": `start` | CG-B2 |
 | | the commit of r03 is found in git, and not made again: r03 is `done`, r04 starts | EN-35, CG-84 |
 | 10 a.m. | the closing: `reached`, the same as without the night | EN-32 |
 
-**Variants:** The power is cut in the middle of a task: a new agent looks at the files as they are and finishes (EN-37, CG-90). `limits.cost` was given and is reached: paused, question `limit`; raising it is typed by the human (CG-75, CG-67). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: paused, reason `defect` (EN-33). The login was lost: paused, the human is told, `start` ends (CG-92).
+**Variants:** The power is cut in the middle of a task: a new agent looks at the files as they are and finishes (EN-37, CG-90). `limits.cost` was given and is reached: a question `limit`; raising it is typed by the human (CG-75, CG-67). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: `start` says so, and the assistant asks before a fourth (CG-91). The login was lost: paused, `status` gives the words of the harness (CG-92).
 
 ## SC-07 The human works in the same folder
 
@@ -151,7 +151,7 @@ The wave is on its own branch, in the folder of the human, who goes on editing.
 | What the human does | Expected | Rules |
 | --- | --- | --- |
 | changes `README.md`, which no run plans | shown; never in a commit of Runizer | CG-88 |
-| changes `src/tax.js`, planned by the run under way, between two launches | paused, question of kind `know`: keep it and take it in, or remove it. The answer "keep": the results of tests made before no longer count | CG-89, CG-8B |
+| changes `src/tax.js`, planned by the run under way, between two launches | a question of kind `know`: keep it and take it in, or remove it. The answer "keep": the results of tests made before no longer count | CG-89, CG-8B |
 | changes a planned file while an agent works on it | cannot be told apart: it is in the work, and read by the verification | CG-8A |
 | edits `docs/knowledge/domain/refund.md` | kept as it is, never committed; the item is doubtful, still given, marked so, and listed on the final page with the command that confirms it | KN-52, KN-53, KN-38, CG-88 |
 | needs an urgent fix, elsewhere | another worktree, on the origin; once merged, the wave takes it in before its next run | CG-06, WV-47 |
@@ -193,11 +193,10 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 
 | What the human says to the assistant | Expected | Rules |
 | --- | --- | --- |
-| "stop, I need my machine" | `pause <wave> --now`: agents and tests stopped with all they started, in a few seconds; a commit under way ends first | CG-97 |
-| "you can go on" | `resume`, then `start`: the work begun goes on, no attempt is lost | CG-97, CG-B3 |
-| "drop the French translation" | `give-up r03`: refused once, as r04 would end too; accepted with `--runs 2` | CG-B4 |
-| "finally the export must hold the tax number", after r01 has started | nothing in the commands takes it: the criteria are fixed. The assistant proposes another need after this one, or to close and start again | WV-25 |
-| "stop everything" | `close <wave>`: refused once with the runs that would end, accepted with `--runs <n>`. Then nothing new starts, the work under way is set aside (WV-51), the closing says what is reached | CG-B4, WV-13 |
+| "stop, I need my machine" | `pause`: agents and tests stopped with all they started, in a few seconds; a commit under way ends first | CG-93 |
+| "you can go on" | `start`: the work begun goes on, no attempt is lost | CG-90, CG-93 |
+| "finally the export must hold the tax number", after r01 has started | nothing in the commands takes it, nor takes a run out: the criteria are fixed. The assistant proposes another need after this one, or to close and start again | WV-25 |
+| "stop everything" | `close`: nothing new starts, the work under way is set aside (WV-51), the closing says what is reached | CG-B4, WV-13 |
 | "I want nothing of it" | the lines of the end: go back to `main`, delete the branch. The human types them, or asks the assistant | CG-B8 |
 
 ## SC-11 What Runizer refuses

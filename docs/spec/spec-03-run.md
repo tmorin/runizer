@@ -47,7 +47,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | closing | something is missing | the phase concerned | a missing retrospective is only noted |
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
 | any phase to verification | diagnosis | the phase given by `retry` or the change of the plan, `split`, or `waiting` for an answer or a run added | CG-50 to CG-56 |
-| any phase | a right to write or to run is missing (CG-B9) | `waiting` | the human is asked, without diagnosis; for the retrospective and the closing, only shown |
+| any phase | a right to write or to run is missing (CG-B9) | the same, paused | said, without diagnosis; for the retrospective and the closing, only shown |
 | `waiting` | answer, or end of the run added | the phase named | WV-52 |
 | `waiting` | its work no longer fits | diagnosis | WV-53 |
 | any but the ends | given up | `given-up` | RN-73 |
@@ -183,8 +183,8 @@ By the script alone, in this order:
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
 | RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
-| RN-A4 | S | `waiting`: its work stays in the folder, since nothing else runs. The answers are to go on or to give up |
-| RN-A5 | S | With `commit: never`, everything is left in the folder: change, knowledge, the folder of `waves/`, even if the run is given up. The page says so. The origin is not taken in |
+| RN-A4 | S | `waiting`: its work stays in the folder, since nothing else runs. The same holds in a wave, but beside runs that go on (CG-62) |
+| RN-A5 | S | **[later]** With `commit: never`, everything is left in the folder: change, knowledge, the folder of `waves/`, even if the run is given up. The page says so. The origin is not taken in |
 
 ## 12. Stories to test
 

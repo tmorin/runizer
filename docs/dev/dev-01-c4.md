@@ -38,7 +38,7 @@ flowchart TB
 ```
 
 - **The harness appears twice,** with two roles: the one where the human talks, and the ones Runizer launches. They may be the same product; they share nothing.
-- **The assistant is a user, not a part.** It may pass on an ordinary answer or a "no", and ask `pause`, `resume`, `give-up` and `close` (S-101). To allow an action that cannot be undone, loosen a protection or raise a limit, the human types the CLI command (S-45, CG-67).
+- **The assistant is a user, not a part.** It may pass on an ordinary answer or a "no", and ask `pause` and `close` (S-101). To allow an action that cannot be undone, loosen a protection or raise a limit, the human types the CLI command (S-45, CG-67).
 - **Runizer never talks to a model** and never sees a login: the harness does (PR-17). It opens no connection to the network; git may, to read the origin (WV-47) or to push when the settings ask (CG-82).
 
 ## 2. What runs, what is stored
@@ -51,7 +51,7 @@ flowchart TB
     mcp["<b>MCP server</b><br/>runizer mcp: same CLI commands,<br/>as long as the harness lives"]
     dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
-    local[("<b>.runizer/local/</b><br/>lock, what is asked,<br/>restore points, raw answers")]
+    local[("<b>.runizer/local/</b><br/>lock, set-up files,<br/>restore points, raw answers")]
     kept[("<b>Committed files</b><br/>settings, journals and<br/>pages, needs, knowledge")]
     account[("<b>Account of the human</b><br/>message command (CG-6A),<br/>copies of parallel runs<br/>and of technical analyses")]
   end
@@ -81,10 +81,8 @@ flowchart TB
   class agent other
 ```
 
-- **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, or when only an answer or a `resume` is missing; it stays, asleep, during a pause for the quota.
-- **A command adds a line to `local/asked.jsonl`,** "asked: pause". The working process sees it, decides, acts, and adds to the journal, where nobody else writes, the line of what was done; the command reads the outcome there. The journal stays the only source of state. If there is no working process, the command starts one, which does the same. The mechanism is in `dev-05-interfaces.md`, section 1.
-- **One exception, `start` with a need:** there is no journal yet. `start` gives the need to the working process, which checks the conditions to start, then creates the journal; a refusal comes back to `start` directly, and nothing is written (CG-21, WV-02).
-- **What was asked to a working process that died before reading it,** if it is a `give-up`, a `close`, a `resume` or a yes to what cannot be undone, is dropped and named, never applied late (S-99, CG-B5).
+- **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, is stopped or waits for an answer; it stays, asleep, while the harness is unavailable.
+- **Only the working process writes in the journal.** How a command reaches it is in `dev-05-interfaces.md`, section 1. With a need there is no journal yet: refused, nothing is written (CG-21, WV-02).
 - **How the assistant knows that it is awaited:** `start` ends, and the harness tells the assistant (`dev-05-interfaces.md`, section 5).
 - **One lock per working folder, and one in each repository declared** (CG-06, CG-8D, S-97) say who works there. Tried: when several processes find the lock of a dead one, a simple file gave several winners, 12 times out of 40. Taking over is therefore done under a second file, created by one process only. Before a wave has a journal, it is what decides between two `start`.
 
@@ -99,7 +97,7 @@ flowchart TB
     mcp["<b>mcp</b>"]
     dash["<b>dashboard</b><br/>reads only"]
   end
-  commands["<b>commands</b><br/>start, answer, pause, resume,<br/>give-up, close..."]
+  commands["<b>commands</b><br/>start, answer, pause, close..."]
   queries["<b>queries</b><br/>status, trace, measures, screens"]
   engine["<b>engine</b><br/>the working process"]
   subgraph acts["Pieces that act"]
@@ -167,7 +165,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
-| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? add `asked` to `local/asked.jsonl`; start the working process if there is none; wait for the outcome. `start` then follows the work, as a query does, and adds `announced` there: up to which line everything was said (CG-B1). `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. While a work moves, they leave a line `asked` like the others, so that the change is not taken for that of an agent | adds `asked` and `announced`; `confirm`, `remove`: one item |
+| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? start the working process, or stop it (CG-B4). `start` then follows the work, as a query does. `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. How a work that moves is told is settled with them (0.5) | the working process; `confirm`, `remove`: one item |
 | **queries** | what only shows: journal, state, `report` | reads only |
 | **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
@@ -182,15 +180,15 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | --- | --- | --- |
 | `accept(state, command)` | Is this command possible now? Yes, or a refusal with the id of its requirement | `commands`, to refuse at once; `decide`, whose answer counts |
 | `evolve(state, line)` | What is the state after this line? The accepted results are in their lines, so that nothing is read here | all who need the state |
-| `decide(state, now)` | What is to be done now? A list of actions; one of them is only "add this line". `now` holds the time, and which working process asks (CG-B5) | `engine` |
+| `decide(state, now)` | What is to be done now? A list of actions; one of them is only "add this line". `now` holds the time | `engine` |
 
-**A launch leaves two lines,** `launch-started` and `launch-ended`: between them it moves, and `pause --now` knows what to stop. `accept` is only a shortcut that refuses at once, without starting a process; `decide` has the last word.
+**A launch leaves two lines,** `launch-started` and `launch-ended`: between them it moves, and `pause` knows what to stop. `accept` is only a shortcut that refuses at once, without starting a process; `decide` has the last word.
 
 **Inside `domain`, the arrows go one way:** `wave` uses `run`; both use `loop`, `question`, `tests`, `statement` (the chain, S-107), `profile`, `changes` and `knowledge`; none of these uses `run` or `wave`. States are written so that most impossible ones do not compile; the sketch does not do it yet.
 
 **Not taken from CQRS and DDD,** as one journal and one working process make them useless: a second store for reading, a bus of messages, one class per command, aggregates, repositories, factories, several "contexts", copies of the state. Replaying a journal of 20 000 lines takes less than 0.1 s.
 
-**Tried in a sketch** (`spikes/trials/domain/`), with one run: a pause at once then a resume; two answers to the same question (the first wins, the second is refused by name); an old `give-up`, dropped. The whole run, the wave and parallel runs were tried on a model (`spec-07-engine.md`, section 7).
+**Tried in a sketch** (`spikes/trials/domain/`), with one run: two answers to the same question (the first wins, the second is refused by name). The whole run, the wave and parallel runs were tried on a model (`spec-07-engine.md`, section 7).
 
 ## 4. How it goes on, and how it starts again after a stop
 
@@ -200,7 +198,7 @@ sequenceDiagram
   participant J as journal
   participant D as domain
   participant A as a piece that acts
-  loop until the end, or until only an answer or a resume is missing
+  loop until the end, or until the work is stopped
     E->>D: decide: state, now
     D-->>E: to start, to stop, when to wake up
     E->>A: starts or stops, without waiting
@@ -209,7 +207,7 @@ sequenceDiagram
   end
 ```
 
-When it goes on after a stop, the engine first stops the processes left alive, except an action that cannot be undone, which is left to finish; then it follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short has its own line of end, `launch-ended` with `lost` (FM-52), and its identifier is not used again.
+When it goes on after a stop, the engine first stops the processes left alive, except an action that cannot be undone, which is left to finish; then it follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short has no line of its end: `resumed` says it (FM-52), and its identifier is not used again.
 
 **When the working process itself fails** (a defect, DR-08), it is detached and nobody sees it. It leaves its message in `.runizer/local/`; `start` and `status` show it, instead of waiting without end.
 

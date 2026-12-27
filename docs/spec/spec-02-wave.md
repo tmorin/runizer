@@ -27,7 +27,7 @@ escalation, git and tests are in `spec-01-common.md` (CG-nn) and are not repeate
 | `closing` | step 7 |
 | `closed` | the end, with `reached`, `partly` or `not-reached` |
 
-Two marks are added to a state, and are not states: **paused** (CG-91), and **waiting**, computed: nothing moves, nothing can start, and at least one question is open.
+Two marks are added to a state, and are not states: **paused** (CG-91), and **waiting**: a question is open.
 
 | From | Event | To | What is done |
 | --- | --- | --- | --- |
@@ -43,7 +43,6 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | review asks for a rework, or a command does not give what was announced (CG-1A) | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
 | `analysing` 5 | checks and review pass | `supervising` | WV-44 |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
-| `analysing` n | the version delivered cannot go on: no direction is left or given, or no question can be asked (`docs/roadmap.md`, section 3) | `closing` | the reason is said, with the question if there is one |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
@@ -52,14 +51,14 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `closing` | page written, commit made | `closed` | |
 | any but `closed` | the human closes the wave | `closing` | WV-13 |
 | any but `closed` | answer to a question | the state named by the option | CG-64; for a question about a run, the state of the wave does not change |
-| any but `closed` | pause, resume | the same | CG-91 to CG-93, CG-97 |
-| any but `closed` | result of a launch | the same, or the lines above | also accepted while paused; refused if the launch was stopped or its step redone |
+| any but `closed` | pause, or any other stop, then `start` | the same | CG-90 to CG-93 |
+| any but `closed` | result of a launch | the same, or the lines above | refused if the launch was stopped or its step redone |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-10 | S | Any event not in this table is refused, and changes nothing |
 | WV-12 | S | A wave never closes because the human did not answer |
-| WV-13 | S | When the human closes the wave, in this order: no new launch of a run; the launches moving are stopped; the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the questions open are closed; then the closing |
+| WV-13 | S | When the human closes the wave: what moves is stopped (CG-93); the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the question open is closed; then the closing |
 | WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
 
 ## 3. Steps 1 to 4: understand and choose
@@ -107,9 +106,9 @@ estimated.
 | --- | --- | --- |
 | `not-started` | waits for its turn or its dependencies | |
 | `running` | one of its phases is moving | |
-| `waiting` | needs an answer of the human, or the end of a run added (WV-66); its unfinished work is set aside | |
+| `waiting` | needs an answer of the human, or the end of a run added (WV-66) | |
 | `done` | verified and closed | yes |
-| `given-up` | by the human, because it depends on a run given up, or by the script in a version that cannot ask yet (`docs/roadmap.md`, section 3) | yes |
+| `given-up` | by the human, or because it depends on a run given up | yes |
 | `split` | replaced by its parts | yes |
 
 "Skipped" is not a state: a run whose dependency is waiting stays `not-started`.
@@ -137,7 +136,7 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-50 | S | Before a run starts, the files of the project are those of the last commit it starts from, foreign changes excepted |
-| WV-51 | S | When a run becomes `waiting` or `given-up`, its unfinished work is kept in git, in one commit made on the last one, under `refs/runizer/<wave>/<run>`: no branch, so that no ordinary push sends what no hook has read. Then the project goes back to the last commit. Foreign changes stay where they are. The page of the wave names it. What git ignores or cannot commit, and the work whose commit the project refused, is in `saved/<run>/`, on the machine only. Until WP-11, nothing takes it again: the human does |
+| WV-51 | S | When a run is given up, or waits while others go on (CG-62), its unfinished work is kept in git, in one commit made on the last one, under `refs/runizer/<wave>/<run>`: no branch, so that no ordinary push sends what no hook has read. Then the project goes back to the last commit. Foreign changes stay where they are. The page of the wave names it. What git ignores or cannot commit, and the work whose commit the project refused, is in `saved/<run>/`, on the machine only. |
 | WV-52 | S | When it resumes, its work is put back on the current state of the project, and the checks already passed are run again if files changed |
 | WV-53 | S | If its work no longer fits, the diagnosis is launched (CG-50), with both sides |
 | WV-54 | S | **[later]** Without commits, nothing can be set aside: the wave stops at the first wait |
@@ -146,7 +145,7 @@ estimated.
 
 | Answer | Effect | Offered |
 | --- | --- | --- |
-| Go on | the run resumes at the phase named by the option, with what the human said; its attempts start again from zero | not when the same subject comes back (EN-51) |
+| Go on | the run resumes at the phase named by the option, with what the human said; its attempts start again from zero | always |
 | Give up the run | it and those that depend on it are `given-up`; the others go on | always |
 | Close the wave | `closing` | always |
 
@@ -225,8 +224,7 @@ added, removed; needs found, as they were when they were said; the facts that al
 | Two tests red at the start, one concerns r2 | r2 repairs it; the other is on the page and fails no run |
 | r2 breaks a test nobody thought related; complete pass at r4 | the diagnosis names r2; the run added comes before r4 goes on |
 | The origin moves and conflicts, the agents fail | the merge is undone, the next run starts, the human is told, the wave closes and says so |
-| The human changes a file planned by the run under way | paused, one question, nothing overwritten |
-| The human answers about r1 while r3 is running | accepted; r1 resumes after r3 |
+| The human changes a file planned by the run under way | one question, nothing overwritten |
 | Stop of the machine between the commit of a run and its line in the journal | the commit is recognised, not done twice |
 | Two runs of a lane, both good | two copies, joined one after the other, two commits on the branch of the wave |
 | The second no longer fits once the first has joined | "make it fit", one return, then joined |
