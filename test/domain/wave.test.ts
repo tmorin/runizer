@@ -36,7 +36,7 @@ const toTheEnd = [
 ];
 const closing = moves("analysing", "closing");
 
-test("WV-10 a wave takes no move that its table does not hold", () => {
+test("WV-10 FM-56 a wave takes no move that its table does not hold", () => {
   assert.equal(after(created, first, launched)?.launch?.started.activity, "findings");
   const closed = moves("closing", "closed", { result: "not-reached" });
   assert.equal(after(created, first, closing, closed)?.state, "closed");

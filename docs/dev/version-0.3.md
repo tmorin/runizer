@@ -104,6 +104,8 @@ With Claude Code and Sonnet, in copies thrown away. **10 $ supposed in all, stop
 
 **Step 2 is played** (same page): the change is committed, the two old tests are untouched and said on the page, 0.76 $.
 
+**Step 3 is played** (same page): both runs finish by themselves, 1.84 $.
+
 **What fails, written before the first launch:**
 
 - a test broken by the run is taken for an old red one;
