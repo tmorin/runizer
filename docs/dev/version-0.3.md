@@ -102,6 +102,8 @@ With Claude Code and Sonnet, in copies thrown away. **10 $ supposed in all, stop
 
 **Step 1 is played** (`spikes/trials/stuck/README.md`): six directions of six as expected, 1.00 $.
 
+**Step 2 is played** (same page): the change is committed, the two old tests are untouched and said on the page, 0.76 $.
+
 **What fails, written before the first launch:**
 
 - a test broken by the run is taken for an old red one;
