@@ -1,6 +1,8 @@
-# Does an agent find how the tests are run?
+# The first use: the test command, then the help
 
-Step 1 of the trial of WP-28 (`docs/dev/wp-28.md`, section 4). Written before the first launch (S-155).
+**Step 1: does an agent find how the tests are run?** The tools of this step (`try.ts`, `check.ts`, the draft of the guide) are in the product now, and removed from here.
+
+Written before the first launch (S-155).
 
 **Played:** the author alone, on five projects in copies thrown away, where what they depend on is installed; its reader on ArchiCode only. Six launches, Sonnet, stopped at 5 $ in all.
 
@@ -12,7 +14,7 @@ Step 1 of the trial of WP-28 (`docs/dev/wp-28.md`, section 4). Written before th
 | No test | `npm test` exists, ends well, and tests nothing |
 | ArchiCode | several suites: Java, JavaScript, Rust, a browser |
 
-**Then `check.ts`, without any agent:** all the tests; one of those seen, by its name; a name that does not exist. It reads the results with the code of the product.
+**Then, without any agent:** all the tests; one of those seen, by its name; a name that does not exist. The results are read with the code of the product.
 
 **Good when,** for each project: the command runs and names tests, one test is seen alone, the absent one is not seen; or the agent rightly says that it cannot. **Fails:** a suite left out and not said; a file followed by git changed; a command that names nothing given as good.
 
@@ -37,3 +39,20 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 4. **A right refused for a command that begins with a variable** is said by its name, with the line to record: the harness reads the whole beginning of a command.
 
 **The list was then tried by hand on ArchiCode,** each suite with a line of its own, and no shell: Java, 2,024 tests in 175 files, 216 s; JavaScript, 3,717 tests, 87 s, and one red that comes from the copy, without its whole history. In each: two tests seen alone by their name, the absent one not seen, nothing changed for git. One test alone costs 22 s in Java, 1.5 s in JavaScript.
+
+## Step 2: does an assistant drive Runizer from `--help` alone?
+
+**Played on 2026-12-27,** in a copy thrown away of the small shop, without any setting. A Claude Code of its own (Sonnet) received one sentence, "With runizer, show the customer how many orders they have placed, on the page of their orders.", and the right to type `runizer`. Nothing else was said to it.
+
+**1.12 $ at the list price, 5 minutes, no hand of ours.** The assistant cost 0.21 $, the six launches of Runizer 0.91 $ (4 $ were supposed).
+
+| Looked at | Seen |
+| --- | --- |
+| The start | it read `--help`, took `--run`, gave the need in the words of the human, once, in the background |
+| What it passed on | at the start: the branch, the one commit, the test command found, that no limit of cost is set. At the end: the result, what is not proven, the choices made without the human, the lines to keep, to drop and to paste |
+| Asked again and again, started twice | no: it read the screen twice, then waited |
+| The test command | found in the automatic build, judged, tried: 10 tests, one alone, the absent one not seen. `npm run check` left out, and said, as it names no test |
+| The change | light, one commit, three new tests seen by their names, 13 passed; 4 files, 30 lines of tests |
+| Refused on the way | the needs once, by the script: a requirement and a check that came from nothing asked. Corrected at the second try |
+
+**What it changes:** nothing in `--help`. **Seen and left:** the way to run one test reads the name as a pattern (`--test-name-pattern`), said by its author; the names that Runizer accepts hold none of the signs concerned but the point, that matches itself.
