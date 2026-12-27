@@ -20,6 +20,7 @@ export {
   reads,
   type SettingsRead,
   STEPS,
+  type Suite,
   settingsRead,
   type Tokens,
   TRIES_IN,
@@ -57,7 +58,16 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { type Check, nameOf, saidBy, sampleOf, type TestsSeen, whyNotGreen, whyNotSeen } from "./tests.ts";
+export {
+  type Check,
+  nameOf,
+  saidBy,
+  sampleOf,
+  type TestsSeen,
+  together,
+  whyNotGreen,
+  whyNotSeen,
+} from "./tests.ts";
 export { VERSION } from "./version.ts";
 export { byReading, isInVain, notMade } from "./wave/closing.ts";
 export { decide } from "./wave/decide.ts";

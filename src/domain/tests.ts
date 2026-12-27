@@ -12,7 +12,7 @@ export interface Tested {
   readonly tests: { readonly started: LineOf<"tests-started">; readonly ended: TestsEnded | null } | null;
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
-  readonly sample: { readonly name: string; readonly ended: TestsEnded } | null;
+  readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
   /** What each check, or each criterion of a wave, answered on the files as they are (CG-8B). */
   readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
 }
@@ -31,7 +31,7 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   if (state.tests?.started.tests !== line.tests || state.tests.ended) throw impossible(state, line);
   const { scope, names } = state.tests.started;
   if (scope === "complete") return { ...state, tests: null, complete: line };
-  if (scope === "sample") return { ...state, tests: null, sample: { name: names[0] ?? "", ended: line } };
+  if (scope === "sample") return { ...state, tests: null, sample: { names, ended: line } };
   return { ...state, tests: { ...state.tests, ended: line } };
 }
 
@@ -57,10 +57,12 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   if (!complete) return tests(state, "complete");
   if (complete.problem) return stop("tests-not-green", `before any change, ${complete.problem}`);
-  if (!sample) return tests(state, "sample", [complete.sample ?? ""]);
+  if (!sample) return tests(state, "sample", complete.samples);
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
-  if (sample.ended.seen.length > 0) return null;
-  const tried = `test.one does not show the test it is asked for; tried with: ${sample.name}`;
+  // One for each suite: each has its own way to run one test.
+  if (sample.ended.seen.length === sample.names.length) return null;
+  const missing = sample.names.filter((name) => !sample.ended.seen.includes(name));
+  const tried = `test.one does not show the test it is asked for; tried with: ${(missing.length > 0 ? missing : sample.names).join(", ")}`;
   return stop("one-test-not-seen", tried);
 }
 
@@ -98,6 +100,13 @@ export interface TestsSeen {
   readonly reported: boolean;
   /** The end of the output, for the human. */
   readonly words: string;
+}
+
+/** What several files, or several suites, say of the tests: a name that is red in one of them did not pass. */
+export function together(all: readonly Pick<TestsSeen, "passed" | "failed">[]) {
+  const failed = new Set(all.flatMap((one) => one.failed));
+  const passed = new Set(all.flatMap((one) => one.passed));
+  return { passed: [...passed].filter((name) => !failed.has(name)), failed: [...failed] };
 }
 
 /** `see.test` is "<file> › <name>": the runner knows the name (spec-06, section 8). */

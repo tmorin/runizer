@@ -27,15 +27,20 @@ function outOfQuotes(command: string, mark: string): boolean {
   });
 }
 
+const suite = z.strictObject({
+  run: text.optional(),
+  in: inRepository.optional(),
+  one: with_("{test}").optional(),
+  report: inRepository.optional(),
+});
 const repository = z.strictObject({
   path: text,
+  /** One suite, or a list. */
   test: z
-    .strictObject({
-      run: text.optional(),
-      in: inRepository.optional(),
-      one: with_("{test}").optional(),
-      report: inRepository.optional(),
-    })
+    .preprocess(
+      (given) => (Array.isArray(given) ? given : [given]),
+      z.array(suite).min(1, "one suite, or a list of them"),
+    )
     .optional(),
 });
 /** It goes in the command line of the harness: never an option. */
@@ -64,10 +69,12 @@ export function settle(content: string | undefined): Settled {
   if (document.errors.length > 0)
     return { problems: document.errors.map((error) => ({ found: `${SETTINGS}: ${error.message}` })) };
   const read = file.safeParse(document.toJS() ?? {}, { reportInput: true });
-  if (!read.success) return { problems: read.error.issues.map(sentence) };
+  if (!read.success) return { problems: read.error.issues.map((one) => sentence(one, document.toJS())) };
   const { problems, project } = delivered(read.data);
-  const test = project?.test;
-  if (!test?.run || !test.one || !test.report) {
+  const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report }) =>
+    run && one && report ? [{ run, in: folder, one, report }] : [],
+  );
+  if (test.length === 0 || test.length < (project?.test?.length ?? 0)) {
     problems.push({
       found: "The test command is not in the settings; to find it is not delivered yet",
       type_this: `In ${SETTINGS}: repos: {main: {path: ., test: {run: <all the tests>, one: <one test, with {test}>, report: <its result file, JUnit XML>}}}`,
@@ -80,7 +87,7 @@ export function settle(content: string | undefined): Settled {
       harness: read.data.harness ?? null,
       profile: read.data.profile ?? "LOW",
       instruction: read.data.instruction ?? null,
-      test: { run: test.run, in: test.in ?? ".", one: test.one, report: test.report },
+      test,
       commit_trailer: read.data.commit_trailer ?? null,
       models: read.data.models ?? {},
     },
@@ -112,17 +119,29 @@ function delivered(read: File): { problems: Problem[]; project: z.infer<typeof r
 }
 
 /** The key, what was found, what is allowed (CG-21, FM-10). */
-function sentence(issue: z.core.$ZodIssue): Problem {
-  const key = issue.path.join(".");
+function sentence(issue: z.core.$ZodIssue, given: unknown): Problem {
+  const at = written(issue.path, given);
+  const key = at.join(".");
   if (issue.code === "unrecognized_keys") {
     const known = keysAt(issue.path);
     return {
-      found: `${SETTINGS}: ${issue.keys.map((one) => [...issue.path, one].join(".")).join(", ")} is unknown`,
+      found: `${SETTINGS}: ${issue.keys.map((one) => [...at, one].join(".")).join(", ")} is unknown`,
       type_this: `Allowed here: ${known.join(", ")}`,
     };
   }
   const value = issue.input === undefined ? "" : `, found ${JSON.stringify(issue.input).slice(0, 100)}`;
   return { found: `${SETTINGS}: ${key || "the file"}: ${issue.message}${value}` };
+}
+
+const some = z.record(z.string(), z.unknown());
+/** One suite alone is read as a list: its number is not in the file. */
+function written(path: readonly PropertyKey[], given: unknown): PropertyKey[] {
+  let at = given;
+  return path.filter((step) => {
+    if (typeof step === "number" && !Array.isArray(at)) return false;
+    at = Array.isArray(at) ? at[Number(step)] : some.safeParse(at).data?.[String(step)];
+    return true;
+  });
 }
 
 function keysAt(path: readonly PropertyKey[]): string[] {
@@ -131,9 +150,11 @@ function keysAt(path: readonly PropertyKey[]): string[] {
     at = inner(at);
     if (at instanceof z.ZodObject) at = at.shape[String(step)];
     else if (at instanceof z.ZodRecord) at = at.valueType;
+    else if (at instanceof z.ZodArray) at = at.element;
   }
   at = inner(at);
   if (at instanceof z.ZodRecord && at.keyType instanceof z.ZodEnum) return at.keyType.options.map(String);
   return at instanceof z.ZodObject ? Object.keys(at.shape) : [];
 }
-const inner = (at: unknown): unknown => (at instanceof z.ZodOptional ? inner(at.unwrap()) : at);
+const inner = (at: unknown): unknown =>
+  at instanceof z.ZodOptional ? inner(at.unwrap()) : at instanceof z.ZodPipe ? inner(at.out) : at;

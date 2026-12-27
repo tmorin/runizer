@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 7;
+export const JOURNAL_FORM = 8;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -19,12 +19,15 @@ const count = z.int().nonnegative();
 const command = z.string().min(1);
 
 const size = z.enum(SIZES);
+/** Tests that one command runs, and that one names. */
+const suite = z.strictObject({ run: command, in: z.string(), one: command, report: z.string() });
+export type Suite = z.infer<typeof suite>;
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
 export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
   profile: z.enum(["LOW", "HIGH"]),
   instruction: z.string().nullable(),
-  test: z.strictObject({ run: command, in: z.string(), one: command, report: z.string() }),
+  test: z.array(suite).min(1),
   commit_trailer: z.string().nullable(),
   /** By harness, then by size: what replaces the model of the adapter (CG-33). */
   models: z.record(z.string(), z.partialRecord(size, z.string())),
@@ -231,7 +234,7 @@ const contents = [
     /** Those of the names looked for that passed. */
     seen: z.array(z.string()),
     /** One name that passed, to try the way to run one test. */
-    sample: z.string().optional(),
+    samples: z.array(z.string()).optional(),
     /** Why this pass proves nothing. */
     problem: z.string().nullable(),
   }),

@@ -56,7 +56,9 @@ import {
   sampleOf,
   stateAfter,
   stopped,
+  type TestsSeen,
   TRIES_IN,
+  together,
   WAVES,
   type WorkKind,
   whyNotGreen,
@@ -177,25 +179,39 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const before = (state.what === "run" && state.changed?.after) || (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
-  const ran = await runTests(
-    top,
-    state.created.settings.test,
-    scope === "complete" ? null : (names[0] ?? ""),
-    `${state.created.id}/${tests}`,
-  );
-  const seen = journal.clean(ran);
+  const ran: TestsSeen[] = [];
+  for (const [index, suite] of state.created.settings.test.entries()) {
+    const name = names[scope === "sample" ? index : 0] ?? "";
+    const one = await runTests(
+      top,
+      suite,
+      scope === "complete" ? null : name,
+      `${state.created.id}/${tests}`,
+    );
+    ran.push(one);
+    if (scope === "check" && [...one.passed, ...one.failed].includes(name)) break;
+  }
+  const suites = ran.map((one) => journal.clean(one));
+  const seen = together(suites);
   const duration_ms = elapsed();
   await doOthers(begun, state, { tests, before });
-  journal.keepRaw(tests, seen);
-  const problem =
-    (scope === "complete" ? whyNotGreen(seen) : whyNotSeen(seen))?.slice(0, LONGEST_WORDS) ?? null;
-  journal.leaveWords(problem === null ? "" : seen.words);
+  // The first that did not end well says it for all.
+  const { exit, words } = suites.find((one) => one.exit !== 0) ?? { exit: 0, words: "" };
+  journal.keepRaw(tests, { ...seen, words });
+  const whys = suites.map(scope === "complete" ? whyNotGreen : whyNotSeen);
+  const at = whys.findIndex((why) => why !== null);
+  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? null;
+  journal.leaveWords(suites[at]?.words ?? "");
   journal.add({
-    ...{ kind: "tests-ended", tests, duration_ms, exit: seen.exit },
+    ...{ kind: "tests-ended", tests, duration_ms, exit },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
-    seen: names.filter((name) => seen.passed.includes(name)),
+    seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(scope === "complete"
-      ? { sample: sampleOf(seen.passed.filter((one) => ran.passed.includes(one))) }
+      ? {
+          samples: suites.map((one, index) =>
+            sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
+          ),
+        }
       : {}),
     problem,
   });

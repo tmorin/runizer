@@ -73,6 +73,22 @@ export function names(folder: string): string[] {
   return existsSync(folder) ? readdirSync(folder).sort() : [];
 }
 
+/** The files, or folders, that this path names from a folder. `*` is any part of one name, and then no link is followed. */
+export const matching = (folder: string, path: string): string[] =>
+  path.split("/").reduce<string[]>(
+    (places, step) => {
+      const like = new RegExp(`^${step.split("*").map(asText).join(".*")}$`, "s");
+      const found = places.flatMap((place) => {
+        if (!step.includes("*")) return [join(place, step)].filter((one) => existsSync(one));
+        const all = isFolder(place) ? names(place) : [];
+        return all.filter((name) => like.test(name)).map((name) => join(place, name));
+      });
+      return path.includes("*") ? found.filter((one) => !isLink(one)) : found;
+    },
+    [folder],
+  );
+const asText = (text: string): string => text.replace(/[\\^$.+?()[\]{}|]/g, "\\$&");
+
 /** All that is under a folder, by its path from there. No link is followed. */
 export const allIn = (folder: string): string[] =>
   existsSync(folder)

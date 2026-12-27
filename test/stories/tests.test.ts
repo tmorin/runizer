@@ -65,3 +65,54 @@ test("a report that git follows is refused at the start", (t) => {
   assert.equal(run.status, 2);
   assert.match(run.stdout, /git follows junit\.xml/);
 });
+
+const SUITE = "node --test --test-reporter=junit";
+const twoSuites = (one = "{test}") => `repos:
+  main:
+    path: .
+    test:
+      - {run: ${SUITE} --test-reporter-destination=junit.xml test/total.test.js, one: "${SUITE} --test-reporter-destination=junit.xml --test-name-pattern={test} test/total.test.js", report: junit.xml}
+      - {run: ${SUITE} --test-reporter-destination=out/a.xml more/page.test.js, in: web, one: "${SUITE} --test-reporter-destination=out/a.xml --test-name-pattern=${one} more/page.test.js", report: out/*.xml}
+`;
+const web = (project: Project, ...one: [string?]) => {
+  project.write(".runizer/settings.yaml", twoSuites(...one));
+  project.write(
+    "web/more/page.test.js",
+    'import { test } from "node:test";\ntest("the page opens", () => {});\n',
+  );
+  project.write("web/out/kept", "");
+};
+
+test("CG-A0 two suites: all are run, each tries its own way to run one test, and a name is looked for in each", (t) => {
+  const project = new Project(t);
+  web(project);
+  project.write(".gitignore", "junit.xml\nout/\n");
+  project.commit();
+  const seen = { ...K, id: "K2", see: { test: "web/more/page.test.js › the page opens" } };
+  project.agentsAnswer({ result: needs({ statements: [N, E, K, seen] }) });
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /P1: 3 passed, 0 failed/);
+  assert.deepEqual(answers(project), ["K1 not-yet", "K2 already-true"]);
+  const tried = project.journal().find((line) => line.kind === "tests-ended" && line["tests"] === "P2");
+  assert.deepEqual(tried?.["seen"], ["total of nothing", "the page opens"]);
+  assert.match(project.launches()[0]?.brief ?? "", /Another suite\. All: [^\n]*in the folder `web`/);
+});
+
+test("CG-A0 one suite of two whose way to run one test is wrong ends the work, with its test", (t) => {
+  const project = new Project(t);
+  web(project, "nothing{test}");
+  project.write(".gitignore", "junit.xml\nout/\n");
+  project.commit();
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /test\.one does not show [^\n]*tried with: the page opens/);
+  assert.deepEqual(project.launches(), []);
+});
+
+test("result files named by a `*` that git does not ignore are refused: they are removed at each pass", (t) => {
+  const project = new Project(t);
+  web(project);
+  project.commit();
+  const run = project.runizer("start", "--run", "x");
+  assert.equal(run.status, 2);
+  assert.match(run.stdout, /git does not ignore out\/\*\.xml[\s\S]*Add web\/out\/\*\.xml to \.gitignore/);
+});

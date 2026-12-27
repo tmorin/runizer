@@ -135,7 +135,7 @@ function testsRun(lines: readonly Line[], { created, departure, complete }: Run)
   const said = ({ passed, failed }: LineOf<"tests-ended">) => `${passed} passed, ${failed} failed`;
   const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
   return [
-    `Before the change: ${said(first)}${last}. The command is ${code(created.settings.test.run)}: a test that it does not run was seen by nobody.`,
+    `Before the change: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
   ];
 }
 

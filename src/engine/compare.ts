@@ -15,9 +15,10 @@ import {
   type State,
   TRIES_IN,
 } from "../domain/index.ts";
-import { imprint, isFolder, remove, removeFolder } from "../files/index.ts";
+import { imprint, removeFolder } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { markOf } from "../report/index.ts";
+import { removeResults } from "../shell/index.ts";
 import {
   between,
   type Change,
@@ -78,7 +79,10 @@ export async function doOthers(
 ): Promise<void> {
   const { test } = state.created.settings;
   const changed = state.what === "run" ? state.changed : null;
-  const ours = [join(test.in, test.report), ...(changed?.files.map((one) => one.path) ?? [])];
+  const ours = [
+    ...test.map((one) => join(one.in, one.report)),
+    ...(changed?.files.map((one) => one.path) ?? []),
+  ];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
   if (await movedSince(top, state)) return;
   // First: an ignored file that was staged by force would pass for a file of the project.
@@ -151,9 +155,8 @@ export async function doCompare(
     state.what === "run" && !mayUndo ? state : { began: null, changed: null };
   const since = began?.at ?? action.since;
   const { test } = state.created.settings;
-  const report = join(top, test.in, test.report);
   // An agent that runs the tests leaves it: it is no part of the change.
-  if (!isFolder(report)) remove(report);
+  for (const suite of test) removeResults(top, suite);
   // On another branch, these files are not those of before: writing the old ones there would spoil it.
   const moved = await movedSince(top, state);
   // First: an ignored file that was staged by force would pass for a file of the project.

@@ -22,7 +22,7 @@ const good: Seen = {
     harness: null,
     profile: "LOW",
     instruction: null,
-    test: { run: "npm test", in: ".", one: "npm test {test}", report: "junit.xml" },
+    test: [{ run: "npm test", in: ".", one: "npm test {test}", report: "junit.xml" }],
     commit_trailer: null,
     models: {},
   },

@@ -33,7 +33,7 @@ const job = (activity: Job["activity"], within = false): Job => ({
     harness: null,
     profile: "LOW",
     instruction: "Write in French",
-    test: { run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" },
+    test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" }],
     commit_trailer: null,
     models: {},
   },

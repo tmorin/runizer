@@ -131,6 +131,10 @@ const KEPT = new RegExp(
 export const follows = async (top: string, path: string): Promise<boolean> =>
   (await said(top, "ls-files", "--", path)) !== "";
 
+/** Git would leave a new file of this name out of the project. */
+export const ignores = async (top: string, path: string): Promise<boolean> =>
+  (await git(top, ["check-ignore", "-q", "--no-index", "--", path])).exit === 0;
+
 /** But ours. Reads `git status --porcelain=v2 -z`: a file moved takes two places, the second one is its old name. */
 export function files(status: string): Pick<Project, "changed" | "unknown"> {
   const changed: string[] = [];

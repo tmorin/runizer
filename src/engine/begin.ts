@@ -15,7 +15,7 @@ import { isFolder, read } from "../files/index.ts";
 import { Journal, lockOf, takeLock } from "../journal/index.ts";
 import { isAlive, myself, now, random, system } from "../process/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
-import { branchTaken, follows, hideLocal, look } from "../workspace/index.ts";
+import { branchTaken, follows, hideLocal, ignores, look } from "../workspace/index.ts";
 import { type Begun, setUpOf } from "./compare.ts";
 
 export async function begin(given: Given): Promise<Begun> {
@@ -59,11 +59,19 @@ export async function begin(given: Given): Promise<Begun> {
 /** The report is removed around each pass, so that an old one never speaks: it cannot be a file of the project. */
 async function reportFollowed(top: string | null, { test }: SettingsRead): Promise<Problem[]> {
   if (top === null) return [];
-  if (isFolder(join(top, test.in, test.report)))
-    return [{ found: `${SETTINGS}: test.report: ${test.report} is a folder` }];
-  if (!(await follows(top, join(test.in, test.report)))) return [];
-  const type_this = `git rm --cached ${test.report}, and add it to .gitignore`;
-  return [{ found: `${SETTINGS}: test.report: git follows ${test.report}`, type_this }];
+  const problems: Problem[] = [];
+  for (const { in: folder, report } of test) {
+    const path = join(folder, report);
+    const no = (found: string, type_this?: string) =>
+      problems.push({ found: `${SETTINGS}: test.report: ${found}`, ...(type_this ? { type_this } : {}) });
+    if (isFolder(join(top, path))) no(`${report} is a folder`);
+    else if (await follows(top, path))
+      no(`git follows ${report}`, `git rm --cached ${path}, and add it to .gitignore`);
+    // A `*` may take more than what the tests write.
+    else if (report.includes("*") && !(await ignores(top, path.replaceAll("*", "x"))))
+      no(`git does not ignore ${report}, and these files are removed`, `Add ${path} to .gitignore`);
+  }
+  return problems;
 }
 
 /** What did not end well, or that moves now: one at a time in a folder (CG-06). */

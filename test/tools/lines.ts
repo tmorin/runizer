@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 7,
+    form: 8,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -14,7 +14,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       harness: null,
       profile: "LOW",
       instruction: null,
-      test: { run: "npm test", in: ".", one: "npm test -- {test}", report: "build/junit.xml" },
+      test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "build/junit.xml" }],
       commit_trailer: null,
       models: {},
     },
@@ -89,7 +89,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   "tests-started": { kind: "tests-started", tests: "P1", scope: "complete", names: ["two decimals"] },
   "tests-ended": {
     ...{ kind: "tests-ended", tests: "P1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },
-    ...{ seen: ["two decimals"], sample: "pages", problem: null },
+    ...{ seen: ["two decimals"], samples: ["pages"], problem: null },
   },
   checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },
   "statement-written": {

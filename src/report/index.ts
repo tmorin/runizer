@@ -34,8 +34,10 @@ export function willDo({
     `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
     `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; nothing is pushed`,
     `  written     ${WAVES}/, with each commit; ${LOCAL}/, never committed`,
-    `  tests       ${shown(settings.test.run)}${settings.test.in === "." ? "" : `, in ${shown(settings.test.in)}`}`,
-    `  one test    ${shown(settings.test.one)}, seen in ${shown(settings.test.report)}`,
+    ...settings.test.flatMap((one) => [
+      `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
+      `  one test    ${shown(one.one)}, seen in ${shown(one.report)}`,
+    ]),
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
     ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
     "  cost        no limit",

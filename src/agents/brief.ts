@@ -151,7 +151,7 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
     "## This launch",
     `**The need, as the human wrote it:**\n\n${quoted(need)}`,
     `**The project** is the current folder. The work starts from ${from}.`,
-    `**Tests.** All: \`${settings.test.run}\`. One, by its name: \`${settings.test.one}\`. \`{test}\` stands for the name, between quotes. Both are run in the folder \`${settings.test.in}\` and are known to work.`,
+    `**Tests.** ${settings.test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`,
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
     ...(activity === "needs" || activity === "findings" ? [FIRST] : []),
     ...(settings.instruction

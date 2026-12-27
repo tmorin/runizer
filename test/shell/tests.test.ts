@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { runTests, withName } from "../../src/shell/index.ts";
 import { readReport } from "../../src/shell/report.ts";
@@ -53,4 +53,33 @@ test("CG-A0 a report left by another pass never speaks, and none is left", async
       words: run === "true" ? "" : "j.xml is a folder",
     });
   assert.equal((await runTests(top, settings, null, "x/T1")).exit, null);
+});
+
+test("CG-A0 a suite that writes many files is read whole, and nothing else is removed", async (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(top, path)), { recursive: true });
+    writeFileSync(join(top, path), text);
+  };
+  write("a/out/TEST-1.xml", '<testcase name="old"/>');
+  write("a/out/notes.xml", "of the human");
+  write("b/out/deep/TEST-1.xml", "another place");
+  const outside = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(outside, { recursive: true }));
+  mkdirSync(join(outside, "out"));
+  writeFileSync(join(outside, "out/TEST-1.xml"), "of somebody else");
+  symlinkSync(outside, join(top, "c"));
+  write("given/1", '<testcase name="one"/><testcase name="both"/>');
+  write("given/2", '<testcase name="two"/><testcase name="both"><failure/></testcase>');
+  const suite = {
+    run: "cp given/1 a/out/TEST-x.xml; cp given/2 b/out/TEST-y.xml",
+    ...{ in: ".", one: "echo {test}", report: "*/out/TEST-*.xml" },
+  };
+  const { passed, failed, reported } = await runTests(top, suite, null, "x/T1");
+  assert.deepEqual([passed, failed, reported], [["one", "two"], ["both"], true]);
+  assert.equal((await runTests(top, suite, "x", "x/T1")).reported, false);
+  assert.deepEqual(readdirSync(join(top, "a/out")), ["notes.xml"]);
+  assert.deepEqual(readdirSync(join(top, "b/out")), ["deep"]);
+  assert.deepEqual(readdirSync(join(outside, "out")), ["TEST-1.xml"]);
 });
