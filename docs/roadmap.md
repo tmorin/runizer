@@ -145,7 +145,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | --- | --- | --- |
 | End of WP-26 | the roadmap of wave 1 | does it cut a need that it has never met as well as the operator did? **Yes, once** (`ana/ana-20261224-wp-26.md`) |
 | WP-06 | its first run, alone, to the end | does a full run give what its checks promise, by a judge from outside? **In part: three promises of seven are kept partly. And why it was made so is not kept in the project** (`ana/ana-20261225-wp-06.md`) |
-| WP-27, end of 0.1 | wave 1 without its way back, to its closing | does each demand lead to its proof, with no hand of ours, and can someone who only has the project find why each thing is there? **In part: one run of three was done, a good one was dropped too soon, and its work could not be taken again** (`ana/ana-20261226-wp-27.md`) |
+| WP-27, end of 0.1 | wave 1 without its way back, to its closing | does each demand lead to its proof, with no hand of ours, and can someone who only has the project find why each thing is there? **Yes for the chain, through three runs; but the wave was restarted once by our hand** (`ana/ana-20261226-wp-27.md`) |
 | 0.2 | `archicode validate`, a run alone, without the test command in the settings | does it find by itself two suites of tests, Java and JavaScript? |
 | 0.3 | what failed before, played again | does it find another way by itself? |
 | 0.5 | wave 2: links to decisions and rules, points of access | does what wave 1 learnt serve? |

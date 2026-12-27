@@ -74,3 +74,27 @@ Step 3 of `docs/dev/wp-27.md`, section 4. Written before the first launch (S-155
 | The page opened on 1,000 characters about a tag | what is confirmed first, then a short reason; the whole one is on the page of the run |
 
 **Left, to look at:** a wave page of 61 KB, where the lines of the roadmap take 3,000 characters each; tasks of 30 minutes, whose builds are run many times; 36 commands refused, most of them for a harmless form (`git -C`, `sed -i`), none of which stopped anything; what comes before the code is 45 % of the price.
+
+## Taken up again on 2026-12-27: all runs done
+
+Played again from the verification where `r02` was given up, with Runizer as corrected (`59b24c4`): the same wave, the same copy, the same rights, a stop at 30 $. Judged by two fresh agents, as above. **16 launches, 14.73 $, 2 h 18;** the whole wave: 55.90 $.
+
+| Run | End | Price |
+| --- | --- | --- |
+| `r02` | done: the second repair settled the defect, 11 checks of 11 | 2.93 $, 17.02 $ in all |
+| `r03` | done, with no return: 6 tasks, 11 requirements | 11.14 $ |
+| The closing | nine criteria of ten confirmed; C10 "not observed": no native program can be built on this machine | 0.66 $ |
+
+**Our hand was in the restart, not in the work.** Runizer cannot yet go on after a stop (0.4): a script of the trial cut the journal back to that verification and put the files in the same state, proven by the same marks of git. That verification was paid twice, since its first answer did not follow the rule that came after it (CG-42). The first run was read under the rule of its day.
+
+**The code.** No criterion could be shown false, on workspaces made to break them, each file checked by the official tool; 14 mutants of 14 caught; `r01` is not undone. The judge also saw: the native program would never run one new class, even with C10 looked at; a tag without value, which stopped the views before, is now dropped there without a word; the Java unit tests written by the runs are in no command that Runizer runs (told on the page, it comes from our settings).
+
+**The project alone.** Two of three lines chosen lead to the words of the need; the third stops at the defect that a reader found, and at no criterion. The five proofs looked at hold. The two repairs of `r02` can be followed. The sixth question has its answer: what to merge, what to try by hand, what is left.
+
+| Seen | Then |
+| --- | --- |
+| The journal kept a folder of the machine, that a tool had named after the path of the project | cleaned too (FM-09) |
+| The page of the wave gave the choices without what was set aside | it gives it |
+| "Not seen", of the start of the work, read as said of its end | the heading says it |
+
+**Against what fails:** none of the six, but point 1 for the restart. **The answer: yes for the chain,** each demand leads to its proof through three runs; **not seen: in one go,** with no hand of ours from the start to the end.
