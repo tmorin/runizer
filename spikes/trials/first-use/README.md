@@ -35,3 +35,5 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 2. **The result files have a `*`:** Maven writes 175.
 3. **Projects whose runner writes no result file** (Jest, Go, Rust, for instance) are told what to add. No other form is read for now.
 4. **A right refused for a command that begins with a variable** is said by its name, with the line to record: the harness reads the whole beginning of a command.
+
+**The list was then tried by hand on ArchiCode,** each suite with a line of its own, and no shell: Java, 2,024 tests in 175 files, 216 s; JavaScript, 3,717 tests, 87 s, and one red that comes from the copy, without its whole history. In each: two tests seen alone by their name, the absent one not seen, nothing changed for git. One test alone costs 22 s in Java, 1.5 s in JavaScript.
