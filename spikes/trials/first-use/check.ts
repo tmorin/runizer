@@ -1,12 +1,20 @@
-// node check.ts <folder> <result.json>: the command given, tried without any agent. An agent wrote it: no shell, a
-// list of programs, a small environment, and only files of the folder that git does not follow are removed.
+// node check.ts <folder> <result.json> [what it printed]: the command given, tried without any agent. An agent wrote it:
+// it is shown first, and played only with the print of what was read. No list of forbidden options would be complete.
+// Then no shell, a list of programs, a small environment; only files that git does not follow are removed.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { globSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join, sep } from "node:path";
 import { readReport } from "../../../src/shell/report.ts";
-const [, , given, file] = process.argv as string[];
+const [, , given, file, seen] = process.argv as string[];
 const top = realpathSync(given);
 const { run, one, in: inside, report } = JSON.parse(readFileSync(file, "utf8")).fields;
+const shown = JSON.stringify({ run, one, inside, report }, null, 1);
+const print = createHash("sha256").update(shown).digest("hex").slice(0, 12);
+if (seen !== print) {
+  console.log(`${shown}\nRead it. If it only runs the tests of this project: node check.ts ${given} ${file} ${print}`);
+  process.exit(1);
+}
 const PROGRAMS = ["npm", "npx", "node", "python3", "pytest", "java", "mvn", "./mvnw"];
 const { PATH, HOME, JAVA_HOME, LANG } = process.env;
 const within = (path: string) => {
@@ -41,11 +49,7 @@ const pass = (line: string, name = "") => {
     const first = words.findIndex((word) => !/^[A-Z_]+=/.test(word));
     const [program = "", ...rest] = words.slice(first);
     if (!PROGRAMS.includes(program)) throw new Error(`not in the list of programs: ${program}`);
-    // A project may be run by these programs; a text written by the agent may not.
-    const steers = words.slice(0, first).find((word) => /^(PATH|HOME|JAVA_HOME|LD_\w+|\w*OPTIONS|\w*OPTS|PYTHONSTARTUP)=/.test(word));
-    const text = rest.find((word) => /^(-[ecpr]|-pe|--eval|--print|--require|--import|--call)(=|$)/.test(word));
-    if (steers || text) throw new Error(`not played: ${steers ?? text}`);
-    const env = { PATH, HOME, JAVA_HOME, LANG, npm_config_yes: "false", ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))) };
+    const env = { PATH, HOME, JAVA_HOME, LANG, ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))) };
     const ended = spawnSync(program, rest, { cwd: folder, env, encoding: "utf8", maxBuffer: 1 << 28, timeout: 20 * 60_000 });
     exit = ended.status ?? 1;
     out += ended.stdout + ended.stderr;
