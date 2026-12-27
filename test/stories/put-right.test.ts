@@ -31,7 +31,7 @@ test("CG-B9 CG-24 CG-46 RN-A4 a right is missing in the code: given, another age
   assert.equal(project.read("src/total.js"), "half");
   assert.match(project.runizer("status").stdout, /To put right: the harness does not let an agent run/);
   project.write(RIGHT, '{"permissions":{"allow":["Bash(make)"]}}');
-  assert.match(start(project), /Done\.\nOne commit/);
+  assert.match(start(project), /set-up files let in: \.claude\/settings\.json\n[\s\S]*Done\.\nOne commit/);
   assert.match(project.launches()[2]?.brief ?? "", /## Begun before you[\s\S]*src\/total\.js/);
   assert.equal(project.launches().length, 4);
   assert.doesNotMatch(inCommit(project), /\.claude/);

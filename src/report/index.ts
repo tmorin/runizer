@@ -83,7 +83,7 @@ function sayContent(line: LineContent): string | null {
     case "paused":
       return line.reason === "asked" ? "paused, as asked" : `paused: ${shown(line.text)}${waits(line)}`;
     case "resumed":
-      return `goes on, after a ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}`;
+      return `goes on, after a ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":

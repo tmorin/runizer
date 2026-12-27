@@ -107,27 +107,29 @@ import {
   doCompare,
   doOthers,
   keepOurs,
+  keepSetUp,
   LONGEST_WORDS,
   movedSince,
   noLonger,
   pause,
   pausedAway,
   setUpChanged,
+  setUpOf,
   YOURS,
 } from "./compare.ts";
 import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./end.ts";
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
- * ours; then the work goes on.
+ * ours; then the work goes on. Returns false if it is paused again.
  */
-export async function mend(begun: Begun): Promise<void> {
+export async function mend(begun: Begun): Promise<boolean> {
   const { top, journal } = begun;
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) throw new Error("the journal is empty");
   // Cut while it was freeing the folder: all was done, and the restore points are gone.
-  if (isOver(state) && !isFolder(join(top, RESTORE))) return;
+  if (isOver(state) && !isFolder(join(top, RESTORE))) return true;
   // Staged for a commit that was not made, a page would pass for one that is in a commit.
   await unstage(top);
   const pages = everyPage(lines, state, resultsOf);
@@ -141,11 +143,28 @@ export async function mend(begun: Begun): Promise<void> {
   // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
   const after = journal.read().lines;
   const now = stateAfter(after);
-  const paused_again = isPaused(after) && after.length > lines.length;
-  if (!now || isOver(now) || paused_again) return;
-  // Those that the human lets in are known before the line that says so (CG-24).
-  keepOurs(begun);
-  journal.add({ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved });
+  if (isPaused(after) && after.length > lines.length) return false;
+  if (!now || isOver(now)) return true;
+  // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
+  // line first: cut before they are kept, the next start names them again.
+  const asked = ["set-up-changed", "right-missing"].includes(pausedBy(lines)?.reason ?? "");
+  const taken = asked ? setUpChanged(begun) : [];
+  journal.add({
+    ...{ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved },
+    ...(taken.length > 0 ? { taken: namesIn(begun, taken) } : {}),
+  });
+  if (taken.length > 0) begun.set_up = setUpOf(top, journal);
+  keepSetUp(begun);
+  return true;
+}
+
+/** Some of them, and where all are: none takes effect without a name (CG-24). */
+function namesIn({ top, journal }: Begun, paths: readonly string[]): string {
+  const names = paths.slice(0, 10).join(", ").slice(0, 500);
+  const all = join(journal.folder, "set-up-changed.txt");
+  write(all, `${paths.join("\n")}\n`);
+  const more = paths.length > 10 || paths.join(", ").length > 500;
+  return more ? `${names} (${paths.length} in all, listed in ${relative(top, all)})` : names;
 }
 
 export async function work(begun: Begun): Promise<void> {
@@ -153,29 +172,25 @@ export async function work(begun: Begun): Promise<void> {
   for (;;) {
     keepOurs(begun);
     const { lines } = journal.read();
-    if (isPaused(lines)) return;
-    if (pausedBy(lines)) {
+    const state = stateAfter(lines);
+    if (!state) throw new Error("the journal is empty");
+    // Paused around its commit, then done: nothing is written after it.
+    if (isPaused(lines) && !isOver(state)) return;
+    if (pausedBy(lines)?.reason === "harness-unavailable") {
       await sleepUnlessPaused(TRY_AGAIN_MS);
       journal.add({ kind: "resumed", after: "pause", saved: null });
       continue;
     }
-    const state = stateAfter(lines);
-    if (!state) throw new Error("the journal is empty");
     const action = decide(state, resultsOf);
     if (!action) break;
     if (isPauseAsked()) throw new PauseAsked();
     const now = moving(state);
-    // Not before what a launch wrote is put back, nor once the end is decided: nothing takes effect any more.
-    const acts = now.state !== "closing" || ["test", "look-up", "launch"].includes(action.do);
-    const wrong = action.do === "compare" || !acts ? [] : setUpChanged(begun);
+    const closing = now.state === "closing";
+    // Not before what a launch wrote is put back; and once only at a closing, which nothing blocks (WV-91).
+    const said = closing && now.what === "wave" && now.unseen !== null;
+    const wrong = action.do === "compare" || said ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
-      const names = wrong.slice(0, 10).join(", ").slice(0, 500);
-      const all = join(journal.folder, "set-up-changed.txt");
-      // None takes effect without a name (CG-24).
-      write(all, `${wrong.join("\n")}\n`);
-      const more = wrong.length > 10 || wrong.join(", ").length > 500;
-      const rest = more ? ` (${wrong.length} in all, listed in ${relative(begun.top, all)})` : "";
-      const text = `set-up files changed since the start: ${names}${rest}. If it was not you, put them back and remove those that are new: the next start takes them as they are`;
+      const text = `set-up files changed since the start: ${namesIn(begun, wrong)}. If it was not you, put them back and remove those that are new: the next start takes them as they are`;
       // Both at once: a right missing may just have been given.
       const both = action.do === "pause" && action.reason === "right-missing" ? action : null;
       const why = both ? `${text}; ${both.text}` : text;
@@ -183,7 +198,7 @@ export async function work(begun: Begun): Promise<void> {
       continue;
     }
     // The criteria are those of the project as the last run left it (WV-90); and nobody works elsewhere.
-    const looks = ["test", "launch"].includes(action.do) || (now.state === "closing" && acts);
+    const looks = ["test", "launch"].includes(action.do) || (closing && action.do === "look-up");
     const moved = looks ? await movedSince(begun.top, now) : null;
     if (moved) {
       await act(begun, now, halted(now, "project-moved", moved));

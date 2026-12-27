@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   if (!("journal" in begun)) return;
   everyMinute(() => signOfLife(begun.top, begun.held));
   try {
-    if (from > 0) await mend(begun);
+    if (from > 0 && !(await mend(begun))) return;
     await work(begun).catch((error: unknown) => {
       if (error instanceof PauseAsked) return pause(begun, "asked", "asked");
       throw error;

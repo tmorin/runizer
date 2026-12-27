@@ -290,6 +290,8 @@ const contents = [
     after: z.enum(["cut", "pause"]),
     /** Files were being moved, and are as before again: where the copies of what they held are. */
     saved: z.string().nullable(),
+    /** The set-up files taken as the human left them (CG-24). */
+    taken: z.string().optional(),
   }),
   z.strictObject({
     kind: z.literal("noted"),

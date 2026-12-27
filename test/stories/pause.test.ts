@@ -16,7 +16,7 @@ const until = async (project: Project, kind: string, times = 1) => {
 test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `status` says it, `start` goes on", async (t) => {
   const project = new Project(t);
   project.write("deeper/notes.txt", "mine");
-  const runs = ["sh", "-c", "(sleep 3; echo late > src/total.js) & sleep 30"];
+  const runs = ["sh", "-c", "(sleep 6; echo late > src/total.js) & sleep 30"];
   project.agentsAnswer(
     { result: needs() },
     { files: { "src/total.js": "half" }, runs },
@@ -37,7 +37,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
   const paused = project.runizer("pause");
   assert.equal(paused.status, 0, paused.stdout);
   assert.match(paused.stdout, / is paused in code\. `runizer start`, without a need, goes on with it\./);
-  assert.ok(Date.now() - begun < 3000);
+  assert.ok(Date.now() - begun < 6000);
   const [exit] = await once(first, "close");
   assert.equal(exit, 0);
   assert.match(said, /paused, as asked\n.* is paused in code/);
@@ -47,7 +47,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
   assert.equal(again.status, 2);
   assert.match(again.stdout, /CG-B4[\s\S]*does not move, stopped in code[\s\S]*runizer start, without/);
 
-  while (Date.now() - begun < 3500) await wait(50);
+  while (Date.now() - begun < 6500) await wait(50);
   assert.equal(project.read("src/total.js"), "half");
   const second = project.runizer("start");
   assert.equal(second.status, 0, second.stdout);

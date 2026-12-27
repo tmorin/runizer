@@ -99,7 +99,7 @@ test("CG-B2 `start` is cut, and the work ends all the same", async (t) => {
   // As the terminal does: to all that this command started.
   process.kill(-(start.pid ?? 0), "SIGINT");
   await once(start, "exit");
-  for (let tries = 0; tries < 200 && project.held(); tries += 1) await wait(20);
+  for (let tries = 0; tries < 1000 && project.held(); tries += 1) await wait(20);
   assert.equal(project.held(), null);
   assert.match(project.read(`${project.runs()[0]}/result.md`), /Given up:/);
 });

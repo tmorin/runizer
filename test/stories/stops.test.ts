@@ -77,7 +77,8 @@ async function goesAway(project: Project) {
   if (!branch || !project.held() || !/"kind"/.test(said) || /to\\?":\\?"closing/.test(said)) return;
   project.git("checkout", "-q", "--detach");
   const { stdout } = project.runizer("start");
-  assert.match(stdout, / is paused [\s\S]*the project is now on no branch/);
+  // Its commit was made: nothing is left to look at in the project.
+  if (!/^Done\./m.test(stdout)) assert.match(stdout, / is paused [\s\S]*the project is now on no branch/);
   project.git("checkout", "-q", branch);
 }
 

@@ -46,7 +46,7 @@ export interface Begun {
   readonly journal: Journal;
   readonly held: Held;
   /** The files that set up Runizer and the harnesses, as they were at the start. */
-  readonly set_up: Map<string, string>;
+  set_up: Map<string, string>;
 }
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */

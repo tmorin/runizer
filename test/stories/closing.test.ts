@@ -187,6 +187,26 @@ test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last p
   }
 });
 
+test("CG-24 WV-91 the last reader of a wave changes a set-up file: it is named, and the folder waits for the human", (t) => {
+  const files = { ".claude/settings.json": "{}" };
+  const ends: Answer[][] = [
+    [{ result: PASS, files }],
+    [{ status: 429, files }],
+    [
+      { words: "x", files },
+      { words: "x", files },
+    ],
+  ];
+  for (const answers of ends) {
+    const project = new Project(t);
+    project.agentsAnswer(...SHORT, ...ONLY, C2("yes"), ...answers);
+    const { stdout } = project.wave();
+    assert.match(stdout, /set-up files changed since the start: \.claude\/settings\.json.*not observed: C2/);
+    assert.notEqual(project.held(), null);
+    assert.doesNotMatch(project.git("ls-tree", "-r", "--name-only", "HEAD"), /\.claude/);
+  }
+});
+
 test("a defect during the closing is said to be there", (t) => {
   const project = new Project(t);
   const runs = ["sh", "-c", "for one in .runizer/waves/*/journal.jsonl; do echo x >> $one; done"];
