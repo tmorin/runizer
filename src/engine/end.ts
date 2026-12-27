@@ -73,8 +73,9 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   // The second time, beside the first.
   const run = `${last.within?.run ?? "work"}${last.directions.length > 0 ? `-${last.directions.length + 1}` : ""}`;
   const { restore, at } = last.began;
-  const files = last.changed ? listOfChanges(journal.raw(last.changed.launch, CHANGES)) : [];
-  const { ignored } = await unseenSince(top, at, last.changed?.after ?? restore);
+  const { files: first = [], count = 0, after = restore, launch = "" } = last.changed ?? {};
+  const { ignored } = await unseenSince(top, at, after);
+  const files = first.length < count ? await allChanged() : first;
   const copies = journal.copiesOf(run);
   const paths = files.map((one) => one.path);
   await aboutToMove(begun, await takePoint(top), paths);
@@ -96,6 +97,17 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const what = files.length > 0 ? `What ${who} left is put back` : `${who} left nothing`;
   const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
   journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}) });
+
+  /**
+   * The journal holds the first ones only. The whole list is beside it, where an agent may have written since: it takes
+   * away from what really changed, and adds nothing.
+   */
+  async function allChanged() {
+    const listed = listOfChanges(journal.raw(launch, CHANGES)).map((one) => one.path);
+    return (await between(top, restore, after)).filter(
+      ({ how, path }) => listed.includes(path) && !(how === "added" && ignored.includes(path)),
+    );
+  }
 }
 
 /** The commit holds the journal: `line`, that ends the work, comes just before it (CG-03). */
