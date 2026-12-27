@@ -196,6 +196,9 @@ test("WV-51 what a run made goes in git: the files, the index and the branch of 
     project.git("show", "--name-status", "--format=%s", "refs/runizer/w/r02"),
     "why\n\nM\tsrc/total.js\nD\ttest/total.test.js",
   );
-  // The name is taken: nothing is lost, the caller keeps its copy.
+  // Done again after a stop: it is there already (EN-37).
+  assert.equal(await setAside(project.top, "refs/runizer/w/r02", paths, "why"), "refs/runizer/w/r02");
+  // The name is taken by something else: nothing is lost, the caller keeps its copy.
+  project.write("src/total.js", "changed again");
   assert.equal(await setAside(project.top, "refs/runizer/w/r02", paths, "why"), null);
 });

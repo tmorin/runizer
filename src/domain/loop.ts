@@ -16,6 +16,10 @@ import type { Followed, Stuck } from "./run/direction.ts";
 /** A launch whose result is not accepted yet. */
 export interface Launch {
   readonly started: Line & LineOf<"launch-started">;
+  /** When this work began: at the first launch, if this one does it once more or goes on with it. */
+  readonly since: string;
+  /** Found without its end after a stop: another one goes on with its work (CG-90). */
+  readonly cut: boolean;
   readonly ended: LineOf<"launch-ended"> | null;
   readonly changed: LineOf<"changed"> | null;
   readonly judged: LineOf<"judged"> | null;
@@ -73,11 +77,14 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
       return {
         ...state,
         launches: state.launches + 1,
-        refused: launch,
-        launch: { started: line, ended: null, changed: null, judged: null },
+        refused: launch?.cut ? state.refused : launch,
+        launch: {
+          ...{ started: line, since: launch?.since ?? line.at, cut: false },
+          ...{ ended: null, changed: null, judged: null },
+        },
       };
     case "launch-ended":
-      if (!launch || !mine(line.launch) || launch.ended) throw impossible(state, line);
+      if (!launch || !mine(line.launch) || launch.ended || launch.cut) throw impossible(state, line);
       return { ...state, launch: { ...launch, ended: line } };
     case "changed":
       if (!launch?.ended || !mine(line.launch) || launch.changed) throw impossible(state, line);
@@ -138,10 +145,11 @@ export function backTo<S extends Common>(state: S, part: Part): S {
   };
 }
 
-/** A launch follows another only to do it once more, and once only. */
+/** A launch follows another only to do it once more, and once only, or to go on with its work. */
 function mayStart({ launch, refused }: Common, { why, activity }: LineOf<"launch-started">): boolean {
-  if (!launch) return why !== "malformed";
-  return why === "malformed" && !refused && activity === launch.started.activity;
+  if (!launch) return why !== "malformed" && why !== "cut";
+  if (activity !== launch.started.activity) return false;
+  return launch.cut ? why === "cut" : why === "malformed" && !refused;
 }
 
 export const impossible = ({ created, state }: Common, line: Line): Error =>
@@ -190,15 +198,14 @@ export const stopped = ({ created, state }: Common, why: string, subject: string
       };
 
 /** A wrong form is asked once more (CG-15). Another failure stops the work, and says why. */
-export function afterLaunch(state: Common, { started, ended, changed, judged }: Launch): LoopAction {
+export function afterLaunch(state: Common, launched: Launch): LoopAction {
+  const { started, since, cut, ended, changed, judged } = launched;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   const { launch: name, activity, restore, may_change } = started;
-  if (!ended) throw cut(name);
+  if (cut) return launch(state, activity, started.attempt, "cut");
+  if (!ended) throw new Error(`${name} has no end, and the work did not stop`);
   // Whatever the launch says of itself, the files are looked at first.
-  if (!changed) {
-    const since = (state.refused ?? { started }).started.at;
-    return { do: "compare", launch: name, since, restore, undo: !may_change };
-  }
+  if (!changed) return { do: "compare", launch: name, since, restore, undo: !may_change };
   if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
   if (ended.ended === "unavailable") return stop("harness-unavailable", "the harness is unavailable");
   const onceMore = (why: string, gave: string) =>
@@ -210,7 +217,9 @@ export function afterLaunch(state: Common, { started, ended, changed, judged }: 
     return missing ? stop("right-missing", missing) : onceMore("no-result", "no result");
   if (!judged) return { do: "judge", launch: name, activity };
   if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
-  const instead = `${activity}: ${judged.instead ?? ""}`;
+  // A stop between this line and that of the result: it is judged again (EN-37).
+  if (judged.instead === undefined) return { do: "judge", launch: name, activity };
+  const instead = `${activity}: ${judged.instead}`;
   return missing ? stop("right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
 }
 
@@ -221,6 +230,3 @@ function rightMissing({ launch, tools_refused }: LineOf<"launch-ended">): string
   const whole = tools_refused.some((one) => one.to === "run") ? ` (whole in raw/${launch}/output.jsonl)` : "";
   return `the harness does not let an agent ${what.join(", ")}${whole}: allow it in its settings`;
 }
-
-export const cut = (name: string): Error =>
-  new Error(`${name} was cut: to go on after a stop is not delivered yet`);

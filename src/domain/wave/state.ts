@@ -5,7 +5,7 @@ import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
-import { evolveTests, isOfTests, stillKnown, type Tested, UNTESTED } from "../tests.ts";
+import { evolveTests, goneOn, isOfTests, stillKnown, type Tested, UNTESTED } from "../tests.ts";
 
 export interface Wave extends Common, Tested {
   readonly what: "wave";
@@ -183,6 +183,8 @@ function evolveWave(wave: Wave, line: Line): Wave {
       return { ...wave, unseen: line.text, launch: null, refused: null };
     case "foreign-change":
       return wave;
+    case "resumed":
+      return goneOn(wave);
     case "checked":
       if (
         wave.launch ||

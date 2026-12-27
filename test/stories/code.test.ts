@@ -181,7 +181,7 @@ test("CG-24 a set-up file left by an agent that hands back is said, and is not t
     project.runizer("start", "--run", "x").stdout,
     /set-up files changed.*\.claude\/settings\.json/,
   );
-  assert.match(project.runizer("start", "--run", "x").stdout, /is not over.*set-up files changed/);
+  assert.match(project.runizer("start", "--run", "x").stdout, /left its files.*set-up files changed/);
 });
 
 test("CG-24 what a tool leaves deeper, or in the working folders of others, sets nothing up", (t) => {

@@ -2,7 +2,7 @@
 
 import { position } from "./branch.ts";
 import { git, words } from "./git.ts";
-import { changedSince, type Point } from "./point.ts";
+import { changedSince, isOurs, type Point } from "./point.ts";
 
 export type Committed =
   /** These files are not those that were verified any more: nothing is committed. */
@@ -25,11 +25,8 @@ export async function commit(
     mark,
   }: { verified: Point; apart: readonly string[]; message: string; mark: string },
 ): Promise<Committed> {
-  const input = paths.map((path) => `${path}\0`).join("");
   const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
-  // New files must be known to git before it can commit them alone.
-  await done(top, ["update-index", "--add", "--remove", "--replace", "-z", "--stdin"], input);
-  const wanted = entries(await done(top, ["ls-files", "-s", "-z"]), paths);
+  const wanted = await staged(top, paths);
   // Looked at once they are staged: what is staged is what was verified.
   const moved = (await changedSince(top, verified))
     .map((one) => one.path)
@@ -49,10 +46,27 @@ export async function commit(
     await unstage(top, named);
     return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
   }
+  return seen(top, now, paths, { verified, apart, mark }, wanted);
+}
+
+/** As they are on disk. New files must be known to git before it can commit them alone. */
+async function staged(top: string, paths: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const input = paths.map((path) => `${path}\0`).join("");
+  await done(top, ["update-index", "--add", "--remove", "--replace", "-z", "--stdin"], input);
+  return entries(await done(top, ["ls-files", "-s", "-z"]), paths);
+}
+
+/** What the commit just made holds is what was verified, or it is said. `wanted`: what was staged for it. */
+async function seen(
+  top: string,
+  now: string,
+  paths: readonly string[],
+  { verified, apart, mark }: { verified: Point; apart: readonly string[]; mark: string },
+  wanted: ReadonlyMap<string, string>,
+): Promise<Extract<Committed, { commit: string }>> {
+  const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
   const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
-  const touched = (
-    await done(top, ["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${now}^`, now])
-  ).split("\0");
+  const touched = await touchedBy(top, now);
   const after = (await changedSince(top, verified)).map((one) => one.path);
   const other = [
     ...after.filter((path) => paths.includes(path) && !apart.includes(path)),
@@ -60,7 +74,7 @@ export async function commit(
     ...paths.filter(
       (path) => made.get(path) !== wanted.get(path) && !(apart.includes(path) && path.endsWith(".md")),
     ),
-    ...touched.filter((path) => path !== "" && !paths.includes(path)),
+    ...touched.filter((path) => !paths.includes(path)),
     ...((await endsWith(top, mark)) ? [] : ["the last line of its message"]),
   ];
   // A hook may have changed our files and left them so: they are here as the commit holds them.
@@ -68,6 +82,34 @@ export async function commit(
   await unstage(top, named);
   await done(top, ["checkout-index", "--force", "-z", "--stdin"], held.map((path) => `${path}\0`).join(""));
   return other.length > 0 ? { commit: now, other: [...new Set(other)] } : { commit: now };
+}
+
+const touchedBy = async (top: string, commit: string): Promise<string[]> =>
+  (await done(top, ["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${commit}^`, commit]))
+    .split("\0")
+    .filter(Boolean);
+
+/**
+ * After a stop, the commit of this mark is looked for since `from` (CG-84, EN-35): nothing if it was not made. It is looked at as after
+ * any commit, unless others were made on it.
+ */
+export async function madeSince(
+  top: string,
+  from: string,
+  paths: readonly string[],
+  { verified, mark }: { verified: Point; mark: string },
+): Promise<{ made: Extract<Committed, { commit: string }>; ours: string[] } | null> {
+  const { commit: now } = await position(top);
+  if (now === null || now === from) return null;
+  if (!(await endsWith(top, mark))) {
+    const all = await git(top, ["log", "--format=%H%n%(trailers)", `${from}..HEAD`]);
+    return all.out.split("\n").includes(mark) ? { made: { commit: now }, ours: [] } : null;
+  }
+  const ours = (await touchedBy(top, now)).filter(isOurs);
+  const all = [...paths, ...ours];
+  // From the disk, that is compared with what was verified: a hook may have left its own version in the index.
+  const wanted = await staged(top, all);
+  return { made: await seen(top, now, all, { verified, apart: ours, mark }, wanted), ours };
 }
 
 /** Whether the last commit is the one of this mark (CG-84). */

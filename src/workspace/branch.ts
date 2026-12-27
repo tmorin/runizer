@@ -33,11 +33,17 @@ export async function unstage(top: string): Promise<void> {
   await said(top, "reset", "--quiet");
 }
 
-/** Makes the branch at the current commit, and goes on it: no file moves, no hook runs. */
+/** Makes the branch at the current commit, and goes on it: no file moves, no hook runs. Made by a program that was cut, it is there. */
 export async function onNewBranch(top: string, branch: string): Promise<void> {
-  await said(top, "branch", "--no-track", branch, "HEAD");
+  const { commit } = await position(top);
+  const there = await git(top, ["rev-parse", "-q", "--verify", `refs/heads/${branch}`]);
+  if (there.exit !== 0 || there.out.trim() !== commit)
+    await said(top, "branch", "--no-track", branch, "HEAD");
   await said(top, "symbolic-ref", "-m", "runizer: start of the run", "HEAD", `refs/heads/${branch}`);
 }
+
+const treeIn = async (top: string, ref: string): Promise<string> =>
+  (await git(top, ["rev-parse", "-q", "--verify", `${ref}^{tree}`])).out.trim();
 
 /**
  * Keeps these files, as they are now, in one commit made on the current one, under `ref`: where the project is, its
@@ -63,6 +69,8 @@ export async function setAside(
     [() => ["update-ref", ref, last, ""]],
   ] as const) {
     const asked = typeof args === "function" ? args() : args;
+    // Kept by a program that was cut just after.
+    if (asked[0] === "commit-tree" && (await treeIn(top, ref)) === last) return ref;
     const ended = await git(top, asked, { input: input ?? "", plus: { GIT_INDEX_FILE: index } });
     if (ended.exit !== 0) return null;
     last = ended.out.trim();

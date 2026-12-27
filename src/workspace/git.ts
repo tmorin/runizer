@@ -1,13 +1,16 @@
 // How git is spoken to.
-import { type Ended, run, sleep, stopwatch } from "../process/index.ts";
+import { type Ended, MARK_OF_GIT, myself, run, sleep, stopwatch } from "../process/index.ts";
 
 /** How long somebody else may hold the index: an editor, or the human in a terminal. */
 const LOCKED_AT_MOST_MS = 10_000;
 
+const { pid, since } = myself();
+const MARK = { [MARK_OF_GIT]: `${pid}-${since}` };
+
 /**
  * Git, told nothing by the variables of the one who launched us (a hook of git sets `GIT_DIR`, for instance),
  * and answering in English. No program that the project names runs by the way, but the hooks of a commit:
- * they find the language of the human, and nothing of ours.
+ * they find the language of the human, and nothing of ours but the mark by which it is waited for after a stop.
  */
 export async function git(
   folder: string,
@@ -21,7 +24,7 @@ export async function git(
       folder,
       ...(how.input === undefined ? {} : { input: how.input }),
       without: (name) => name.startsWith("GIT_") && !/^GIT_(AUTHOR|COMMITTER|CONFIG)_/.test(name),
-      plus: isCommit ? {} : { LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", ...how.plus },
+      plus: { ...MARK, ...(isCommit ? {} : { LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", ...how.plus }) },
     });
   const elapsed = stopwatch();
   for (;;) {

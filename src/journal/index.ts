@@ -1,5 +1,5 @@
 // The journal of a wave or of a run alone: the only source of the state (CG-01).
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import {
   fromJson,
   fromJsonOrNothing,
@@ -7,15 +7,28 @@ import {
   type Line,
   type LineContent,
   LOCAL,
+  type Promised,
   Refusal,
   readLine,
+  readPromised,
   UnknownKind,
   WAVES,
 } from "../domain/index.ts";
-import { allIn, append, isNoFolder, kindOf, read, remove, removeFolder, write } from "../files/index.ts";
+import {
+  allIn,
+  append,
+  hashOf,
+  isNoFolder,
+  kindOf,
+  names,
+  read,
+  remove,
+  removeFolder,
+  write,
+} from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
-export { freeLock, keepLock, lockOf, takeLock } from "./lock.ts";
+export { freeLock, keepLock, lockOf, signOfLife, takeLock, takeOver, works } from "./lock.ts";
 
 const JOURNAL = "journal.jsonl";
 
@@ -67,10 +80,53 @@ export class Journal {
     const row = JSON.stringify(line);
     if (Buffer.byteLength(row) > LONGEST_LINE)
       throw new Error(`a line of ${line.kind} is too long for the journal`);
+    // Known before it is written: cut in the middle, it is ended by the next program.
+    const promised: Promised = { length: held.length, hash: hashOf(held), row };
+    write(this.#promised, JSON.stringify(promised));
     append(this.#path, `\n${row}\n`);
     this.#last = line.n;
     this.#held = `${held}\n${row}\n`;
     return line;
+  }
+
+  get #promised(): string {
+    return join(this.folder, "next.json");
+  }
+
+  /**
+   * After a stop, before anything else: the line that was cut is ended. Anything else that is not as the last
+   * program left it, a git that went back for instance, would make a false state (EN-38).
+   */
+  takeUp(): readonly Line[] {
+    const text = read(this.#path) ?? "";
+    const promised = readPromised(read(this.#promised) ?? "");
+    if (!promised && text === "") return [];
+    const whole = `\n${promised?.row}\n`;
+    // Cut in the middle of a letter, it ends with what is no letter.
+    const added = text.slice(promised?.length).replace(/\uFFFD$/, "");
+    if (!promised || hashOf(text.slice(0, promised.length)) !== promised.hash || !whole.startsWith(added))
+      throw new Refusal("EN-38", [
+        {
+          found: `${this.#path} is not as Runizer left it`,
+          type_this: `Go back to its branch, or take it back from git stash if it is there, then start again. ${HOW_TO_DROP}`,
+        },
+      ]);
+    if (added !== whole) write(this.#path, text.slice(0, promised.length) + whole);
+    return this.read().lines;
+  }
+
+  /** The pages that are there become ours again: made from the journal, or as the project has put them in its commit. */
+  takePagesUp(made: ReadonlyMap<string, string>, inCommit: readonly string[]): void {
+    // What was being written beside them, when the last program was cut.
+    for (const name of allIn(this.kept))
+      if (/^\..+\.[0-9a-f]{8}$/.test(basename(name))) remove(join(this.kept, name));
+    for (const [name, text] of made) {
+      const now = kindOf(join(this.kept, name)) === "file" ? read(join(this.kept, name)) : undefined;
+      if (now === undefined) continue;
+      if (inCommit.includes(name)) this.#pages.set(name, { made: text, now });
+      else this.keepPage(name, text);
+    }
+    this.#held = read(this.#path);
   }
 
   /** What the journal and the accepted results may hold (FM-09). What is judged is cleaned first: it is what is kept. */
@@ -161,9 +217,20 @@ export class Journal {
     return read(join(this.folder, "words.txt")) ?? "";
   }
 
+  /** A new folder for copies: a stop may have left one half full. */
+  copiesOf(name: string): string {
+    for (let number = 1; ; number += 1) {
+      const place = join(this.folder, "saved", number === 1 ? name : `${name}-again-${number}`);
+      if (names(place).length === 0) return place;
+    }
+  }
+
   /** The message of a working process that failed: nobody sees it otherwise (EN-34). */
   leaveDefect(text: string): void {
     write(join(this.folder, "defect.txt"), text);
+  }
+  forgetDefect(): void {
+    remove(join(this.folder, "defect.txt"));
   }
   get defect(): string | undefined {
     return read(join(this.folder, "defect.txt"));
@@ -212,10 +279,11 @@ function refuseOtherForm(value: unknown, place: string): void {
     );
 }
 
+export const HOW_TO_DROP = `To drop the work: git switch <your branch>, then rm ${LOCAL}/lock`;
 const otherVersion = (what: string): Refusal =>
   new Refusal("CG-90", [
     {
       found: `${what}: this version of Runizer cannot read this journal`,
-      type_this: `Go on with the version that wrote it, or drop the work: git switch <your branch>, then rm ${LOCAL}/lock`,
+      type_this: `Go on with the version that wrote it. ${HOW_TO_DROP}`,
     },
   ]);

@@ -387,8 +387,19 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
     "",
     ...[...byTask].map(([id, one]) => `- ${of === "run" ? toRun(id) : id}: ${seconds(one.ms)}${said(one)}`),
     ...(byTask.size > 0 ? [""] : []),
-    `In all: ${seconds(all)}${said({ read, written })}.`,
+    `In all: ${seconds(all)}${said({ read, written })}.${cutIn(lines)}`,
   ];
+}
+/** What a stop has cut has no figure: it is said, and not counted as nothing (CG-72). */
+function cutIn(lines: readonly Line[]): string {
+  const stops = lines.filter((one) => one.kind === "resumed").length;
+  const ended = lines.flatMap((one) => (one.kind === "launch-ended" ? [one.launch] : []));
+  const cut = lines.flatMap((one) =>
+    one.kind === "launch-started" && !ended.includes(one.launch) ? [one.launch] : [],
+  );
+  if (stops === 0) return "";
+  const lost = cut.length > 0 ? ` What ${cut.join(" and ")} had used is not known.` : "";
+  return ` Stopped ${stops === 1 ? "once" : `${stops} times`} before the end, then gone on.${lost}`;
 }
 /** To the page of a run, from that of its wave. */
 export const toRun = (id: string): string => `[${id}](runs/${id}/result.md)`;

@@ -1,9 +1,10 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
-import { basename, join, normalize } from "node:path";
+import { basename, join, normalize, relative } from "node:path";
 import {
   briefOf,
   changeText,
   criteriaText,
+  cutText,
   directionText,
   doubtsText,
   type Failure,
@@ -36,6 +37,7 @@ import {
   givenTo,
   isDelicate,
   isInVain,
+  isOver,
   isReadAlone,
   isSearch,
   judge,
@@ -80,12 +82,21 @@ import {
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
-import { makeFolder, readInside } from "../files/index.ts";
+import { isFolder, makeFolder, readInside } from "../files/index.ts";
 import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
-import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
+import {
+  between,
+  changedSince,
+  kept,
+  onNewBranch,
+  position,
+  takePoint,
+  uncommitted,
+  unstage,
+} from "../workspace/index.ts";
 import { wrongReports } from "./begin.ts";
 import {
   type Begun,
@@ -93,18 +104,47 @@ import {
   doCompare,
   doOthers,
   firstOf,
+  keepSetUp,
   movedSince,
   movedTo,
   noLonger,
+  RESTORE,
   setUpChanged,
   YOURS,
 } from "./compare.ts";
-import { doBegin, doCommit, doPutBack, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish, givenUp, LONGEST_WORDS } from "./end.ts";
+
+/**
+ * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
+ * ours; then the work goes on.
+ */
+export async function mend(begun: Begun): Promise<void> {
+  const { top, journal } = begun;
+  const { lines } = journal.read();
+  const state = stateAfter(lines);
+  if (!state) throw new Error("the journal is empty");
+  // Cut while it was freeing the folder: all was done, and the restore points are gone.
+  if (isOver(state) && !isFolder(join(top, RESTORE))) return;
+  // Staged for a commit that was not made, a page would pass for one that is in a commit.
+  await unstage(top);
+  const pages = everyPage(lines, state, resultsOf);
+  const paths = [...pages.keys()].map((name) => relative(top, join(journal.kept, name)));
+  const changed = await kept(top);
+  journal.takePagesUp(
+    pages,
+    [...pages.keys()].filter((_, index) => !changed.includes(paths[index] ?? "")),
+  );
+  const saved = await endCommit(begun, state, resultsOf);
+  // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
+  const now = stateAfter(journal.read().lines);
+  if (now && !isOver(now)) journal.add({ kind: "resumed", after: "cut", saved });
+}
 
 export async function work(begun: Begun): Promise<void> {
   const { journal } = begun;
   for (;;) {
     keepLock(begun.top, begun.held);
+    keepSetUp(begun);
     const state = stateAfter(journal.read().lines);
     if (!state) throw new Error("the journal is empty");
     const action = decide(state, resultsOf);
@@ -124,8 +164,9 @@ export async function work(begun: Begun): Promise<void> {
       );
       continue;
     }
-    // The criteria are those of the project as the last run left it (WV-90).
-    const moved = now.state === "closing" && acts ? await movedSince(begun.top, now) : null;
+    // The criteria are those of the project as the last run left it (WV-90); and nobody writes code elsewhere.
+    const writes = action.do === "launch" && mayChange(action.activity);
+    const moved = writes || (now.state === "closing" && acts) ? await movedSince(begun.top, now) : null;
     if (moved) {
       journal.add(stopped(now, "project-moved", moved));
       continue;
@@ -192,9 +233,11 @@ type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
 async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"test">) {
   const { top, journal } = begun;
-  // Compared with what the code left, or before the code with what is there now.
-  const before = (state.what === "run" && state.changed?.after) || (await takePoint(top));
-  journal.add({ kind: "tests-started", tests, scope, names: [...names] });
+  // Compared with what the code left, or before the code with what is there now. A pass that was cut may have written half a file.
+  const from = state.before_cut;
+  if (from) await doOthers(begun, state, { tests: `${tests}-cut`, before: from });
+  const before = (state.what === "run" && state.changed?.after) || (await takePoint(top, from));
+  journal.add({ kind: "tests-started", tests, scope, names: [...names], restore: before });
   const elapsed = stopwatch();
   const ran: (TestsSeen & { readonly known?: Known })[] = [];
   const first = scope === "complete" && state.known === null;
@@ -202,7 +245,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   let absent: string | null = null;
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
-    const mark = `${state.created.id}/${tests}`;
+    const mark = `${begun.held.wave}/${tests}`;
     const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
     const one = await pass();
     // Before the work, what is red is looked at once more: it says nothing of what will be changed (CG-A7).
@@ -262,14 +305,17 @@ function rewrites({ accepted, sample, tried }: State, put_back: readonly string[
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
 async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch">) {
-  const { origin, branch } = run.created.repositories.main;
-  const moved = await movedTo(top, run);
+  const { origin, branch, commit } = run.created.repositories.main;
+  // A stop between the branch and its line: it is made, and the project is on it.
+  const at = await position(top);
+  const made = beforeCode(run) && at.branch === branch && at.commit === commit;
+  const moved = made ? null : await movedTo(top, run);
   if (moved) {
     journal.add(givenUp("project-moved", moved));
     return;
   }
   // The runs of a wave are on one branch, which the first of them has made; a run that goes back has its own already.
-  if (origin !== branch && beforeCode(run)) await onNewBranch(top, branch);
+  if (!made && origin !== branch && beforeCode(run)) await onNewBranch(top, branch);
   journal.add(line);
 }
 
@@ -280,13 +326,16 @@ async function doLaunch(
   { launch: name, activity, why, attempt }: Of<"launch">,
 ) {
   const { top, journal } = begun;
-  const { id, harness, need, settings, repositories, models } = state.created;
+  const { harness, need, settings, repositories, models } = state.created;
   const { origin, commit } = repositories.main;
   // Done once more, it goes on from the files of the first one: what is seen afterwards is the work of both.
   const again = state.launch;
   const run = state.what === "run" ? state : null;
   const began = mayChange(activity) ? run?.began : null;
   const restore = again?.started.restore ?? (await takePoint(top));
+  // One that was cut gave nothing to correct: what it was itself told is said again.
+  const once = again?.cut ? state.refused : again;
+  const begunBy = again?.cut && mayChange(activity) ? await changedSince(top, restore) : null;
   if (mayChange(activity)) {
     const yours = began ? journal.raw(began.launch, YOURS) : await uncommitted(top);
     journal.keepRaw(name, yours, YOURS);
@@ -307,11 +356,12 @@ async function doLaunch(
         : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
       // At the closing of a wave, only the project says what is there.
       ...(run || state.state === "analysing" ? turnedBy(state, activity, results) : []),
+      ...(begunBy ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
-    refused: again && {
-      errors: again.judged?.errors ?? [`no result was returned: ${journal.words}`],
-      result: journal.raw(again.started.launch),
+    refused: once && {
+      errors: once.judged?.errors ?? [`no result was returned: ${journal.words}`],
+      result: journal.raw(once.started.launch),
     },
   });
   const task = run?.task ? taskNamed(run.task.id, run, results) : null;
@@ -328,7 +378,7 @@ async function doLaunch(
   });
   makeFolder(join(top, TRIES_IN));
   const elapsed = stopwatch();
-  const order = { folder: top, brief, mark: `${id}/${name}`, model, effort: asked.effort };
+  const order = { folder: top, brief, mark: `${begun.held.wave}/${name}`, model, effort: asked.effort };
   const launched = await launch(harness, order, journal.rawFolder(name));
   journal.keepRaw(name, journal.clean(launched.result));
   // Of a program that did well, nothing is a cause.
@@ -562,14 +612,16 @@ async function doJudge(
   const bytes = Buffer.byteLength(JSON.stringify(journal.raw(name)));
   if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
-  journal.add({
-    kind: "judged",
-    launches: [name],
-    by: "script",
-    passed: errors.length === 0,
-    errors,
-    ...instead,
-  });
+  // Said already, if a stop came between the two lines.
+  if (!state.launch?.judged)
+    journal.add({
+      kind: "judged",
+      launches: [name],
+      by: "script",
+      passed: errors.length === 0,
+      errors,
+      ...instead,
+    });
   if (!("returned" in judged) || errors.length > 0) return;
   journal.add({ kind: "accepted", launch: name, activity, result: judged.result });
 }

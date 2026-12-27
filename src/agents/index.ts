@@ -9,6 +9,7 @@ export { briefOf, type Job } from "./brief.ts";
 export {
   changeText,
   criteriaText,
+  cutText,
   directionText,
   doubtsText,
   type Failure,

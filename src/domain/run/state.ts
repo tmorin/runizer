@@ -3,7 +3,7 @@ import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from ".
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
-import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
+import { evolveTests, goneOn, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 import { followed, type Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
@@ -98,6 +98,8 @@ export function evolve(run: Run, line: Line): Run {
       return moved(run, line);
     case "foreign-change":
       return run;
+    case "resumed":
+      return goneOn(run);
     case "noted":
       return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;
     case "checked":

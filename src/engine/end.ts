@@ -1,9 +1,9 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
 import { join, relative } from "node:path";
 import {
+  type Line,
   type LineContent,
   type LineOf,
-  LOCAL,
   leavesNothing,
   type Results,
   type Run,
@@ -13,15 +13,17 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { removeFolder, write } from "../files/index.ts";
+import { remove, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
 import { closingMessage, commitMessage, markOf, pageOfWave, pagesOf } from "../report/index.ts";
 import {
   between,
   type Change,
+  type Committed,
   changedSince,
   commit,
   kept,
+  madeSince,
   position,
   putBack,
   setAside,
@@ -29,7 +31,19 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
-import { type Begun, movedSince, movedTo, noLonger, setUpChanged, setUpOf } from "./compare.ts";
+import {
+  aboutToMove,
+  type Begun,
+  forgetRestore,
+  keepSetUp,
+  movedSince,
+  movedTo,
+  noLonger,
+  setUpChanged,
+  setUpKept,
+  setUpOf,
+  undoHalfDone,
+} from "./compare.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -51,7 +65,8 @@ export async function doBegin(begun: Begun, state: State, run: string, resultsOf
 }
 
 /** What a run given up left goes away with a copy: the next one starts from the last commit (WV-50, WV-51). */
-export async function doPutBack({ top, journal }: Begun, state: State): Promise<void> {
+export async function doPutBack(begun: Begun, state: State): Promise<void> {
+  const { top, journal } = begun;
   const last = state.what === "wave" ? state.runs.at(-1) : state;
   if (!last?.began) throw new Error("nothing to put back");
   const moved = await movedSince(top, state);
@@ -65,8 +80,9 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
   const { files = [], after = restore } = last.changed ?? {};
   // All of them: the journal holds the first ones only.
   const { ignored } = await unseenSince(top, at, after);
-  const copies = join(journal.folder, "saved", run);
+  const copies = journal.copiesOf(run);
   const paths = files.map((one) => one.path);
+  await aboutToMove(begun, await takePoint(top), paths);
   const about = `What ${run} made, not verified\n\n${last.reason ?? last.stuck?.reason ?? ""}\n`;
   // What the project itself refused, for a secret perhaps, does not enter git by another door.
   const allowed = paths.length > 0 && last.why !== "commit-refused";
@@ -78,7 +94,7 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
   const shown = (await between(top, restore, await takePoint(top, restore))).filter(
     ({ how, path }) => how === "added" && ignored.includes(path),
   );
-  if (shown.length > 0) await putBack(top, restore, shown, `${copies}-hidden`);
+  if (shown.length > 0) await putBack(top, restore, shown, journal.copiesOf(`${run}-hidden`));
   const copied = files.some((one) => one.how !== "removed");
   const where = ref ?? (copied ? relative(top, copies) : null);
   const who = last.within?.run ?? "the run";
@@ -99,11 +115,8 @@ export const doCommit = (
 /** Only what was tested and read goes in the commit (CG-8B), with what is kept of this work (CG-07). */
 async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: ResultsOf): Promise<void> {
   const { top, journal } = begun;
-  const results = resultsOf(run);
-  const work = workOf(results);
-  const { changed, created } = run;
-  if (!changed || !results.needs || !work) throw new Error("a commit without a change that was read");
-  const paths = changed.files.map((one) => one.path);
+  const { changed } = run;
+  if (!changed) throw new Error("a commit without a change that was read");
 
   const away = await movedTo(top, run);
   if (away) {
@@ -119,15 +132,33 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
   if (gone.length > 0) {
     const who = run.within ? `${run.within.run}: ` : "";
     const text = `${who}Tests that passed before the change, and that no pass shows now (${gone.length}): ${gone.slice(0, 10).join(", ")}${gone.length > 10 ? "…" : ""}`;
-    journal.add({ kind: "noted", what: "tests-gone", text });
+    // Said already, if a stop came between this line and the next one.
+    if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
+      journal.add({ kind: "noted", what: "tests-gone", text });
   }
   journal.add(line);
+  await makeRun(begun, run, resultsOf);
+}
+
+async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<void> {
+  const { changed, created } = run;
+  const results = resultsOf(run);
+  const work = workOf(results);
+  if (!changed || !results.needs || !work) throw new Error("a commit without a change that was read");
   writePages(begun, resultsOf);
-  const made = await commitWith(begun, paths, {
-    verified: changed.after,
-    message: commitMessage(run, results.needs, work),
-    mark: markOf(created, "run"),
-  });
+  const made = await commitWith(
+    begun,
+    changed.files.map((one) => one.path),
+    {
+      verified: changed.after,
+      message: commitMessage(run, results.needs, work),
+      mark: markOf(created, "run"),
+    },
+  );
+  saidOfRun(begun, made);
+}
+
+function saidOfRun({ journal }: Begun, made: Committed): void {
   const refused = (why: string, subject: string) => journal.add(givenUp(why, subject, "done"));
   if ("moved" in made) refused("changed-since", `changed after they were verified: ${made.moved.join(", ")}`);
   else if ("refused" in made) {
@@ -142,14 +173,21 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
 
 /** The closing holds the folder of the wave, and nothing else (WV-95). Nothing blocks it (WV-91). */
 async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf: ResultsOf): Promise<void> {
+  begun.journal.add(line);
+  writePages(begun, resultsOf);
+  await makeWave(begun, wave);
+}
+
+const noClosing = (why: string): LineContent => ({
+  ...{ kind: "noted", what: "commit-refused" },
+  text: `The closing is in no commit: ${why}.`,
+});
+
+async function makeWave(begun: Begun, wave: Wave): Promise<void> {
   const { top, journal } = begun;
   const moved = await movedSince(top, wave);
-  journal.add(line);
-  writePages(begun, resultsOf);
-  const no = (why: string) =>
-    journal.add({ kind: "noted", what: "commit-refused", text: `The closing is in no commit: ${why}.` });
   if (moved) {
-    no(moved);
+    journal.add(noClosing(moved));
     return;
   }
   if ((await toKeep(begun)).length === 0) return;
@@ -158,14 +196,48 @@ async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf
     message: closingMessage(wave),
     mark: markOf(wave.created, "closing"),
   });
+  saidOfWave(begun, made);
+}
+
+function saidOfWave({ journal }: Begun, made: Committed): void {
   if ("refused" in made) {
     journal.leaveWords(made.refused);
-    no("the project refuses it");
+    journal.add(noClosing("the project refuses it"));
   } else if ("other" in made)
     journal.add({
       ...{ kind: "noted", what: "commit-changed" },
       text: `A hook changed the commit of the closing: ${made.other.join(", ")}.`,
     });
+}
+
+/**
+ * After a stop just before the commit, or during it (EN-35): it is looked for in git, and made if it is not there, from the files as they
+ * were before it. Returns where the copies are of what was half done, then or in any other action.
+ */
+export async function endCommit(begun: Begun, state: State, resultsOf: ResultsOf): Promise<string | null> {
+  const { top, journal } = begun;
+  const last = journal.read().lines.at(-1);
+  const work = state.what === "wave" && state.state !== "closed" ? state.runs.at(-1) : state;
+  const ended = last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
+  if (!ended || !work || (work.what === "run" && !work.committed)) return undoHalfDone(begun);
+  const { commit: start } = work.created.repositories.main;
+  const from = work.what === "run" ? start : (work.closes_at ?? start);
+  const paths = work.what === "run" ? (work.changed?.files ?? []).map((one) => one.path) : [];
+  const verified = (work.what === "run" && work.changed?.after) || (await takePoint(top));
+  const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
+  const found = await madeSince(top, from, paths, { verified, mark });
+  if (found) {
+    await afterCommit(begun, found.ours);
+    if (work.what === "run") saidOfRun(begun, found.made);
+    else saidOfWave(begun, found.made);
+    return null;
+  }
+  const saved = await undoHalfDone(begun);
+  const moved = work.what === "run" ? await movedTo(top, work) : null;
+  if (moved) journal.add(givenUp("project-moved", moved, "done"));
+  else if (work.what === "run") await makeRun(begun, work, resultsOf);
+  else await makeWave(begun, work);
+  return saved;
 }
 
 /** What is kept of this work, and of those before that made no commit: but for what somebody changed there (CG-24). */
@@ -181,19 +253,24 @@ async function commitWith(
 ) {
   const { top, journal } = begun;
   const ours = await toKeep(begun);
+  await aboutToMove(begun, how.verified, paths);
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
-  if ("commit" in made) {
-    journal.takePages();
-    // Those of the works before, which this commit held.
-    for (const [path, now] of setUpOf(top, journal)) if (ours.includes(path)) begun.set_up.set(path, now);
-  }
+  if ("commit" in made) await afterCommit(begun, ours);
   journal.putBack();
-  // A hook that stages files leaves them so, whatever the commit holds.
-  if ("commit" in made) await unstage(top);
   return made;
+}
+
+async function afterCommit(begun: Begun, ours: readonly string[]): Promise<void> {
+  const { top, journal } = begun;
+  journal.takePages();
+  // Those of the works before, which this commit held.
+  for (const [path, now] of setUpOf(top, journal)) if (ours.includes(path)) begun.set_up.set(path, now);
+  keepSetUp(begun);
+  // A hook that stages files leaves them so, whatever the commit holds.
+  await unstage(top);
 }
 
 /** What changed since the code was written, and is not a part of it: by somebody else, or by the tests. */
@@ -210,27 +287,41 @@ export const givenUp = (why: string, subject: string, from: "running" | "done" =
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
 
-/** The pages of the last run, and of its wave. */
+/** All the pages of these runs, and of their wave, by their names. */
+export function everyPage(
+  lines: readonly Line[],
+  state: State,
+  resultsOf: ResultsOf,
+  of: readonly Run[] = state.what === "run" ? [state] : state.runs,
+): Map<string, string> {
+  const pages = new Map<string, string>();
+  for (const run of of)
+    for (const [name, text] of pagesOf(lines, run, resultsOf(run)))
+      pages.set((run.within ? `runs/${run.within.run}/` : "") + name, text);
+  if (state.what === "wave") {
+    const runs = state.runs.map((one) => [one, resultsOf(one)] as const);
+    pages.set("wave.md", pageOfWave(lines, state, resultsOf(state), runs));
+  }
+  return pages;
+}
+
+/** Those of the last run, and of its wave. */
 function writePages({ journal }: Begun, resultsOf: ResultsOf): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) return;
-  const run = state.what === "run" ? state : state.runs.at(-1);
-  const folder = run?.within ? `runs/${run.within.run}/` : "";
-  for (const [name, text] of run ? pagesOf(lines, run, resultsOf(run)) : [])
-    journal.keepPage(folder + name, text);
-  if (state.what === "wave") {
-    const runs = state.runs.map((one) => [one, resultsOf(one)] as const);
-    journal.keepPage("wave.md", pageOfWave(lines, state, resultsOf(state), runs));
-  }
+  const last = state.what === "run" ? [state] : state.runs.slice(-1);
+  for (const [name, text] of everyPage(lines, state, resultsOf, last)) journal.keepPage(name, text);
 }
 
 /** The pages; then nothing is left to go back to (CG-85), and the folder is free (CG-06). */
 export function finish(begun: Begun, resultsOf: ResultsOf): void {
   const { top, journal } = begun;
   writePages(begun, resultsOf);
-  removeFolder(join(top, LOCAL, "restore"));
+  forgetRestore(top);
   const { lines } = journal.read();
   const state = stateAfter(lines);
-  if (state && leavesNothing(state, lines)) freeLock(top);
+  if (!state || !leavesNothing(state, lines)) return;
+  remove(setUpKept(top));
+  freeLock(top);
 }

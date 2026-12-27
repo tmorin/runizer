@@ -18,15 +18,19 @@ const program = new Command("runizer")
 
 program
   .command("start")
-  .description("Starts the work and follows it. It stays open: leave it in the background.")
-  .argument("<need>", "what you need, in your own words")
+  .description(
+    "Starts the work and follows it; without a need, goes on with the one that is there. It stays open: leave it in the background.",
+  )
+  .argument("[need]", "what you need, in your own words")
   .option("--run", "one change, in one run, without a roadmap")
   .option("--title <title>", "a short name for this work")
-  .action(async (need: string, options: { run?: true; title?: string }) => {
-    const outcome = await start(
-      { what: options.run ? "run" : "wave", need, title: options.title ?? null, place: process.cwd() },
-      show,
-    );
+  .action(async (need: string | undefined, options: { run?: true; title?: string }) => {
+    const { run } = options;
+    const title = options.title ?? null;
+    if (need === undefined && (run || title !== null))
+      program.error("error: --run and --title go with a need", { exitCode: EXIT.refused });
+    const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title } as const);
+    const outcome = await start({ place: process.cwd(), asked }, show, (work) => say(`${work} goes on`));
     if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
     else if (outcome.outcome === "ended")
       say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));

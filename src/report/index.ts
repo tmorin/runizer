@@ -72,6 +72,8 @@ function sayContent(line: LineContent): string | null {
         : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
     case "noted":
       return shown(line.text);
+    case "resumed":
+      return `goes on, after a cut${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
@@ -187,12 +189,12 @@ export function stopped(state: State | null, defect: string | null): string {
     state?.what === "wave" && state.state === "closing"
       ? "its closing"
       : run
-        ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? `around its commit: see if ${run.created.repositories.main.branch} has it, with git log -1` : (run.phase ?? "its start")}`
+        ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? "around its commit" : (run.phase ?? "its start")}`
         : state?.what === "wave"
           ? `step ${state.step}`
           : "its start";
   const where = state ? `${state.created.id} stopped in ${at}` : "The work stopped before it began";
-  return `${where}. To go on after a stop is not delivered yet.${words(defect)}`;
+  return `${where}.${state ? " `runizer start`, without a need, goes on with it." : ""}${words(defect)}`;
 }
 
 const words = (defect: string | null): string =>

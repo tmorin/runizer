@@ -8,9 +8,11 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 10;
+export const JOURNAL_FORM = 11;
 
 const time = z.iso.datetime({ precision: 3 });
+/** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
+export const work_id = z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/);
 const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
@@ -142,8 +144,7 @@ const contents = [
     form: z.literal(JOURNAL_FORM),
     runizer: z.string(),
     what: z.enum(["run", "wave"]),
-    /** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
-    id: z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/),
+    id: work_id,
     title: z.string(),
     need: z.string().min(1),
     settings: settingsRead,
@@ -173,8 +174,8 @@ const contents = [
     task: taskName.optional(),
     work: z.enum(WORKS).optional(),
     /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader.
-     * `returned`: by the verification of the whole (RN-55). */
-    why: z.enum(["first", "malformed", "rework", "returned"]),
+     * `returned`: by the verification of the whole (RN-55). `cut`: the one before was, and its work goes on (CG-90). */
+    why: z.enum(["first", "malformed", "rework", "returned", "cut"]),
     attempt: z.int().positive(),
     /** What the activity needs, then what the profile gives (CG-31). */
     size_wanted: size,
@@ -234,6 +235,8 @@ const contents = [
     scope: z.enum(["complete", "sample", "check"]),
     /** The names looked for. */
     names: z.array(z.string()),
+    /** The state of the files before it: what it writes is put back, even if it is cut (EN-39). */
+    restore: z.string(),
   }),
   z.strictObject({
     kind: z.literal("tests-ended"),
@@ -268,6 +271,13 @@ const contents = [
     /** By the tests, in files that git follows: they are as before again. Otherwise, all is left alone. */
     put_back: z.boolean(),
     /** Where the copies are: what the tests wrote if it was put back, what was there before otherwise. */
+    saved: z.string().nullable(),
+  }),
+  /** The work goes on after a stop (CG-91): what has no line of its end was cut (FM-52). */
+  z.strictObject({
+    kind: z.literal("resumed"),
+    after: z.enum(["cut"]),
+    /** Files were being moved, and are as before again: where the copies of what they held are. */
     saved: z.string().nullable(),
   }),
   z.strictObject({

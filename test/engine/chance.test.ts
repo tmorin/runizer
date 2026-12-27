@@ -157,7 +157,7 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
       const problem = now.known && scope === "complete" && is("red") ? "tests are red: a" : null;
       const first = now.known ? {} : { known: { red: ["old"], unstable: [] } };
       return [
-        { kind: "tests-started", tests, scope, names: [...names] },
+        { kind: "tests-started", tests, scope, names: [...names], restore: "x" },
         {
           ...exampleOf("tests-ended"),
           ...{ tests, seen: names.filter(() => scope === "sample" || !is("check")), problem },

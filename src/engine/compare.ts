@@ -12,10 +12,12 @@ import {
   plannedFiles,
   type Results,
   type Run,
+  readHalfDone,
+  readSetUp,
   type State,
   TRIES_IN,
 } from "../domain/index.ts";
-import { imprint, removeFolder } from "../files/index.ts";
+import { imprint, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
@@ -57,6 +59,42 @@ export function setUpChanged({ top, journal, set_up }: Begun): string[] {
   return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
 }
 
+/** The restore points, and what a stop in the middle of a change needs. */
+export const RESTORE = join(LOCAL, "restore");
+export const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");
+/** On disk, as a stop must not make those that an agent changed pass for those of the human (CG-24). Written
+ * again before each action, as an agent can write there. */
+export const keepSetUp = ({ top, set_up }: Pick<Begun, "top" | "set_up">): void => {
+  const text = JSON.stringify([...set_up]);
+  if (read(setUpKept(top)) !== text) write(setUpKept(top), text);
+};
+export const keptSetUp = (top: string): Begun["set_up"] | undefined => readSetUp(read(setUpKept(top)) ?? "");
+
+/** Whole or not at all: its absence says that the work is over. */
+export const forgetRestore = (top: string): void => removeWhole(join(top, RESTORE));
+
+/** Files are about to be moved: a stop in the middle, and they are as they were at `point` again (EN-37). */
+export async function aboutToMove(begun: Begun, point: Point, paths: readonly string[]): Promise<void> {
+  const { top, journal, held } = begun;
+  const n = journal.read().lines.at(-1)?.n;
+  write(halfDone(top), JSON.stringify({ wave: held.wave, n, ...(await position(top)), point, paths }));
+}
+
+/** The files that the last program was moving when it was cut are as before again. Returns where the copies are, if one was made. */
+export async function undoHalfDone({ top, journal, held }: Begun): Promise<string | null> {
+  const half = readHalfDone(read(halfDone(top)) ?? "");
+  if (half?.wave !== held.wave || half.n !== journal.read().lines.at(-1)?.n) return null;
+  const { point, paths, branch, commit } = half;
+  // Somebody went elsewhere since: these files are not those of before (CG-14).
+  const at = await position(top);
+  if (at.branch !== branch || at.commit !== commit) return null;
+  const moved = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
+  const copies = journal.copiesOf(`cut-${half.n}`);
+  await putBack(top, point, moved, copies);
+  return moved.some((one) => one.how !== "removed") ? relative(top, copies) : null;
+}
+const halfDone = (top: string) => join(top, RESTORE, "half-done.json");
+
 /** What a line of the journal can hold of a long list of files (FM-51); the first one is always there. */
 export function firstOf<T>(all: readonly T[], path: (one: T) => string): T[] {
   let size = 0;
@@ -88,7 +126,7 @@ export async function doOthers(
   const followed = new Set(await namesFollowed(top));
   const say = async (changes: Change[], put_back: boolean) => {
     if (changes.length === 0) return;
-    const copies = join(journal.folder, "saved", put_back ? `${tests}-written` : tests);
+    const copies = journal.copiesOf(put_back ? `${tests}-written` : tests);
     if (put_back) await putBack(top, before, changes, copies);
     else await saveAsBefore(top, before, changes, copies);
     const nothing = put_back ? "removed" : "added";
@@ -183,8 +221,16 @@ export async function doCompare(
       mine.includes(one.path) &&
       !(unnamed.includes(one) && of_tests.includes(one.path)),
   );
-  const copies = join(journal.folder, "saved", name);
+  const copies = journal.copiesOf(name);
   const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
+  // Seen once more after a stop, it is seen whole.
+  const toMove = undo ? changes : out;
+  if (toMove.length > 0)
+    await aboutToMove(
+      begun,
+      after,
+      toMove.map((one) => one.path),
+    );
   if (out.length > 0) {
     await putBack(top, began?.restore ?? restore, out, copies);
     after = await takePoint(top, restore);

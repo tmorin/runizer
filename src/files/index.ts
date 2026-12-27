@@ -31,6 +31,8 @@ export function read(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
+export const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
+
 /** Larger, a file is not a text that somebody quotes. */
 const LONGEST_TEXT = 2_000_000;
 /** The text of a file of this folder, links included, or nothing: never what is outside, nor in the folders `but`. */
@@ -67,6 +69,9 @@ export const changedAfter = (path: string, time: string): boolean =>
     ? readdirSync(path, { encoding: "utf8", recursive: true }).some((name) => written(join(path, name), time))
     : written(path, time);
 const written = (path: string, time: string): boolean => (lookAt(path)?.ctime.toISOString() ?? "") > time;
+
+/** When it was written last, by the date that a program may set. */
+export const lastWritten = (path: string): string => lookAt(path)?.mtime.toISOString() ?? "";
 
 /** The names in a folder, sorted; none if it does not exist. */
 export function names(folder: string): string[] {
@@ -178,6 +183,14 @@ export function copy(from: string, to: string): void {
   remove(to);
   if (kindOf(from) === "link") symlinkSync(readLink(from), to);
   else copyFileSync(from, to);
+}
+
+/** At once for those who look, even if it is cut in the middle. */
+export function removeWhole(folder: string): void {
+  const away = `${folder}.over`;
+  removeFolder(away);
+  if (isFolder(folder)) renameSync(folder, away);
+  removeFolder(away);
 }
 
 /** What a folder still holds joins the copies; the place is free. */

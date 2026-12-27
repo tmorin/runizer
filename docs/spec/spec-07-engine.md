@@ -44,7 +44,7 @@ When several things are possible, in this order:
 A **cut** is a kill, a crash or a machine switched off; a question and a pause stop the work at a line (CG-91). After any of them, before anything new:
 
 1. take the lock (CG-06, CG-8D); read the journal, ending the line that was cut (CG-04);
-2. stop what is still alive: every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone, which is left to finish;
+2. stop what is still alive: git ends what it had begun, or after ten seconds the start is refused and names it, before the lock is taken; every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone, which is left to finish;
 3. apply the three rules below: look for a commit, put back the files that were being moved;
 4. write `resumed`, then what is asked, an answer or a `close`, and go on with section 1. A command cut before it is refused or taken says so: it is typed again.
 
@@ -56,7 +56,7 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 | EN-32 | S | With or without stops, even while these rules are applied, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
-| EN-38 | S | **An agent never writes the state.** The journal is in the folder of the project, so an agent could write there: it is compared before each action with what the working process wrote. If it differs, it is put back first, then the work stops, as after a defect (FM-53): otherwise the next `start` would believe the wrong lines |
+| EN-38 | S | **An agent never writes the state.** The journal is in the folder of the project, so an agent could write there: it is compared before each action with what the working process wrote. If it differs, it is put back first, then the work stops, as after a defect (FM-53): otherwise the next `start` would believe the wrong lines. After a stop, the next program compares it with the mark kept in `local/`: a git that went back to an older journal is refused, by name |
 | EN-39 | S | **Nothing is left behind.** When a launch or a pass of tests ends, even well, what still bears its mark is killed, then the files are compared. A file that git follows and that the tests changed is put back, saved first (CG-8A) and named on the page: it is neither work nor a foreign change. This holds before the code too. A test command found by an agent that does so at its try goes back to its author once for these files (CG-1A): the tests may be green on what no commit holds. Given again, it is kept, and the page names these files. The other files that the tests changed may be of the human: they are copied, said, and left (CG-88). One that an agent then writes again and does not name, by running the tests for instance, is put back, with a copy |
 
 ## 5. Times

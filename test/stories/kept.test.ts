@@ -139,7 +139,7 @@ test("CG-06 a lock that an agent takes away is put back: files left still stop t
   const runs = ["rm", ".runizer/local/lock"];
   project.agentsAnswer({ result: needs() }, { words: "no", files: FILES, runs }, { words: "no" });
   assert.match(project.runizer("start", "--run", "x").stdout, /Given up/);
-  assert.match(project.runizer("start", "--run", "y").stdout, /is not over in this folder/);
+  assert.match(project.runizer("start", "--run", "y").stdout, /left its files in this folder/);
 });
 
 test("RN-72 a hook that puts the page in the form of the project changes nothing of what was verified", (t) => {

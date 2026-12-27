@@ -62,7 +62,7 @@ const REFUSED: [string, Partial<Seen>, RegExp][] = [
   ["CG-05 a folder that is not ours", { local_not_ours: true }, /local is a link/],
   [
     "CG-06 a run not over",
-    { under_way: { id: "x-91bd", where: "given up", moves: false } },
+    { under_way: { id: "x-91bd", where: "given up", moves: false, over: false } },
     /x-91bd is not over/,
   ],
   ["CG-26 no harness", { harnesses: [] }, /No harness.*/],

@@ -22,6 +22,8 @@ For an assistant that runs this for somebody:
 Exit codes: 0 the work has ended, done or given up: the text says which; 1 a defect of Runizer;
 2 refused, nothing was done; 4 stopped before its end.
 
+After a stop, whatever it was, \`runizer start\` without a need goes on with the work that is there.
+
 Lines to paste in the instruction file of your harness, if you want them (Runizer never does it):
   When I say "with runizer", read \`runizer --help\`, then start it with my own words, in the
   background. Tell me at once what it says it will do, and at the end what it says it did.

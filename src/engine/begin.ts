@@ -1,30 +1,104 @@
 // The conditions to start, then the journal (WV-02). Refused, nothing is written (CG-21).
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { HARNESSES_KNOWN, harnessesInstalled } from "../agents/index.ts";
 import {
+  type Asked,
   acceptStart,
   type Given,
+  type Held,
+  isOver,
+  type Line,
+  LOCAL,
+  leavesNothing,
+  notOurs,
   type Problem,
   Refusal,
   type Seen,
   type State,
   type Suite,
   stateAfter,
+  WAVES,
 } from "../domain/index.ts";
-import { isFolder, isWithin, read } from "../files/index.ts";
-import { Journal, lockOf, takeLock } from "../journal/index.ts";
-import { isAlive, myself, now, random, system } from "../process/index.ts";
+import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
+import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
+import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import { branchTaken, follows, hideLocal, ignores, look } from "../workspace/index.ts";
-import { type Begun, setUpOf } from "./compare.ts";
+import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
 
-export async function begin(given: Given): Promise<Begun> {
-  const [project, harnesses] = await Promise.all([look(given.place), harnessesInstalled(given.place)]);
+/** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
+export async function begin({ place, asked }: Given): Promise<{
+  readonly begun: Begun | { readonly top: string; readonly held: Held };
+  readonly from: number;
+}> {
+  return asked ? { begun: await beginNew(place, asked), from: 0 } : goOn(place);
+}
+
+/** The first steps after a stop (spec-07, section 4): one program only, and nothing of the last one is left. */
+async function goOn(place: string): ReturnType<typeof begin> {
+  const { top, local_not_ours } = await look(place);
+  // What it holds would be obeyed: the command of the tests, and the files to put back.
+  if (local_not_ours) throw notOurs();
+  const dead = top === null ? null : lockOf(top);
+  if (top === null || !dead)
+    throw new Refusal("CG-B2", [
+      {
+        found: `Nothing to go on with in this folder${top === null ? "" : lastPage(top)}`,
+        type_this: 'runizer start "<what you need>"',
+      },
+    ]);
+  const journal = new Journal(top, dead.wave, now);
+  if (works(top, dead))
+    return { begun: { top, held: dead }, from: Math.max(0, lastOf(journal.read().lines) - 1) };
+  const git = await gitLeftBy(dead, GIT_AT_MOST_MS);
+  if (git.length > 0)
+    throw new Refusal("CG-06", [
+      {
+        found: `The last program is dead, but its git still works here, perhaps in a hook: ${git.join(", ")}`,
+        type_this: `Let it end, or end it (kill ${git.join(" ")}), then start again`,
+      },
+    ]);
+  const held = { wave: dead.wave, ...myself() };
+  if (!takeOver(top, dead, held)) throw justTaken();
+  killLeftBy(dead.wave);
+  const lines = journal.takeUp();
+  if (lines.length === 0) {
+    freeLock(top);
+    throw new Refusal("CG-B2", [
+      { found: "The last start was cut before it began", type_this: 'runizer start "<what you need>"' },
+    ]);
+  }
+  journal.forgetDefect();
+  const set_up = keptSetUp(top);
+  if (!set_up)
+    throw new Refusal("CG-24", [
+      {
+        found: `${LOCAL}/set-up.json is not there any more: nobody knows if the set-up files changed`,
+        type_this: HOW_TO_DROP,
+      },
+    ]);
+  return { begun: { top, journal, held, set_up }, from: lastOf(lines) };
+}
+const GIT_AT_MOST_MS = 10_000;
+/** That of the work written last. */
+function lastPage(top: string): string {
+  const pages = ["wave", "result"].flatMap((name) => matching(top, `${WAVES}/*/${name}.md`));
+  const last = pages.sort((a, b) => (lastWritten(a) < lastWritten(b) ? -1 : 1)).at(-1);
+  return last ? `. The page of the last work: ${relative(top, last)}` : "";
+}
+const lastOf = (lines: readonly Line[]): number => lines.at(-1)?.n ?? 0;
+const justTaken = () =>
+  new Refusal("CG-06", [
+    { found: "Another start has just taken this folder", type_this: "runizer start, to follow it" },
+  ]);
+
+async function beginNew(place: string, asked: Asked): Promise<Begun> {
+  const [project, harnesses] = await Promise.all([look(place), harnessesInstalled(place)]);
   const { top } = project;
   const settled = settle(top === null ? undefined : read(join(top, SETTINGS)));
   const seen: Seen = {
     ...system,
-    place: given.place,
+    place,
     ...project,
     settings: "settings" in settled ? settled.settings : null,
     settings_problems:
@@ -37,7 +111,7 @@ export async function begin(given: Given): Promise<Begun> {
     known_harnesses: HARNESSES_KNOWN,
     under_way: top === null ? null : underWay(top),
   };
-  const created = acceptStart(given, seen, now(), random(4));
+  const created = acceptStart(asked, seen, now(), random(4));
   if (top === null) throw new Error("a start was accepted without a project");
   const taken = await branchTaken(top, created.repositories.main.branch);
   if (taken !== null)
@@ -46,11 +120,12 @@ export async function begin(given: Given): Promise<Begun> {
     ]);
   await hideLocal(top);
   const held = { wave: created.id, ...myself() };
-  if (!takeLock(top, held))
-    throw new Refusal("CG-06", [
-      { found: "Another start has just taken this folder", type_this: "Wait for its end, then start again" },
-    ]);
+  if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
+  const begun = { top, journal, held, set_up: setUpOf(top, journal) };
+  // What a crash or a work that was dropped left there (CG-85).
+  forgetRestore(top);
+  keepSetUp(begun);
   journal.add(created);
   if (project.submodules)
     journal.add({
@@ -58,7 +133,7 @@ export async function begin(given: Given): Promise<Begun> {
       what: "submodules",
       text: "The inside of the submodules is not covered: what an agent changes there is not seen.",
     });
-  return { top, journal, held, set_up: setUpOf(top, journal) };
+  return begun;
 }
 
 /** The report is removed around each pass, so that an old one never speaks: it cannot be a file of the project. */
@@ -89,7 +164,12 @@ function underWay(top: string): Seen["under_way"] {
   const at = state
     ? `its journal ends at ${lines.at(-1)?.at}, ${where(state)}${cut}`
     : "it has no journal yet";
-  return { id: held.wave, where: at, moves: isAlive(held) };
+  return {
+    id: held.wave,
+    where: at,
+    moves: works(top, held),
+    over: state !== null && isOver(state) && !leavesNothing(state, lines),
+  };
 }
 const where = (state: State): string => {
   if (state.what === "wave") {
@@ -97,7 +177,6 @@ const where = (state: State): string => {
     if (last && state.state === "supervising") return `${last.within?.run}, ${where(last)}`;
     return `${state.state}, step ${state.step}${state.reason ? `: ${state.reason}` : ""}`;
   }
-  if (state.committed)
-    return `cut around its commit: see if ${state.created.repositories.main.branch} has it, with git log -1`;
+  if (state.committed) return "cut around its commit";
   return state.reason !== null ? `given up: ${state.reason}` : `${state.state}, ${state.phase ?? "no phase"}`;
 };

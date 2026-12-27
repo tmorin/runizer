@@ -1,7 +1,7 @@
 // What only shows. Nothing is written here (DR-0B).
 import { type Held, isOver, type Line, leavesNothing, type State, stateAfter } from "../domain/index.ts";
-import { type Journal, lockOf } from "../journal/index.ts";
-import { isAlive, sleep } from "../process/index.ts";
+import { type Journal, lockOf, works } from "../journal/index.ts";
+import { sleep } from "../process/index.ts";
 
 export { ending, followed, refused, stopped, willDo } from "../report/index.ts";
 
@@ -15,17 +15,18 @@ export interface Followed {
   readonly stopped: boolean;
 }
 
-/** Shows each line as it comes, until the working process is gone (CG-B1). */
+/** Shows each line after `from` as it comes, until the working process is gone (CG-B1). */
 export async function follow(
   top: string,
   journal: Journal,
   worker: Held,
+  from: number,
   show: (line: Line) => void,
 ): Promise<Followed> {
-  let up_to = 0;
+  let up_to = from;
   for (;;) {
     // The process is looked at before the lines: what it wrote just before its end is still seen.
-    const gone = !isAlive(worker);
+    const gone = !works(top, worker);
     const lines = linesOf(journal, gone);
     if (!lines) {
       await sleep(LOOK_EVERY_MS);

@@ -42,11 +42,23 @@ export {
 export { filesSaid, type Work } from "./run/code.ts";
 export type { Action } from "./run/decide.ts";
 export { type Direction, directionOf, type WhereStuck, whereStuck } from "./run/direction.ts";
-export { type Answered, type Given, type Held, readAnswered, readGiven, readHeld } from "./run/exchange.ts";
+export {
+  type Answered,
+  type Given,
+  type HalfDone,
+  type Held,
+  type Promised,
+  readAnswered,
+  readGiven,
+  readHalfDone,
+  readHeld,
+  readPromised,
+  readSetUp,
+} from "./run/exchange.ts";
 export type { Returned } from "./run/judge.ts";
 export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
-export { type Asked, acceptStart, type Harness, type Seen } from "./run/start.ts";
+export { type Asked, acceptStart, type Harness, notOurs, type Seen } from "./run/start.ts";
 export { beforeCode, lastReading, leavesFiles, type Run, readBefore } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";

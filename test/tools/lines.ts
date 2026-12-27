@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 10,
+    form: 11,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -86,7 +86,13 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     activity: "needs",
     result: { outcome: "done", statements: [{ id: "N1" }] },
   },
-  "tests-started": { kind: "tests-started", tests: "P1", scope: "complete", names: ["two decimals"] },
+  "tests-started": {
+    kind: "tests-started",
+    tests: "P1",
+    scope: "complete",
+    names: ["two decimals"],
+    restore: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+  },
   "tests-ended": {
     ...{ kind: "tests-ended", tests: "P1", duration_ms: 41000, exit: 0, passed: 12, failed: 0 },
     ...{ seen: ["two decimals"], samples: ["pages"], problem: null },
@@ -108,6 +114,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     },
   },
   "foreign-change": { kind: "foreign-change", put_back: false, files: ["a.txt"], saved: null },
+  resumed: { kind: "resumed", after: "cut", saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
 };
 export const ONE_OF_EACH: readonly LineContent[] = Object.values(examples);

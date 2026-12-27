@@ -384,5 +384,17 @@ export function changeText(
 export const readingsText = (tasks: readonly Statement<"T">[]): string =>
   `No test says that these are done: look at each one. What is not as the task says is a finding.\n\n${lines(tasks.map(({ id, text, files, check }) => ({ id, text, files, check })))}`;
 
+/** To whoever goes on with a work that a stop has cut (CG-90). */
+export const cutText = (files: readonly { readonly path: string; readonly how: string }[]): string =>
+  [
+    "Another agent had begun this same work, and was stopped before its end. Its files are as it left them, maybe in the middle of a change: look at them first, keep what is right, and finish. Your result says the whole work, its part included: name its files too, those that you keep.",
+    files.length > 0
+      ? `**Changed since the work began:**\n\n${files
+          .slice(0, 100)
+          .map(({ path, how }) => `- ${JSON.stringify(path)}, ${how}`)
+          .join("\n")}`
+      : "**It had changed no file.**",
+  ].join("\n\n");
+
 export const NOTHING_CHANGED =
   "None. Before any code, the script saw a test pass for each check, by its name: nothing was left to do. Say if these checks, and what these tests really do, are what was asked: look at them, as nobody else has. If they are not, that is a serious finding.";

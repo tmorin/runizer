@@ -2,11 +2,14 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 
 /** The time, in UTC (FM-02). */
 export const now = (): string => new Date().toISOString();
+export const minutesAgo = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
+/** As long as this program lives, which it does not make longer. */
+export const everyMinute = (act: () => void): void => void setInterval(act, 60_000).unref();
 
 /** Counts from now, even if the clock of the machine is set meanwhile. */
 export function stopwatch(): () => number {
@@ -114,22 +117,42 @@ export function run(program: string, args: readonly string[], how: How): Promise
 }
 
 const MARK = "RUNIZER_LAUNCH";
+/** Borne by git, with the number of the process that asked for it: it is never killed, as it would leave a half of its work. */
+export const MARK_OF_GIT = "RUNIZER_GIT";
+
+/** All that bears one of these variables, by its beginning. A process that has ended, or that is of another user, bears none. */
+const bearers = (start: string): string[] =>
+  readdirSync("/proc").filter(
+    (pid) => /^\d+$/.test(pid) && environmentOf(pid).some((one) => one.startsWith(start)),
+  );
+
+/** Git ends what it was doing for a dead process, hooks included. Returns those that are still at it after this time. */
+export async function gitLeftBy({ pid, since }: Living, most_ms: number): Promise<string[]> {
+  const elapsed = stopwatch();
+  for (;;) {
+    const left = bearers(`${MARK_OF_GIT}=${pid}-${since}\0`).filter(
+      (one) => orGone(() => readFileSync(`/proc/${one}/comm`, "utf8")) === "git\n",
+    );
+    if (left.length === 0 || elapsed() > most_ms) return left;
+    await sleep(50);
+  }
+}
+/** What the launches and the tests of this work left, once its process is dead (CG-16). */
+export const killLeftBy = (work: string): void => killMarked(`${work}/`, false);
 
 /** By the mark, not by the group: a program may leave its group (CG-16). Again while some are born meanwhile; not for ever:
  * the system may hold one that it does not let go. */
-function killMarked(mark: string): void {
-  const marked = `${MARK}=${mark}`;
+function killMarked(mark: string, whole = true): void {
+  const marked = `${MARK}=${mark}${whole ? "\0" : ""}`;
   for (let round = 0; round < 50; round += 1) {
-    const left = readdirSync("/proc").filter(
-      (pid) => /^\d+$/.test(pid) && environmentOf(pid).includes(marked),
-    );
+    const left = bearers(marked);
     if (left.length === 0) return;
     for (const pid of left) orGone(() => process.kill(Number(pid), "SIGKILL"));
   }
 }
-/** None for a process that has ended, or that is of another user. */
+/** Each variable keeps the zero that ends it. */
 const environmentOf = (pid: string): string[] =>
-  orGone(() => readFileSync(`/proc/${pid}/environ`, "utf8"))?.split("\0") ?? [];
+  orGone(() => readFileSync(`/proc/${pid}/environ`, "utf8"))?.split(/(?<=\0)/) ?? [];
 
 /** A process may go away at any moment, even while it is looked at. */
 function orGone<T>(look: () => T): T | null {
@@ -209,9 +232,15 @@ export interface Living {
   readonly pid: number;
   readonly boot: string;
   readonly since: string;
+  /** Another container of the same machine has its own numbers. */
+  readonly space: string;
 }
 const boot = (): string => readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
-export const processOf = (pid: number): Living => ({ pid, boot: boot(), since: seen(pid)?.since ?? "" });
+const space = (): string => readlinkSync("/proc/self/ns/pid");
+export const processOf = (pid: number): Living => ({
+  ...{ pid, boot: boot(), space: space() },
+  since: seen(pid)?.since ?? "",
+});
 export const myself = (): Living => processOf(process.pid);
 
 /** Nothing if it is not there. The name of a program may hold spaces and brackets: what is read comes after it. */
@@ -221,7 +250,9 @@ function seen(pid: number): { state: string; since: string } | null {
   return fields ? { state: fields[0] ?? "", since: fields[19] ?? "" } : null;
 }
 
-export function isAlive({ pid, boot: when, since }: Living): boolean {
+/** Null for a process of another container: it cannot be looked for from here. */
+export function isAlive({ pid, boot: when, since, space: where }: Living): boolean | null {
+  if (when === boot() && where !== space()) return null;
   const now = when === boot() ? seen(pid) : null;
   // "Z": dead, but nobody has read its end yet.
   return now !== null && now.state !== "Z" && now.since === since;

@@ -2,7 +2,7 @@
 // FALSE_CLAUDE names a folder: `answers.json` holds what each launch does, in order; what each one received is
 // written beside, `1.json`, `2.json`...
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface Answer {
@@ -24,6 +24,13 @@ export interface Answer {
 if (process.argv.includes("--version")) console.log("2.1.357 (Claude Code)");
 else await launch(process.env["FALSE_CLAUDE"] ?? "");
 
+/** The answer of a launch that a stop has cut is given again to the next one: the journal says how many have ended. */
+function ended(): number {
+  const [work = ""] = readdirSync(".runizer/waves");
+  const journal = readFileSync(join(".runizer/waves", work, "journal.jsonl"), "utf8");
+  return journal.split('"kind":"launch-ended"').length;
+}
+
 async function launch(folder: string): Promise<void> {
   let brief = "";
   for await (const part of process.stdin.setEncoding("utf8")) brief += part;
@@ -40,7 +47,9 @@ async function launch(folder: string): Promise<void> {
   writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
 
   const answers: Answer[] = JSON.parse(readFileSync(join(folder, "answers.json"), "utf8"));
-  const answer = answers[number - 1] ?? { words: `no answer was prepared for launch ${number}` };
+  const answer = answers[(env["FALSE_CLAUDE_AGAIN"] ? ended() : number) - 1] ?? {
+    words: `no answer was prepared for launch ${number}`,
+  };
   for (const [path, text] of Object.entries(answer.files ?? {})) {
     mkdirSync(dirname(path), { recursive: true });
     if (text === null) rmSync(path);

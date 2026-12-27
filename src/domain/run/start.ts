@@ -33,7 +33,12 @@ export interface Seen {
   readonly harnesses: readonly Harness[];
   readonly known_harnesses: readonly string[];
   /** A wave or a run that is not over in this folder: its name, and where it is. */
-  readonly under_way: { readonly id: string; readonly where: string; readonly moves: boolean } | null;
+  readonly under_way: {
+    readonly id: string;
+    readonly where: string;
+    readonly moves: boolean;
+    readonly over: boolean;
+  } | null;
 }
 
 /** It goes in one line of the journal (FM-51), and in every brief. */
@@ -65,14 +70,7 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
     problem(`${seen.place} is not in a project followed by git`, "git init, then a first commit");
     throw new Refusal("CG-B6", problems);
   }
-  if (seen.local_not_ours)
-    throw new Refusal("CG-05", [
-      ...problems,
-      {
-        found: ".runizer/waves or .runizer/local is a link or a file, or git follows .runizer/local",
-        type_this: "Remove the link or the file; git rm -r --cached .runizer/local if git follows it",
-      },
-    ]);
+  if (seen.local_not_ours) throw notOurs(problems);
   if (seen.under_way) throw new Refusal("CG-06", [...problems, underWay(seen.under_way)]);
   if (seen.commit === null)
     problem("The project has no commit yet", 'git add <files> && git commit -m "First commit"');
@@ -132,16 +130,27 @@ export function acceptStart(asked: Asked, seen: Seen, today: string, chance: str
   };
 }
 
-function underWay({ id, where, moves }: NonNullable<Seen["under_way"]>): Problem {
+export const notOurs = (problems: readonly Problem[] = []): Refusal =>
+  new Refusal("CG-05", [
+    ...problems,
+    {
+      found: ".runizer/waves or .runizer/local is a link or a file, or git follows .runizer/local",
+      type_this: "Remove the link or the file; git rm -r --cached .runizer/local if git follows it",
+    },
+  ]);
+
+function underWay({ id, where, moves, over }: NonNullable<Seen["under_way"]>): Problem {
   if (moves)
     return {
       found: `${id} works now in this folder: ${where}`,
       type_this:
-        "Wait for its end, or start in another working folder: git worktree add ../<folder> <branch>",
+        "runizer start, without a need, follows it. Or start in another working folder: git worktree add ../<folder> <branch>",
     };
   return {
-    found: `${id} is not over in this folder: ${where}. To go on after a stop or a failure is not delivered yet`,
-    type_this: `To drop it: git switch <your branch>, then rm ${LOCAL}/lock`,
+    found: over
+      ? `${id} left its files in this folder: ${where}`
+      : `${id} is not over in this folder: ${where}`,
+    type_this: `runizer start, without a need, ${over ? "shows its end again" : "goes on with it"}. To drop it: git switch <your branch>, then rm ${LOCAL}/lock`,
   };
 }
 
