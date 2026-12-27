@@ -52,24 +52,27 @@ export async function doBegin(begun: Begun, state: State, run: string, resultsOf
 
 /** What a run given up left goes away with a copy: the next one starts from the last commit (WV-50, WV-51). */
 export async function doPutBack({ top, journal }: Begun, state: State): Promise<void> {
-  const last = state.what === "wave" ? state.runs.at(-1) : undefined;
-  if (state.what !== "wave" || !last?.within || !last.began) throw new Error("nothing to put back");
+  const last = state.what === "wave" ? state.runs.at(-1) : state;
+  if (!last?.began) throw new Error("nothing to put back");
   const moved = await movedSince(top, state);
   if (moved !== null) {
     journal.add(stopped(state, "project-moved", moved));
     return;
   }
-  const { run } = last.within;
+  // The second time, beside the first.
+  const run = `${last.within?.run ?? "work"}${last.directions.length > 0 ? `-${last.directions.length + 1}` : ""}`;
   const { restore, at } = last.began;
   const { files = [], after = restore } = last.changed ?? {};
   // All of them: the journal holds the first ones only.
   const { ignored } = await unseenSince(top, at, after);
   const copies = join(journal.folder, "saved", run);
   const paths = files.map((one) => one.path);
-  const about = `What ${run} made, given up and not verified\n\n${last.reason ?? ""}\n`;
+  const about = `What ${run} made, not verified\n\n${last.reason ?? last.stuck?.reason ?? ""}\n`;
   // What the project itself refused, for a secret perhaps, does not enter git by another door.
   const allowed = paths.length > 0 && last.why !== "commit-refused";
-  const ref = allowed ? await setAside(top, `refs/runizer/${state.created.id}/${run}`, paths, about) : null;
+  const ref = allowed
+    ? await setAside(top, `refs/runizer/${last.within?.wave ?? state.created.id}/${run}`, paths, about)
+    : null;
   await putBack(top, restore, files, copies);
   // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.
   const shown = (await between(top, restore, await takePoint(top, restore))).filter(
@@ -78,7 +81,8 @@ export async function doPutBack({ top, journal }: Begun, state: State): Promise<
   if (shown.length > 0) await putBack(top, restore, shown, `${copies}-hidden`);
   const copied = files.some((one) => one.how !== "removed");
   const where = ref ?? (copied ? relative(top, copies) : null);
-  const what = files.length > 0 ? `What ${run} left is put back` : `${run} left nothing`;
+  const who = last.within?.run ?? "the run";
+  const what = files.length > 0 ? `What ${who} left is put back` : `${who} left nothing`;
   const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
   journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}) });
 }

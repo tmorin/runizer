@@ -6,6 +6,7 @@ import { ownWays } from "../form.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { refusedInPlan } from "../run/chain.ts";
+import { wrongDirection } from "../run/direction.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
 import { everyOne, findingForm } from "../statements.ts";
 import { namesUnstable } from "../tests.ts";
@@ -33,6 +34,8 @@ function disagrees(activity: Activity, returned: Results, before: Results, seen:
       ...wrongFindings(activity, returned[activity]?.statements.F ?? [], before),
       ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ];
+  if (activity === "diagnosis" && returned.diagnosis)
+    return wrongDirection(returned.diagnosis.fields, before);
   if (activity === "light-work") return wrongNames(activity, everyOne(returned.work?.statements), before);
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];

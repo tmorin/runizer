@@ -4,6 +4,7 @@ import { shortly } from "../form.ts";
 import { STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
+import { isItsOwn } from "../run/direction.ts";
 import { leavesFiles, type Run } from "../run/state.ts";
 import { testsReady } from "../search.ts";
 import type { Statement } from "../statements.ts";
@@ -41,12 +42,12 @@ function decideWave(wave: Wave, results: Results): Action | null {
 
 /**
  * The first run of the roadmap that can start (WV-40, WV-41). One given up does not end the wave, but for those that
- * need it; unless what stopped it would stop the next one too.
+ * need it; unless what stopped it would stop the next one too: all stops there, and nothing is put back.
  */
 function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
   const last = wave.runs.at(-1);
   if (last?.state === "given-up") {
-    if (!isItsOwn(last)) return write(stopped(wave, "run-given-up", givenUp(last)));
+    if (!isItsOwn(last.why, last)) return write(stopped(wave, "run-given-up", givenUp(last)));
     if (leavesFiles(last)) return { do: "put-back" };
   }
   const left = roadmap.filter(({ id }) => !wave.runs.some(({ within }) => within?.run === id));
@@ -60,19 +61,6 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
 }
 /** Its own page says the whole reason. */
 const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${shortly(reason ?? "")}`;
-
-/**
- * Of its own work: the next run may do better. Anything else, the harness, a right, the project or the files of the
- * human, would strike it too (CG-14, CG-24): all stops there, and nothing is put back.
- */
-const OWN = [
-  ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
-  ...["tests-not-green", "check-not-seen", "commit-refused"],
-];
-const isItsOwn = ({ why, changed }: Run): boolean =>
-  OWN.includes(why ?? "") &&
-  // All that it changed is known by name, and nothing of it was of the human.
-  (!changed || (changed.yours.length === 0 && changed.files.length === changed.count));
 
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
 function refused(wave: Wave, results: Results): LoopAction | null {

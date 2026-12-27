@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { result } from "../../src/agents/example.ts";
 import { Project, SETTINGS } from "../tools/project.ts";
-import { ALL_WELL, E, FILES, K, N, needs, PLAN_OF_RUN, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, ask, E, FILES, K, N, needs, PLAN_OF_RUN, verdict, work } from "../tools/results.ts";
 
 const answers = (project: Project) =>
   project
@@ -280,11 +280,13 @@ test("CG-40 CG-42 once the command is found, a plan has its own three readings, 
   const against = result([{ ...refusal.statements[0], on: "planning" }], {}, "rework");
   const again = [planning, against];
   project.agentsAnswer(
-    ...[command(), pass, asked, design, ...again, ...again, ...again].map((one) => ({ result: one })),
+    ...[command(), pass, asked, design, ...again, ...again, ...again, ask("F1")].map((one) => ({
+      result: one,
+    })),
   );
   assert.match(project.runizer("start", "--run", "x").stdout, /the plan was read 3 times/);
-  assert.equal(project.launches().length, 10);
-  assert.match(project.launches().at(-1)?.brief ?? "", /Found before/);
+  assert.equal(project.launches().length, 11);
+  assert.match(project.launches().at(-2)?.brief ?? "", /Found before/);
 });
 
 test("CG-A0 a wave looks for the test command before its first step, and only once", (t) => {

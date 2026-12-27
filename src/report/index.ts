@@ -18,6 +18,7 @@ import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
 export { closingMessage, commitMessage, markOf, pagesOf } from "./page.ts";
+export { readingsIn } from "./readings.ts";
 export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
@@ -123,9 +124,17 @@ function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"stat
     return `step 7, the closing${why === "rework" ? ", again: refused by its reader" : ""}`;
   if (of === "task")
     return `  ${task}: ${why === "rework" ? "refused, done again" : to === "passed" ? "passed" : "begins"}`;
-  const again = why === "rework" ? ", again: refused by its reader" : why === "returned" ? ", again" : "";
+  const again =
+    why === "rework"
+      ? ", again: refused by its reader"
+      : why === "returned"
+        ? ", again"
+        : why === "retry"
+          ? ", again: the diagnosis says so"
+          : "";
   if (why === "rework" && !phase && !step)
     return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
+  if (phase === "diagnosis") return `diagnosis, as it does not pass: ${shown(subject ?? "")}`;
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;
   }

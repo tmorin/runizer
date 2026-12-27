@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { PLAN_OF_RUN, task as taskOf, verdict, work } from "../tools/results.ts";
+import { ASK, ask, PLAN_OF_RUN, retry, task as taskOf, verdict, work } from "../tools/results.ts";
 import { END, ROADMAP, roadmap, run, STOP } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
@@ -137,10 +137,10 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   ].map((result) => ({ result }));
   const own = { ...choice, id: "D4", from: ["D3"] };
   const done = { ...wrote, result: { ...taskOf(), statements: [own] } };
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP, ...END);
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP, { result: ASK }, ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /r03 was given up/);
-  assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L19", stdout);
+  assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L20", stdout);
   const folder = `${project.runs()[0]}/runs/r02`;
   assert.match(project.read(`${folder}/result.md`), /^Full form/m);
   assert.match(project.read(`${folder}/design.md`), /\*\*D3\.[\s\S]*\*\*D4\./);
@@ -148,7 +148,7 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   // No demand of its own: nothing is said of the words of the need, which the wave has answered.
   assert.match(briefs[13] ?? "", /Seen by the script, for you to judge/);
   assert.doesNotMatch(briefs[13] ?? "", /no demand quotes/);
-  assert.match(briefs.at(-3) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
+  assert.match(briefs.at(-4) ?? "", /Done before, by r02[\s\S]*It chose:[\s\S]*toLine/);
 });
 
 /** r03 does not need r02; r04 does. */
@@ -169,12 +169,20 @@ test("WV-50 WV-51 a run given up is put back, its work kept in git; those that n
   const many = Object.fromEntries(Array.from({ length: 25 }, (_, n) => [`hid/${n}.txt`, "x"]));
   const hidden = { ".gitignore": "junit.xml\nhid/\nsecret.txt\n", "secret.txt": "key", ...many };
   const files: Record<string, string | null> = { ...wrote.files, "src/total.js": "spoilt\n", ...hidden };
-  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files }, ...run("three"), ...END);
+  project.agentsAnswer(
+    ...FOUR,
+    ...run("one"),
+    asked,
+    { ...NO, files },
+    { result: ASK },
+    ...run("three"),
+    ...END,
+  );
   const { stdout } = project.wave();
   assert.match(stdout, /What r02 left is put back; it is kept in refs\/runizer\/\S+\/r02\.\n.*r03 begins/);
   assert.match(
     stdout,
-    /partly reached: C[^;]* confirmed; r02 was given up: light-work: .*it cannot be made; r04 was not started: it needs r02; not true: C1$/m,
+    /partly reached: C[^;]* confirmed; r02 was given up: light-work: .*it cannot be made.*; r04 was not started: it needs r02; not true: C1$/m,
   );
   assert.match(stdout, /the commits of 2 runs, then that of the closing/);
   const [folder = ""] = project.runs();
@@ -272,7 +280,7 @@ test("WV-51 a run whose criterion was already true, and refused by its reader, h
     severity: "serious",
   };
   const no = { result: { ...Object(read.result), outcome: "rework", statements: [F1] } };
-  project.agentsAnswer(...FOUR, ...run("one"), asked, no, ...run("three"), ...END);
+  project.agentsAnswer(...FOUR, ...run("one"), asked, no, { result: ask("F1") }, ...run("three"), ...END);
   const { stdout } = project.wave();
   assert.match(stdout, /r02 was given up: the reader of the change refuses it: F1.*; r04 was not started/);
   assert.match(stdout, /the commits of 2 runs/);
@@ -287,6 +295,35 @@ test("CG-14 a hook that refuses the commit and moves the project: nothing is put
   assert.match(stdout, /objective not reached: the project is now on/);
   assert.equal(project.read("src/two.js"), run("two")[1].files?.["src/two.js"]);
   assert.notEqual(project.held(), null);
+});
+
+test("CG-54 WV-51 a run of a wave that goes back by a direction keeps its work under the name of the wave", (t) => {
+  const project = new Project(t);
+  const [asked, wrote, read] = run("one");
+  const wrong = { ...wrote, result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+  const { design, planning, "review-plan": pass } = PLAN_OF_RUN;
+  const [choice] = design.statements;
+  const [task] = planning.statements;
+  const plan = [
+    {
+      ...design,
+      statements: [{ ...choice, id: "D3", from: ["C4", "K1"] }],
+      fields: { ...design.fields, answers: [{ check: "K1", how: "a file" }] },
+    },
+    { ...planning, statements: [{ ...task, from: ["K1", "D3"], files: Object.keys(wrote.files ?? {}) }] },
+    pass,
+  ].map((result) => ({ result }));
+  const done = { ...wrote, result: { ...taskOf(), statements: [] } };
+  project.agentsAnswer(...ROADMAP, asked, wrong, { result: retry("design") }, ...plan, done, read, STOP, {
+    result: ASK,
+  });
+  const { stdout } = project.wave();
+  const wave = project.runs()[0]?.split("/").at(-1);
+  assert.equal(
+    project.git("for-each-ref", "--format=%(refname)", "refs/runizer/"),
+    `refs/runizer/${wave}/r01`,
+  );
+  assert.match(stdout, /r02 begins/);
 });
 
 test("RN-72 a commit that a hook refuses: the run is put back, and the next one is made", (t) => {

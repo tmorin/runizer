@@ -84,6 +84,17 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
     "src/export.js:12",
     "A quote inside a name is not doubled: the columns shift. Right when this name comes out whole",
   ),
+  diagnosis: result([], {
+    direction: "retry",
+    shown_by:
+      "both tries of T2 stay above 20 s for one reason, in `src/export.js:31`: 200 requests, one after the other. The design asks for them so: no correction of the code can change it",
+    learnt: "pages of 50 lines are too small; the writing of the file is right, and may be kept",
+    goes_on_at: "design",
+    different: "ask for pages of 1 000 lines, which the service allows (`src/api/list.js:12`). Not confirmed",
+    settled: [{ finding: "F2", how: "upheld", why: "the time is the one that the finding says" }],
+    check_wrong: null,
+    question: null,
+  }),
 };
 
 export const PLAN_RULES: Record<PlanActivity, string> = {
@@ -115,4 +126,12 @@ ${SOURCES}
 ${DID}
 - **Hand back** if the task cannot be done as planned. Say what you saw.`,
   "read-task": reviewRules(""),
+  diagnosis: `- **Statements allowed:** none. A key that your direction does not use is \`null\`.
+- **\`direction\`:** \`retry\`, \`replan\` or \`ask\`. **\`shown_by\`:** what shows that it is the right one, with the places that you read.
+- **\`learnt\`:** for someone who will not read the rounds: what must not be tried again, what can be kept.
+- **\`goes_on_at\`:** for \`retry\`, one of the places given below. Before \`code\`, the files are put back as at the start, and the work is kept aside as advice; at \`code\`, they stay as they are; at \`verification\`, the same work is read again: only when you close every finding.
+- **\`different\`:** for \`retry\`, what will be different this time.
+- **\`settled\`:** each serious finding still open, once: \`finding\`, its name; \`how\`, \`upheld\` or \`closed\`; \`why\`. An empty list if there is none.
+- **\`check_wrong\`:** for \`replan\`: \`check\`, its name; \`what\` is wrong in it; \`right\`, what it must say.
+- **\`question\`:** for \`ask\`: \`ask\`, one sentence; \`options\`, two to four, each with \`option\` and what \`follows\`; \`advice\`, the one that you would take, and why.`,
 };

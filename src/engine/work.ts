@@ -4,6 +4,7 @@ import {
   briefOf,
   changeText,
   criteriaText,
+  directionText,
   doubtsText,
   type Failure,
   type Job,
@@ -17,6 +18,7 @@ import {
   runText,
   SET_UP,
   stepText,
+  stuckText,
   taskAgainText,
   taskText,
 } from "../agents/index.ts";
@@ -27,6 +29,7 @@ import {
   beforeCode,
   checksOfTask,
   decide,
+  directionOf,
   doubts,
   everyOne,
   failedIn,
@@ -39,6 +42,7 @@ import {
   type Known,
   type LineContent,
   LOCAL,
+  linesOf,
   longest,
   mayChange,
   modelFor,
@@ -53,6 +57,7 @@ import {
   readAgain,
   readBefore,
   readingOf,
+  reads,
   roundBefore,
   STEPS,
   type State,
@@ -68,6 +73,7 @@ import {
   twice,
   WAVES,
   type WorkKind,
+  whereStuck,
   whyNotAbsent,
   whyNotGreen,
   whyNotSeen,
@@ -76,6 +82,7 @@ import {
 import { makeFolder, readInside } from "../files/index.ts";
 import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
+import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
 import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
 import { wrongReports } from "./begin.ts";
@@ -260,8 +267,8 @@ async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch"
     journal.add(givenUp("project-moved", moved));
     return;
   }
-  // The runs of a wave are on one branch, which the first of them has made.
-  if (origin !== branch) await onNewBranch(top, branch);
+  // The runs of a wave are on one branch, which the first of them has made; a run that goes back has its own already.
+  if (origin !== branch && beforeCode(run)) await onNewBranch(top, branch);
   journal.add(line);
 }
 
@@ -295,6 +302,7 @@ async function doLaunch(
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
         : []),
       ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
+      ...(run ? turnedBy(run, activity) : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
@@ -304,7 +312,9 @@ async function doLaunch(
   });
   const task = run?.task ? taskNamed(run.task.id, run, results) : null;
   const work = task?.work ?? hardest(run, results);
-  const asked = modelFor(activity, settings.profile, work);
+  // Its readers keep theirs.
+  const enlarged = run?.enlarged === true && !reads(activity) && activity !== "diagnosis";
+  const asked = modelFor(activity, settings.profile, work, enlarged);
   const model = models[asked.size];
   journal.add({
     ...{ kind: "launch-started", launch: name, activity, why, attempt, ...asked, model_asked: model },
@@ -359,18 +369,23 @@ async function inputsOf(
 ): Promise<Input[]> {
   const { created, full, changed, task, began } = run;
   const { needs } = results;
-  if (!needs) return [];
+  const where =
+    activity === "diagnosis" && results.stuck
+      ? [{ title: "Where it is stuck", text: stuckText(results.stuck, said(journal, run)) }]
+      : [];
+  if (!needs) return where;
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => checksOfTask(one, needs));
   const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
   const checks = { ...run.before, ...passed, ...run.checks };
   const asked = [
-    { title: "The needs", text: needsText(needs, checks, { full, frozen: !full || !beforeCode(run) }) },
+    { title: "The needs", text: needsText(needs, checks, { full, frozen: !full || run.began !== null }) },
     ...accepted("design", results),
+    ...(where.length > 0 ? [...accepted("planning", results), ...where] : []),
   ];
   const { commit: start } = created.repositories.main;
   const must_stay = results.planning?.fields.protected_tests ?? [];
-  if (task) {
+  if (task && !results.stuck) {
     const mine = taskNamed(task.id, run, results);
     const isOpen = (one: Statements["F"][number]) => one.status === "open";
     const left = results["review-plan"]?.statements.F.filter(isOpen) ?? [];
@@ -402,6 +417,7 @@ async function inputsOf(
   if (run.phase === "verification" && !began)
     return [...asked, { title: "The change", text: NOTHING_CHANGED }];
   const work = workOf(results);
+  if (results.stuck && !work) return asked;
   if (!work || !changed)
     return [
       ...[...asked, ...accepted("planning", results)],
@@ -411,7 +427,7 @@ async function inputsOf(
     ...changed,
     planned: plannedFiles(results),
     start,
-    tests: null,
+    tests: results.stuck ? undefined : null,
     must_stay,
     missing: noLonger(journal, run),
   };
@@ -435,6 +451,25 @@ async function inputsOf(
       ? [{ title: "Tasks seen by a reading, that is yours", text: readingsText(unread) }]
       : []),
   ];
+}
+
+/** What was said against the work until now, and by its tests if they stopped it. */
+function said(journal: Journal, run: Run) {
+  const { complete, task } = run;
+  const failed = task?.failed.at(-1)?.tests ?? (complete?.problem ? complete.tests : undefined);
+  return {
+    rounds: readingsIn(linesOf(journal.read().lines, run)),
+    words: failed ? failedIn(journal.raw(failed)).words : "",
+  };
+}
+
+/** The last direction, for all that comes after it. */
+function turnedBy({ directions }: Run, activity: Activity): Input[] {
+  const last = directions.at(-1);
+  if (!last) return [];
+  const { stuck, kept } = last;
+  const text = directionText(directionOf(last.given), { reason: stuck.reason, kept }, activity);
+  return [{ title: "The direction of the diagnosis", text }];
 }
 
 function taskNamed(id: string, { added }: Run, { planning }: Results) {
@@ -537,13 +572,16 @@ function ownOf(state: State): Results {
   const read = state.what === "run" ? readBefore(state) : null;
   const found = read ? { found: readingOf(read.result).statements } : {};
   const now = readAll(state.accepted, found);
+  const stuck = state.what === "run" ? whereStuck(state, now) : undefined;
+  const gone = state.what === "run" ? state.gone : [];
   const done = Object.entries(state.what === "run" ? state.tasks : {}).flatMap(([id, one]) => {
     const { task } = readAll({ task: one });
     return task ? [[id, task] as const] : [];
   });
   return {
     ...now,
-    ...{ earlier: readAll(state.earlier), used: usedIn(state.replaced) },
+    ...{ earlier: readAll(state.earlier), used: [...usedIn(state.replaced), ...gone] },
+    ...(stuck ? { stuck } : {}),
     tasks: Object.fromEntries(done),
   };
 }
@@ -551,9 +589,9 @@ function ownOf(state: State): Results {
 const usedIn = (replaced: State["replaced"]): string[] =>
   replaced.flatMap((one) => {
     const { activity } = one;
-    return ofPart(activity)
-      ? everyOne(readAll({ [activity]: one })[activity]?.statements).map(({ id }) => id)
-      : [];
+    const read = readAll({ [activity]: one });
+    const part = ofPart(activity) ? read[activity] : read.work;
+    return everyOne(part?.statements).map(({ id }) => id);
   });
 function readAll(accepted: State["accepted"], from: Results = {}): Results {
   let all = from;

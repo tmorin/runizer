@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { E, FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
+import { ask, E, FILES, K, N, needs, PLAN_OF_RUN, task, verdict, work } from "../tools/results.ts";
 
 const all = Object.values(PLAN_OF_RUN).map((result) => ({ result }));
 const [asked, design, planning, pass] = all;
@@ -226,9 +226,9 @@ test("RN-11 RN-14 a finding on the needs: their checks are looked for again, and
 
 test("CG-40 S-167 a plan read three times and still refused: the run ends, says why, and shows the plan", (t) => {
   const again = [planning, refused({ on: "planning" })];
-  const { project, said } = start(t, asked, design, ...again, ...again, ...again);
+  const { project, said } = start(t, asked, design, ...again, ...again, ...again, { result: ask("F1") });
   assert.match(said, /Given up: the plan was read 3 times, and still refused: F1: /);
-  assert.deepEqual(launched(project).slice(-2), ["planning 3", "review-plan 3"]);
+  assert.deepEqual(launched(project).slice(-3), ["planning 3", "review-plan 3", "diagnosis 1"]);
   assert.match(page(project, "plan"), /^- \*\*T1, not done\./m);
 });
 

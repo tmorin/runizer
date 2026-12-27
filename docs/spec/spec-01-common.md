@@ -236,8 +236,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-40 | S | The loop counts the checks. It stops when one passes, when the maximum (section 6) is reached, or when it no longer progresses |
-| CG-41 | S | It no longer progresses when a failure is still there after its rework, or when something that had passed fails again. For a command, what is followed is each check, or each failing test when the command names them; for a review, each serious finding |
+| CG-40 | S | The loop counts the checks. It stops when one passes, or when the maximum (section 6) is reached |
 | CG-42 | V | From the second round, the reviewer states for each earlier finding whether it is still open, a serious one being closed or still serious, then looks at what changed first. A serious defect missed before may still be raised |
 | CG-43 | S | Only a serious finding causes a rework. The others are kept in the file; those that an accepted analysis leaves open are given to the author of the roadmap and to its reader |
 | CG-44 | S | A return from the verification is one task more, for one attempt (RN-55). No other loop starts inside a loop |
@@ -260,9 +259,9 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-50 | S | The diagnosis is launched with an agent that is neither the author nor the validator |
 | CG-51 | S | A direction, or a change of the plan, that is not allowed there is a malformed result |
 | CG-52 | S | A `replan` is judged by another agent before it is applied: `check` by `review-plan`, the others by a review of request. `retry` and `ask` are not (S-33): the work done again goes through its ordinary checks |
-| CG-53 | S | **It always ends.** Once for each subject: a `retry`, a `check` corrected. Once for a run: a `split` (a part never), a `scope`. Runs added: WV-66. And after three directions for a run without a task or a check that passes for the first time, the script asks the human. A direction already used up is malformed (CG-51). The **subject** is computed by the script, never named by an agent: the check `K` of the run that fails (for a task, the one it serves), "no test newly red", the document under review, the commit, or the work put back; for a question, also the right missing. A check corrected counts as the one it replaces (CG-C7) |
-| CG-54 | S | After a direction, the count of the loop starts again. After an answer of the human, so do the counts of CG-53 |
-| CG-55 | S | A `replan` refused by its validator is used up: the diagnosis is launched once more with the refusal. Refused again, only `retry` and `ask` are allowed there |
+| CG-53 | S | **It always ends.** Two directions in all for a run, and two for the steps of a wave, whatever they are (S-183); a `split` for a run only once, and never for a part. Runs added: WV-66. The next stop is for the human, with what stopped the work |
+| CG-54 | S | After a direction, the count of the loop starts again, and so do the returns of the verification. After an answer of the human, so does the count of CG-53. What the diagnosis closes goes to the next reader, who may open it again (CG-42), and is on the page |
+| CG-55 | S | A `replan` refused by its validator counts as a direction: the diagnosis is launched once more with the refusal, and may only `retry` or `ask` |
 | CG-56 | S | If the diagnosis itself cannot be obtained (CG-15, CG-46), the human is asked, by the script |
 
 ## 8. Escalation
@@ -448,7 +447,7 @@ Not settled before, open to correction:
 - The list of the set-up files of a harness belongs to its adapter (CG-24).
 - A test is code written by an agent, and is run before any review: CG-1A limits the commands, not what a test does. The harness and the set-up of the project remain the protection. The same for the packages that a technical analysis tries: its copy is not a sandbox.
 - The figures: 30 minutes of silence, 30 minutes between two tries of a harness unavailable, 10 seconds for the command that tells the human, 10 minutes and 2 hours for the tests (CG-AG).
-- The figures of CG-53: one `retry` for a subject, three directions without progress. To be corrected from the measures.
+- The figure of CG-53: two directions. To be corrected from the measures.
 - A broken chain is refused as a wrong form is: once more, then the loop stops (CG-15). One rule in place of two: on the 15 results of the try, the script refused none.
 - When only an exit code is known, the suite counts as one test (CG-AE).
 - A need found on the way is a small committed file (CG-09).

@@ -40,7 +40,7 @@ export function briefOf(job: Job): string {
   return [
     `# Your work: ${ASKED[activity]}`,
     BASE,
-    validator ? VALIDATOR : AUTHOR,
+    validator ? VALIDATOR : activity === "diagnosis" ? DIAGNOSIS : AUTHOR,
     `## Words and principles\n\n${ofWave(activity) || within ? `${WAVE}\n\n` : ""}${COMMON.words}`,
     validator ? `## How to verify\n\n${COMMON.verify}` : `## How to produce\n\n${COMMON.produce}`,
     ...GUIDE[activity],
@@ -76,6 +76,7 @@ const ASKED: Record<Activity, string> = {
   task: "do one task of a change, and write its tests",
   "read-task": "read the change of one task with fresh eyes",
   "light-work": "make the change, and write its tests",
+  diagnosis: "say why this work does not pass, and where to go now",
   verification: "read the change with fresh eyes, and say if it is what was asked",
 };
 const AROUND = `## Around the change\n\n${COMMON.around}`;
@@ -99,6 +100,7 @@ const GUIDE: Record<Activity, readonly string[]> = {
   task: [guide("task")],
   "read-task": toVerify("task"),
   "light-work": [guide("task")],
+  diagnosis: [guide("diagnosis")],
   verification: [guide("verification"), ...toVerify("task", "needs")],
 };
 /** A run alone starts from the need itself: its first call also finds the facts, the cause and what is around, and
@@ -141,6 +143,10 @@ You choose by the principles below, you mark what you chose, and you say what yo
 const VALIDATOR = `## Your role: validator
 
 You did not make this work. Judge the result against what was asked, and nothing else. Repair nothing, change no file of the project. When reading does not settle a doubt, try it: write your own example in the folder for tries, and run it. Show the place of each finding. To find nothing is a valid answer.`;
+
+const DIAGNOSIS = `## Your role: diagnosis
+
+You did neither this work nor its readings. Say why it does not advance, and give one direction. Do not do the work, and do not judge it again, but for the findings still open. Change no file of the project. Read it, and what is below.`;
 
 /** The guides serve every form of run: they may ask for more than this version can receive. */
 const FORM_WINS =

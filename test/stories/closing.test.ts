@@ -6,7 +6,7 @@ import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { page } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { K, needs, work } from "../tools/results.ts";
+import { ASK, K, needs, work } from "../tools/results.ts";
 import { END, objective, observed, PASS, ROADMAP, roadmap, run, STOP } from "../tools/wave.ts";
 
 type Seen = Readonly<Record<string, object>>;
@@ -212,10 +212,10 @@ test("WV-90 no run is done: no agent looks at a project that has not changed", (
   const project = new Project(t);
   const [asked] = run("one");
   const no = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
-  project.agentsAnswer(...READ, asked, no, STOP);
+  project.agentsAnswer(...READ, asked, no, { result: ASK }, STOP);
   const { stdout } = project.wave();
   assert.match(stdout, /objective not reached: r01 was given up.*; not true: C1, C4; not observed: C2$/m);
-  assert.equal(project.launches().length, 9);
+  assert.equal(project.launches().length, 10);
 });
 
 /** Every link of every page of the wave, from the folder of its page. */
@@ -240,7 +240,7 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
   const D3 = { type: "D", id: "D3", text: "Once", from: ["C2"], principle: 5, set_aside: [] };
   const free = { ...roadmap, statements: roadmap.statements.map((one) => ({ ...one, after: [] })) };
   project.agentsAnswer(
-    ...[...steps(C2_READ, free), ...run("one"), asked, no, last],
+    ...[...steps(C2_READ, free), ...run("one"), asked, no, { result: ASK }, last],
     ...[{ ...wrote_last, result: { ...work(), statements: [D3] } }, read, C2("yes"), { result: PASS }],
   );
   project.wave();
@@ -254,14 +254,14 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
     about("C1"),
     /^\*\*not reached\*\*[\s\S]*by \[r02\][^\n]*, given up: K1 not yet\n[\s\S]*did not see it pass/,
   );
-  assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L16\), .* \(L17\)/);
+  assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L17\), .* \(L18\)/);
   assert.doesNotMatch(said, /Not proven by a test/);
   assert.match(
     said,
     /not confirmed\n\n( *- .*\n)+- \[r03\]\(runs\/r03\/result\.md\): 1 in \[design\]\(runs\/r03\/design\.md\)/,
   );
   assert.match(said, /^- \[r03\]\(.*\): .* tokens read/m);
-  assert.doesNotMatch(said, /\| L(8|14) \|/);
+  assert.doesNotMatch(said, /\| L(8|15) \|/);
   assert.deepEqual(brokenLinks(project), []);
   // The page of a run begins with what it promised.
   assert.match(

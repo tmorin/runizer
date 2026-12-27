@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 9;
+export const JOURNAL_FORM = 10;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -38,7 +38,7 @@ export type SettingsRead = z.infer<typeof settingsRead>;
 /** The phases of a run that make its plan, before any code. */
 export const PLAN = ["needs", "design", "planning"] as const;
 export const ofPhase = (one: string): one is (typeof PLAN)[number] => PLAN.some((name) => name === one);
-export const PHASES = [...PLAN, "code", "verification", "closing"] as const;
+export const PHASES = [...PLAN, "code", "verification", "diagnosis", "closing"] as const;
 const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, of a wave, then of a task. */
 const anyState = z.enum([
@@ -60,7 +60,7 @@ export const SEARCH = ["test-command", "review-test-command"] as const;
 const OF_RUN = [
   ...SEARCH,
   ...(["needs", "design", "planning", "review-plan"] as const),
-  ...(["task", "read-task", "light-work", "verification"] as const),
+  ...(["task", "read-task", "light-work", "verification", "diagnosis"] as const),
 ] as const;
 export const isSearch = (activity: Activity): boolean => SEARCH.some((one) => one === activity);
 export type RunActivity = (typeof OF_RUN)[number];

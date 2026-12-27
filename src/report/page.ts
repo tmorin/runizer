@@ -1,6 +1,7 @@
 // How a run ended (RN-70), with its other pages, the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
   beforeCode,
+  directionOf,
   isOver,
   type Line,
   type LineOf,
@@ -109,6 +110,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
           ? ["", "Nothing is committed."]
           : []),
     ]),
+    ...section("Where it did not pass, and the direction taken", directionsOf(run)),
     ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
     ...section("Met on the way, not done when it was said", other),
     ...section("Put back after an agent that had to change nothing", undone),
@@ -123,6 +125,34 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
       run.within ? [] : afterwards(run, every),
     ),
   ];
+}
+
+/** What stopped the work, and what a fresh agent said of it (CG-50): followed, or left to the human. */
+function directionsOf({ directions, stuck, accepted }: Run): string[] {
+  const now = stuck && accepted.diagnosis ? [{ stuck, given: accepted.diagnosis }] : [];
+  return [...directions, ...now].flatMap(({ stuck, given }) => {
+    const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong, question } =
+      directionOf(given);
+    return [
+      `- **${stuck.phase}, ${given.launch}: ${direction}${goes_on_at ? `, at ${goes_on_at}` : ""}.** ${told(stuck.reason)}`,
+      `  - what shows it: ${told(shown_by)}`,
+      `  - learnt: ${told(learnt)}`,
+      ...(different ? [`  - different: ${told(different)}`] : []),
+      ...settled.map((one) => `  - ${told(one.finding)}, **${one.how}** by it: ${told(one.why)}`),
+      ...(check_wrong
+        ? [
+            `  - ${told(check_wrong.check)} is wrong: ${told(check_wrong.what)}. Right: ${told(check_wrong.right)}`,
+          ]
+        : []),
+      ...(question
+        ? [
+            `  - **to be answered: ${told(question.ask)}**`,
+            ...question.options.map((one) => `    - ${told(one.option)}: ${told(one.follows)}`),
+            `  - advised: ${told(question.advice)}`,
+          ]
+        : []),
+    ];
+  });
 }
 
 /** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */
@@ -312,7 +342,8 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
   let all = 0;
   const started = new Map<string, LineOf<"tests-started">>();
   const rows = lines.flatMap((line) => {
-    if (of === "task" && line.kind === "state" && line.task) task = line.to === "running" ? line.task : null;
+    if (of === "task" && line.kind === "state" && (line.task || line.phase))
+      task = line.to === "running" ? (line.task ?? null) : null;
     if (of === "run" && line.kind === "state") task = line.run ?? (line.of === "wave" ? null : task);
     const mine = task ? (byTask.get(task) ?? { ms: 0, read: [], written: [] }) : null;
     if (task && mine) byTask.set(task, mine);

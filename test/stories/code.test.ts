@@ -233,6 +233,8 @@ test("CG-88 a file that the human makes during the run is theirs too", (t) => {
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /held your work, not committed, changed: late\.txt/);
   assert.equal(project.read(`${project.local()}/saved/L2/late.txt`), "mine\n");
+  // No diagnosis: nothing of theirs is undone.
+  assert.equal(project.launches().length, 2);
 });
 
 test("CG-14 what an agent stages is not staged any more", (t) => {

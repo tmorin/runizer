@@ -13,9 +13,10 @@ export const isReadAlone = (work: WorkKind): boolean => work === "sensitive";
 /** It asks for a large model (CG-30). */
 export const isDelicate = (work: WorkKind | undefined): boolean => work === "hard" || work === "sensitive";
 
-export function modelFor(activity: Activity, profile: Profile, work?: WorkKind) {
-  const size_wanted = wanted(activity, work);
-  const size: Size = profile === "LOW" && size_wanted === "large" ? "medium" : size_wanted;
+/** `enlarged`: after the first direction of a run, whatever the profile (CG-32). */
+export function modelFor(activity: Activity, profile: Profile, work?: WorkKind, enlarged = false) {
+  const size_wanted = enlarged ? "large" : wanted(activity, work);
+  const size: Size = !enlarged && profile === "LOW" && size_wanted === "large" ? "medium" : size_wanted;
   // A high effort makes a smaller model better for little, and a large one hardly better (S-164).
   const effort: Effort = size === "large" ? "medium" : "high";
   return { size_wanted, size, effort };
@@ -23,6 +24,6 @@ export function modelFor(activity: Activity, profile: Profile, work?: WorkKind) 
 
 /** The table of spec-01, section 6. */
 function wanted(activity: Activity, work: WorkKind | undefined): Size {
-  if (ofWave(activity) || isDelicate(work)) return "large";
+  if (ofWave(activity) || activity === "diagnosis" || isDelicate(work)) return "large";
   return activity === "task" && work === "mechanical" ? "small" : "medium";
 }

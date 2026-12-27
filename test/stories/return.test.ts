@@ -21,7 +21,7 @@ test("RN-52 RN-55 CG-44 refused three times by the reader of the whole: no commi
   const run = project.runizer("start", "--run", "x");
   assert.match(
     run.stdout,
-    /Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\nNothing is committed/,
+    /Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\); and no direction was given: .*\nNothing is committed/,
   );
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   // What the reader wrote is put back: it may repair nothing (AG-20).

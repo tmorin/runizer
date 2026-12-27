@@ -88,7 +88,7 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   const { complete, sample } = state;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   if (!complete) return tests(state, "complete");
-  if (complete.problem) return stop("tests-not-green", `before any change, ${complete.problem}`);
+  if (complete.problem) return stop("project-not-ready", `before any change, ${complete.problem}`);
   if (!sample) return tests(state, "sample", complete.samples);
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
   // One for each suite: each has its own way to run one test.

@@ -136,3 +136,30 @@ export const readSteps = (steps: Readonly<Record<(typeof STEPS)[number], object>
 /** The needs of a run of a wave, judged with what it receives. */
 export const needsWithin = (value: unknown, run: string, steps: Parameters<typeof readSteps>[0]) =>
   judge("needs", value, { within: givenTo(run, readSteps(steps), [], []) }, NOWHERE);
+
+const told = { shown_by: "`src/total.js:1`", learnt: "the rounding is right", settled: [] };
+/** The diagnosis that sends the work back there, or that asks the human. */
+export const retry = (goes_on_at: string, fields: object = {}) => ({
+  ...result,
+  fields: {
+    ...{ ...told, direction: "retry", goes_on_at, different: "round once, at the end" },
+    ...{ check_wrong: null, question: null, ...fields },
+  },
+});
+/** `upheld`: the serious findings still open, that a direction must answer. */
+export const ask = (...upheld: string[]) => ({
+  ...result,
+  fields: {
+    ...{ ...told, direction: "ask", goes_on_at: null, different: null, check_wrong: null },
+    settled: upheld.map((finding) => ({ finding, how: "upheld", why: "it is so" })),
+    question: {
+      ask: "How many decimals?",
+      options: [
+        { option: "two", follows: "as today" },
+        { option: "three", follows: "the invoices change" },
+      ],
+      advice: "two: it is money",
+    },
+  },
+});
+export const ASK = ask();

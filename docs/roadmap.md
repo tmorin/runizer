@@ -48,7 +48,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| Diagnosis, change of the plan; a loop that no longer progresses (CG-41): the maximum stops it | 0.3 | a loop that stops, an author that hands back, a light run that is not light after all, a commit that a hook refuses: a run is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, the wave closes there, with the reason |
+| A change of the plan other than a check; the diagnosis of a commit that a hook refuses | 0.6 | a run that two directions did not help, or whose commit is refused, is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, the wave closes there, with the reason |
 | A command written by an agent, other than that of the tests (CG-1A) | 0.5 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command is run |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
@@ -127,7 +127,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | Version | Requirements |
 | --- | --- |
 | 0.2 | CG-A0, CG-AI |
-| 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, RN-34, AG-13, AG-21, FM-56 |
+| 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, RN-34, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-1A, RN-12, CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
 | 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-60, WV-62 to WV-66, WV-81, RN-03, RN-80 to RN-86, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |

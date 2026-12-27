@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { Project } from "../tools/project.ts";
-import { STEPS_OF_WAVE } from "../tools/results.ts";
+import { ASK, STEPS_OF_WAVE } from "../tools/results.ts";
 
 const { findings, cause, objective, solution, roadmap } = STEPS_OF_WAVE;
 /** A criterion that a rework will take out: nothing else cites it. */
@@ -30,7 +30,7 @@ const moves = (project: Project) =>
 test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two readers, and its page shows three runs", (t) => {
   const project = new Project(t);
   project.write("notes.txt", "mine");
-  project.agentsAnswer(...all, STOP);
+  project.agentsAnswer(...all, STOP, { result: ASK });
   const before = [project.git("rev-parse", "HEAD"), project.status(), project.git("branch")];
   const wave = project.wave();
   assert.match(wave.stdout, /^Wave \d{8}-let-users-export/);
@@ -40,7 +40,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(wave.stdout, /step 5, roadmap/);
   assert.match(
     wave.stdout,
-    /not reached: r01 was given up: needs: .*enough; r02 was not started: it needs r01; r03 .*\nRunizer committed nothing/,
+    /not reached: r01 was given up: needs: .*enough.*; r02 was not started: it needs r01; r03 .*\nRunizer committed nothing/,
   );
   assert.deepEqual(moves(project), [
     ...["analysing 1 launch-accepted", "analysing 2 result-accepted", "analysing 3 result-accepted"],
@@ -49,12 +49,13 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
       "analysing 5 result-accepted",
       "supervising result-accepted",
       "running its-turn",
-      "given-up handed-back",
+      ...["running handed-back", "given-up handed-back"],
       "closing runs-over",
       "closed closed",
     ],
   ]);
   const briefs = project.launches().map((one) => one.brief);
+  assert.match(briefs.pop() ?? "", /^### Where it is stuck$/m);
   assert.match(briefs.pop() ?? "", /^### This run$/m);
   assert.equal(briefs.length, 7);
   // Each step receives those before it, whole, and no other.
@@ -199,14 +200,14 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     },
     ...[{ result: roadmap }, rework({ on: "r01" }), { result: roadmap }],
     { result: { ...PASS, statements: [{ ...F1, on: "r01", status: "closed" }] } },
-    STOP,
+    ...[STOP, { result: ASK }],
   );
   const { stdout } = project.wave();
   assert.match(stdout, /step 6, the runs/);
   assert.deepEqual(activities(project), [
     ...["findings 1", "cause 1", "objective 1", "solution 1", "review-analysis 1"],
     ...["objective 2", "solution 2", "review-analysis 2", "roadmap 1", "review-roadmap 1"],
-    ...["roadmap 2", "review-roadmap 2", "needs 1"],
+    ...["roadmap 2", "review-roadmap 2", "needs 1", "diagnosis 1"],
   ]);
   assert.ok(moves(project).includes("analysing 3 rework"));
   assert.match(stdout, /step 3, objective, again: refused by its reader/);
@@ -231,7 +232,7 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
     .map((one) => one.brief.split("### Left open by the reader of the analysis")[1]);
   assert.deepEqual(
     left.map((one) => one?.match(/^- .*$/gm)?.[0]),
-    [...Array(8).fill(undefined), ...Array(4).fill(LEFT), undefined],
+    [...Array(8).fill(undefined), ...Array(4).fill(LEFT), undefined, undefined],
   );
   assert.equal(left[8]?.match(/^- /gm)?.length, 1);
   const page = project.read(`${project.runs()[0]}/wave.md`);

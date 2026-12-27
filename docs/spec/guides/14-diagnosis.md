@@ -19,9 +19,7 @@ Usual size: 10 lines.
 | --- | --- |
 | Is a right or an access missing? Is the aim itself against the facts? Would a wrong guess on what the human wants be costly? | `ask`: one question, two to four options, your advice |
 | Is the check itself false, or impossible, given what was asked? | `replan`, `check`: what is wrong in it. Never made weaker |
-| Was it already broken by a finished run? | `replan`, `repair`: the run at fault, and what shows it |
-| Does the work need what the run may not touch? | `replan`, `scope`: the scope corrected |
-| Are there several subjects, each of which would pass alone? Must a second repository change, or work come after an action? | `replan`, `split`: two or three parts in order, and the checks of each |
+| Can it only pass if the plan of the work itself changes: cut in parts, or a finished work repaired first? | `ask`: say which change you would make |
 | Otherwise | `retry`: from which step or phase, and what will be **different** this time |
 
 3. **A `retry` that changes nothing fails again.** It names another approach, back to the design; or upholds or closes each finding on which the author and the validator disagree; or makes a choice that was missing, by the principles, "not confirmed"; or, when only the difficulty is left, says so: the first `retry` of a run, or of the steps of a wave, brings the large model where the work goes on.
@@ -29,6 +27,6 @@ Usual size: 10 lines.
 
 ## Verify
 
-The script checks the form, and that the direction is allowed here. Another agent judges a `replan` (CG-52), with [request](15-request.md); a check corrected goes back to the review of the needs.
+Another agent reads a check that is corrected. What you close is given to the next reader, who may open it again.
 
-**Usual defects:** `retry` with the same advice in other words; a check called wrong because it disturbs; a split because the work is long; `ask` to be reassured.
+**Usual defects:** `retry` with the same advice in other words; a check called wrong because it disturbs; `ask` to be reassured.

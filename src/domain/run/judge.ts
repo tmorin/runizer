@@ -4,6 +4,7 @@ import type { RunActivity } from "../line.ts";
 import { type Instead, type Result, readAnswer } from "../result.ts";
 import type { Statements } from "../statements.ts";
 import { readWork, type Work } from "./code.ts";
+import type { WhereStuck } from "./direction.ts";
 import { type Needs, readNeeds } from "./needs.ts";
 import { ofPlan, PLAN_FORMS, type PlanActivity, type Planned } from "./plan.ts";
 import { readVerdict, type Verdict } from "./verdict.ts";
@@ -18,6 +19,8 @@ export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
   readonly tasks?: Readonly<Record<string, Planned<"task">>>;
   /** What the reading of the whole before this one said (CG-42). */
   readonly found?: Statements["F"];
+  /** Not returned either: where the run is stuck, for the diagnosis. */
+  readonly stuck?: WhereStuck;
   /** Of a run of a wave only: not returned, but received. */
   readonly within?: Within;
 };

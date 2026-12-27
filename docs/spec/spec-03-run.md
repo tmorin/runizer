@@ -39,10 +39,9 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | verification | every other check is yes, an action has no yes and is not allowed | `waiting` | the question was asked at the roadmap (WV-44) or at the planning (RN-35) |
 | verification | an action failed, or a check that depends on it says no | `waiting` | RN-46; comes before "a check is no" |
 | verification | a test or a criterion broken by an earlier run | diagnosis | CG-A9, WV-66 |
-| verification | light run, or run that came straight from its needs: the checks do not say what was asked | diagnosis | RN-52, RN-91 |
 | verification | a check is no, and the run came straight from its needs | diagnosis | RN-56 |
-| verification | a check is no, or a test is red because of the run | code | one task more, for all that was refused (RN-55) |
-| verification | returns used up, or no progress | diagnosis | |
+| verification | a check is no, or a test is red because of the run | code | one task more, for all that was refused (RN-55); its author hands back if a check itself is wrong, and this goes to the diagnosis |
+| verification | returns used up | diagnosis | |
 | retrospective | accepted, or dropped | closing | |
 | closing | everything is there, commit done | `done` | |
 | closing | something is missing | the phase concerned | a missing retrospective is only noted |
@@ -94,13 +93,13 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. A task waits only for tasks listed before it: so they exist, and form no cycle. No file is off limits. No task, nor the needs of a light run, names `docs/knowledge/`, `.runizer/` or a set-up file of a harness; what is really changed in the last two is seen after each launch (CG-24) |
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human was asked or accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan` or an answer of the human changes them, never weaker, and the new list is reviewed |
-| RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is kept in `local/` as advice, and the files are put back as at its start. When it goes on in its code, the tasks already passed stay in place. The numbers of tasks go on |
+| RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is set aside as advice (WV-51), and the files are put back as at its start: the tasks and what they proved hold no more, and what the tests said at its start holds again. When it goes on in its code, the files and the tasks already passed stay in place; from its verification, the direction is one task more (RN-55). The verification alone is made again only if every finding is closed. A light run then goes on in the full form; one that was too big never goes on at its code. No name of a task is given twice |
 | RN-35 | S | When the review passes, an action not yet asked about (WV-44) nor allowed by the settings (CG-6G), or judged different from what was asked or accepted, is asked about at once, with its exact command; this question replaces the one still open, if any. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
 
 ## 5. Code
 
-**States of a task:** `pending`, `running`, `passed`, `failed` (with the diagnosis, 0.3: until then the run is `given-up`).
+**States of a task:** `pending`, `running`, `passed`. One that stops stays `running` while the diagnosis looks at it.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -171,7 +170,7 @@ By the script alone, in this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-90 | S | Two calls of an author. The first gives the needs; the script sees what the checks say today (RN-11). The second gives design and planning in short, and the code, with one task |
-| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once it is known what they say today. If the verification finds that they do not say what was asked, the diagnosis is launched (S-168). Until 0.3, this makes one task more, like the rest (RN-55), and its author hands back if a check itself is wrong. A direction that leads to the needs or the design goes on there in the full form |
+| RN-91 | S | There is no review before the code. The verification is the only one, and does RN-52 in full. The checks and the requirements are frozen once it is known what they say today. If the verification finds that they do not say what was asked, this makes one task more, like the rest (RN-55): its author hands back if a check itself is wrong, and the diagnosis is launched. A direction that leads to the needs or the design goes on there in the full form |
 | RN-92 | S | The files the task may touch are named by the first call, with the checks (S-81); what goes beyond is listed for the verification |
 | RN-93 | A | If a real choice appears, stops and hands back, with the choice (AG-21) |
 | RN-94 | S | A second call that names an action, a contract, a data format, sensitive work, that touches more than five files, or that writes a check of its task that is a command other than a named test counts as handed back |

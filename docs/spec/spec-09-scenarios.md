@@ -119,7 +119,7 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 | 1 | The task T2 fails twice, the maximum in LOW. A diagnosis, by an agent that did neither the work nor its review: `replan`, the run is split | CG-40, CG-50 |
 | 2 | Two parts, r02a and r02b, read by one more agent. The work done is given to them as advice | RN-80 to RN-85, CG-52, WV-65 |
 | 3 | r02a is done. The check K3 of r02b fails: diagnosis `retry`, at its design, with what was learnt, and the large model until the design has passed | CG-32, CG-54, RN-34 |
-| 4 | K3 fails again: `retry` is used up for it, a part is not split, and nothing in the plan is wrong. Diagnosis `ask`: the human is told at once | CG-53, WV-45 |
+| 4 | K3 fails again: a part is not split, and nothing in the plan is wrong. The second diagnosis, and the last, says `ask`: the human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
 | 6 | The human answers "go on", with an advice. The attempts start from zero | CG-64, spec-02 §5 |
 | 7 | K3 stops it again: "go on" is not offered any more | EN-51 |

@@ -9,6 +9,7 @@ export { briefOf, type Job } from "./brief.ts";
 export {
   changeText,
   criteriaText,
+  directionText,
   doubtsText,
   type Failure,
   leftText,
@@ -19,6 +20,7 @@ export {
   reworkText,
   runText,
   stepText,
+  stuckText,
   taskAgainText,
   taskText,
 } from "./inputs.ts";

@@ -1,6 +1,8 @@
 // Accepted results, put in words for the next launch.
 
 import {
+  type Activity,
+  type Direction,
   everyOne,
   type LineOf,
   type Needs,
@@ -8,8 +10,10 @@ import {
   type Returned,
   type Run,
   reached,
+  reads,
   type Statement,
   type Statements,
+  type WhereStuck,
   type Within,
   type Work,
 } from "../domain/index.ts";
@@ -143,7 +147,14 @@ export const taskAgainText = (
 /** What an author receives to do its work again: it repairs what exists (CG-32). */
 export const reworkText = (mine: Accepted, findings: Statements["F"], taken: readonly string[]): string =>
   [
-    "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is. What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
+    ...(findings.some((one) => one.severity === "serious")
+      ? [
+          "Another agent has read your result of the round before, below, and refused it. Correct what its findings say, here or because an accepted result above changed; leave the rest as it is.",
+        ]
+      : [
+          "Your result of the round before is below. No reader refused it: what must change is in the direction above, or comes from an accepted result that changed.",
+        ]),
+    "What stays keeps its name; the name of what you take out is never used again. Return the whole result.",
     `**What was found:**\n\n${lines(findings)}`,
     `**Names already given in the rounds before, never to be given to something new:** ${taken.join(", ") || "none"}`,
     `**Your result:**\n\n${stepText(mine)}`,
@@ -152,9 +163,46 @@ export const reworkText = (mine: Accepted, findings: Statements["F"], taken: rea
 /** What a reader receives the second time (CG-42). */
 export const readAgainText = (findings: Statements["F"], changed: readonly string[]): string =>
   [
-    "This work was read before, and corrected since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step or its phase. Then read what changed. New findings are numbered after the last one.",
+    "This work was read before, and done again since. First answer each finding below that is open: return it with its name, `status` being `closed` or `open`; if the statement it is on was taken out, `on` names its step or its phase. Then read what changed. New findings are numbered after the last one.",
     `**Found before:**\n\n${lines(findings)}`,
     `**Changed since, added or taken out,** statements then fields: ${changed.join(", ") || "none"}`,
+  ].join("\n\n");
+
+/** What the diagnosis receives, beside what was asked and what was made (CG-50). */
+export const stuckText = (
+  { phase, reason, places, open }: WhereStuck,
+  { rounds, words }: { readonly rounds: readonly string[]; readonly words: string },
+): string =>
+  [
+    `**It stopped at:** ${phase}. **Why:** ${reason}`,
+    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}`,
+    `**Findings still open, to be upheld or closed:**\n\n${lines(open)}`,
+    `**What was refused on the way, in order:**\n\n${rounds.join("\n") || "nothing else"}`,
+    ...(words ? [`**The end of what the test command said:**\n\n${quoted(words)}`] : []),
+  ].join("\n\n");
+
+/** What every launch that follows receives of a direction: its author, then its reader, who may think otherwise. */
+export const directionText = (
+  { shown_by, learnt, different, settled }: Direction,
+  { reason, kept }: { readonly reason: string; readonly kept: string | null },
+  activity: Activity,
+): string =>
+  [
+    `This run was stuck: ${reason}. An agent that did neither the work nor its readings has looked for the cause.`,
+    `**What it saw:** ${shown_by}`,
+    `**What was learnt:** ${learnt}`,
+    `**What must be different now:** ${different}`,
+    ...(settled.length > 0 ? [`**The findings that were open:**\n\n${lines(settled)}`] : []),
+    ...(kept
+      ? [
+          `**The work made before is put back.** It is kept in \`${kept}\`, as advice only: \`git show\` reads it if it is a reference of git.`,
+        ]
+      : []),
+    activity === "diagnosis"
+      ? "It was followed, and the work is stuck again: say something else."
+      : reads(activity)
+        ? "It is an opinion, not a proof. A finding that it closed and that you see true is a finding again."
+        : "Follow it, unless what you see in the project says that it is wrong: then say so.",
   ].join("\n\n");
 
 const lines = (all: readonly object[]): string =>
@@ -250,9 +298,15 @@ export interface Changed {
   readonly must_stay: readonly string[];
   /** The commit from which the run started. */
   readonly start: string;
-  /** One task among others, that have changed files too: how many of its checks are tests. `null`: the whole run. */
-  readonly tests: number | null;
+  /** One task among others, that have changed files too: how many of its checks are tests. `null`: the whole run,
+   * seen green. Nothing: it is stuck, and why is said elsewhere. */
+  readonly tests: number | null | undefined;
 }
+
+const seenBy = (tests: number | null): string =>
+  tests !== null
+    ? `${tests > 0 ? "The tests of its checks were run by their names, and pass" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
+    : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.";
 
 /** What the author says that it did, and what the script saw: the second wins (RN-51). */
 export function changeText(
@@ -282,10 +336,8 @@ export function changeText(
           `**Put back by the script,** for neither the plan nor the author names them: ${changed.taken_out.map((one) => JSON.stringify(one)).join(", ")}. If the change needs one of them, that is a serious finding.`,
         ]
       : []),
-    `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${changed.tests !== null ? ", by the tasks before this one too" : ""}; read the files added.`,
-    changed.tests !== null
-      ? `${changed.tests > 0 ? "The tests of its checks were run by their names, and pass" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
-      : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.",
+    `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${typeof changed.tests === "number" ? ", by the tasks before this one too" : ""}; read the files added.`,
+    ...(changed.tests === undefined ? [] : [seenBy(changed.tests)]),
     ...(changed.missing.length > 0
       ? [
           `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${changed.missing

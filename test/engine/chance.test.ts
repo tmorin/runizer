@@ -6,6 +6,7 @@ import {
   type Activity,
   decide,
   isOver,
+  judge,
   type Line,
   type LineContent,
   type LineOf,
@@ -73,6 +74,25 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
       const statements = bad ? [...old, { ...FINDING, id: number }] : old;
       return verdict({ outcome: bad ? "rework" : "pass", statements, fields: { answers } });
     }
+    case "diagnosis": {
+      const { stuck, needs: asked } = resultsOf(now);
+      const { places = [], open = [] } = stuck ?? {};
+      const goes_on_at = bad ? null : on(places);
+      const how = goes_on_at === "verification" || chance() < 0.5 ? "closed" : "upheld";
+      const settled = open.map(({ id }) => ({ finding: id, how, why: "seen" }));
+      // Without its needs, no check can be wrong.
+      const check = asked?.statements.K[0]?.id;
+      const replan = bad && check !== undefined && chance() < 0.5;
+      const told = { shown_by: "a.js:1", learnt: "a", settled };
+      const direction = goes_on_at ? "retry" : replan ? "replan" : "ask";
+      const options = ["a", "b"].map((option) => ({ option, follows: "c" }));
+      const fields = {
+        ...{ ...told, direction, goes_on_at, different: goes_on_at && "another way" },
+        check_wrong: replan ? { check, what: "a", right: "b" } : null,
+        question: direction === "ask" ? { ask: "a", options, advice: "b" } : null,
+      };
+      return { ...{ outcome: "done", reason: "", question: null, statements: [] }, fields };
+    }
     case "review-analysis":
       return bad ? refused(["findings", "cause", "objective", "solution"]) : PASS;
     case "review-roadmap":
@@ -130,6 +150,7 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
       const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
       if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
       const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
+      if (activity === "diagnosis" && now.what === "run") mustBeRight(result, now);
       return passed ? [judged, { kind: "accepted", launch, activity, result }] : [judged];
     }
     case "test": {
@@ -153,6 +174,12 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
   }
 }
 
+/** What chance says is what the script would accept. */
+function mustBeRight(result: object, run: Run): void {
+  const said = judge("diagnosis", result, resultsOf(run), null as never);
+  assert.ok("returned" in said, JSON.stringify(said));
+}
+
 /** Nothing of a run is committed unless its last reader, after its last change, had nothing against it. */
 function mustBeAccepted(run: Run): void {
   const { complete, checks } = run;
@@ -172,7 +199,7 @@ function play(what: "run" | "wave", game: Game, chance: () => number): State {
     assert.ok(state);
     const action = decide(state, resultsOf);
     if (!action) return state;
-    assert.ok(state.launches <= (what === "run" ? 25 : 40), "more launches than the limits allow");
+    assert.ok(state.launches <= (what === "run" ? 40 : 70), "more launches than the limits allow");
     const now = moving(state);
     if (action.do === "commit" && now.what === "run") mustBeAccepted(now);
     for (const one of lineOf(action, now, chance, game)) add(one);

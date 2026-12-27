@@ -9,10 +9,11 @@ import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
+import { isItsOwn, mayTurn } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
-import { checksOfTask, plannedFiles, RETURNS, TRIES } from "./tasks.ts";
+import { checksOfTask, RETURNS, TRIES, touched } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
@@ -31,11 +32,23 @@ export type Action =
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
+  const action = goesOn(run, results);
+  if (action?.do !== "write" || action.line.kind !== "state" || action.line.to !== "given-up") return action;
+  const { line } = action;
+  // No diagnosis of a diagnosis: what stopped the work is what the human reads first.
+  if (run.stuck && !results.diagnosis && isItsOwn(line.why, run))
+    return givenUp(run.stuck.why, `${run.stuck.reason}; and no direction was given: ${line.subject}`);
+  if (!mayTurn(run, line)) return action;
+  return write({ ...line, to: "running", phase: "diagnosis" });
+}
+
+function goesOn(run: Run, results: Results): Action | null {
   const { needs, work, verdict } = results;
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
   if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase && ofPhase(run.phase)) return testsReady(run, results) ?? plan(run, run.phase, results);
+  if (run.phase === "diagnosis") return turn(run, results);
   if (run.phase === "code") {
     if (run.full || run.added.length > 0) return tasks(run, results);
     return work ? afterCode(run, work) : launch(run, "light-work");
@@ -48,6 +61,23 @@ export function decide(run: Run, results: Results): Action | null {
   }
   // Nothing to change: no commit (RN-71).
   return run.changed?.count ? { do: "commit", line: DONE } : write(DONE);
+}
+
+/** A fresh agent says where the work goes on; its direction is followed, or told to the human. */
+function turn(run: Run, results: Results): Action {
+  const { diagnosis } = results;
+  const { stuck } = run;
+  if (!stuck) throw new Error("a diagnosis, and nothing is stuck");
+  if (!diagnosis) return launch(run, "diagnosis");
+  const { goes_on_at, different, question, check_wrong } = diagnosis.fields;
+  if (goes_on_at === null) {
+    const asks = question ? question.ask : `${check_wrong?.check} is wrong: ${check_wrong?.what}`;
+    return givenUp(stuck.why, `${stuck.reason}. The diagnosis: ${asks}`);
+  }
+  if (ofPhase(goes_on_at) && run.began && !run.put_back) return { do: "put-back" };
+  if (goes_on_at === "code" && stuck.phase === "verification" && !repair(run))
+    return write(oneMore(run, results, `Do what the diagnosis says, and nothing else:\n${different}`));
+  return write(begins("running", goes_on_at, "retry"));
 }
 
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
@@ -106,25 +136,36 @@ const repair = ({ added, tasks: done }: Run): Statement<"T"> | undefined =>
  * all is verified again. Its returns used up, the run stops.
  */
 function returned(run: Run, results: Results, why: string, refused: readonly string[]): Action {
-  const { added, changed } = run;
+  const { added, added_before } = run;
   const said = refused.join("; ");
   const again = added.length > 0 ? `verified ${added.length + 1} times, and still refused: ` : "";
-  const files = [...new Set([...plannedFiles(results), ...(changed?.files.map((one) => one.path) ?? [])])];
   // Without any code nor any file named, nothing says what a repair may touch.
-  if (!changed || files.length === 0 || added.length >= RETURNS) return givenUp(why, again + said);
+  if (touched(run, results).length === 0 || added.length - added_before >= RETURNS)
+    return givenUp(why, again + said);
+  return write(
+    oneMore(
+      run,
+      results,
+      `Settle what the verification of the whole change refused, and nothing else:\n${refused.map((one) => `- ${one}`).join("\n")}`,
+    ),
+  );
+}
+
+/** One task more, made by the script. */
+function oneMore(run: Run, results: Results, text: string): LineContent {
+  const { added } = run;
   const taken = [...(results.used ?? []), ...(results.planning?.statements.T ?? []).map((one) => one.id)];
   let number = 1;
   while ([...taken, ...added.map((one) => one.id)].includes(`T${number}`)) number += 1;
-  return write({
+  return {
     kind: "statement-written",
     statement: {
-      ...{ type: "T", id: `T${number}` },
-      text: `Settle what the verification of the whole change refused, and nothing else:\n${refused.map((one) => `- ${one}`).join("\n")}`,
-      files,
+      ...{ type: "T", id: `T${number}`, text },
+      files: touched(run, results),
       ...{ from: [], after: [], work: "other" },
       check: { read: "the whole change", why: "all is verified again after it" },
     },
-  });
+  };
 }
 
 /** The test of one check, run alone; then what it answers. */

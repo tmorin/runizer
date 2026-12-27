@@ -4,6 +4,7 @@ import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } 
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
+import type { Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
 
@@ -42,8 +43,28 @@ export interface Run extends Common, Tested {
   readonly kept_in: string | null;
   /** The complete pass made before the code. */
   readonly departure: string | null;
-  /** What they answered before the code. */
+  /** Its branch is made: until then, the project is where it was. */
+  readonly branched: boolean;
+  /** While a diagnosis looks for another way (CG-50). */
+  readonly stuck: Stuck | null;
+  /** The directions followed, each with what stopped the work then. */
+  readonly directions: readonly Followed[];
+  /** After the first one, the authors have a large model until their loop ends (CG-32). */
+  readonly enlarged: boolean;
+  /** The tasks added before the last direction: the returns are counted from there (CG-54). */
+  readonly added_before: number;
+  /** Names of tasks made by the script, for a code that is undone: never given again. */
+  readonly gone: readonly string[];
+  /** What they answered before the code, and the complete pass that they were looked for in. */
   readonly before: Run["checks"];
+  readonly complete_before: Run["complete"];
+}
+
+/** A direction followed: what stopped the work, and where what it put back is kept. */
+export interface Followed {
+  readonly stuck: Stuck;
+  readonly given: LineOf<"accepted">;
+  readonly kept: string | null;
 }
 
 export interface Task {
@@ -58,8 +79,18 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   ...newly(created),
   ...UNTESTED,
   ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
-  ...{ task: null, tasks: {}, read: [], added: [], began: null, departure: null, before: {} },
-  ...{ why: null, put_back: false, kept_in: null },
+  ...{
+    task: null,
+    tasks: {},
+    read: [],
+    added: [],
+    began: null,
+    departure: null,
+    before: {},
+    complete_before: null,
+  },
+  ...{ why: null, put_back: false, kept_in: null, branched: false },
+  ...{ stuck: null, directions: [], enlarged: false, added_before: 0, gone: [] },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -85,7 +116,12 @@ export function evolve(run: Run, line: Line): Run {
     case "checked":
       return checked(run, line);
     case "statement-written":
-      if (run.phase !== "verification" || run.launch || run.tests || run.state !== "running")
+      if (
+        !["verification", "diagnosis"].includes(run.phase ?? "") ||
+        run.launch ||
+        run.tests ||
+        run.state !== "running"
+      )
         throw impossible(run, line);
       return { ...run, added: [...run.added, line.statement] };
   }
@@ -129,6 +165,13 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
       committed: line.why === "commit-changed",
     };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
+  if (line.phase === "diagnosis") {
+    const { phase } = run;
+    if (phase === null || phase === line.phase || phase === "closing") throw impossible(run, line);
+    const stuck = { phase, why: line.why, reason: line.subject ?? "" };
+    return { ...run, ...{ launch: null, refused: null, tests: null, phase: line.phase, stuck } };
+  }
+  if (run.phase === "diagnosis" && line.to === "running") return turned(run, line);
   const back = PLAN.find(
     (one, index) => one === line.phase && PLAN.slice(index).some((now) => now === run.phase),
   );
@@ -148,9 +191,59 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
     const { verification: said, ...accepted } = run.accepted;
     return { ...now, accepted, read: said ? [...run.read, said] : run.read };
   }
-  if (line.phase === "code") return { ...now, before: run.checks };
+  if (line.phase === "code")
+    return {
+      ...{ ...now, before: run.checks, complete_before: run.complete },
+      ...{ branched: true, enlarged: false },
+    };
   // What was seen task by task is seen again on the whole; without any code, what was seen at the start holds.
-  return line.phase === "verification" && run.began ? { ...now, checks: {} } : now;
+  if (line.phase !== "verification") return now;
+  return { ...now, branched: true, enlarged: false, ...(run.began ? { checks: {} } : {}) };
+}
+
+/** The work goes on where the diagnosis says, and its loop is counted again (CG-54). */
+function turned(run: Run, line: LineOf<"state"> & Line): Run {
+  const { phase } = line;
+  const { diagnosis: given, ...accepted } = run.accepted;
+  const { stuck, began, added } = run;
+  const kept = began && ofPhase(phase ?? "") ? run.kept_in : null;
+  if (!phase || !stuck || !given || run.launch) throw impossible(run, line);
+  const now: Run = {
+    ...{ ...run, phase, accepted, readings: 0, stuck: null, added_before: added.length },
+    ...{ directions: [...run.directions, { stuck, given, kept }], enlarged: run.directions.length === 0 },
+  };
+  if (ofPhase(phase)) return replanned(now, phase, stuck);
+  const { verification: said, ...others } = accepted;
+  if (phase !== "code" && phase !== "verification") throw impossible(run, line);
+  if (stuck.phase === "verification")
+    return {
+      ...{ ...now, accepted: others, read: said ? [...run.read, said] : run.read },
+      // Without any code, what was seen at the start holds.
+      ...(phase === "verification" && began ? { checks: {} } : {}),
+    };
+  if (phase !== "code" || stuck.phase !== "code") throw impossible(run, line);
+  // Its files stay: who does it again goes on from there.
+  return run.task ? { ...backTo(now, "task"), task: { ...run.task, attempt: 1, failed: [] } } : now;
+}
+
+/** Another plan: the code made from the one before is undone, and nothing of it holds any more (RN-34). */
+function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
+  if (run.began && !run.put_back) throw new Error("a plan is made again, and the code is still there");
+  const { began, before, complete_before } = run;
+  const { "light-work": light, task, "read-task": _read, verification: _said, ...accepted } = run.accepted;
+  const undone = [light, task, ...Object.values(run.tasks)].filter((one) => one !== undefined);
+  const coded = !ofPhase(stuck.phase);
+  return {
+    ...backTo({ ...run, accepted, replaced: [...run.replaced, ...undone] }, phase),
+    // Its needs were not enough for a light run (RN-91).
+    ...{ full: run.full || phase !== "needs" || coded },
+    ...{ gone: [...run.gone, ...run.added.map((one) => one.id)] },
+    ...{ task: null, tasks: {}, read: [], added: [], added_before: 0 },
+    ...{ began: null, changed: null, put_back: false, before: {} },
+    // The files are those of the start again: what was seen on them then holds, and is not run once more.
+    ...(began ? { complete: complete_before } : {}),
+    checks: phase === "needs" ? {} : began ? before : run.checks,
+  };
 }
 
 /** One task at a time: begun, done again after a failure, passed (spec-03, section 5). */
@@ -167,7 +260,15 @@ function movedTask(run: Run, line: LineOf<"state"> & Line): Run {
   if (to === "running") return { ...backTo(run, "task"), task: { ...task, attempt: task.attempt + 1 } };
   if (to !== "passed") throw impossible(run, line);
   const read = said ? [...run.read, said] : run.read;
-  return { ...run, accepted: others, earlier: {}, task: null, tasks: { ...tasks, [id]: gave }, read };
+  return {
+    ...run,
+    accepted: others,
+    earlier: {},
+    task: null,
+    tasks: { ...tasks, [id]: gave },
+    read,
+    enlarged: false,
+  };
 }
 
 /** The last reading of the whole change, even when a repair was asked after it. */
@@ -180,5 +281,5 @@ export const readBefore = ({ read }: Pick<Run, "read">): LineOf<"accepted"> | un
 export const leavesFiles = ({ state, began, put_back }: Run): boolean =>
   state === "given-up" && began !== null && !put_back;
 
-/** Its branch is made just before its code: until then, the project is where it was. */
-export const beforeCode = ({ phase }: Run): boolean => phase === null || ofPhase(phase);
+/** Its branch is made just before its first code: until then, the project is where it was. */
+export const beforeCode = ({ branched }: Run): boolean => !branched;

@@ -6,6 +6,7 @@ import { AUTHOR, type Form, REVIEW, type Read } from "../form.ts";
 import { path, text, texts } from "../statements.ts";
 import { suiteForm } from "../suite.ts";
 import { did, subject } from "./code.ts";
+import { directionFields } from "./direction.ts";
 import { otherNeeds } from "./needs.ts";
 
 /** Asked by a guide or by the specifications, and used by a later version: not refused, not read. */
@@ -52,6 +53,7 @@ export const PLAN_FORMS = {
     fields: z.strictObject(did),
   },
   "read-task": REVIEW,
+  diagnosis: { outcomes: ["done"], kinds: [], fields: directionFields },
 } as const satisfies Record<string, Form>;
 
 export type PlanActivity = keyof typeof PLAN_FORMS;

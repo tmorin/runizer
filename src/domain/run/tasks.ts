@@ -5,6 +5,7 @@ import { type Check, nameOf } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, type Needs } from "./needs.ts";
+import type { Run } from "./state.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
 export const TRIES: Record<Profile, number> = { LOW: 2, HIGH: 3 };
@@ -48,3 +49,7 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
 /** The files that the plan names. */
 export const plannedFiles = ({ needs, planning }: Returned): readonly string[] =>
   planning ? planning.statements.T.flatMap((one) => one.files) : (needs?.fields.files ?? []);
+
+/** What a repair of the whole may touch: nothing when no code was written. */
+export const touched = ({ changed }: Pick<Run, "changed">, results: Returned): string[] =>
+  changed ? [...new Set([...plannedFiles(results), ...changed.files.map((one) => one.path)])] : [];

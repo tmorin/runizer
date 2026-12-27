@@ -87,7 +87,7 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-51 | S | For a run, a question `go-on` that comes back with the same subject (CG-53) is not offered "go on" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
+| EN-51 | S | For a run, a question `go-on` that comes back at the same place, the same task, check or document, is not offered "go on" again (`spec-02-wave.md`, section 5): without this, an assistant who always says "go on" makes a wave that never ends. For the steps of the wave, "correct" is always offered: each new turn needs a new answer of the human |
 
 ## 7. What was tried
 

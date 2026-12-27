@@ -178,7 +178,7 @@ export const stopped = ({ created, state }: Common, why: string, subject: string
         ...{ to: created.what === "run" ? "given-up" : "closing", why, subject },
       };
 
-/** A wrong form is asked once more (CG-15). No diagnosis: another failure stops all, and says why. */
+/** A wrong form is asked once more (CG-15). Another failure stops the work, and says why. */
 export function afterLaunch(state: Common, { started, ended, changed, judged }: Launch): LoopAction {
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   const { launch: name, activity, restore, may_change } = started;

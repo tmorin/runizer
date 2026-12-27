@@ -13,6 +13,8 @@ export function readingsIn(lines: readonly Line[]): string[] {
   return lines.flatMap((line) => {
     if (line.kind === "checked" && !isTrue(line.answer)) no.push(line.check);
     if (line.kind === "launch-started") no = [];
+    // The work has left the tasks.
+    if (line.kind === "state" && line.phase) task = "";
     if (line.kind === "state" && line.task) {
       task = line.to === "running" ? `${line.task}, ` : "";
       const refused = line.why === "rework" ? no : [];
