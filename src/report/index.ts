@@ -13,7 +13,7 @@ import {
   WAVES,
 } from "../domain/index.ts";
 import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
-import { toSettle } from "./suites.ts";
+import { notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
@@ -78,7 +78,7 @@ function sayContent(line: LineContent): string | null {
     case "tests-started":
       return `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
     case "tests-ended":
-      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}`;
+      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}${notGreen(line)}`;
     case "checked":
       return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
     case "accepted":

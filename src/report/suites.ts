@@ -1,6 +1,6 @@
 // What the human is told of the test command that they did not give (CG-A0).
-import { isOver, isTried, type Results, type State, type Suite } from "../domain/index.ts";
-import { code, section, told } from "./words.ts";
+import { isOver, isTried, type LineOf, type Results, type State, type Suite } from "../domain/index.ts";
+import { code, section, shown, told } from "./words.ts";
 
 /** Any text in quotes of JSON is the same text in YAML. */
 const linesFor = (suites: readonly Suite[]): string[] => [
@@ -32,6 +32,27 @@ export function toSettle(work: State): string[] {
     ...linesFor(tried ? settings.test : [TO_FILL]).map((one) => `    ${one}`),
   ];
 }
+
+const listed = (names: readonly string[]) => [...new Set(names)].map((one) => `- ${code(one)}`);
+/** On the page: the names that count against nobody, all of them; of a wave that is over, those still so (CG-A8). */
+export const alreadySo = ({ known }: State): string[] => [
+  ...section("Tests already red before the work, and that no run answers for", listed(known?.red ?? [])),
+  ...section("Unstable tests: red, then green, on the same files", listed(known?.unstable ?? [])),
+];
+
+/** Said as soon as they are seen. */
+export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =>
+  Object.entries({
+    "already red": known?.red ?? [],
+    unstable: known?.unstable ?? [],
+    "red before, green now": fixed,
+  })
+    .filter(([, names]) => names.length > 0)
+    .map(
+      ([what, names]) =>
+        `\n    ${what} (${names.length}): ${shown(names.slice(0, 10).join(", "))}${names.length > 10 ? "…" : ""}`,
+    )
+    .join("");
 
 /** On the page: where it comes from, and what no test of it will ever see. */
 export function searchOf(work: State, results: Results): string[] {

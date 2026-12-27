@@ -11,7 +11,7 @@ import {
   stopped,
   write,
 } from "./loop.ts";
-import { beforeWork, type TestAction, type Tested } from "./tests.ts";
+import { beforeWork, isNotReady, type TestAction, type Tested } from "./tests.ts";
 
 /** Nothing once the tests are green, and one can be run alone. */
 export function testsReady(state: Common & Tested, results: Results): LoopAction | TestAction | null {
@@ -31,7 +31,7 @@ export function testsReady(state: Common & Tested, results: Results): LoopAction
   }
   const next = beforeWork(state);
   // Found by an agent, and it does not do what was said of it: a round. Red tests are not a fault of the command.
-  const failed = next?.do === "write" && next.line.kind === "state" && !state.complete?.failed;
+  const failed = next?.do === "write" && next.line.kind === "state" && !isNotReady(state);
   return failed && state.accepted["test-command"] && attempt < READINGS ? again(next.line.subject) : next;
 }
 
@@ -48,5 +48,5 @@ export const isSearchedAgain = (state: Common & Tested, { from, to, why }: LineO
 export const searchedAgain = <S extends Common & Tested>(state: S, { subject }: LineOf<"state">): S => ({
   ...backTo(state, "test-command"),
   created: { ...state.created, settings: { ...state.created.settings, test: [] } },
-  ...{ complete: null, sample: null, lasted_ms: null, tried: subject ?? null },
+  ...{ complete: null, sample: null, known: null, lasted_ms: null, tried: subject ?? null },
 });

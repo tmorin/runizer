@@ -25,7 +25,7 @@ import {
 } from "../domain/index.ts";
 import { documentsOf, warnings } from "./documents.ts";
 import { isTrue, readingsIn } from "./readings.ts";
-import { searchOf } from "./suites.ts";
+import { alreadySo, searchOf } from "./suites.ts";
 import { code, seconds, section, shown, told } from "./words.ts";
 
 /** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
@@ -94,6 +94,8 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
       needs ? demandsOf(lines, run, needs, tasks, results.within?.promised) : ["No check was written."],
     ),
     ...section("Tests", testsRun(every, run)),
+    // Those of a wave are on its own page.
+    ...(run.within ? [] : alreadySo(run)),
     ...searchOf(run, all),
     ...section("What changed", [
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
@@ -138,6 +140,9 @@ function testsRun(lines: readonly Line[], { created, departure, complete }: Run)
   const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
   return [
     `Before the change: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
+    ...(complete?.fixed?.length
+      ? ["", `Red before, and green now: ${complete.fixed.map(code).join(", ")}.`]
+      : []),
   ];
 }
 

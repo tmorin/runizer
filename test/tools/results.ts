@@ -9,6 +9,7 @@ export const NOWHERE = {
   need: "",
   textOf: (path: string) => (path === "src/total.js" ? "export const total" : undefined),
   closed: () => false,
+  known: null,
 };
 export const N = {
   ...{ type: "N", id: "N1", text: "The total has two decimals", from: [] },

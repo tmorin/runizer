@@ -21,7 +21,7 @@ import {
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
 import { afterwards, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
 import { readingsIn } from "./readings.ts";
-import { searchOf } from "./suites.ts";
+import { alreadySo, searchOf } from "./suites.ts";
 import { code, section, told } from "./words.ts";
 
 /** A run that has begun, with what its agents returned. */
@@ -125,6 +125,8 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       (findings?.fields.not_observed ?? []).map((one) => `- ${told(one)}`),
     ),
     ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),
+    ...alreadySo(wave),
+    ...section("Red before the work, and repaired", repaired(wave)),
     ...searchOf(wave, all),
     ...section("Left by an agent", left),
     ...section("Put back after an agent that had to change nothing", undone),
@@ -197,6 +199,13 @@ function proofAtTheEnd({ id }: Named, { checks, accepted, runs }: Wave, lines: r
 const notProven = (made: Made): string[] =>
   made.flatMap(([run, { needs }]) =>
     run.state === "done" ? unproven(run, needs).map((one) => `- ${toRun(nameOfRun(run))}: ${told(one)}`) : [],
+  );
+
+const repaired = ({ runs }: Wave): string[] =>
+  runs.flatMap((run) =>
+    run.state === "done"
+      ? (run.complete?.fixed ?? []).map((one) => `- ${code(one)}, by ${toRun(nameOfRun(run))}`)
+      : [],
   );
 
 /** How it ended, then why. */

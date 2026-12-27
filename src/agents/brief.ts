@@ -2,6 +2,7 @@
 import {
   type Activity,
   isSearch,
+  type Known,
   mayChange,
   ofPlan,
   ofWave,
@@ -23,6 +24,8 @@ export interface Job {
   readonly settings: SettingsRead;
   /** This run is one of a wave: its demands, its facts and what is around are already known. */
   readonly within: boolean;
+  /** The tests that were not green before the work. */
+  readonly known: Known | null;
   /** The branch and the commit from where the run starts. */
   readonly from: string;
   /** Accepted results given as inputs, each under its title. */
@@ -151,12 +154,12 @@ const OUTER = `One JSON object, with these five keys and no other:
 - \`fields\`: the rest, as below.
 - \`question\`: always \`null\` here.`;
 
-function jobText({ activity, need, settings, from, inputs, refused }: Job): string {
+function jobText({ activity, need, settings, known, from, inputs, refused }: Job): string {
   return [
     "## This launch",
     ...(isSearch(activity) ? [] : [`**The need, as the human wrote it:**\n\n${quoted(need)}`]),
     `**The project** is the current folder. The work starts from ${from}.`,
-    ...(isSearch(activity) ? [SEARCHED] : [testsText(settings)]),
+    ...(isSearch(activity) ? [SEARCHED] : [testsText(settings, known)]),
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
     ...(["needs", "findings", "test-command"].includes(activity) ? [FIRST] : []),
     ...(settings.instruction
@@ -169,8 +172,30 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
 
 const SEARCHED =
   "**Before any work** in this project, a script must know how its tests are run. The work itself is of others.";
-const testsText = ({ test }: SettingsRead): string =>
-  `**Tests.** ${test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`;
+/** Enough to know them; the script knows them all. */
+const MOST_NAMES = 100;
+const named = (all: readonly string[]): string => {
+  const names = [...new Set(all)];
+  const more = names.length - MOST_NAMES;
+  return `${names
+    .slice(0, MOST_NAMES)
+    .map((one) => JSON.stringify(one))
+    .join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
+};
+const testsText = ({ test }: SettingsRead, known: Known | null): string =>
+  [
+    `**Tests.** ${test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`,
+    ...(known?.red.length
+      ? [
+          `**Already red before this work,** twice on the same files (${known.red.length}): ${named(known.red)}. They count against nobody. Repair one only if a check names it, and never weaken nor take out one. A cause that you see goes in \`other_needs\`, if your form has it.`,
+        ]
+      : []),
+    ...(known?.unstable.length
+      ? [
+          `**Unstable,** red then green on the same files, or the contrary (${known.unstable.length}): ${named(known.unstable)}. They prove nothing: no check may name them.`,
+        ]
+      : []),
+  ].join("\n\n");
 
 /** Known before the plan is paid (CG-B9): the harness says no only when it is asked. */
 const FIRST = `**Before anything else,** write a file of one word in \`${TRIES_IN}/\`, with the tool that writes files. Those who will write the code need this right. If it is refused, hand back at once, and say so.`;

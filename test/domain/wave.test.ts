@@ -163,6 +163,32 @@ test("CG-AG only a pass that proved something says how long the tests take, from
   assert.deepEqual(lasted(...run, ...pass("P2", 20, null)), [20, 20]);
 });
 
+test("CG-A8 a red test that a run has repaired counts for the next runs; not if this run was given up", () => {
+  const known = { red: ["old", "older"], unstable: ["moody"] };
+  const pass = (tests: string, more: object): LineContent[] => [
+    { ...exampleOf("tests-started"), tests },
+    { ...exampleOf("tests-ended"), tests, ...more } as LineContent,
+  ];
+  const begins = (run: string) =>
+    ({ ...exampleOf("state"), run, commit: "c1", why: "its-turn" }) as LineContent;
+  const next = (to: "done" | "given-up") => {
+    const ends = { kind: "state", of: "run", from: "running", to, why: "x" } as LineContent;
+    const steps = [...toTheEnd.slice(1), moves("analysing", "supervising"), begins("r01")];
+    const lines = [
+      first,
+      ...pass("P1", { known }),
+      ...steps,
+      ...pass("P2", { fixed: ["old"] }),
+      ends,
+      begins("r02"),
+    ];
+    const state = after(created, ...lines);
+    return state?.what === "wave" ? state.runs.at(-1)?.known : null;
+  };
+  assert.deepEqual(next("done"), { ...known, red: ["older"] });
+  assert.deepEqual(next("given-up"), known);
+});
+
 test("CG-29 a reader of a wave closes only what was found before", () => {
   const { statements, ...review } = EXAMPLES["review-roadmap"];
   const closed = {

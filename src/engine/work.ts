@@ -36,6 +36,7 @@ import {
   isReadAlone,
   isSearch,
   judge,
+  type Known,
   type LineContent,
   LOCAL,
   longest,
@@ -43,6 +44,7 @@ import {
   modelFor,
   moving,
   namesTaken,
+  newlyRed,
   ofPart,
   type Part,
   plannedFiles,
@@ -62,6 +64,8 @@ import {
   type TestsSeen,
   TRIES_IN,
   together,
+  tooMany,
+  twice,
   WAVES,
   type WorkKind,
   whyNotAbsent,
@@ -134,7 +138,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "launch":
       return doLaunch(begun, state, results, action);
     case "judge":
-      return doJudge(begun, state.created.need, results, action);
+      return doJudge(begun, state, results, action);
     case "test":
       return doTests(begun, state, action);
     case "look-up": {
@@ -184,19 +188,27 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const before = (state.what === "run" && state.changed?.after) || (await takePoint(top));
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
-  const ran: TestsSeen[] = [];
+  const ran: (TestsSeen & { readonly known?: Known })[] = [];
+  const first = scope === "complete" && state.known === null;
   const most_ms = longest(state);
   let absent: string | null = null;
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
     const mark = `${state.created.id}/${tests}`;
-    const one = await runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
-    ran.push(one);
+    const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
+    const one = await pass();
+    // Before the work, what is red is looked at once more: it says nothing of what will be changed (CG-A7).
+    const again = first && one.failed.length > 0 && whyNotGreen(one) === null;
+    ran.push(again ? twice(one, await pass()) : one);
     absent ??= scope === "sample" ? whyNotAbsent(await runTests(top, suite, ABSENT, mark, most_ms)) : null;
     if (scope === "check" && [...one.passed, ...one.failed].includes(name)) break;
   }
   const suites = ran.map((one) => journal.clean(one));
   const seen = together(suites);
+  const known = {
+    red: suites.flatMap((one) => one.known?.red ?? []),
+    unstable: suites.flatMap((one) => one.known?.unstable ?? []),
+  };
   const duration_ms = elapsed();
   const put_back = await doOthers(begun, state, { tests, before });
   // The first that did not end well says it for all, one that did not end at all before the others.
@@ -209,8 +221,10 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   );
   const never = suites.findIndex((one, index) => one.stopped && whys[index]);
   const at = never >= 0 ? never : whys.findIndex((why) => why !== null);
-  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? absent ?? rewrites(state, put_back);
-  journal.leaveWords(suites[at]?.words ?? "");
+  const newly = scope === "complete" && state.known ? newlyRed(seen.failed, state.known) : null;
+  const problem =
+    (whys[at] ?? newly)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(known) ?? rewrites(state, put_back);
+  journal.leaveWords((suites[at] ?? (newly ? bad : undefined))?.words ?? "");
   journal.add({
     ...{ kind: "tests-ended", tests, duration_ms, exit: bad ? bad.exit : 0 },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
@@ -220,6 +234,9 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
           samples: suites.map((one, index) =>
             sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
           ),
+          ...(first
+            ? problem === null && { known }
+            : { fixed: (state.known?.red ?? []).filter((name) => seen.passed.includes(name)) }),
         }
       : {}),
     problem,
@@ -269,7 +286,7 @@ async function doLaunch(
   const tried = [state.tried, ...(activity === "test-command" ? [journal.words] : [])].filter(Boolean);
   const brief = briefOf({
     activity,
-    ...{ need, settings, within: Boolean(results.within) },
+    ...{ need, settings, known: state.known, within: Boolean(results.within) },
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
       ...(results.within ? [{ title: "This run", text: runText(results.within) }] : []),
@@ -474,14 +491,15 @@ const CLOSED = ["docs/knowledge", ".runizer", ...SET_UP.files];
 
 async function doJudge(
   { top, journal }: Begun,
-  need: string,
+  state: State,
   before: Results,
   { launch: name, activity }: Of<"judge">,
 ): Promise<void> {
   const judged = judge(activity, journal.raw(name), before, {
-    need,
+    need: state.created.need,
     // What Runizer wrote there holds the need and every result: any words would be found.
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
+    known: state.known,
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
@@ -504,7 +522,7 @@ async function doJudge(
 }
 
 /** The results accepted so far, read again from their lines: the state is nowhere else (CG-01). */
-function resultsOf(state: State): Results {
+export function resultsOf(state: State): Results {
   const within = state.what === "run" && state.within;
   if (!within) return ownOf(state);
   const wave = { ...readAll(within.accepted), used: usedIn(within.replaced) };

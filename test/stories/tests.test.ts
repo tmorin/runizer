@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { result } from "../../src/agents/example.ts";
 import { Project, SETTINGS } from "../tools/project.ts";
-import { E, K, N, needs, PLAN_OF_RUN } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, PLAN_OF_RUN, verdict, work } from "../tools/results.ts";
 
 const answers = (project: Project) =>
   project
@@ -25,9 +25,9 @@ test("RN-11 each check is looked for in the tests that passed at the start, and 
 
 const ENDS: [string, (project: Project) => void, RegExp][] = [
   [
-    "tests red before the work",
+    "every test red before the work",
     (project) => project.write("src/total.js", "export const total = () => 1;\n"),
-    /before any change, tests are red: total of nothing, total of one price/,
+    /before any change, too many tests are red: none passes, total of nothing, total of one price/,
   ],
   [
     "a command that writes no report",
@@ -356,4 +356,92 @@ test("CG-1A a result file that a link leads out of the project is neither writte
   other.write("junit.xml", "of somebody else");
   leaves();
   assert.equal(readFileSync(join(other.top, "junit.xml"), "utf8"), "of somebody else");
+});
+
+/** One test always red, and one that is red every other time. */
+const OLD = `import assert from "node:assert";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+
+test("an old one", () => assert.equal(1, 2));
+test("a moody one", () => {
+  const mark = process.env.HOME + "/mood";
+  if (existsSync(mark)) return rmSync(mark);
+  writeFileSync(mark, "");
+  assert.fail("not today");
+});
+`;
+const withOld = (t: TestContext) => {
+  const project = new Project(t);
+  project.write("test/old.test.js", OLD);
+  project.commit();
+  return project;
+};
+
+test("CG-A7 CG-A8 a project with a red test and an unstable one gets its change, and both are told to all", (t) => {
+  const project = withOld(t);
+  project.agentsAnswer(...ALL_WELL);
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(
+    stdout,
+    /P1: 2 passed, 2 failed[^\n]*\n\s+already red \(1\): an old one\n\s+unstable \(1\): a moody one/,
+  );
+  assert.match(stdout, /Done\.\nOne commit/);
+  for (const { brief } of project.launches()) {
+    assert.match(brief, /Already red before this work[^\n]*"an old one"/);
+    assert.match(brief, /Unstable[^\n]*"a moody one"/);
+  }
+  assert.match(
+    page(project),
+    /already red before the work[^#]*- `an old one`[\s\S]*Unstable tests[^#]*- `a moody one`/,
+  );
+});
+
+test("CG-A8 RN-50 a test that the run breaks is caught beside those already red", (t) => {
+  const project = withOld(t);
+  const wrong = { ...FILES, "src/total.js": "export const total = () => 0.3;\n" };
+  project.agentsAnswer({ result: needs() }, { result: work(), files: wrong });
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /tests are red: total of nothing, total of one price\n/);
+  assert.doesNotMatch(stdout, /tests are red:[^\n]*old/);
+});
+
+test("CG-A7 a check cannot name an unstable test; it may name one already red, and the page says that it is repaired", (t) => {
+  const project = withOld(t);
+  const naming = (name: string) =>
+    needs({ statements: [N, E, { ...K, see: { test: `test/old.test.js › ${name}` } }] });
+  const repaired = { "test/old.test.js": OLD.replace("equal(1, 2)", "equal(2, 2)") };
+  project.agentsAnswer(
+    { result: naming("a moody one") },
+    { result: naming("an old one") },
+    { result: work(), files: repaired },
+    { result: verdict() },
+  );
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(project.launches()[1]?.brief ?? "", /a moody one[^\n]* is red, then green/);
+  assert.deepEqual(answers(project), ["K1 not-yet", "K1 yes"]);
+  assert.match(stdout, /red before, green now \(1\): an old one/);
+  assert.match(page(project), /Red before, and green now: `an old one`/);
+});
+
+test("CG-A7 CG-A9 of two suites, only the one with red tests is run twice, and a name red there hides none elsewhere", (t) => {
+  const project = new Project(t);
+  web(project);
+  const counted = (file: string, more = "") =>
+    project.write(
+      file,
+      `import { appendFileSync } from "node:fs";\nappendFileSync(process.env.HOME + "/${file.replaceAll("/", "-")}", "x");\n${project.read(file)}${more}`,
+    );
+  counted("web/more/page.test.js", 'test("total of nothing", () => { throw new Error("old"); });\n');
+  counted("test/total.test.js");
+  project.write(".gitignore", "junit.xml\nout/\n");
+  project.commit();
+  const files = { "src/total.js": "export const total = () => 2;\n" };
+  project.agentsAnswer({ result: needs() }, { result: work(), files });
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /P1: 2 passed, 1 failed[^\n]*\n\s+already red \(1\): total of nothing\n/);
+  assert.match(stdout, /tests are red: total of nothing\b/);
+  // A complete pass before and after, one test to try and one that does not exist; and the second look.
+  const ran = (name: string) => readFileSync(join(project.env["HOME"] ?? "", name), "utf8").length;
+  assert.deepEqual([ran("test-total.test.js"), ran("web-more-page.test.js")], [4, 5]);
 });

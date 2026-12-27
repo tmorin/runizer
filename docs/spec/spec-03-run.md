@@ -32,7 +32,6 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | planning | review passes, a check cannot run | needs | one round (CG-1A) |
 | planning | review asks for a rework | the earliest phase with a serious finding | the phases after it are redone; one count for the three (CG-47) |
 | code | a task passes, others remain | code | next task |
-| code | the loop of a task that repairs a test of the list stops, and no check needs this test | code | its work is undone, the test stays on the list (CG-A8) |
 | code | every task passed | verification | |
 | needs | what no agent may change is needed (CG-24) | `waiting` | the human is asked, without diagnosis |
 | verification | every check is yes, no action remains | retrospective, or closing if it was already made | RN-04 |
@@ -116,7 +115,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-50 | S | Runs, without stopping at the first failure: every check that is a command, the criteria (CG-A2), the tests, partial or complete (CG-A3) |
+| RN-50 | S | Runs, without stopping at the first failure: every check that is a command, the criteria (CG-A2), the tests, partial or complete (CG-A3). Only what is newly red counts (CG-A9) |
 | RN-51 | S | **Puts back, with a copy, what a finished work changed and that nobody names,** neither the plan nor its author: a build or a test left it. The readers and the page are told. Not touched, and left to the reader: what an earlier try left, refused on its form or not finished; a rule of what git ignores. Nothing is put back when a file of the human was touched, but one that a pass of the tests had written (EN-39) (CG-88); a set-up file stops the run (CG-24). Lists: files changed outside the plan; tests that passed before the code and that no pass shows now, whether removed, renamed or ignored; the tests that the plan protects. A test that proved a check and no longer runs is on it. What a changed test is still worth, only the reader can say |
 | RN-52 | V | One fresh agent reads the change not read yet, answers the checks by reading, and judges the list. For a light run, or one that comes straight from its needs, also: do the checks say what the roadmap, or the human, asked for? For every run: does the change hold something that no check and no task asks for? Does it write again what the project already has? Pieces that look alike but follow different rules stay separate. For a test changed: was the code or the test wrong, and is its intention kept? Does the test command still run every test, if a file that it runs or reads has changed? |
 | RN-53 | V | Answers `yes`, `no` or `cannot tell`, with the place that shows it. `cannot tell` counts as no |

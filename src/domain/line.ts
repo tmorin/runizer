@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 8;
+export const JOURNAL_FORM = 9;
 
 const time = z.iso.datetime({ precision: 3 });
 const launchName = z.string().regex(/^L[1-9]\d*$/);
@@ -246,6 +246,10 @@ const contents = [
     seen: z.array(z.string()),
     /** One name that passed, to try the way to run one test. */
     samples: z.array(z.string()).optional(),
+    /** Of the first pass that is good: the names that say nothing of the work to come (CG-A8). */
+    known: z.strictObject({ red: z.array(z.string()), unstable: z.array(z.string()) }).optional(),
+    /** Of a later one: those that were red, and pass. */
+    fixed: z.array(z.string()).optional(),
     /** Why this pass proves nothing. */
     problem: z.string().nullable(),
   }),

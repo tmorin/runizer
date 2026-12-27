@@ -3,8 +3,12 @@ import { test } from "node:test";
 import {
   longest,
   nameOf,
+  newlyRed,
   sampleOf,
   type TestsSeen,
+  together,
+  tooMany,
+  twice,
   whyNotAbsent,
   whyNotGreen,
   whyNotSeen,
@@ -18,9 +22,8 @@ test("CG-A0 all the tests are green only with an exit 0, a report, a name that p
     assert.match(whyNotGreen({ ...green, exit }) ?? "", /cannot run$/);
     assert.match(whyNotSeen({ ...green, exit }) ?? "", /cannot run$/);
   }
-  assert.match(whyNotGreen({ ...green, exit: 1 }) ?? "", /ends with 1, and no test failed/);
+  assert.match(whyNotGreen({ ...green, exit: 1 }) ?? "", /ends with 1, and no red test/);
   assert.match(whyNotGreen({ ...green, reported: false }) ?? "", /no report/);
-  assert.match(whyNotGreen({ ...green, failed: ["b"] }) ?? "", /red: b/);
   assert.match(whyNotGreen({ ...green, passed: [] }) ?? "", /names no test/);
   assert.equal(whyNotSeen({ ...green, exit: 1 }), null);
 });
@@ -45,4 +48,36 @@ test("CG-AG a command that was stopped is no departure, and is not the way to ru
   assert.equal(whyNotGreen(stopped), "stopped after 10 min");
   assert.equal(whyNotSeen(stopped), "stopped after 10 min");
   assert.equal(whyNotAbsent(stopped), "stopped after 10 min");
+});
+
+const known = { red: ["old"], unstable: ["early", "late"] };
+test("CG-A7 red twice is already red, once only is unstable, and neither counts afterwards", () => {
+  const first = { ...green, exit: 1, passed: ["a", "late"], failed: ["old", "early"] };
+  const both = twice(first, { ...first, passed: ["a", "early"], failed: ["old", "late"] });
+  assert.deepEqual(both.known, known);
+  assert.deepEqual(both.passed, ["a"]);
+  assert.equal(whyNotGreen(both), null);
+  assert.equal(newlyRed(["old", "late"], known), null);
+  assert.equal(newlyRed(["old", "a"], known), "tests are red: a");
+});
+
+test("CG-A9 a second test of the same name, in another suite or another file, is not hidden by the red one", () => {
+  const { failed } = together([
+    { passed: ["b"], failed: ["old"] },
+    { passed: [], failed: ["old"] },
+  ]);
+  assert.equal(newlyRed(failed, known), "tests are red: old");
+  assert.equal(newlyRed(failed, { red: ["old", "old"], unstable: [] }), null);
+  const first = { ...green, exit: 1, failed: ["old", "old"] };
+  assert.deepEqual(twice(first, { ...first, failed: ["old"] }).known, { red: ["old"], unstable: ["old"] });
+});
+
+test("CG-A7 no list from a second pass that cannot be believed, nor from too many red tests; and no red test explains a crash", () => {
+  const first = { ...green, exit: 1, failed: ["old"] };
+  assert.match(whyNotGreen(twice(first, { ...first, reported: false })) ?? "", /no report/);
+  assert.match(whyNotGreen({ ...first, passed: [] }) ?? "", /^too many tests are red: none passes, old$/);
+  assert.match(whyNotGreen({ ...first, exit: 134 }) ?? "", /ends with 134, and no red test/);
+  const names = (many: number) => Array.from({ length: many }, (_, index) => `t${index}`);
+  assert.equal(tooMany({ red: names(999), unstable: ["x"] }), null);
+  assert.match(tooMany({ red: names(1000), unstable: ["x"] }) ?? "", /red: 1000, and 1 unstable.*: t0, t1/);
 });

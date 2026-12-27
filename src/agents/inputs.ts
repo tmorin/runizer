@@ -285,7 +285,7 @@ export function changeText(
     `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${changed.tests !== null ? ", by the tasks before this one too" : ""}; read the files added.`,
     changed.tests !== null
       ? `${changed.tests > 0 ? "The tests of its checks were run by their names, and pass" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
-      : "All the tests were run on these files, and pass. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.",
+      : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.",
     ...(changed.missing.length > 0
       ? [
           `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${changed.missing
@@ -293,7 +293,7 @@ export function changeText(
             .map((one) => JSON.stringify(one))
             .join(
               ", ",
-            )}. Renamed, taken out, or run no more: each one is justified by what was asked, or is a serious finding.`,
+            )}. Renamed, taken out, run no more, or in a file that does not load any more, which the script cannot tell when other tests were red before: each one is justified by what was asked, or is a serious finding.`,
         ]
       : []),
     ...(changed.must_stay.length > 0

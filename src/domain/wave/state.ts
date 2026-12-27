@@ -4,7 +4,7 @@ import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly, s
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
-import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
+import { evolveTests, isOfTests, stillKnown, type Tested, UNTESTED } from "../tests.ts";
 
 export interface Wave extends Common, Tested {
   readonly what: "wave";
@@ -113,11 +113,16 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   );
 }
 
+/** The files are as it left them: those of a run given up are not there any more. */
+const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done");
+
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
   const { created, accepted, replaced, runs, launches, passes, sample, lasted_ms } = wave;
-  // What the last pass showed on the files as they are: those of a run given up are not there any more.
-  const { complete } = runs.findLast((one) => one.state === "done") ?? wave;
+  // What the last pass showed on the files as they are.
+  const from = lastDone(wave) ?? wave;
+  const { complete } = from;
+  const known = stillKnown(from);
   const { main } = created.repositories;
   const last = runs.at(-1);
   const taken = runs.some((one) => one.within?.run === line.run);
@@ -132,7 +137,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   };
   const run: Run = {
     ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
-    ...{ launches, passes, complete, sample, lasted_ms, departure: complete?.tests ?? null },
+    ...{ launches, passes, complete, sample, known, lasted_ms, departure: complete?.tests ?? null },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
 }
@@ -202,7 +207,8 @@ function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<
     earlier: {},
   };
   // Something was committed since the pass of the start: it says nothing any more (CG-8B).
-  return { ...now, ...over, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
+  const known = stillKnown(lastDone(wave) ?? wave);
+  return { ...now, ...over, known, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
 }
 
 /** Forward, or back for a rework (WV-10). Another document begins with the last step. */

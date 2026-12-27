@@ -27,7 +27,7 @@ const ANYWHERE = {
 };
 
 const job = (activity: Job["activity"], within = false): Job => ({
-  ...{ activity, within },
+  ...{ activity, within, known: null },
   need: "The total is wrong\nsince Monday",
   settings: {
     harness: null,

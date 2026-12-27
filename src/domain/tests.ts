@@ -13,19 +13,27 @@ export interface Tested {
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
   readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
+  /** The tests that were not green before the work: red twice on the same files, or once only (CG-A7). `null`: not seen yet. */
+  readonly known: Known | null;
   /** How long the last complete pass that proved something took, whatever changed since. */
   readonly lasted_ms: number | null;
   /** What each check, or each criterion of a wave, answered on the files as they are (CG-8B). */
   readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
 }
+export type Known = NonNullable<LineOf<"tests-ended">["known"]>;
 export const UNTESTED: Tested = {
   passes: 0,
   tests: null,
   complete: null,
   sample: null,
+  known: null,
   lasted_ms: null,
   checks: {},
 };
+
+/** What is left of it after a pass: one that was repaired counts like any other from then on. */
+export const stillKnown = ({ known, complete }: Pick<Tested, "known" | "complete">): Known | null =>
+  known && { ...known, red: known.red.filter((name) => !complete?.fixed?.includes(name)) };
 
 const TEST_KINDS = ["tests-started", "tests-ended"] as const;
 type TestsLine = Extract<Line, { kind: (typeof TEST_KINDS)[number] }>;
@@ -42,7 +50,7 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   if (scope === "complete") {
     // One that broke at once says nothing of how long they take.
     const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
-    return { ...state, tests: null, complete: line, lasted_ms };
+    return { ...state, tests: null, complete: line, known: line.known ?? state.known, lasted_ms };
   }
   if (scope === "sample") return { ...state, tests: null, sample: { names, ended: line } };
   return { ...state, tests: { ...state.tests, ended: line } };
@@ -75,7 +83,7 @@ export const tests = (
   names: readonly string[] = [],
 ): TestAction => ({ do: "test", tests: `P${passes + 1}`, scope, names });
 
-/** The tests are green, and one can be run alone: seen before any token is spent. */
+/** The tests can be believed, and one can be run alone: seen before any token is spent. */
 export function beforeWork(state: Common & Tested): LoopAction | TestAction | null {
   const { complete, sample } = state;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
@@ -84,16 +92,19 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   if (!sample) return tests(state, "sample", complete.samples);
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
   // One for each suite: each has its own way to run one test.
-  if (isTried(state)) return null;
+  if (isShown(state)) return null;
   const missing = sample.names.filter((name) => !sample.ended.seen.includes(name));
   const tried = `test.one does not show the test it is asked for; tried with: ${(missing.length > 0 ? missing : sample.names).join(", ")}`;
   return stop("one-test-not-seen", tried);
 }
 
+/** Nothing can be made here, and the command is not at fault. */
+export const isNotReady = ({ complete }: Tested): boolean => complete?.problem?.startsWith(TOO_MANY) ?? false;
+
 /** The command works here: its tests may be red. */
-export const isTried = ({ complete, sample }: Tested): boolean =>
-  (complete?.failed ?? 0) > 0 ||
-  (sample !== null && !sample.ended.problem && sample.ended.seen.length === sample.names.length);
+export const isTried = (state: Tested): boolean => isNotReady(state) || isShown(state);
+const isShown = ({ sample }: Tested): boolean =>
+  sample !== null && !sample.ended.problem && sample.ended.seen.length === sample.names.length;
 
 /** What a complete pass says of one test: at the end of a wave, a red one of this name is enough to refuse it. */
 export function saidBy(pass: unknown, name: string, at_the_end: boolean): LineOf<"checked">["answer"] {
@@ -133,11 +144,13 @@ export interface TestsSeen {
   readonly words: string;
 }
 
-/** What several files, or several suites, say of the tests: a name that is red in one of them did not pass. */
+/** What several files, or several suites, say of the tests: a name that is red in one of them did not pass, and is there as
+ * many times as it is red. */
 export function together(all: readonly Pick<TestsSeen, "passed" | "failed">[]) {
-  const failed = new Set(all.flatMap((one) => one.failed));
+  const failed = all.flatMap((one) => one.failed);
+  const red = new Set(failed);
   const passed = new Set(all.flatMap((one) => one.passed));
-  return { passed: [...passed].filter((name) => !failed.has(name)), failed: [...failed] };
+  return { passed: [...passed].filter((name) => !red.has(name)), failed };
 }
 
 /** `see.test` is "<file> › <name>": the runner knows the name (spec-06, section 8). */
@@ -146,13 +159,53 @@ export function nameOf(test: string): string {
   return rest.length === 0 ? first : rest.join(" › ");
 }
 
-/** The words of the command stay on the machine (FM-09). Why all the tests cannot be the departure of a run, or nothing. */
+/** The names of the first list that are not in the second, each counted: a second test of the same name is another test. */
+const beyond = (names: readonly string[], others: readonly string[]): string[] => {
+  const left = [...others];
+  return names.filter((name) => {
+    const at = left.indexOf(name);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+};
+
+/** What two passes on the same files say, the second made because the first had red ones (CG-A7). */
+export function twice(first: TestsSeen, second: TestsSeen): TestsSeen & { readonly known: Known } {
+  if (whyNotGreen(second) !== null) return { ...second, known: { red: [], unstable: [] } };
+  const once = beyond(first.failed, second.failed);
+  const red = beyond(first.failed, once);
+  const unstable = [...once, ...beyond(second.failed, first.failed)];
+  const failed = [...red, ...unstable];
+  const passed = [...new Set([...first.passed, ...second.passed])].filter((name) => !failed.includes(name));
+  return { ...first, passed, failed, known: { red, unstable } };
+}
+
+/** The project or the machine is not ready, and the command is not at fault. */
+const TOO_MANY = "too many tests are red";
+const firstOnes = (names: readonly string[]): string => [...new Set(names)].slice(0, 5).join(", ");
+/** Beyond, nobody would read their names. */
+const MOST_KNOWN = 1000;
+export const tooMany = ({ red, unstable }: Known): string | null =>
+  red.length + unstable.length > MOST_KNOWN
+    ? `${TOO_MANY}: ${red.length}, and ${unstable.length} unstable, ${MOST_KNOWN} in all at most: ${firstOnes([...red, ...unstable])}…`
+    : null;
+
+/** Of all the suites: what was not green before the work does not count (CG-A9). */
+export function newlyRed(failed: readonly string[], known: Known): string | null {
+  const names = beyond(failed, [...known.red, ...known.unstable]);
+  return names.length > 0 ? `tests are red: ${firstOnes(names)}` : null;
+}
+
+/** Why a complete pass of one suite proves nothing, or nothing; its red tests are looked at apart. The words of the command
+ * stay on the machine (FM-09). */
 export function whyNotGreen({ exit, passed, failed, reported, stopped }: TestsSeen): string | null {
   if (stopped) return stopped;
   if (exit === null || exit === 126 || exit === 127) return "the test command cannot run";
   if (!reported) return "the test command wrote no report";
-  if (failed.length > 0) return `tests are red: ${failed.slice(0, 5).join(", ")}`;
-  if (exit !== 0) return `the test command ends with ${exit}, and no test failed`;
+  if (passed.length === 0 && failed.length > 0) return `${TOO_MANY}: none passes, ${firstOnes(failed)}`;
+  // From 128, it broke down: red tests do not explain it.
+  if (exit !== 0 && (failed.length === 0 || exit >= 128))
+    return `the test command ends with ${exit}, and no red test says why`;
   return passed.length === 0 ? "the report names no test" : null;
 }
 
@@ -176,6 +229,19 @@ export function whyNotSeen({ exit, stopped }: TestsSeen): string | null {
  * what the shell starts, which may read it a second time, as a pattern for `+`; and a hyphen in front would make it an option.
  */
 export const SPEAKABLE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.,:/=@%›-]*$/u;
+
+/** An unstable test proves nothing, whatever it says at the end (CG-A7). */
+export const namesUnstable = (
+  all: readonly (Named & { readonly see: See })[],
+  known: Known | null,
+): string[] =>
+  all.flatMap(({ id, see }) =>
+    "test" in see && known?.unstable.includes(nameOf(see.test))
+      ? [
+          `${id}: see.test: ${JSON.stringify(nameOf(see.test))} is red, then green, on the same files: it proves nothing. Name another test, or a reading`,
+        ]
+      : [],
+  );
 
 /** The tests named by a criterion or a check that no command may be given. */
 export const namesRefused = (all: readonly (Named & { readonly see: See })[]): string[] =>

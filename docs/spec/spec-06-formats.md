@@ -396,7 +396,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` when it stands for another one; until 0.3, only a task (RN-55) | the chain, the tasks |
-| `tests-started`, `tests-ended` | repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; tests by result, or the file that lists them | the clock, the list to repair |
+| `tests-started`, `tests-ended` | repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; numbers by result, `raw/` having the names; the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7; the answer, its date, how it came | what waits |
@@ -410,7 +410,6 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `pushed` | repository, branch, refused or not | git |
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
-| `test-to-repair` | the test, `added` or `removed`, why | CG-A8 |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
 | `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 

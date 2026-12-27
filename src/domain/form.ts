@@ -28,7 +28,7 @@ export const REVIEW = {
 } as const satisfies Form;
 
 /** How a task that serves no check is seen. */
-const ownWays = (tasks: Statements["T"]) =>
+export const ownWays = (tasks: Statements["T"]) =>
   tasks.flatMap(({ id, from, check }) => ("length" in check ? [] : [{ id, from, see: check }]));
 
 /** The form only: what a result says of the others is not looked at here. */

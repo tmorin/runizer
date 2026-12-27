@@ -165,7 +165,7 @@ The suite lasts one hour. Two tests are red, one is unstable. Four runs.
 | # | What happens | Rules |
 | --- | --- | --- |
 | 1 | No duration is known: one complete pass as soon as the test command is accepted. The three tests go on the list | CG-A3, CG-A7, CG-A8 |
-| 2 | One red test and the unstable one concern r01: it repairs them, the unstable one in its cause, and it passes ten times. The other red one concerns no run: it stays on the list, named on the page | CG-A8, CG-A7 |
+| 2 | A check of r01 names one of the red tests: it repairs it, and the page says so. The other two count against nobody, and are named on the page | CG-A8, CG-A7 |
 | 3 | r01, r02: partial tests, no longer than the work itself. The page shows a debt | CG-A5, CG-A6 |
 | 4 | At r03 the agents have worked four hours since the last complete pass: a new one. A test is newly red. Run again in a copy made ready, it was green before the wave, and already red before r03 | CG-A3, CG-A9 |
 | 5 | Diagnosis: `replan`, r01 is at fault. A run is added and goes first; r03 waits, then goes on at its verification | CG-52, WV-62, WV-66 |

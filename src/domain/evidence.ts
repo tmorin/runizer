@@ -3,6 +3,7 @@
 import type { Around } from "./around.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
 import { everyOne, type Statement, type Statements } from "./statements.ts";
+import type { Known } from "./tests.ts";
 
 /** What the script looks at to believe an agent. */
 export interface Seen {
@@ -11,6 +12,8 @@ export interface Seen {
   readonly textOf: (path: string) => string | undefined;
   /** The knowledge, and what sets up Runizer or a harness: no task may name them (RN-30). */
   readonly closed: (path: string) => boolean;
+  /** The tests that were not green before the work. */
+  readonly known: Known | null;
 }
 
 /** What is wrong in the sources of the demands and of the facts. */

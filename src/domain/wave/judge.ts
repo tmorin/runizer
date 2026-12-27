@@ -2,11 +2,13 @@
 import { z } from "zod";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
 import type { Seen } from "../evidence.ts";
+import { ownWays } from "../form.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { refusedInPlan } from "../run/chain.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
 import { everyOne, findingForm } from "../statements.ts";
+import { namesUnstable } from "../tests.ts";
 import { refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";
 
@@ -34,8 +36,10 @@ function disagrees(activity: Activity, returned: Results, before: Results, seen:
   if (activity === "light-work") return wrongNames(activity, everyOne(returned.work?.statements), before);
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];
+  const { C, K, T } = mine.statements;
   return [
     ...wrongNames(activity, everyOne(mine.statements), before),
+    ...namesUnstable([...C, ...K, ...ownWays(T)], seen.known),
     ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ...(ofPhase(activity) ? refusedInPlan(activity, returned, before, seen) : []),
   ];
