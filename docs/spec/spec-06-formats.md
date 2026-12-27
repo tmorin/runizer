@@ -341,7 +341,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`) |
 | `verification` | also `answers`, for each check by reading: `check`, `answer` (`yes`, `no`, `cannot-tell`), `place`. `pass` against a serious finding or an answer that is not `yes` is refused as a wrong form, and so is `rework` without either |
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
-| `review-observation` | also `run_at_fault`, once a run can be added (WP-04) |
+| `review-observation` | also `run_at_fault`, once a run can be added (WP-29) |
 | `review-request` | also `runs_to_correct` |
 | `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `settled`, `choice`; `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
 

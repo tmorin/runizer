@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.3
 type: plan
-status: draft
+status: accepted
 concern: In which small changes does Runizer find another way when the work does not pass, and what is left out until it is missed?
 ---
 
@@ -24,7 +24,7 @@ The plan of WP-05 and WP-04 (`../roadmap.md`, section 4). It is removed once the
 
 ## 2. What changes in the design
 
-Five choices go against what is written today. **They are the decision asked of the operator** (S-183 once accepted: it changes S-158, S-159, S-167 and S-168).
+Five choices go against what is written today. **They are accepted** (S-183).
 
 **To be said first:** the one real run that a diagnosis would have saved is saved since by a second repair (S-179). This version rests more on prepared failures than the two before it. So the cheap try of step 1 comes before its code, and only what cannot be done without is built.
 

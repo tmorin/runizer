@@ -83,8 +83,8 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.2 The first use** | | |
 | WP-28 | **The first use** (finished, `ana/ana-20261227-wp-28.md`) | the test command found, judged and tried; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
-| WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7); before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
+| WP-04 | **Another way** | diagnosis: `retry`, a check corrected, `ask`; two directions at most, the large model after the first `retry` (CG-32); chance plays the rules of the engine. Before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05, up to its third step and without its split |
 | | **0.4 Stop and wait** | | |
 | WP-02 | **Stop, and go on** | locks, work begun, restore points in all cases, a working process that dies | killed before and after each line, it ends in the same way (DR-12); SC-06 |
 | WP-03 | **The link with Claude Code** | rights, quota, a silent agent (CG-16), login, protected files; the simulated model written again | each fact of `spec-08` about Claude Code is played (HA-02) |
@@ -97,6 +97,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.6 A living project** | | |
 | WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07, its last rows |
 | WP-16 | **Only the tests that serve** | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
+| WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses. Sooner if a trial meets one | SC-05 whole |
 | WP-18 | **Skills of the project** | listed, named by the planning; what the human removed from knowledge | the stories of `spec-05`, section 8 |
 | WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
 | WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
@@ -128,10 +129,10 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | Version | Requirements |
 | --- | --- |
 | 0.2 | CG-A0, CG-AI |
-| 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-34, RN-80 to RN-86, AG-13, AG-21, FM-56 |
+| 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, RN-34, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
 | 0.5 | CG-1A, RN-12, CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
-| 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
+| 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-60, WV-62 to WV-66, WV-81, RN-03, RN-80 to RN-86, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
 | 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
 | 0.8 | HA-21 |
 | 1.1 | CG-CC, WV-54, WV-82, WV-83, WV-96 |
