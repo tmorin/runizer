@@ -40,6 +40,24 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     phase: "needs",
     why: "launch-accepted",
   },
+  "question-opened": {
+    ...{
+      kind: "question-opened",
+      question: "q-1",
+      phase: "needs",
+      cause: "handed-back",
+      why: "x",
+      asks: "How?",
+    },
+    options: [
+      { id: "go-on", option: "go on", follows: "it goes on", goes_on_at: "needs" },
+      { id: "give-up", option: "give up", follows: "it ends", goes_on_at: null },
+    ],
+    ...{ advice: "go on", files: "4b825dc642cb6eb9a060e54bf8d69288fbee4904" },
+  },
+  "question-closed": {
+    ...{ kind: "question-closed", question: "q-1", option: "go-on", words: "round it", by: "passed-on" },
+  },
   "launch-started": {
     kind: "launch-started",
     launch: "L1",

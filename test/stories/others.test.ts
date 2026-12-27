@@ -1,6 +1,6 @@
 // What moves in the project beside the work of the agents.
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { Project, SETTINGS } from "../tools/project.ts";
@@ -106,15 +106,17 @@ test("CG-85 the tests force git to follow an ignored file: it stays where it is,
   assert.equal(project.git("log", "--all", "--format=%h", "--", ".env"), "");
 });
 
-test("CG-85 the work stops ignoring a folder and writes there: the run stops, no commit goes without the file", (t) => {
+test("CG-85 the work stops ignoring a folder and writes there: the run waits until the human has said whose it is", (t) => {
   const project = new Project(t);
   project.write(".gitignore", "junit.xml\nlib/\n");
   project.commit();
   const files = { ...FILES, ".gitignore": "junit.xml\n", "lib/round.js": "// needed" };
-  project.agentsAnswer({ result: needs() }, { result: work(), files }, ...ALL_WELL.slice(2));
+  project.agentsAnswer({ result: needs() }, { result: work(), files }, ...ALL_WELL.slice(1));
   const { stdout } = project.runizer("start", "--run", "x");
-  assert.match(stdout, /Given up: .*does not any more, and they were written: lib\/round\.js/);
+  assert.match(stdout, /To put right: .*does not any more, and they were written: lib\/round\.js/);
   assert.equal(project.git("rev-parse", "HEAD"), project.git("rev-parse", "main"));
+  rmSync(join(project.top, "lib"), { recursive: true });
+  assert.match(project.runizer("start").stdout, /Done\.\nOne commit/);
 });
 
 test("CG-85 the work changes what git ignores: a file of the human is neither its own nor lost", (t) => {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { type Outcome, pause, start } from "../commands/index.ts";
+import { answer, type Outcome, pause, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
-import { ending, followed, paused, refused, status, stopped, willDo } from "../queries/index.ts";
+import { awaited, ending, followed, paused, refused, status, stopped, willDo } from "../queries/index.ts";
 import { HELP } from "./help.ts";
 
 /** Spec-06, section 7. */
@@ -30,7 +30,18 @@ program
     if (need === undefined && (run || title !== null))
       program.error("error: --run and --title go with a need", { exitCode: EXIT.refused });
     const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title } as const);
-    end(await start({ place: process.cwd(), asked }, show, say));
+    end(await start({ place: process.cwd(), asked, answer: null }, show, say));
+  });
+
+program
+  .command("answer")
+  .description("Gives the answer of the human to the question that is open, then goes on as `start` does.")
+  .argument("<question>", "its name, as shown: q-1")
+  .argument("<option>", "one of those shown")
+  .argument("[words]", "what the human adds, in their own words: the agents that follow read it")
+  .action(async (question: string, option: string, said: string | undefined) => {
+    const words = said?.trim() || null;
+    end(await answer(process.cwd(), { question, option, words }, show, say));
   });
 
 program
@@ -49,6 +60,7 @@ function end(outcome: Outcome): void {
   if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
   else if (outcome.outcome === "ended")
     say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));
+  else if (outcome.outcome === "question") say(awaited(outcome.state, outcome.lines));
   else if (outcome.outcome === "paused") say(paused(outcome.state, outcome.lines, outcome.words));
   else say(stopped(outcome.state, outcome.defect));
   if ("defect" in outcome && outcome.defect !== null) process.exitCode = EXIT.defect;

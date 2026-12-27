@@ -183,7 +183,7 @@ test("CG-24 a set-up file left by an agent that hands back is said, and taken on
     /set-up files changed.*\.claude\/settings\.json/,
   );
   assert.match(project.runizer("start", "--run", "x").stdout, /Refused[\s\S]*is not over in this folder/);
-  assert.match(project.runizer("start").stdout, /Given up: needs: handed back: no/);
+  assert.match(project.runizer("start").stdout, /waits for an answer[\s\S]*Why: needs: handed back: no/);
 });
 
 test("CG-24 what a tool leaves deeper, or in the working folders of others, sets nothing up", (t) => {

@@ -1,6 +1,8 @@
 // From facts to words. This piece touches nothing.
 import {
+  answersHere,
   howToGoOn,
+  isAsking,
   isOver,
   isPaused,
   type Line,
@@ -82,8 +84,12 @@ function sayContent(line: LineContent): string | null {
       return shown(line.text);
     case "paused":
       return line.reason === "asked" ? "paused, as asked" : `paused: ${shown(line.text)}${waits(line)}`;
+    case "question-opened":
+      return `${line.question}, for the human: ${shown(line.asks)}`;
+    case "question-closed":
+      return `${line.question} is answered: ${line.option}${line.words ? `. ${shown(line.words)}` : ""}`;
     case "resumed":
-      return `goes on, after a ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}`;
+      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
@@ -145,7 +151,9 @@ function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"stat
         ? ", again"
         : why === "retry"
           ? ", again: the diagnosis says so"
-          : "";
+          : why === "answered"
+            ? ", again: as answered"
+            : "";
   if (why === "rework" && !phase && !step)
     return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
   if (phase === "diagnosis") return `diagnosis, as it does not pass: ${shown(subject ?? "")}`;
@@ -210,6 +218,28 @@ export function paused(state: State, lines: readonly Line[], last: string): stri
   return `${state.created.id} is paused ${placeOf(state)}.${what}${heard}${what ? "\nThen " : " "}${GO_ON}`;
 }
 
+/** What is awaited of the human, whole: they may have closed the conversation since (CG-60, CG-91). */
+export function awaited(state: State, lines: readonly Line[]): string {
+  const { question } = moving(state);
+  if (!question) throw new Error("nothing is asked");
+  const { opened } = question;
+  const before = answersHere(lines, opened);
+  return [
+    `${state.created.id} waits for an answer, ${placeOf(state)}.`,
+    "",
+    `${opened.question}: ${shown(opened.asks)}`,
+    `Why: ${shown(opened.why)}`,
+    ...opened.options.map(
+      ({ id, option, follows }) => `  ${id.padEnd(7)}  ${shown(option)}: ${shown(follows)}`,
+    ),
+    `Advised: ${shown(opened.advice)}`,
+    ...(before > 0 ? [`Answered already at this same place: ${before}.`] : []),
+    "",
+    "The answer is the human's alone. It may hold words of theirs, that the agents will read:",
+    `    runizer answer ${opened.question} <${opened.options.map((one) => one.id).join("|")}> "<words>"`,
+  ].join("\n");
+}
+
 /** To be read after "stopped", "works". */
 function placeOf(state: State): string {
   if (state.what === "wave" && state.state === "closing") return "in its closing";
@@ -245,9 +275,11 @@ export function statusOf(
     const left = isOver(state) && !leavesNothing(state, lines);
     const where = left
       ? `${id} is over, and left its files in this folder. ${howToGoOn(true)}`
-      : isPaused(lines)
-        ? paused(state, lines, work.words)
-        : stopped(state, work.defect);
+      : isAsking(moving(state))
+        ? awaited(state, lines)
+        : isPaused(lines)
+          ? paused(state, lines, work.words)
+          : stopped(state, work.defect);
     return [where, ...stopsSaid(lines), inAll(lines)].join("\n");
   }
   const by = pausedBy(lines);

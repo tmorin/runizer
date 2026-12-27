@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { Project } from "../tools/project.ts";
-import { ASK, STEPS_OF_WAVE } from "../tools/results.ts";
+import { ASK, askAt, STEPS_OF_WAVE } from "../tools/results.ts";
 
 const { findings, cause, objective, solution, roadmap } = STEPS_OF_WAVE;
 /** A criterion that a rework will take out: nothing else cites it. */
@@ -32,7 +32,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   project.write("notes.txt", "mine");
   project.agentsAnswer(...all, STOP, { result: ASK });
   const before = [project.git("rev-parse", "HEAD"), project.status(), project.git("branch")];
-  const wave = project.wave();
+  const wave = project.toTheEnd();
   assert.match(wave.stdout, /^Wave \d{8}-let-users-export/);
   assert.match(wave.stdout, /commits +one for each run, then one for the closing; nothing is pushed/);
   assert.match(wave.stdout, /profile LOW: the model sonnet, with a high effort/);
@@ -100,7 +100,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(page, /^- O1, set aside\. .*\n(.*\n)*- O2, \*\*chosen\*\*\. ./m);
   assert.match(page, /^- X1\. another need, put aside$/m);
   assert.match(page, /^\*\*Closed, objective not reached:\*\* r01 was given up/m);
-  assert.match(page, /tokens read, [\d,]+ written\.$/m);
+  assert.match(page, /tokens read, [\d,]+ written\. Stopped once before the end, then gone on\.$/m);
   assert.deepEqual([project.git("rev-parse", "HEAD"), project.status(), project.git("branch")], before);
   assert.equal(project.held(), null);
 });
@@ -120,7 +120,7 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   );
   project.git("reset", "-q", "--soft", at);
   project.agentsAnswer({ result: { ...findings, outcome: "handed-back", reason: "no" } });
-  const { stdout } = project.runizer("start");
+  const stdout = project.runizer("start").stdout + project.answer().stdout;
   const page = project.read(`${project.runs()[0]}/wave.md`);
   assert.match(page, /L1: 1 files that git ignores were written.*junit\.xml\.d\/a/);
   assert.match(page, /L1: `src\/total\.js`; a copy is in/);
@@ -146,7 +146,7 @@ test("CG-A3 a criterion whose test already passes is on the page, and its reader
     { result: { ...PASS, statements: [{ ...F1, on: "objective", status: "closed" }] } },
     { result: { ...objective, outcome: "handed-back", reason: "enough", statements: [] } },
   );
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /P1: 2 passed, 0 failed[\s\S]*C9: already true[\s\S]*C1: not yet/);
   const [, , , , first = "", , , second = ""] = project.launches().map((one) => one.brief);
   assert.match(first, /for you to judge\n\n[^#]*- C9: its test already passes today/);
@@ -167,17 +167,17 @@ test("CG-A3 a criterion whose test already passes is on the page, and its reader
 test("CG-06 a wave that closed leaves the folder free", (t) => {
   const project = new Project(t);
   const met = { ...findings, outcome: "handed-back", reason: "already met", statements: [] };
-  project.agentsAnswer({ result: met }, { result: ASK });
-  assert.match(project.wave().stdout, /objective not reached: findings: handed back: already met/);
+  project.agentsAnswer({ result: met }, { result: askAt("findings") });
+  assert.match(project.toTheEnd().stdout, /objective not reached: findings: handed back: already met/);
   assert.equal(project.launches().length, 2);
   assert.match(project.runizer("start", "--run", "x").stdout, /^Run /);
 });
 
-test("CG-14 CG-15 a step asked twice closes the wave, and what it wrote is put back", (t) => {
+test("CG-14 CG-15 a step asked twice stops the wave, and what it wrote is put back", (t) => {
   const project = new Project(t);
   const badly = { result: { ...cause, statements: [], outcome: "ok" }, files: { "src/total.js": "broken" } };
   project.agentsAnswer({ result: findings }, badly, badly);
-  assert.match(project.wave().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
+  assert.match(project.toTheEnd().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
   assert.equal(project.status(), "");
   assert.deepEqual(moves(project).slice(-2), ["closing malformed", "closed closed"]);
   assert.match(
@@ -253,11 +253,11 @@ test("CG-40 S-166 the maximum: read three times and still refused, the wave clos
     ...[{ result: roadmap }, rework({}, { id: "F2" })],
     ...[{ result: roadmap }, rework({}, { id: "F2", status: "closed" })],
   );
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /not reached: read 3 times, and still refused: F1: Nothing says/);
   // Said once, on the last line as on the page.
   const last = stdout.split("not reached:")[1] ?? "";
-  assert.equal(last.match(/diagnosis, asked twice/g)?.length, 1);
+  assert.equal(last.match(/read 3 times/g)?.length, 1);
   assert.deepEqual(activities(project).slice(5), [
     "roadmap 1",
     "review-roadmap 1",
@@ -312,7 +312,7 @@ test("CG-40 CG-42 still refused on a statement that the rework took out: the wav
   // Two rounds later, nobody holds C9 any more: the reader names the step, as it is told to.
   const last = [refused, rework({ on: "objective" })];
   project.agentsAnswer(...first, refused, ...all.slice(2, 4), refused, ...all.slice(2, 4), ...last);
-  assert.match(project.wave().stdout, /not reached: read 3 times, and still refused: F1/);
+  assert.match(project.toTheEnd().stdout, /not reached: read 3 times, and still refused: F1/);
   const [told = "", again = ""] = project
     .launches()
     .slice(-4, -2)
@@ -416,9 +416,20 @@ test("CG-32 CG-50 CG-53 CG-54 a roadmap refused three times is made again from t
 test("CG-50 CG-56 CG-61 what a step asks of the human is a question on the page of the wave, with its options", (t) => {
   const project = new Project(t);
   const met = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };
-  project.agentsAnswer({ result: findings }, { result: met }, { result: ASK });
-  assert.match(project.wave().stdout, /not reached: cause: handed back: no cause.*The diagnosis: /);
+  project.agentsAnswer({ result: findings }, { result: met }, { result: askAt("findings") });
+  const { stdout } = project.wave();
+  assert.match(
+    stdout,
+    /waits for an answer, at the step 2, cause\.\n\nq-1: How many decimals\?\nWhy: cause: handed back: no cause/,
+  );
+  assert.match(
+    project.answer("give-up", "too late").stdout,
+    /not reached: cause: handed back.*q-1: too late/,
+  );
   assert.match(project.launches()[2]?.brief ?? "", /^### Accepted: findings$/m);
   const page = project.read(`${project.runs()[0]}/wave.md`);
-  assert.match(page, /- \*\*cause, L3: ask\.\*\*[\s\S]*to be answered: [\s\S]*advised: /);
+  assert.match(
+    page,
+    /- \*\*cause, L3: ask\.\*\*[\s\S]*q-1, asked to the human: [\s\S]*advised: .*\n.*answered: give-up\*\*, passed on by an assistant/,
+  );
 });

@@ -1,14 +1,16 @@
 // What may be asked of Runizer (DR-0B).
 import {
   type Given,
+  isAsking,
   type Line,
+  moving,
   type Problem,
   readAnswered,
   type State,
   stateAfter,
 } from "../domain/index.ts";
 import { Journal, works } from "../journal/index.ts";
-import { askToPause, isAlive, launchAround, now, startApart } from "../process/index.ts";
+import { askToPause, isAlive, isTyped, launchAround, now, startApart } from "../process/index.ts";
 import { type Followed, follow, goesOn, lastWords, whereIs, workAt } from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
@@ -28,6 +30,7 @@ export type Outcome =
       readonly defect: string | null;
       readonly words: string;
     }
+  | { readonly outcome: "question"; readonly state: State; readonly lines: readonly Line[] }
   | {
       readonly outcome: "paused";
       readonly state: State;
@@ -37,7 +40,7 @@ export type Outcome =
   /** The work stopped before its end: `defect`, if it could say why. */
   | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
 
-/** Starts a work, or goes on with the one that is there, then follows it until nothing works any more. The work itself is apart (CG-B2). */
+/** Starts a work, or goes on with the one that is there, with the answer that it waited for if there is one, then follows it until nothing works any more. The work itself is apart (CG-B2). */
 export async function start(
   given: Given,
   show: (line: Line) => void,
@@ -47,23 +50,36 @@ export async function start(
   if (inside) return inside;
   const apart = await startApart(ENGINE, given.place, JSON.stringify(given));
   if ("words" in apart) return { outcome: "stopped", state: null, defect: apart.words || null };
-  const answer = readAnswered(apart.answer);
-  if (answer.outcome === "refused") return answer;
-  if (answer.outcome === "defect") return { outcome: "stopped", state: null, defect: answer.text };
-  const journal = new Journal(answer.top, answer.held.wave, now);
+  const said = readAnswered(apart.answer);
+  if (said.outcome === "refused") return said;
+  if (said.outcome === "defect") return { outcome: "stopped", state: null, defect: said.text };
+  const journal = new Journal(said.top, said.held.wave, now);
   if (!given.asked) {
-    const before = journal.read().lines.filter((one) => one.n <= answer.from);
-    say(answer.goes_on ? goesOn(answer.held.wave, before) : `${answer.held.wave} works: followed here.`);
+    const before = journal.read().lines.filter((one) => one.n <= said.from);
+    const state = stateAfter(before);
+    const waits = state && isAsking(moving(state)) && !given.answer;
+    if (!waits)
+      say(said.goes_on ? goesOn(said.held.wave, before) : `${said.held.wave} works: followed here.`);
   }
   const tell = (line: Line) => {
     show(line);
     // Nobody types anything: these words are all that says how long it may last (CG-92).
     if (line.kind === "paused" && line.reason === "harness-unavailable") say(lastWords(journal.words).trim());
   };
-  return asOutcome(journal, await follow(answer.top, journal, answer.held, answer.from, tell));
+  return asOutcome(journal, await follow(said.top, journal, said.held, said.from, tell));
 }
 
+/** Gives the answer to the program that goes on with the work (CG-64, CG-B4). */
+export const answer = (
+  place: string,
+  given: Omit<NonNullable<Given["answer"]>, "by">,
+  show: (line: Line) => void,
+  say: (text: string) => void,
+): Promise<Outcome> =>
+  start({ place, asked: null, answer: { ...given, by: isTyped() ? "typed" : "passed-on" } }, show, say);
+
 function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {
+  if (how === "question") return { outcome: "question", state, lines };
   if (how === "paused") return { outcome: "paused", state, lines, words: journal.words };
   if (how === "cut") return { outcome: "stopped", state, defect: journal.defect ?? null };
   return { outcome: "ended", state, lines, defect: journal.defect ?? null, words: journal.words };

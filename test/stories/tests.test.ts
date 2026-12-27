@@ -196,7 +196,7 @@ test("CG-B7 what was found is shown before it is run, and its lines, once in the
   const project = untold(t);
   const left_out = [{ suite: "the browser", why: "none here" }];
   project.agentsAnswer({ result: command({ left_out }) }, { result: pass }, { result: needs() });
-  const { stdout } = project.runizer("start", "--run", "x");
+  const { stdout } = project.toTheEnd("--run", "x");
   assert.ok(stdout.indexOf("tests found: node --test") > 0);
   assert.ok(stdout.indexOf("tests found: node --test") < stdout.indexOf("tests: all"));
   const lines = /in `\.runizer\/settings\.yaml`;.*\n+((?: {4}.*\n)+)/.exec(stdout)?.[1] ?? "";
@@ -234,7 +234,7 @@ test("EN-39 a command that rewrites a file of the project, given again once this
   const run = `date > coverage.txt; ${SEARCHED.run}`;
   const given = command({ suites: [{ ...SEARCHED, run }] });
   project.agentsAnswer(...[given, pass, given, pass, needs()].map((one) => ({ result: one })));
-  project.runizer("start", "--run", "x");
+  project.toTheEnd("--run", "x");
   assert.equal(activities(project)[4], "needs first");
   assert.match(page(project), /Changed by the tests, and put back: `coverage\.txt`/);
 });

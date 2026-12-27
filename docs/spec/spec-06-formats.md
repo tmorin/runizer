@@ -178,7 +178,7 @@ Start Redis before the integration tests; without it they hang instead of failin
 | a file | `repo:<path>`, `repo:<repository>:<path>` | `quote`: the passage; or `hash`, written by the script when nothing can be quoted |
 | a document | `document:<path>` | the same |
 | a command | `command:<command>` | `exit`; `output`: the words that matter; `in`: the folder; `harmless`: to repeat |
-| the human | `human` for the need, from an agent; the script gives the whole name, `human:<wave>`; `human:<wave>/<question>` for an answer | `quote` |
+| the human | `human` for the need, from an agent; the script gives the whole name, `human:<wave>`; `human:<question>` for an answer in the same work | `quote` |
 | an item | `item:<identifier>` | — |
 | a choice | `choice:<whole name of the statement>` | — |
 
@@ -209,6 +209,8 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **The commands.** With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
 
+`kind` and `who` come with 0.5, `waits` and `goes_on_meanwhile` with 0.7.
+
 ```json
 {
   "form": 1,
@@ -225,8 +227,8 @@ Runizer: 20261222-export-csv-91bd-r02 run
       "asks": "Remove the column `old_total` from the table `invoices` of the test database?",
       "why": "It cannot be undone, and the settings do not allow it.",
       "options": [
-        {"id": "yes", "then": "the column is removed, once", "goes_on": "verification", "who": "human"},
-        {"id": "no", "then": "r04 is given up", "goes_on": "supervising", "who": "assistant"}
+        {"id": "yes", "option": "yes", "follows": "the column is removed, once", "goes_on_at": "verification", "who": "human"},
+        {"id": "give-up", "option": "give up", "follows": "r04 is given up, the others go on", "goes_on_at": null, "who": "assistant"}
       ],
       "advice": "yes",
       "waits": ["r04", "r05"],
@@ -241,6 +243,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | --- | --- |
 | `outcome` | `accepted`, `refused`; for a query, `shown`; for the end of `start`: `question`, `paused`, `ended`, `stopped` (the work was cut) |
 | `refusal`, if refused | `id` of the requirement, `text`, `problems`: a list, each with `found` and `type_this` (CG-B6) |
+| `goes_on_at` | the step or the phase where the work goes on; `null` for "give up", which is always there |
 | `who` | `human`: typed in a terminal (CG-67); `assistant`: either of them |
 | `result`, when the wave has ended | `reached`, `partly`, `not-reached`; for a run alone, `done`, `given-up`; with `page`, its path, `keep` and `drop`, the lines of CG-B8 |
 | `shown`, for a query | what was asked: `status`, `trace`, `measures` |
@@ -255,7 +258,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 **The message to the human** (CG-6B), on the standard input of `tell`, one object:
 
 ```json
-{"form": 1, "wave": "20261222-export-csv-91bd", "run": "20261222-export-csv-91bd-r04", "reason": "question", "text": "An answer is awaited: q-3.", "folder": "/work/shop", "answer_with": "runizer answer q-3 <yes|no>"}
+{"form": 1, "wave": "20261222-export-csv-91bd", "run": "20261222-export-csv-91bd-r04", "reason": "question", "text": "An answer is awaited: q-3.", "folder": "/work/shop", "answer_with": "runizer answer q-3 <yes|give-up>"}
 ```
 
 `reason` is `question`, `paused` or `ended`.
@@ -286,7 +289,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `statements` | the statements written, findings included |
 | `fields` | what the activity returns beside them, below |
 | every text asked for | holds a letter or a figure at least |
-| `question` | an escalation, in the form of section 7 without what only the script knows (`id`, `run`, `who`, `goes_on`, `waits`, `goes_on_meanwhile`); `null` otherwise. From a validator, it is the escalation missed |
+| `question` | an escalation, in the form of section 7 without what only the script knows (the `id` of the question and of its options, "give up", `run`, `who`, `waits`, `goes_on_meanwhile`); `null` otherwise. From a validator, it is the escalation missed |
 
 **Statements.** All have `type`, `id`, `text` and `from`, a list of names, items (`item:<identifier>`) or tests (`test:<name>`). Beside this:
 
@@ -395,7 +398,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; numbers by result, `raw/` having the names; the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
-| `question-opened`, `question-closed` | the question of section 7, and the state of the files; the option, the words added, `by`: `typed` or `passed-on` | what waits |
+| `question-opened`, `question-closed` | the question of section 7, with the cause of the stop, and the state of the files; the option, the words added, `by`: `typed` or `passed-on` | what waits |
 | `paused`, `resumed` | the reason (CG-91), what to put right, the state of the files; the words of the harness are in `local/` (FM-09). `resumed` is written when the work goes on, by a new program or by the one that slept, after a cut too, and says after what; `saved`, where the copies are if files were being moved when it was cut (EN-37); `taken`, the set-up files taken as they are (CG-24) | the marks |
 | `foreign-change` | the files, what they touch; `put_back`, for files that git follows and that the tests changed (EN-39); `saved`, where the copies are: what the tests wrote if it was put back, what was there before otherwise: the tests run with the rights of Runizer, and may write over a file of the human | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |

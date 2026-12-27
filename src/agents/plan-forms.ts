@@ -133,5 +133,5 @@ ${DID}
 - **\`different\`:** for \`retry\`, what will be different this time.
 - **\`settled\`:** each serious finding still open, once: \`finding\`, its name; \`how\`, \`upheld\` or \`closed\`; \`why\`. An empty list if there is none.
 - **\`check_wrong\`:** for \`replan\`: \`check\`, its name; \`what\` is wrong in it; \`right\`, what it must say. The needs are written again with it, and another agent compares both: one made weaker is refused. Once for a run. The test of a criterion of the wave is not yours to change: if it is the test that is wrong, \`ask\`.
-- **\`question\`:** for \`ask\`: \`ask\`, one sentence; \`options\`, two to four, each with \`option\` and what \`follows\`; \`advice\`, the one that you would take, and why.`,
+- **\`question\`:** for \`ask\`: \`ask\`, one sentence; \`options\`, one to three, each with \`option\`, what \`follows\`, and \`goes_on_at\`, one of the places given below; \`advice\`, the one that you would take, and why. "Give up" is always offered by the script: do not write it. What no agent may do, the human can do: then one option is "done".`,
 };

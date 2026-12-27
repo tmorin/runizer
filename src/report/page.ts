@@ -15,6 +15,7 @@ import {
   type Needs,
   nameOf,
   plannedFiles,
+  type Question,
   type Results,
   type Run,
   type State,
@@ -127,12 +128,12 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   ];
 }
 
-/** What stopped the work, and what a fresh agent said of it (CG-50): followed, or left to the human. */
-export function directionsOf({ directions, stuck, accepted }: State): string[] {
-  const now = stuck && accepted.diagnosis ? [{ stuck, given: accepted.diagnosis }] : [];
-  return [...directions, ...now].flatMap(({ stuck, given }) => {
-    const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong, question } =
-      directionOf(given);
+/** What stopped the work, and what a fresh agent said of it (CG-50): followed, or asked to the human. */
+export function directionsOf({ directions, stuck, accepted, question }: State): string[] {
+  const now = stuck ? [{ stuck, given: accepted.diagnosis ?? null, asked: question }] : [];
+  return [...directions, ...now].flatMap(({ stuck, given, asked }) => {
+    if (!given) return [`- **${stuck.phase}.** ${told(stuck.reason)}`, ...answerTo(asked)];
+    const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong } = directionOf(given);
     return [
       `- **${stuck.phase}, ${given.launch}: ${direction}${goes_on_at ? `, at ${goes_on_at}` : ""}.** ${told(stuck.reason)}`,
       `  - what shows it: ${told(shown_by)}`,
@@ -144,15 +145,21 @@ export function directionsOf({ directions, stuck, accepted }: State): string[] {
             `  - ${told(check_wrong.check)} is wrong: ${told(check_wrong.what)}. Right: ${told(check_wrong.right)}`,
           ]
         : []),
-      ...(question
-        ? [
-            `  - **to be answered: ${told(question.ask)}**`,
-            ...question.options.map((one) => `    - ${told(one.option)}: ${told(one.follows)}`),
-            `  - advised: ${told(question.advice)}`,
-          ]
-        : []),
+      ...answerTo(asked),
     ];
   });
+}
+/** What the human was asked, and what they said, in person or by an assistant (CG-64). */
+function answerTo(asked: Question | null): string[] {
+  if (!asked?.closed) return [];
+  const { opened, closed } = asked;
+  const { question, asks, options, advice } = opened;
+  return [
+    `  - **${question}, asked to the human: ${told(asks)}**`,
+    ...options.map((one) => `    - ${one.id}, ${told(one.option)}: ${told(one.follows)}`),
+    `  - advised: ${told(advice)}`,
+    `  - **answered: ${closed.option}**, ${closed.by === "typed" ? "typed in a terminal" : "passed on by an assistant"}${closed.words ? `, with these words: “${told(closed.words)}”` : ""}`,
+  ];
 }
 
 /** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */

@@ -11,6 +11,7 @@ import {
   SEARCH,
   settingsRead,
 } from "./line.ts";
+import type { Ask, Question } from "./question.ts";
 import type { Followed, Stuck } from "./run/direction.ts";
 
 /** A launch whose result is not accepted yet. */
@@ -50,6 +51,10 @@ export interface Common {
   readonly stuck: Stuck | null;
   /** The directions followed, each with what stopped the work then. */
   readonly directions: readonly Followed[];
+  /** How many were asked to the human: it gives the name of the next one. */
+  readonly questions: number;
+  /** The one that stops the work, or whose answer is not followed yet. */
+  readonly question: Question | null;
   /** After the first `retry`, the authors have a large model until their loop ends (CG-32). */
   readonly enlarged: boolean;
 }
@@ -57,7 +62,7 @@ export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
   ...{ readings: 0, earlier: {}, replaced: [], tried: null },
-  ...{ stuck: null, directions: [], enlarged: false },
+  ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null },
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
@@ -157,6 +162,8 @@ export const impossible = ({ created, state }: Common, line: Line): Error =>
 
 export type LoopAction =
   | Pause
+  /** Stops the work until the human answers (CG-60). */
+  | { readonly do: "ask"; readonly line: Ask }
   | { readonly do: "write"; readonly line: LineContent }
   | {
       readonly do: "launch";
@@ -208,10 +215,11 @@ export const stopped = ({ created, state }: Common, why: string, subject: string
 export const halted = (state: Common, reason: Pause["reason"], text: string): LoopAction =>
   state.state === "closing" ? write(stopped(state, reason, text)) : { do: "pause", reason, text };
 
-/** The launch that lacked a right, or a harness, is done again: another one goes on with its work (CG-46). */
+/** The launch that lacked a right, or a harness, or that left what nobody can put back, is done again: another one goes on with its work (CG-46). */
 export function evolvePaused<S extends Common>(state: S, { reason }: LineOf<"paused">): S {
   const { launch } = state;
-  const again = reason === "right-missing" || launch?.ended?.ended === "unavailable";
+  const again =
+    reason === "right-missing" || launch?.ended?.ended === "unavailable" || launch?.changed?.moved != null;
   return again && launch ? { ...state, launch: { ...launch, cut: true } } : state;
 }
 
@@ -224,7 +232,7 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
   if (!ended) throw new Error(`${name} has no end, and the work did not stop`);
   // Whatever the launch says of itself, the files are looked at first.
   if (!changed) return { do: "compare", launch: name, since, restore, undo: !may_change };
-  if (changed.moved) return stop("git-moved", `${activity}: ${changed.moved}`);
+  if (changed.moved) return halted(state, "project-moved", `${activity}: ${changed.moved}`);
   if (ended.ended === "unavailable")
     return halted(state, "harness-unavailable", "the harness is unavailable");
   const onceMore = (why: string, gave: string) =>

@@ -1,0 +1,139 @@
+// What only the human can say: the work stops, their answer sends it on (SC-05).
+import assert from "node:assert/strict";
+import { type TestContext, test } from "node:test";
+import { Project } from "../tools/project.ts";
+import { ALL_WELL, ASK, askAt, E, needs, STEPS_OF_WAVE, task, verdict } from "../tools/results.ts";
+import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
+
+const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) => {
+  const project = new Project(t);
+  project.agentsAnswer(STOP, { result: ASK }, ...then);
+  project.runizer("start", "--run", "x");
+  return project;
+};
+const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
+
+test("SC-05 CG-64 a question stops the run; its answer is a source for the agents, and is on the page", (t) => {
+  const project = asking(t, ...ALL_WELL);
+  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
+  for (const command of ["status", "start"])
+    assert.match(
+      project.runizer(command).stdout,
+      /waits for an answer[\s\S]*q-1: How many decimals\?/,
+      command,
+    );
+  assert.equal(project.launches().length, 2);
+  const { stdout, status } = project.answer("a", "two,", "but never for the yen");
+  assert.equal(status, 0);
+  assert.match(stdout, /q-1 is answered: a[\s\S]*Done\.\nOne commit/);
+  const brief = project.launches()[2]?.brief ?? "";
+  assert.match(brief, /How many decimals\?[\s\S]*two: as today[\s\S]*two, but never for the yen/);
+  assert.match(brief, /human:q-1/);
+  assert.match(
+    page(project),
+    /answered: a\*\*, passed on by an assistant, with these words: “two, but never for the yen/,
+  );
+});
+
+test("CG-23 CG-64 the words of an answer are quoted as a source, and a quote that is not there is refused", (t) => {
+  const [N, ...others] = needs().statements;
+  const from = (quote: string) => ({
+    result: needs({ statements: [{ ...N, sources: [{ resource: "human:q-1", quote }] }, ...others] }),
+  });
+  const project = asking(t, from("for the dollar"), from("never for the yen"), ...ALL_WELL.slice(1));
+  assert.match(project.answer("a", "never for the yen").stdout, /Done\./);
+  assert.match(project.launches()[3]?.brief ?? "", /for the dollar/);
+});
+
+test("CG-64 what does not answer the question is refused, and it still waits", (t) => {
+  const project = asking(t, ...ALL_WELL);
+  const before = project.journal().length;
+  const wrong: [string[], RegExp][] = [
+    [["q-2", "a"], /q-1/],
+    [["q-1", "c"], /a, b, give-up/],
+    [["q-1", "a", "x".repeat(10_001)], /longer than 10000/],
+  ];
+  for (const [said, why] of wrong) {
+    const { status, stdout } = project.runizer("answer", ...said);
+    assert.equal(status, 2, stdout);
+    assert.match(stdout, /CG-64/);
+    assert.match(stdout, why);
+  }
+  assert.equal(project.journal().length, before);
+  assert.match(project.answer("a").stdout, /Done\./);
+  assert.equal(project.runizer("answer", "q-1", "a").status, 2);
+});
+
+test("CG-91 the same place stops the work again after an answer: the next question says how many were given there", (t) => {
+  const project = asking(t, STOP, { result: ASK });
+  project.answer("a", "two");
+  const [, second] = project.journal().filter((one) => one.kind === "question-opened");
+  assert.equal(second?.["question"], "q-2");
+  assert.match(
+    project.runizer("status").stdout,
+    /q-2: How many decimals\?[\s\S]*Answered already at this same place: 1\./,
+  );
+  assert.match(project.launches().at(-1)?.brief ?? "", /How many decimals\?[\s\S]*two: as today/);
+});
+
+test("SC-05 a question of a step of a wave: its answer goes to the step it names, and the steps go on", (t) => {
+  const { findings, cause } = STEPS_OF_WAVE;
+  const no = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };
+  const project = new Project(t);
+  const ask = { result: askAt("findings") };
+  project.agentsAnswer({ result: findings }, { result: no }, ask, { result: findings }, { result: no }, ask);
+  project.wave();
+  const { stdout } = project.answer("b", "three, since the law of May");
+  assert.match(stdout, /step 1, findings[\s\S]*step 2, cause[\s\S]*q-2: How many decimals\?/);
+  for (const at of [3, 4]) assert.match(project.launches()[at]?.brief ?? "", /three, since the law of May/);
+});
+
+test("SC-05 CG-54 the readers of the whole refuse to the end: the answer reaches the next one, from the code that is there", (t) => {
+  const F = {
+    ...{ type: "F", id: "F1", text: "A negative price is wrong", from: [], place: "src/total.js:1" },
+    ...{ severity: "serious", status: "open" },
+  };
+  const refuses = { result: verdict({ outcome: "rework", statements: [F] }) };
+  const again = [{ result: task() }, refuses];
+  const project = new Project(t);
+  project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, ...again, ...again, {
+    result: askAt("verification", "F1"),
+  });
+  assert.match(project.runizer("start", "--run", "x").stdout, /q-1: How many decimals\?/);
+  project.agentsAnswer({ result: verdict({ statements: [{ ...F, status: "closed" }] }) });
+  assert.match(project.answer("a", "no price is negative").stdout, /Done\.\nOne commit/);
+  assert.equal(project.launches().length, 1);
+  assert.match(project.launches()[0]?.brief ?? "", /no price is negative/);
+});
+
+test("SC-05 CG-54 no diagnosis can be had: the script asks, and the words of the human are the direction", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(STOP, {}, {}, ...ALL_WELL);
+  assert.match(project.runizer("start", "--run", "x").stdout, /q-1: How does this work go on\?/);
+  assert.match(project.answer("go-on", "two decimals, as the bank").stdout, /Done\./);
+  assert.match(project.launches()[3]?.brief ?? "", /two decimals, as the bank/);
+});
+
+test("SC-05 CG-64 in a wave, an answer given to a step reaches its runs, and that of a run the runs after it", (t) => {
+  const { cause } = STEPS_OF_WAVE;
+  const no = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };
+  const [asked, ...others] = run("one");
+  const { statements } = asked.result as { readonly statements: readonly object[] };
+  const fact = { ...E, id: "E9", sources: [{ resource: "human:q-1", quote: "since the law of May" }] };
+  const quoted = [...statements, fact];
+  const project = new Project(t);
+  project.agentsAnswer(
+    ...[ROADMAP[0] ?? {}, { result: no }, { result: askAt("cause") }, ...ROADMAP.slice(1)],
+    ...[STOP, { result: ASK }, { result: { ...Object(asked.result), statements: quoted } }, ...others],
+    ...[...run("two"), ...run("three"), ...END],
+  );
+  project.wave();
+  const { stdout } = project.answer("b", "three, since the law of May");
+  assert.match(stdout, /give-up {2}give up: nothing more is tried for r01: .* go on/);
+  assert.match(project.answer("a", "but two for the yen").stdout, /^Closed, objective /m);
+  const briefs = project.launches().map((one) => one.brief);
+  const holds = (words: string) => briefs.flatMap((one, index) => (one.includes(words) ? [index + 1] : []));
+  // From the step to the last run; and from the run to those after it.
+  assert.deepEqual([holds("the law of May")[0], holds("two for the yen")[0]], [4, 12]);
+  assert.ok(holds("the law of May").includes(18) && holds("two for the yen").includes(18));
+});

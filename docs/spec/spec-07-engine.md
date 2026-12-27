@@ -46,7 +46,7 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 1. take the lock (CG-06, CG-8D); read the journal, ending the line that was cut (CG-04);
 2. stop what is still alive: git ends what it had begun, or after ten seconds the start is refused and names it, before the lock is taken; every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone, which is left to finish;
 3. apply the three rules below: look for a commit, put back the files that were being moved;
-4. write `resumed`, then what is asked, an answer or a `close`, and go on with section 1. A command cut before it is refused or taken says so: it is typed again.
+4. write `resumed`, then a `close` if it is asked, and go on with section 1. An answer is written before that, just after step 1 (CG-64). A command cut before it is refused or taken says so: it is typed again.
 
 | Id | Who | Requirement |
 | --- | --- | --- |

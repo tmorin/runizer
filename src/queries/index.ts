@@ -2,10 +2,12 @@
 import { dirname, join } from "node:path";
 import {
   type Held,
+  isAsking,
   isOver,
   isPaused,
   type Line,
   leavesNothing,
+  moving,
   RESTORE,
   type State,
   stateAfter,
@@ -17,6 +19,7 @@ import { now, sleep } from "../process/index.ts";
 import { statusOf } from "../report/index.ts";
 
 export {
+  awaited,
   ending,
   followed,
   goesOn,
@@ -55,7 +58,7 @@ export interface Followed {
   readonly state: State;
   readonly lines: readonly Line[];
   /** The working process is gone. `cut`: its work is not over, and nothing says why. */
-  readonly how: "over" | "paused" | "cut";
+  readonly how: "over" | "question" | "paused" | "cut";
 }
 
 /** Shows each line after `from` as it comes, until the working process is gone (CG-B1). */
@@ -83,6 +86,7 @@ export async function follow(
       const kept = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
       const unfinished = kept || exists(join(top, RESTORE));
       const over = isOver(state) && !unfinished;
+      if (isAsking(moving(state))) return { state, lines, how: "question" };
       return { state, lines, how: over ? "over" : isPaused(lines) && up_to > from ? "paused" : "cut" };
     }
     await sleep(LOOK_EVERY_MS);

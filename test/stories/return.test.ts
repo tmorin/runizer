@@ -18,10 +18,10 @@ test("RN-52 RN-55 CG-44 refused three times by the reader of the whole: no commi
   const refuses = { result: rework, files: { "src/total.js": "repaired by the reader" } };
   const repair = { result: task() };
   project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, repair, refuses, repair, refuses);
-  const run = project.runizer("start", "--run", "x");
+  const run = project.toTheEnd("--run", "x");
   assert.match(
     run.stdout,
-    /Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\); and no direction was given: .*\nNothing is committed/,
+    /Why: verified 3 times, .*; and no direction was given: [\s\S]*Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\. Given up by the human.*\nNothing is committed/,
   );
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   // What the reader wrote is put back: it may repair nothing (AG-20).
@@ -198,7 +198,7 @@ test("RN-56 nothing had to change, and the reader says that it is not what was a
   const already = { ...K, see: { test: "test/total.test.js › total of nothing" } };
   const refuses = { result: verdict({ outcome: "rework", statements: [F] }) };
   project.agentsAnswer({ result: needs({ statements: [N, E, already] }) }, refuses);
-  assert.match(project.runizer("start", "--run", "x").stdout, /Given up: .*F1: A negative price/);
+  assert.match(project.toTheEnd("--run", "x").stdout, /Given up: .*F1: A negative price/);
 });
 
 test("RN-55 RN-94 a repair keeps a light run light, and one with no file at all stops", (t) => {
@@ -206,12 +206,12 @@ test("RN-55 RN-94 a repair keeps a light run light, and one with no file at all 
   const refuses = { result: verdict({ outcome: "rework", statements: [F] }) };
   const many = Object.fromEntries([1, 2, 3, 4].map((one) => [`src/${one}.js`, "1"]));
   project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, { result: task(), files: many });
-  const { stdout } = project.runizer("start", "--run", "x");
+  const { stdout } = project.toTheEnd("--run", "x");
   assert.match(stdout, /Given up: the work is not light after all: 6 files/);
   const other = new Project(t);
   const none = needs({ fields: { run_form: "light", files: [], around: AROUND } });
   other.agentsAnswer({ result: none }, { result: work() });
-  assert.match(other.runizer("start", "--run", "x").stdout, /Given up: no test that passes has the name/);
+  assert.match(other.runizer("start", "--run", "x").stdout, /Why: no test that passes has the name/);
 });
 
 test("CG-40 RN-55 in HIGH, two returns; the second one knows what the first one did", (t) => {
@@ -221,6 +221,6 @@ test("CG-40 RN-55 in HIGH, two returns; the second one knows what the first one 
   const refuses = { result: verdict({ outcome: "rework", statements: [F] }) };
   const twice = [{ result: task({ did: "a first try" }) }, refuses, { result: task() }, refuses];
   project.agentsAnswer(...ALL_WELL.slice(0, 2), refuses, ...twice);
-  assert.match(project.runizer("start", "--run", "x").stdout, /Given up: verified 3 times/);
+  assert.match(project.toTheEnd("--run", "x").stdout, /Given up: verified 3 times/);
   assert.match(project.launches()[5]?.brief ?? "", /- T1: "a first try"/);
 });

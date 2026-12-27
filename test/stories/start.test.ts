@@ -14,8 +14,7 @@ test("CG-B7 a start says at once what will be done, then how it ends", (t) => {
   const project = new Project(t);
   project.write("notes.txt", "mine");
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES });
-  const run = project.runizer("start", "--run", "The total is wrong");
-  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const run = project.toTheEnd("--run", "The total is wrong");
   for (const said of [
     /^Run \d{8}-the-total-is-wrong-\w{4}$/m,
     /claude-code, profile LOW/,
@@ -99,7 +98,10 @@ test("CG-B2 `start` is cut, and the work ends all the same", async (t) => {
   // As the terminal does: to all that this command started.
   process.kill(-(start.pid ?? 0), "SIGINT");
   await once(start, "exit");
-  for (let tries = 0; tries < 1000 && project.held(); tries += 1) await wait(20);
+  for (let tries = 0; tries < 1000 && project.journal().at(-1)?.kind !== "question-opened"; tries += 1)
+    await wait(20);
+  assert.match(project.runizer("status").stdout, /waits for an answer/);
+  project.answer();
   assert.equal(project.held(), null);
   assert.match(project.read(`${project.runs()[0]}/result.md`), /Given up:/);
 });

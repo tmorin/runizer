@@ -18,9 +18,12 @@ For an assistant that runs this for somebody:
   6. At the end, tell the human all that it says: the result, what is not proven, the page, and the
      lines to type or to paste. Do not run these lines yourself: the choice is theirs.
      Nothing is pushed.
+  7. If it waits for an answer, give the human the question, its options and the advice, as they
+     are. Never answer for them. Then type the option they chose, with their own words if any:
+       runizer answer q-1 a "<their words>"     in the background too: the work goes on
 
-Exit codes: 0 the work has ended or is paused: the text says which; 1 a defect of Runizer;
-2 refused, nothing was done; 4 stopped before its end.
+Exit codes: 0 the work has ended, is paused, or waits for an answer: the text says which;
+1 a defect of Runizer; 2 refused, nothing was done; 4 stopped before its end.
 
 To stop at once:  runizer pause     its agents and tests end; a commit under way ends first
 To go on, whatever stopped it:  runizer start     without a need

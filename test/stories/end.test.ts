@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
@@ -93,14 +93,14 @@ test("CG-B8 the lines of the page drop the work: done, or given up with its file
     const project = new Project(t);
     project.write("notes.txt", "mine");
     project.agentsAnswer(...answers);
-    project.runizer("start", "--run", "x");
+    project.toTheEnd("--run", "x");
     if (index === 2) assert.match(page(project), /\*\*not yet\*\*, the script did not see a test pass/);
     type(project, toType(project).at(-1));
     assert.equal(project.git("branch", "--show-current"), "main", String(index));
     assert.equal(project.git("branch", "--list", "runizer/*"), "");
     assert.equal(status(project), "?? notes.txt");
     project.agentsAnswer(...ALL_WELL);
-    assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
+    assert.match(project.toTheEnd("--run", "x").stdout, /Done\./);
   }
 });
 
@@ -161,7 +161,7 @@ test("CG-85 the lines that drop the work give back the files of the human, and k
     project.write("in/it's.txt", "mine too");
     const files = { ...FILES, "notes.txt": text, "in/it's.txt": text };
     project.agentsAnswer({ result: needs() }, { result: work(), files });
-    project.runizer("start", "--run", "x");
+    project.toTheEnd("--run", "x");
     // The human wrote it again, and goes on.
     if (text === null) project.write("notes.txt", "mine, and more");
     for (const line of toType(project)) type(project, line);
@@ -195,13 +195,19 @@ test("CG-C2 a check that becomes true while nothing that git keeps changed prove
   assert.match(project.runizer("start", "--run", "x").stdout, /K1: true now and not before, though no file/);
 });
 
-test("CG-87 another repository made inside the project hides what is written there: the run ends", (t) => {
+test("CG-87 another repository made inside the project hides what is written there: the run waits until it is taken away", (t) => {
   const project = new Project(t);
   project.agentsAnswer(
     { result: needs() },
     { result: work(), files: FILES, runs: ["git", "init", "-q", "vendor"] },
+    ...ALL_WELL.slice(1),
   );
-  assert.match(project.runizer("start", "--run", "x").stdout, /can be seen nor put back: vendor\//);
+  assert.match(
+    project.runizer("start", "--run", "x").stdout,
+    /is paused[\s\S]*can be seen nor put back, take it away: vendor\//,
+  );
+  rmSync(join(project.top, "vendor"), { recursive: true });
+  assert.match(project.runizer("start").stdout, /Done\.\nOne commit/);
 });
 
 test("RN-70 the words of an agent stay words on the page, and are said to be its own", (t) => {
@@ -234,7 +240,7 @@ test("CG-B8 a name that cannot be typed is not in a line to type; CG-84 a subjec
     { result: work(), files: { ...FILES, "a\u001bb": "" } },
     { words: "" },
   );
-  project.runizer("start", "--run", "x");
+  project.toTheEnd("--run", "x");
   assert.match(page(project), /drop them by hand/);
   assert.deepEqual(toType(project), []);
 
@@ -261,7 +267,7 @@ test("CG-C2 a check that was true and is not any more is said so", (t) => {
     { result: work(), files },
   );
   assert.match(
-    project.runizer("start", "--run", "x").stdout,
+    project.toTheEnd("--run", "x").stdout,
     /K2: no, looked for by the name of its test, "total of nothing"/,
   );
   assert.match(page(project), /\*\*no\*\*, but it was before the change, the script did not see/);

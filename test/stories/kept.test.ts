@@ -51,7 +51,7 @@ test("CG-02 FM-53 an agent that writes in the journal stops the work, and the jo
 test("CG-07 CG-24 a hook that formats the pages of a work before does not stop this one", (t) => {
   const project = new Project(t);
   project.agentsAnswer(STOP);
-  project.runizer("start", "--run", "x");
+  project.toTheEnd("--run", "x");
   hook(
     project,
     "pre-commit",
@@ -63,7 +63,7 @@ test("CG-07 CG-24 a hook that formats the pages of a work before does not stop t
 
 test("CG-24 what is kept of a work before is not changed by this one", (t) => {
   const project = new Project(t);
-  project.runizer("start", "--run", "one");
+  project.toTheEnd("--run", "one");
   const before = project.runs()[0];
   const runs = ["sh", "-c", `echo more >> ${before}/result.md`];
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs });
@@ -112,14 +112,14 @@ test("CG-07 what is kept of a run without a commit waits for the next one, and g
   const twice = [refuses, { result: task() }, refuses];
   // The last repair never comes: the answer is still that of the reader before it.
   project.agentsAnswer(reading, { result: work(), files: FILES }, ...twice, { words: "no" }, { words: "no" });
-  project.runizer("start", "--run", "x");
+  project.toTheEnd("--run", "x");
   const [first] = project.runs();
   assert.match(page(project), /\*\*no\*\*, judged by an agent \(L5\)/);
   const waiting = project.read(`${first}/journal.jsonl`);
   type(project, toType(project).at(-1));
   project.write(`${first}/strange.txt`, "not ours");
   project.agentsAnswer(...ALL_WELL);
-  project.runizer("start", "--run", "x");
+  project.toTheEnd("--run", "x");
   assert.equal(project.git("show", `HEAD:${first}/journal.jsonl`), waiting.trim());
   assert.match(project.git("show", `HEAD:${first}/result.md`), /Given up/);
   assert.equal(status(project), `?? ${first}/strange.txt`);
@@ -138,7 +138,7 @@ test("CG-06 a lock that an agent takes away is put back: files left still stop t
   const project = new Project(t);
   const runs = ["rm", ".runizer/local/lock"];
   project.agentsAnswer({ result: needs() }, { words: "no", files: FILES, runs }, { words: "no" });
-  assert.match(project.runizer("start", "--run", "x").stdout, /Given up/);
+  assert.match(project.toTheEnd("--run", "x").stdout, /Given up/);
   assert.match(project.runizer("start", "--run", "y").stdout, /left its files in this folder/);
 });
 

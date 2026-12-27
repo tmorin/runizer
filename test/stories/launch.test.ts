@@ -94,8 +94,7 @@ for (const [what, answer, said] of ENDS)
   test(`${what} stops the run, which says why`, (t) => {
     const project = new Project(t);
     project.agentsAnswer(answer, answer, answer, answer);
-    const run = project.runizer("start", "--run", "x");
-    assert.equal(run.status, 0);
+    const run = project.toTheEnd("--run", "x");
     assert.match(run.stdout, said);
     assert.equal(lines(project, "accepted").length, 0);
   });

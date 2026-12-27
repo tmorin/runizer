@@ -9,7 +9,7 @@ const [asked, design, planning, pass] = Object.values(PLAN_OF_RUN).map((result) 
 const start = (t: ConstructorParameters<typeof Project>[0], ...answers: (object | undefined)[]) => {
   const project = new Project(t);
   project.agentsAnswer(...answers.map((one) => one ?? {}));
-  return { project, said: project.runizer("start", "--run", "The total is wrong").stdout };
+  return { project, said: project.toTheEnd("--run", "The total is wrong").stdout };
 };
 const launched = (project: Project) =>
   project
@@ -136,16 +136,25 @@ test("CG-42 CG-54 a finding that the diagnosis closes goes to the next reader, w
 test("CG-53 CG-56 two directions in all, and a question is on the page, for the human", (t) => {
   const no = { result: { ...needs(), outcome: "handed-back", reason: "nothing says how", statements: [] } };
   const asks = start(t, no, { result: ASK });
-  assert.match(asks.said, /given up.*nothing says how\. The diagnosis: How many decimals\?/i);
-  assert.match(page(asks.project), /to be answered: How many decimals\?\*\*\n {4}- two: as today\n/);
+  assert.match(
+    asks.said,
+    /q-1: How many decimals\?\nWhy: needs: handed back: nothing says how\. What shows it: .*\n {2}a {8}two: as today\n {2}b {8}three: .*\n {2}give-up .*\nAdvised: two/,
+  );
+  assert.match(
+    page(asks.project),
+    /q-1, asked to the human: How many decimals\?\*\*\n {4}- a, two: as today\n/,
+  );
   assert.match(page(asks.project), /advised: two: it is money/);
   const again = { result: retry("needs") };
   const twice = start(t, ...[no, again, no, again, no]);
-  assert.match(twice.said, /given up.*nothing says how$/im);
+  assert.match(twice.said, /given up: needs: handed back: nothing says how\. Given up by the human/i);
   assert.equal(twice.project.launches().length, 5);
   // Asked twice for nothing: what stopped the work is said first.
   const none = start(t, no);
-  assert.match(none.said, /given up.*nothing says how; and no direction was given: diagnosis, asked twice/i);
+  assert.match(
+    none.said,
+    /Why: needs: handed back: nothing says how; and no direction was given: diagnosis, asked twice/,
+  );
 });
 
 test("CG-53 RN-34 the second way back keeps what it puts back beside the first, and what is of the human stays", (t) => {

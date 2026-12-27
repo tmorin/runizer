@@ -10,6 +10,9 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 /** The number of this form of journal (FM-05). */
 export const JOURNAL_FORM = 11;
 
+/** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
+export const LONGEST_NEED = 10_000;
+
 const time = z.iso.datetime({ precision: 3 });
 /** Also the name of a folder and of a branch: nothing else than what `shortName` gives (CG-08). */
 export const work_id = z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/);
@@ -17,6 +20,7 @@ const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
 const runName = z.string().regex(/^r\d\d$/);
+export const questionName = z.string().regex(/^q-[1-9]\d*$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
 
@@ -52,6 +56,9 @@ const anyState = z.enum([
 export const ANALYSIS = ["findings", "cause", "objective", "solution"] as const;
 /** The steps of a wave that an agent makes, in order. */
 export const STEPS = [...ANALYSIS, "roadmap"] as const;
+/** Where the work may stop, and go on (CG-50). */
+export const PLACES = [...STEPS, ...PLAN, "code", "verification"] as const;
+export type Place = (typeof PLACES)[number];
 const OF_WAVE = [
   ...STEPS,
   ...(["review-analysis", "review-roadmap", "observation", "review-observation"] as const),
@@ -284,10 +291,41 @@ const contents = [
     text: z.string(),
     files: z.string(),
   }),
+  /** The work stops until the human answers (CG-60). */
+  z.strictObject({
+    kind: z.literal("question-opened"),
+    question: questionName,
+    run: runName.optional(),
+    /** The step or the phase where it stopped, and why: in one word, then in full. */
+    phase: z.enum(PLACES),
+    cause: z.string(),
+    why: z.string(),
+    asks: z.string(),
+    /** `goes_on_at`: where the work goes on if it is taken; `null`, it is given up. */
+    options: z
+      .array(
+        z.strictObject({
+          ...{ id: z.string(), option: z.string(), follows: z.string() },
+          goes_on_at: z.enum(PLACES).nullable(),
+        }),
+      )
+      .min(2),
+    advice: z.string(),
+    files: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal("question-closed"),
+    question: questionName,
+    option: z.string(),
+    /** What the human added: the direction of what comes after (CG-64). */
+    words: z.string().nullable(),
+    /** In a terminal, or by an assistant. */
+    by: z.enum(["typed", "passed-on"]),
+  }),
   /** The work goes on after a stop (CG-91): what has no line of its end was cut (FM-52). */
   z.strictObject({
     kind: z.literal("resumed"),
-    after: z.enum(["cut", "pause"]),
+    after: z.enum(["cut", "pause", "answer"]),
     /** Files were being moved, and are as before again: where the copies of what they held are. */
     saved: z.string().nullable(),
     /** The set-up files taken as the human left them (CG-24). */

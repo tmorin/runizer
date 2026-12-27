@@ -8,7 +8,7 @@ import type { Known } from "./tests.ts";
 /** What the script looks at to believe an agent. */
 export interface Seen {
   readonly need: string;
-  /** The text of a file of the project, or nothing. */
+  /** The text of a file of the project, or of an answer (`human:q-1`, CG-64), or nothing. */
   readonly textOf: (path: string) => string | undefined;
   /** The knowledge, and what sets up Runizer or a harness: no task may name them (RN-30). */
   readonly closed: (path: string) => boolean;
@@ -32,9 +32,13 @@ function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf }: Seen): 
       return [`${id}: sources: quote is missing for ${resource}`];
     const missing = (where: string) => [`${id}: sources: these words are not in ${where}: ${quote}`];
     if (resource === "human") return isIn(need) ? [] : missing("the need");
+    if (resource.startsWith("human:"))
+      return isIn(textOf(resource) ?? "") ? [] : missing(`the answer ${resource}`);
     if (resource.startsWith("command:")) return [];
     if (!resource.startsWith("repo:"))
-      return [`${id}: sources: resource: human, repo:<path> or command:<command>; found: ${resource}`];
+      return [
+        `${id}: sources: resource: human, human:<question>, repo:<path> or command:<command>; found: ${resource}`,
+      ];
     const path = resource.slice("repo:".length);
     const text = textOf(path);
     if (text === undefined)

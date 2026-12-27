@@ -21,6 +21,8 @@ interface Game {
   /** What its page says, so that a game that goes nowhere is seen. */
   readonly page: string;
   readonly ends: RegExp;
+  /** What the human answers, one question after the other: the last one again if there are more. */
+  readonly said?: readonly string[];
   readonly prepare?: (project: Project) => void;
 }
 
@@ -41,6 +43,11 @@ const REWRITES = {
   ] as Answer[],
 };
 const HANDED_BACK = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+const ASKS = [
+  run("one")[0],
+  { ...HANDED_BACK, files: { "src/one.js": "x", "src/total.js": "x" } },
+  { result: ASK },
+];
 const GAMES: Readonly<Record<string, Game>> = {
   "a small run": { form: ["--run"], page: "result.md", ends: /^\*\*Done/m, ...REWRITES },
   "a commit that a hook refuses": {
@@ -50,21 +57,12 @@ const GAMES: Readonly<Record<string, Game>> = {
     answers: ALL_WELL,
     prepare: (project) => hook(project, "pre-commit", "echo x > src/total.js; exit 1"),
   },
-  "a wave whose first run is given up": {
+  "a wave whose first run asks twice, and is given up": {
     form: [],
+    said: ["a", "give-up"],
     page: "wave.md",
     ends: /r01 was given up[\s\S]*objective/,
-    answers: [
-      ...ROADMAP,
-      ...[
-        run("one")[0],
-        { ...HANDED_BACK, files: { "src/one.js": "x", "src/total.js": "x" } },
-        { result: ASK },
-      ],
-      ...run("two"),
-      ...run("three"),
-      ...END,
-    ],
+    answers: [...ROADMAP, ...[...ASKS, ...ASKS], ...run("two"), ...run("three"), ...END],
   },
 };
 
@@ -77,20 +75,30 @@ async function goesAway(project: Project) {
   if (!branch || !project.held() || !/"kind"/.test(said) || /to\\?":\\?"closing/.test(said)) return;
   project.git("checkout", "-q", "--detach");
   const { stdout } = project.runizer("start");
-  // Its commit was made: nothing is left to look at in the project.
-  if (!/^Done\./m.test(stdout)) assert.match(stdout, / is paused [\s\S]*the project is now on no branch/);
+  // It was over, but for its last files: nothing is left to look at in the project.
+  if (!/^(Done\.|Given up:)/m.test(stdout))
+    assert.match(stdout, / is paused [\s\S]*the project is now on no branch| waits for an answer, /);
   project.git("checkout", "-q", branch);
 }
 
 /** Types `start` again until the work is over, as a human would. Returns how many times. `away`: once, after the first stop. */
-async function played(project: Project, folder: string, { form }: Game, at: readonly number[], away = false) {
+async function played(
+  project: Project,
+  folder: string,
+  { form, said: options = ["give-up"] }: Game,
+  at: readonly number[],
+  away = false,
+) {
   writeFileSync(join(folder, "asked.json"), JSON.stringify(at));
   rmSync(join(folder, "seen"), { force: true });
   let said = "";
-  for (let times = 1; times <= 5; times += 1) {
+  let asked = "";
+  for (let times = 1; times <= 8; times += 1) {
     if (times === 2 && away) await goesAway(project);
     const begun = project.runs().length > 0 || project.held() !== null;
-    const child = project.runizerLeft("start", ...(begun ? [] : [...form, NEED]));
+    const child = asked
+      ? project.runizerLeft("answer", asked, options[Number(asked.slice(2)) - 1] ?? "give-up")
+      : project.runizerLeft("start", ...(begun ? [] : [...form, NEED]));
     child.stdout.setEncoding("utf8").on("data", (part) => {
       said += part;
     });
@@ -102,6 +110,8 @@ async function played(project: Project, folder: string, { form }: Game, at: read
       last += part;
     });
     const [exit] = await once(child, "close");
+    asked = / waits for an answer, [\s\S]*^(q-\d+): /m.exec(last)?.[1] ?? "";
+    if (asked) continue;
     if (exit === 0 && / is paused /.test(last)) continue;
     if (exit === 0) return { times, said };
     // Cut before the first line, or just after the last one: there is nothing to go on with.

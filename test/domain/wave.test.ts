@@ -235,16 +235,13 @@ test("CG-42 a finding still open keeps the statement that it was on, even taken 
   assert.ok("errors" in judge("review-analysis", on("C1"), {}, NOWHERE));
 });
 
-test("CG-14 CG-24 WV-51 what stopped a run stops the wave, unless it is of its own work", () => {
+test("CG-14 CG-24 WV-51 what stopped a run does not stop the wave, but a commit that is not what was verified", () => {
   const its_own = [
     ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
-    ...["tests-not-green", "check-not-seen", "commit-refused"],
+    ...["tests-not-green", "check-not-seen", "commit-refused", "foreign-changed", "too-many-files"],
+    ...["check-not-run", "one-test-not-run", "one-test-not-seen", "change-not-seen"],
   ];
-  const others = [
-    ...["git-moved", "foreign-changed"],
-    ...["too-many-files", "changed-since", "commit-changed", "check-not-run"],
-    ...["one-test-not-run", "one-test-not-seen", "change-not-seen"],
-  ];
+  const others = ["changed-since", "commit-changed"];
   const { statements } = EXAMPLES.roadmap;
   const free = { ...EXAMPLES.roadmap, statements: statements.map((one) => ({ ...one, after: [] })) };
   const read = judgeStep("roadmap", free);
@@ -277,8 +274,6 @@ test("CG-14 CG-24 WV-51 what stopped a run stops the wave, unless it is of its o
     assert.equal(next(why, one), "put-back", why);
   }
   for (const why of others) assert.equal(next(why, one), "closes", why);
-  assert.equal(next("handed-back", { ...one, count: 2 }), "closes");
-  assert.equal(next("handed-back", { ...one, yours: ["a"] }), "closes");
 });
 
 test("CG-A0 CG-CA what a pass says of a test: at the end, a red one of the same name is enough", () => {

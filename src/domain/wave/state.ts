@@ -11,6 +11,7 @@ import {
   newly,
   searchedBy,
 } from "../loop.ts";
+import { evolveQuestion, isAsking } from "../question.ts";
 import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
@@ -73,6 +74,7 @@ export function reviewOf(wave: Wave): "review-analysis" | "review-roadmap" | nul
 /** What is to be launched at this step, or at the closing: its author, then its reader (CG-45). */
 export function awaited(wave: Wave): Activity | null {
   const { state, unseen } = wave;
+  if (wave.question) return null;
   const all: readonly (Activity | null | undefined)[] = wave.stuck
     ? ["diagnosis"]
     : state === "analysing"
@@ -136,7 +138,7 @@ export const beforePause = (lines: readonly Line[]): Line | undefined =>
   lines.findLast((one) => one.kind !== "paused");
 /**
  * How many times the work went on at the place where it is, in the same launch or the same tests (CG-91): one that
- * lacked a right is begun again there. The program that waited for the harness was not stopped.
+ * lacked a right is begun again there. The program that waited for the harness was not stopped, and an answer is counted apart.
  */
 export function stopsHere(lines: readonly Line[]): number {
   const since = lines.findLastIndex((one) => ["accepted", "tests-ended", "state"].includes(one.kind));
@@ -144,7 +146,7 @@ export function stopsHere(lines: readonly Line[]): number {
   return here.filter((one, index) => {
     const before = here[index - 1];
     const slept = before?.kind === "paused" && before.reason === "harness-unavailable";
-    return one.kind === "resumed" && !slept;
+    return one.kind === "resumed" && one.after !== "answer" && !slept;
   }).length;
 }
 
@@ -153,7 +155,7 @@ const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done"
 
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, accepted, replaced, runs, launches, passes, sample, lasted_ms } = wave;
+  const { created, accepted, replaced, runs, launches, questions, passes, sample, lasted_ms } = wave;
   // What the last pass showed on the files as they are.
   const from = lastDone(wave) ?? wave;
   const { complete } = from;
@@ -172,7 +174,16 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   };
   const run: Run = {
     ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
-    ...{ launches, passes, complete, sample, known, lasted_ms, departure: complete?.tests ?? null },
+    ...{
+      launches,
+      questions,
+      passes,
+      complete,
+      sample,
+      known,
+      lasted_ms,
+      departure: complete?.tests ?? null,
+    },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
 }
@@ -180,8 +191,8 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
 function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
-  const { launches, passes, lasted_ms } = run;
-  return { ...wave, launches, passes, lasted_ms, runs: [...wave.runs.slice(0, -1), run] };
+  const { launches, questions, passes, lasted_ms } = run;
+  return { ...wave, launches, questions, passes, lasted_ms, runs: [...wave.runs.slice(0, -1), run] };
 }
 
 function evolveWave(wave: Wave, line: Line): Wave {
@@ -190,6 +201,7 @@ function evolveWave(wave: Wave, line: Line): Wave {
     const last = wave.runs.at(-1);
     if (last && !isOfWave(line)) return inRun(wave, last, line);
   }
+  if (isAsking(wave) && line.kind !== "question-closed") throw impossible(wave, line);
   if (isOfLoop(line)) {
     if (line.kind === "launch-started" && line.activity !== (searchedBy(wave) ?? awaited(wave)))
       throw impossible(wave, line);
@@ -216,6 +228,10 @@ function evolveWave(wave: Wave, line: Line): Wave {
       return { ...wave, unseen: line.text, launch: null, refused: null };
     case "foreign-change":
       return wave;
+    case "question-opened":
+    case "question-closed":
+      if (wave.state !== "analysing") throw impossible(wave, line);
+      return { ...evolveQuestion(wave, line), tests: null };
     case "paused":
       return evolvePaused(wave, line);
     case "resumed":
@@ -259,7 +275,7 @@ function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<
   return { ...now, ...over, known, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
 }
 
-/** The step does not pass: a fresh agent is asked before the wave closes. */
+/** The step does not pass: a fresh agent is asked. */
 function stuckAt(wave: Wave, line: LineOf<"state"> & Line): Wave {
   const phase = stepOf(wave);
   const here = line.of === "wave" && line.from === wave.state && line.to === "analysing";
@@ -271,7 +287,8 @@ function stuckAt(wave: Wave, line: LineOf<"state"> & Line): Wave {
 
 /** The step named, and all those after it, whatever document they are in. */
 function turned(wave: Wave, line: LineOf<"state"> & Line): Wave {
-  const next = followed(wave, { kept: null, needs: null });
+  const to = STEPS[(line.step ?? 0) - 1];
+  const next = to && followed(wave, { to, kept: null, needs: null });
   if (!next) throw impossible(wave, line);
   return toStep(stepOf(wave) === "roadmap" ? backTo(next, "roadmap") : next, line.step ?? 0);
 }

@@ -1,5 +1,5 @@
 // The conditions to start a wave or a run alone (WV-02, CG-B6): all the problems at once, or the first line of its journal.
-import { JOURNAL_FORM, type LineOf, LOCAL, type SettingsRead } from "../line.ts";
+import { JOURNAL_FORM, type LineOf, LOCAL, LONGEST_NEED, type SettingsRead } from "../line.ts";
 import type { Size } from "../model.ts";
 import { type Problem, Refusal } from "../refusal.ts";
 import { VERSION } from "../version.ts";
@@ -40,9 +40,6 @@ export interface Seen {
     readonly over: boolean;
   } | null;
 }
-
-/** It goes in one line of the journal (FM-51), and in every brief. */
-const LONGEST_NEED = 10_000;
 
 export interface Asked {
   readonly what: LineOf<"created">["what"];

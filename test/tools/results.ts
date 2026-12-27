@@ -147,7 +147,8 @@ export const retry = (goes_on_at: string, fields: object = {}) => ({
   },
 });
 /** `upheld`: the serious findings still open, that a direction must answer. */
-export const ask = (...upheld: string[]) => ({
+export const ask = (...upheld: string[]) => askAt("needs", ...upheld);
+export const askAt = (goes_on_at: string, ...upheld: string[]) => ({
   ...result,
   fields: {
     ...{ ...told, direction: "ask", goes_on_at: null, different: null, check_wrong: null },
@@ -155,8 +156,8 @@ export const ask = (...upheld: string[]) => ({
     question: {
       ask: "How many decimals?",
       options: [
-        { option: "two", follows: "as today" },
-        { option: "three", follows: "the invoices change" },
+        { option: "two", follows: "as today", goes_on_at },
+        { option: "three", follows: "the invoices change", goes_on_at },
       ],
       advice: "two: it is money",
     },

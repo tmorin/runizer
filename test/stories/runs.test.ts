@@ -138,7 +138,7 @@ test("RN-02 a run of a wave may be designed and planned: its names go on after t
   const own = { ...choice, id: "D4", from: ["D3"] };
   const done = { ...wrote, result: { ...taskOf(), statements: [own] } };
   project.agentsAnswer(...ROADMAP, ...run("one"), ...plan, done, read, STOP, { result: ASK }, ...END);
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /r03 was given up/);
   assert.equal(lines(project, "launch-started").at(-1)?.["launch"], "L20", stdout);
   const folder = `${project.runs()[0]}/runs/r02`;
@@ -178,7 +178,7 @@ test("WV-50 WV-51 a run given up is put back, its work kept in git; those that n
     ...run("three"),
     ...END,
   );
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /What r02 left is put back; it is kept in refs\/runizer\/\S+\/r02\.\n.*r03 begins/);
   assert.match(
     stdout,
@@ -232,20 +232,20 @@ test("WV-50 WV-51 a run given up is put back, its work kept in git; those that n
   assert.equal(project.git("branch", "--show-current"), "main");
 });
 
-test("CG-14 a run given up that touched a file of the human closes the wave at once, and nothing is put back", (t) => {
+test("CG-14 a run given up that touched a file of the human is put back, and this file as it was", (t) => {
   const [asked, wrote] = run("two");
   const project = new Project(t);
   project.write("notes.txt", "mine");
   const files = { ...wrote.files, "notes.txt": "gone" };
-  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...NO, files });
-  assert.match(project.wave().stdout, /r02 was given up/);
-  assert.equal(project.launches().length, 12);
-  assert.ok(project.git("status", "--porcelain").includes("src/two.js"));
-  assert.notEqual(project.held(), null);
-  // The line that puts its files aside keeps the branch, and what is on it.
-  const [aside] = toType(project, "wave");
-  assert.ok(!aside?.includes("branch -D"), aside);
-  type(project, aside);
+  project.agentsAnswer(
+    ...FOUR,
+    ...[...run("one"), asked, { ...NO, files }, { result: ASK }, ...run("three")],
+    ...END,
+  );
+  const { stdout } = project.toTheEnd();
+  assert.match(stdout, /r02 was given up/);
+  assert.match(stdout, /the commits of 2 runs/);
+  assert.equal(project.read("notes.txt"), "mine");
   assert.equal(project.held(), null);
 });
 
@@ -275,7 +275,7 @@ test("WV-51 a run whose criterion was already true, and refused by its reader, h
   };
   const no = { result: { ...Object(read.result), outcome: "rework", statements: [F1] } };
   project.agentsAnswer(...FOUR, ...run("one"), asked, no, { result: ask("F1") }, ...run("three"), ...END);
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /r02 was given up: the reader of the change refuses it: F1.*; r04 was not started/);
   assert.match(stdout, /the commits of 2 runs/);
 });
@@ -422,7 +422,7 @@ test("CG-B8 the lines to type work, whatever is left: the closing refused, the f
     const project = new Project(t);
     prepare(project);
     project.agentsAnswer(...ROADMAP, ...answers);
-    const { stdout } = project.wave();
+    const { stdout } = project.toTheEnd();
     const typed = toType(project, "wave");
     // The last line drops all: what comes before it keeps the work.
     for (const line of typed.length > 1 ? typed.slice(0, -1) : typed) type(project, line);
@@ -469,7 +469,7 @@ test("WV-90 a criterion whose test passes is not confirmed, when no run that pro
   const found = { type: "F", id: "F1", text: "it proves nothing", from: [], place: "src/two.js" };
   const no = { ...Object(read.result), outcome: "rework", statements: [{ ...found, severity: "serious" }] };
   project.agentsAnswer(...FOUR, ...run("one"), asked, { result: no }, ...run("three"), ...END);
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /partly reached: C[^;]* confirmed; r02 was given up: .*not observed: C1/);
   assert.match(
     project.read(`${project.runs()[0]}/wave.md`),

@@ -71,8 +71,12 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   // The second time, beside the first.
   const run = `${last.within?.run ?? "work"}${last.directions.length > 0 ? `-${last.directions.length + 1}` : ""}`;
   const { restore, at } = last.began;
-  const { files = [], after = restore } = last.changed ?? {};
+  const { files: first = [], count = 0, after = restore } = last.changed ?? {};
   // All of them: the journal holds the first ones only.
+  const files =
+    first.length < count
+      ? (await between(top, restore, after)).filter(({ path }) => !begun.set_up.has(path))
+      : first;
   const { ignored } = await unseenSince(top, at, after);
   const copies = journal.copiesOf(run);
   const paths = files.map((one) => one.path);

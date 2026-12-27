@@ -13,7 +13,7 @@ version leaves out.
 
 ## 1. States
 
-The states are those of the wave (section 5): `not-started`, `running`, `waiting`, `done`, `given-up`, `split`. A running run is in one of seven phases.
+The states are those of the wave (section 5): `not-started`, `running`, `waiting`, `done`, `given-up`, `split`. A running run is in one of seven phases. Until 0.7, when other runs go on beside it, a run that waits is written `running` in the journal, with its question open: `waiting` is only a mark (`spec-02`, section 2).
 
 | From | Event | To | What is done |
 | --- | --- | --- | --- |

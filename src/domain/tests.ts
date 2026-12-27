@@ -116,7 +116,7 @@ export const isNotReady = ({ complete }: Tested): boolean => complete?.problem?.
 
 /** The command works here: its tests may be red. */
 export const isTried = (state: Tested): boolean => isNotReady(state) || isShown(state);
-const isShown = ({ sample }: Tested): boolean =>
+export const isShown = ({ sample }: Tested): boolean =>
   sample !== null && !sample.ended.problem && sample.ended.seen.length === sample.names.length;
 
 /** What a complete pass says of one test: at the end of a wave, a red one of this name is enough to refuse it. */

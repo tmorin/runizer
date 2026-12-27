@@ -2,14 +2,15 @@
 
 import { afterReading, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import { type LineContent, type LineOf, ofPhase, type PLAN } from "../line.ts";
+import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
+import { chosen, decided, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
-import { askedBy, orDiagnosed } from "./direction.ts";
+import { askedBy, givenUpBy, orAsked, placesOf, type Stuck } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import type { Phase, Run } from "./state.ts";
@@ -32,10 +33,17 @@ export type Action =
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
+  if (run.question) return isOver(run) ? null : afterAnswer(run, run.question, results);
   const action = goesOn(run, results);
   if (action?.do !== "write" || action.line.kind !== "state" || action.line.to !== "given-up") return action;
-  return orDiagnosed(run, action.line, results.diagnosis?.fields, { to: "running" });
+  const places = (stuck: Stuck) => placesOf(run, results, stuck);
+  return orAsked(run, action.line, { to: "running" }, { phase: placeOf(run), places });
 }
+const placeOf = ({ phase, stuck }: Run): Place => {
+  const at = stuck ? stuck.phase : phase;
+  if (at === null || at === "closing" || at === "diagnosis") throw new Error("a run stops, and is nowhere");
+  return at;
+};
 
 function goesOn(run: Run, results: Results): Action | null {
   const { needs, work, verdict } = results;
@@ -61,17 +69,28 @@ function goesOn(run: Run, results: Results): Action | null {
 /** A fresh agent says where the work goes on; its direction is followed, or told to the human. */
 function turn(run: Run, results: Results): Action {
   const { diagnosis } = results;
-  const { stuck } = run;
-  if (!stuck) throw new Error("a diagnosis, and nothing is stuck");
   if (!diagnosis) return launch(run, "diagnosis");
   const { goes_on_at, different, check_wrong } = diagnosis.fields;
   // A check is corrected where it was written, and read again with the plan, by another agent (CG-52).
-  const place = (check_wrong ? "needs" : goes_on_at) as Phase | null;
-  if (place === null) return write(askedBy(run, diagnosis.fields));
+  const place = check_wrong ? "needs" : goes_on_at;
+  if (place === null) return askedBy(run, diagnosis.fields);
+  return goesTo(run, results, place, "retry", `Do what the diagnosis says, and nothing else:\n${different}`);
+}
+
+/** The answer of the human is followed (CG-64). */
+function afterAnswer(run: Run, question: Question, results: Results): Action {
+  const { goes_on_at } = chosen(question);
+  if (goes_on_at === null) return givenUpBy(run, question);
+  const todo = `Settle what was refused, as the human decided, and nothing else:\n${run.stuck?.reason}\n${decided(question)}`;
+  return goesTo(run, results, goes_on_at, "answered", todo);
+}
+
+/** Before the code, it is put back; after its verification, one task more does what is asked. */
+function goesTo(run: Run, results: Results, place: Place, why: string, todo: string): Action {
   if (ofPhase(place) && run.began && !run.put_back) return { do: "put-back" };
-  if (place === "code" && stuck.phase === "verification" && !repair(run))
-    return write(oneMore(run, results, `Do what the diagnosis says, and nothing else:\n${different}`));
-  return write(begins("running", place, "retry"));
+  if (place === "code" && run.stuck?.phase === "verification" && !repair(run))
+    return write(oneMore(run, results, todo));
+  return write(begins("running", place as Phase, why));
 }
 
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
@@ -285,6 +304,6 @@ const begins = (from: "not-started" | "running", phase: Phase, why: string): Lin
   why,
 });
 
-/** No question can be asked yet: what would be asked is said on the page (roadmap, section 3). */
+/** The run stops there: a fresh agent, then the human, says what comes next (CG-50, CG-60). */
 const givenUp = (why: string, subject: string): LoopAction =>
   write({ kind: "state", of: "run", from: "running", to: "given-up", why, subject });

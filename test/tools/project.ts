@@ -130,6 +130,26 @@ export class Project {
   wave(): SpawnSyncReturns<string> {
     return this.runizer("start", NEED);
   }
+  /** The human answers what is asked; by default, that nothing more is tried. */
+  answer(option = "give-up", ...words: string[]): SpawnSyncReturns<string> {
+    const asked = this.journal().findLast((one) => one.kind === "question-opened");
+    return this.runizer(
+      "answer",
+      `${asked?.["question"]}`,
+      option,
+      ...(words.length > 0 ? [words.join(" ")] : []),
+    );
+  }
+  /** To its end: whatever is asked, the human says that nothing more is tried. */
+  toTheEnd(...args: string[]): { readonly stdout: string } {
+    let last = this.runizer("start", ...(args.length > 0 ? args : [NEED])).stdout;
+    let stdout = last;
+    while (/ waits for an answer, /.test(last)) {
+      last = this.answer().stdout;
+      stdout += last;
+    }
+    return { stdout };
+  }
   runizerLeft(...args: string[]) {
     return spawn(process.execPath, [PROGRAM, ...args], {
       cwd: this.top,

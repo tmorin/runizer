@@ -3,6 +3,7 @@ import { basename, join, relative, resolve } from "node:path";
 import { SET_UP } from "../agents/index.ts";
 import {
   type Action,
+  type Ask,
   beforeCode,
   beforePause,
   filesSaid,
@@ -88,6 +89,12 @@ export async function pause(begun: Begun, reason: Pause["reason"], text: string)
     ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS) },
     files: await takePoint(begun.top),
   });
+}
+/** The human is asked; what they do meanwhile in the folder is compared with its state now (CG-89). */
+export async function ask(begun: Begun, line: Ask): Promise<void> {
+  keepOurs(begun);
+  const why = line.why.slice(0, LONGEST_WORDS);
+  begun.journal.add({ ...line, why, files: await takePoint(begun.top) });
 }
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
@@ -312,9 +319,9 @@ export async function doCompare(
       (now.local_not_ours
         ? ".runizer/waves or .runizer/local is not a folder of ours any more"
         : inside
-          ? `nothing here can be seen nor put back: ${inside}`
+          ? `nothing here can be seen nor put back, take it away: ${inside}`
           : shown
-            ? `git ignored these files before, does not any more, and they were written: ${shown}. Whose they are cannot be told`
+            ? `git ignored these files before, does not any more, and they were written: ${shown}. Whose they are cannot be told: take them away, or have git ignore them again`
             : null),
   });
 }

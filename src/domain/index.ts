@@ -32,6 +32,16 @@ export {
 } from "./line.ts";
 export { type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
+export {
+  type Ask,
+  answersHere,
+  answersIn,
+  chosen,
+  decided,
+  isAsking,
+  type Question,
+  whyNotAnswered,
+} from "./question.ts";
 export { type Problem, Refusal } from "./refusal.ts";
 export {
   type Launched,

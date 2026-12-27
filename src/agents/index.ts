@@ -7,6 +7,7 @@ import { write } from "../files/index.ts";
 export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN, SET_UP } from "../adapter/index.ts";
 export { briefOf, type Job } from "./brief.ts";
 export {
+  answerText,
   changeText,
   criteriaText,
   cutText,

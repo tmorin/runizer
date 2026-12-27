@@ -233,7 +233,7 @@ test("WV-90 no run is done: no agent looks at a project that has not changed", (
   const [asked] = run("one");
   const no = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
   project.agentsAnswer(...READ, asked, no, { result: ASK }, STOP);
-  const { stdout } = project.wave();
+  const { stdout } = project.toTheEnd();
   assert.match(stdout, /objective not reached: r01 was given up.*; not true: C1, C4; not observed: C2$/m);
   assert.equal(project.launches().length, 10);
 });
@@ -263,7 +263,7 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
     ...[...steps(C2_READ, free), ...run("one"), asked, no, { result: ASK }, last],
     ...[{ ...wrote_last, result: { ...work(), statements: [D3] } }, read, C2("yes"), { result: PASS }],
   );
-  project.wave();
+  project.toTheEnd();
   const said = page(project, "wave");
   const about = (id: string) => said.split(new RegExp(`^- ${id}, `, "m"))[1]?.split("\n- ")[0] ?? "";
   assert.match(

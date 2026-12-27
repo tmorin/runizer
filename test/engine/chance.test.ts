@@ -84,7 +84,7 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
       const settled = open.map(({ id }) => ({ finding: id, how, why: "seen" }));
       const told = { shown_by: "a.js:1", learnt: "a", settled };
       const direction = goes_on_at ? "retry" : replan ? "replan" : "ask";
-      const options = ["a", "b"].map((option) => ({ option, follows: "c" }));
+      const options = ["a", "b"].map((option) => ({ option, follows: "c", goes_on_at: on(places) }));
       const fields = {
         ...{ ...told, direction, goes_on_at, different: goes_on_at && "another way" },
         check_wrong: replan ? { check, what: "a", right: "b" } : null,
@@ -124,6 +124,16 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
         { ...exampleOf("paused"), reason: action.reason, text: action.text },
         { ...exampleOf("resumed"), after: "pause" },
       ];
+    case "ask": {
+      const { question, options } = action.line;
+      // Whoever answers "go on" for ever never ends: that is theirs.
+      const taken = now.questions < 2 && chance() < 0.5 ? options[0] : options.at(-1);
+      return [
+        { ...action.line, files: "x" },
+        { kind: "question-closed", question, option: taken?.id ?? "", words: null, by: "typed" },
+        { ...exampleOf("resumed"), after: "answer" },
+      ];
+    }
     case "branch":
       return [action.line];
     case "commit":
@@ -203,7 +213,10 @@ function play(what: "run" | "wave", game: Game, chance: () => number): State {
     assert.ok(state);
     const action = decide(state, resultsOf);
     if (!action) return state;
-    assert.ok(state.launches <= (what === "run" ? 40 : 70), "more launches than the limits allow");
+    assert.ok(
+      state.launches <= (what === "run" ? 45 : 70) + 40 * state.questions,
+      `${state.launches} launches, ${state.questions} questions`,
+    );
     const now = moving(state);
     if (action.do === "commit" && now.what === "run") mustBeAccepted(now);
     for (const one of lineOf(action, now, chance, game)) add(one);

@@ -10,6 +10,7 @@ import {
   isOver,
   newly,
 } from "../loop.ts";
+import { evolveQuestion, isAsking } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, type Tested, UNTESTED } from "../tests.ts";
@@ -91,6 +92,8 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
 export function evolve(run: Run, line: Line): Run {
+  // Nothing moves until the human has answered.
+  if (isAsking(run) && line.kind !== "question-closed") throw impossible(run, line);
   if (isOfLoop(line)) {
     if (line.kind === "launch-started" && run.state !== "running") throw impossible(run, line);
     return withFiles(run, evolveLoop(run, line), line);
@@ -107,6 +110,10 @@ export function evolve(run: Run, line: Line): Run {
       return moved(run, line);
     case "foreign-change":
       return run;
+    case "question-opened":
+    case "question-closed":
+      if (run.state !== "running") throw impossible(run, line);
+      return { ...evolveQuestion(run, line), tests: null };
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
@@ -171,7 +178,7 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
     const stuck = { phase, why: line.why, reason: line.subject ?? "" };
     return { ...run, ...{ launch: null, refused: null, tests: null, phase: line.phase, stuck } };
   }
-  if (run.phase === "diagnosis" && line.to === "running") return turned(run, line);
+  if ((run.phase === "diagnosis" || run.question) && line.to === "running") return turned(run, line);
   const back = PLAN.find(
     (one, index) => one === line.phase && PLAN.slice(index).some((now) => now === run.phase),
   );
@@ -201,15 +208,17 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   return { ...now, branched: true, enlarged: false, ...(run.began ? { checks: {} } : {}) };
 }
 
-/** The work goes on where the diagnosis says, and its loop is counted again (CG-54). */
+/** The work goes on where the diagnosis, or the human, says, and its loop is counted again (CG-54). */
 function turned(run: Run, line: LineOf<"state"> & Line): Run {
   const { phase } = line;
   const { stuck, began, added } = run;
+  if (!phase || phase === "closing" || phase === "diagnosis") throw impossible(run, line);
   const next = followed(run, {
+    to: phase,
     needs: (phase === "needs" && (run.accepted.needs ?? run.earlier.needs)) || null,
-    kept: began && ofPhase(phase ?? "") ? run.kept_in : null,
+    kept: began && ofPhase(phase) ? run.kept_in : null,
   });
-  if (!phase || !stuck || !next) throw impossible(run, line);
+  if (!stuck || !next) throw impossible(run, line);
   const now = { ...next, phase, added_before: added.length };
   if (ofPhase(phase)) return replanned(now, phase, stuck);
   const { verification: said, ...others } = now.accepted;

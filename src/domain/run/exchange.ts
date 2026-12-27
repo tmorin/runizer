@@ -2,7 +2,6 @@
 import { z } from "zod";
 import { fromJsonOrNothing } from "../json.ts";
 import { work_id } from "../line.ts";
-import type { Asked } from "./start.ts";
 
 /** `asked`: a new work, or nothing to go on with the one that is there. `place`: where the command was typed. */
 const given = z.strictObject({
@@ -10,8 +9,15 @@ const given = z.strictObject({
   asked: z
     .strictObject({ what: z.enum(["run", "wave"]), need: z.string(), title: z.string().nullable() })
     .nullable(),
+  /** What the human answers to the question that is open (CG-64). */
+  answer: z
+    .strictObject({
+      ...{ question: z.string(), option: z.string(), words: z.string().nullable() },
+      by: z.enum(["typed", "passed-on"]),
+    })
+    .nullable(),
 });
-export type Given = { readonly place: string; readonly asked: Asked | null };
+export type Given = Readonly<z.infer<typeof given>>;
 export const readGiven = (text: string): Given => given.parse(JSON.parse(text));
 
 const held = z.strictObject({

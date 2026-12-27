@@ -17,7 +17,7 @@ Usual size: 10 lines.
 
 | Ask | Direction |
 | --- | --- |
-| Is a right or an access missing? Is the aim itself against the facts? Would a wrong guess on what the human wants be costly? | `ask`: one question, two to four options, your advice |
+| Is a right or an access missing? Is the aim itself against the facts? Would a wrong guess on what the human wants be costly? | `ask`: one question, one to three options, each with where the work goes on, your advice; to give up is always offered beside them |
 | Is the check itself false, or impossible, given what was asked? | `replan`, `check`: what is wrong in it. Never made weaker |
 | Can it only pass if the plan of the work itself changes: cut in parts, or a finished work repaired first? | `ask`: say which change you would make |
 | Otherwise | `retry`: from which step or phase, and what will be **different** this time |

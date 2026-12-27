@@ -1,6 +1,7 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { basename, join, normalize, relative } from "node:path";
 import {
+  answerText,
   briefOf,
   changeText,
   criteriaText,
@@ -27,15 +28,19 @@ import {
   ABSENT,
   type Action,
   type Activity,
+  answersIn,
   beforeCode,
   checksOfTask,
+  chosen,
   decide,
+  decided,
   directionOf,
   doubts,
   everyOne,
   failedIn,
   givenTo,
   halted,
+  isAsking,
   isDelicate,
   isInVain,
   isOver,
@@ -44,6 +49,7 @@ import {
   isSearch,
   judge,
   type Known,
+  type Line,
   type LineContent,
   LOCAL,
   linesOf,
@@ -57,6 +63,7 @@ import {
   type Part,
   pausedBy,
   plannedFiles,
+  type Question,
   RESTORE,
   type Results,
   type Run,
@@ -102,6 +109,7 @@ import {
 } from "../workspace/index.ts";
 import { wrongReports } from "./begin.ts";
 import {
+  ask,
   type Begun,
   branchOf,
   doCompare,
@@ -121,13 +129,15 @@ import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./en
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
- * ours; then the work goes on. Returns false if it is paused again.
+ * ours; then the work goes on. Returns false if it stops there again.
  */
 export async function mend(begun: Begun): Promise<boolean> {
   const { top, journal } = begun;
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) throw new Error("the journal is empty");
+  // It still waits: nothing is written.
+  if (isAsking(moving(state))) return false;
   // Cut while it was freeing the folder: all was done, and the restore points are gone.
   if (isOver(state) && !isFolder(join(top, RESTORE))) return true;
   // Staged for a commit that was not made, a page would pass for one that is in a commit.
@@ -141,16 +151,18 @@ export async function mend(begun: Begun): Promise<boolean> {
   );
   const saved = await endCommit(begun, state, resultsOf);
   // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
-  const after = journal.read().lines;
-  const now = stateAfter(after);
-  if (isPaused(after) && after.length > lines.length) return false;
+  const since = journal.read().lines;
+  const now = stateAfter(since);
+  if (isPaused(since) && since.length > lines.length) return false;
   if (!now || isOver(now)) return true;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
   // line first: cut before they are kept, the next start names them again.
   const asked = ["set-up-changed", "right-missing"].includes(pausedBy(lines)?.reason ?? "");
   const taken = asked ? setUpChanged(begun) : [];
+  const answered = lines.at(-1)?.kind === "question-closed";
+  const after = answered ? "answer" : isPaused(lines) ? "pause" : "cut";
   journal.add({
-    ...{ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved },
+    ...{ kind: "resumed", after, saved },
     ...(taken.length > 0 ? { taken: namesIn(begun, taken) } : {}),
   });
   if (taken.length > 0) begun.set_up = setUpOf(top, journal);
@@ -175,7 +187,7 @@ export async function work(begun: Begun): Promise<void> {
     const state = stateAfter(lines);
     if (!state) throw new Error("the journal is empty");
     // Paused around its commit, then done: nothing is written after it.
-    if (isPaused(lines) && !isOver(state)) return;
+    if ((isPaused(lines) || isAsking(moving(state))) && !isOver(state)) return;
     if (pausedBy(lines)?.reason === "harness-unavailable") {
       await sleepUnlessPaused(TRY_AGAIN_MS);
       journal.add({ kind: "resumed", after: "pause", saved: null });
@@ -219,6 +231,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doWrite(begun, state, action.line);
     case "pause":
       return pause(begun, action.reason, action.text);
+    case "ask":
+      return ask(begun, action.line);
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
@@ -393,7 +407,9 @@ async function doLaunch(
         ? await inputsOf(begun, run, activity, results)
         : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
       // At the closing of a wave, only the project says what is there.
-      ...(run || state.state === "analysing" ? turnedBy(state, activity, results) : []),
+      ...(run || state.state === "analysing"
+        ? turnedBy(state, activity, results, answersIn(journal.read().lines))
+        : []),
       ...(begunBy ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
@@ -538,7 +554,7 @@ function roundOfWhole({ added, directions }: Run, { found = [] }: Results): Inpu
   if (found.length === 0) return [];
   const last = directions.at(-1);
   // Sent back to its reader alone, nothing was made again.
-  const same = last && directionOf(last.given).goes_on_at === "verification";
+  const same = last?.to === "verification";
   const again = added.length === 0 && !same && directions.some((one) => one.kept);
   const names = again ? ["the whole code, put back since"] : added.map(({ id }) => id);
   return [{ title: "The round before", text: readAgainText(found, names) }];
@@ -562,21 +578,48 @@ function said(journal: Journal, state: State) {
   };
 }
 
-/** The last direction, for all that comes after it. */
-function turnedBy({ directions }: State, activity: Activity, { needs }: Results): Input[] {
+/** The last direction, and all that the human answered, for what comes after. */
+function turnedBy(
+  { directions }: State,
+  activity: Activity,
+  { needs }: Results,
+  answers: readonly Question[],
+): Input[] {
   const last = directions.at(-1);
-  if (!last) return [];
-  const { stuck, kept } = last;
   const told = (one: Results["needs"]) =>
     one ? [...one.statements.K, ...one.statements.FR, ...one.statements.NFR] : [];
   const now = told(needs).map((one) => JSON.stringify(one));
   // What was accepted before any direction: the second one must not hide what the first one changed.
   const first = directions.find((one) => one.needs)?.needs;
   const before = first ? told(readAll({ needs: first }).needs) : [];
-  const asked = before.filter((one) => !now.includes(JSON.stringify(one)));
-  const text = directionText(directionOf(last.given), { reason: stuck.reason, kept, asked }, activity);
-  return [{ title: "The direction of the diagnosis", text }];
+  const changed = before.filter((one) => !now.includes(JSON.stringify(one)));
+  // Of another run or step. One given up is told with what it left.
+  const elsewhere = answers.filter(
+    (one) =>
+      chosen(one).goes_on_at &&
+      !directions.some(({ asked }) => asked?.opened.question === one.opened.question),
+  );
+  const here = directions
+    .filter((one) => one === last || one.asked)
+    .map(({ stuck, kept, given, asked }) => ({
+      title: asked ? "The answer of the human" : "The direction of the diagnosis",
+      text: directionText(
+        { given: given && directionOf(given), asked },
+        { reason: stuck.reason, kept, changed },
+        activity,
+      ),
+    }));
+  return [
+    ...elsewhere.map((one) => ({ title: "An answer of the human, before", text: answerText(one) })),
+    ...here,
+  ];
 }
+
+/** The words of an answer, by the name of its question. */
+const answerIn = (lines: readonly Line[], name: string): string | undefined => {
+  const asked = answersIn(lines).find((one) => `human:${one.opened.question}` === name);
+  return asked ? decided(asked) : undefined;
+};
 
 function taskNamed(id: string, { added }: Run, { planning }: Results) {
   const all = [...(planning?.statements.T ?? []), ...added];
@@ -639,7 +682,8 @@ async function doJudge(
   const judged = judge(activity, journal.raw(name), before, {
     need: state.created.need,
     // What Runizer wrote there holds the need and every result: any words would be found.
-    textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
+    textOf: (path) =>
+      answerIn(journal.read().lines, path) ?? journal.clean(readInside(top, path, [LOCAL, WAVES])),
     known: state.known,
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });

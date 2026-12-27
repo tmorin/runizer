@@ -1,14 +1,16 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
 import { afterReading } from "../document.ts";
 import { shortly } from "../form.ts";
-import { STEPS } from "../line.ts";
+import { type Place, STEPS } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
+import { chosen } from "../question.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import {
   askedBy,
   type Direction,
-  isItsOwn,
-  orDiagnosed,
+  givenUpBy,
+  orAsked,
+  type Stuck,
   stillOpen,
   upTo,
   type WhereStuck,
@@ -27,13 +29,21 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
   return now.what === "run" ? decideRun(now, resultsOf(now)) : decideWave(now, resultsOf(now));
 }
 
-/** What would close it in its steps, for a cause of its own work, is looked at by a fresh agent first (CG-50). */
+/** What stops it in its steps is looked at by a fresh agent, then asked to the human (CG-50, WV-12). */
 function decideWave(wave: Wave, results: Results): Action | null {
+  const { question } = wave;
+  if (question && wave.state === "analysing") {
+    const { goes_on_at } = chosen(question);
+    return goes_on_at === null ? givenUpBy(wave, question) : goesTo(wave, goes_on_at, "answered");
+  }
   const action = goesOn(wave, results);
   if (wave.state !== "analysing" || action?.do !== "write") return action;
   const { line } = action;
   if (line.kind !== "state" || line.to !== "closing") return action;
-  return orDiagnosed(wave, line, results.diagnosis?.fields, { to: "analysing", step: wave.step });
+  const phase = wave.stuck?.phase ?? stepOf(wave);
+  if (!phase) throw new Error("a wave stops before its first step");
+  const places = (stuck: Stuck) => upTo(STEPS, stuck);
+  return orAsked(wave, line, { to: "analysing", step: wave.step }, { phase, places });
 }
 
 /** From the need to the roadmap, one step after the other; then its runs; then its closing. */
@@ -60,12 +70,13 @@ function goesOn(wave: Wave, results: Results): Action | null {
 
 /**
  * The first run of the roadmap that can start (WV-40, WV-41). One given up does not end the wave, but for those that
- * need it; unless what stopped it would stop the next one too: all stops there, and nothing is put back.
+ * need it; unless its commit is not what was verified: all stops there, and nothing is put back.
  */
 function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
   const last = wave.runs.at(-1);
   if (last?.state === "given-up") {
-    if (!isItsOwn(last.why, last)) return write(stopped(wave, "run-given-up", givenUp(last)));
+    if (["commit-changed", "changed-since"].includes(last.why ?? ""))
+      return write(stopped(wave, "run-given-up", givenUp(last)));
     if (leavesFiles(last)) return { do: "put-back" };
   }
   const left = roadmap.filter(({ id }) => !wave.runs.some(({ within }) => within?.run === id));
@@ -89,11 +100,13 @@ export function stepStuck({ stuck }: Wave, results: Results): WhereStuck | undef
   return { ...stuck, places: upTo(STEPS, stuck), may_replan: false, open: stillOpen(reader?.statements.F) };
 }
 
-/** The direction is followed, or told to the human. */
+/** The direction is followed, or the human is asked. */
 function turn(wave: Wave, given: Direction): LoopAction {
-  const step = STEPS.indexOf(given.goes_on_at as (typeof STEPS)[number]) + 1;
-  return write(step > 0 ? moves(wave, { to: "analysing", step, why: "retry" }) : askedBy(wave, given));
+  return given.goes_on_at === null ? askedBy(wave, given) : goesTo(wave, given.goes_on_at, "retry");
 }
+const ALL: readonly Place[] = STEPS;
+const goesTo = (wave: Wave, place: Place, why: string): LoopAction =>
+  write(moves(wave, { to: "analysing", step: ALL.indexOf(place) + 1, why }));
 
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
 function refused(wave: Wave, results: Results): LoopAction | null {

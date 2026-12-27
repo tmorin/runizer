@@ -20,7 +20,7 @@ const code = [{ result: task(), files: FILES }, { result: task() }, { result: ve
 const start = (t: ConstructorParameters<typeof Project>[0], ...answers: (object | undefined)[]) => {
   const project = new Project(t);
   project.agentsAnswer(...answers.map((one) => one ?? {}));
-  return { project, said: project.runizer("start", "--run", "The total is wrong").stdout };
+  return { project, said: project.toTheEnd("--run", "The total is wrong").stdout };
 };
 const launched = (project: Project) =>
   project

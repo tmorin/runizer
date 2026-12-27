@@ -162,6 +162,8 @@ export const askToPause = ({ pid }: Living): void => void orGone(() => process.k
 const MARK = "RUNIZER_LAUNCH";
 /** The launch or the tests inside which this program was started, if any (CG-96). */
 export const launchAround = (): string | null => process.env[MARK] ?? null;
+/** By somebody in a terminal, and not by a program (CG-B4). */
+export const isTyped = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;
 /** Borne by git, with the number of the process that asked for it: it is never killed, as it would leave a half of its work. */
 export const MARK_OF_GIT = "RUNIZER_GIT";
 

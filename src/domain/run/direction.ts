@@ -3,16 +3,16 @@
 import { z } from "zod";
 import type { Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import { type LineContent, type LineOf, ofPhase, PLAN, STEPS } from "../line.ts";
+import { type LineOf, ofPhase, PLACES, PLAN, type Place } from "../line.ts";
 import { type Common, type LoopAction, stopped, write } from "../loop.ts";
+import { asks, type Question } from "../question.ts";
 import { type Statements, text } from "../statements.ts";
+import { isShown, type Tested } from "../tests.ts";
 import type { Returned } from "./judge.ts";
 import type { Run } from "./state.ts";
 import { touched } from "./tasks.ts";
 
 const OF_RUN = [...PLAN, "code", "verification"] as const;
-const PLACES = [...STEPS, ...OF_RUN] as const;
-type Where = (typeof PLACES)[number];
 
 export const directionFields = z.strictObject({
   direction: z.enum(["retry", "replan", "ask"]),
@@ -26,9 +26,9 @@ export const directionFields = z.strictObject({
     .strictObject({
       ask: text,
       options: z
-        .array(z.strictObject({ option: text, follows: text }))
-        .min(2)
-        .max(4),
+        .array(z.strictObject({ option: text, follows: text, goes_on_at: z.enum(PLACES) }))
+        .min(1)
+        .max(3),
       advice: text,
     })
     .nullable(),
@@ -40,96 +40,136 @@ export const directionOf = ({ result }: LineOf<"accepted">): Direction =>
 
 /** Why the work does not go on, and where it was. */
 export interface Stuck {
-  readonly phase: Where;
+  readonly phase: Place;
   /** In one word, then what the human would read if it were given up there. */
   readonly why: string;
   readonly reason: string;
 }
 
-/** What comes of the work of the run itself: another direction may settle it, and the next run may do better. */
-const OWN = [
+/** What a fresh agent may settle; for the rest, a right, the project or the files of the human, the human is asked at once. */
+const FOR_DIAGNOSIS = [
   ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
-  ...["tests-not-green", "check-not-seen", "commit-refused"],
+  ...["tests-not-green", "check-not-seen"],
 ];
-/** Anything else, the harness, a right, the project or the files of the human, would strike what follows too (CG-14, CG-24). */
-export const isItsOwn = (why: string | null, { changed }: Pick<Run, "changed">): boolean =>
-  OWN.includes(why ?? "") &&
-  // All that it changed is known by name, and nothing of it was of the human.
-  (!changed || (changed.yours.length === 0 && changed.files.length === changed.count));
 
-/** A direction followed: what stopped the work, and where what it put back is kept. */
+/** A direction followed: what stopped the work, who gave it, and where what it put back is kept. */
 export interface Followed {
   readonly stuck: Stuck;
-  readonly given: LineOf<"accepted">;
+  /** By a diagnosis, by the human if they were asked, or by both. */
+  readonly given: LineOf<"accepted"> | null;
+  readonly asked: Question | null;
+  /** Where the work went on. */
+  readonly to: Place;
   readonly kept: string | null;
   /** When the needs are made again: what they were, for the reader to see what is asked no more (CG-52). */
   readonly needs: LineOf<"accepted"> | null;
 }
 
-/** How many directions a run may take, or the steps of a wave, whatever they are (CG-53). */
+/** How many directions a run may take, or the steps of a wave, whatever they are, before the human is asked (CG-53). */
 export const DIRECTIONS = 2;
 
 type Stop = LineOf<"state">;
-/** The work would stop here: a fresh agent looks for another way instead, unless nothing it says could be followed. */
-export function orDiagnosed(
-  state: Common & { readonly changed?: Run["changed"] },
+/**
+ * The work would stop here: a fresh agent looks for another way instead; then the human is asked. `places`: where it may go
+ * on, the last one being the nearest.
+ */
+export function orAsked(
+  state: Common & Tested & Pick<Partial<Run>, "within">,
   line: Stop,
-  given: Direction | undefined,
   on: Pick<Stop, "to" | "step">,
+  { phase, places }: { readonly phase: Place; readonly places: (stuck: Stuck) => readonly Place[] },
 ): LoopAction {
-  const { stuck, directions, created } = state;
-  const own = isItsOwn(line.why, { changed: state.changed ?? null });
+  // No agent has begun, and nothing is lost: once the tests can be believed, another start is all that is needed.
+  if (!isShown(state)) return write(line);
+  const { directions } = state;
+  // An answer of the human gives them back (CG-54).
+  const left = directions.slice(directions.findLastIndex((one) => one.asked) + 1).length < DIRECTIONS;
+  const reason = line.subject ?? "";
+  if (!state.stuck && left && FOR_DIAGNOSIS.includes(line.why))
+    return write({ ...line, ...on, phase: "diagnosis" });
+  const stuck = state.stuck ?? { phase, why: line.why, reason };
   // No diagnosis of a diagnosis: what stopped the work is what the human reads first (CG-56).
-  if (stuck && !given && own)
-    return write(stopped(state, stuck.why, `${stuck.reason}; and no direction was given: ${line.subject}`));
-  if (stuck || !own || created.settings.test.length === 0 || directions.length >= DIRECTIONS)
-    return write(line);
-  return write({ ...line, ...on, phase: "diagnosis" });
+  const why = state.stuck ? `${stuck.reason}; and no direction was given: ${reason}` : reason;
+  const place = places(stuck).at(-1);
+  if (!place) throw new Error("the work is stuck, and may go on nowhere");
+  const follows = `it is done again, at ${place}, and is counted from zero; your words are its direction`;
+  return asks(state, {
+    ...{ ...cameFrom(state, stuck), why, asks: "How does this work go on?" },
+    options: [{ id: "go-on", option: "go on", follows, goes_on_at: place }],
+    advice: "go on if you can say what must be different, or once you have put right what it lacks",
+  });
+}
+const cameFrom = ({ within }: Pick<Partial<Run>, "within">, { phase, why }: Stuck) => ({
+  ...(within ? { run: within.run } : {}),
+  ...{ phase, cause: why },
+});
+
+/** The diagnosis has the question that only the human can answer. */
+export function askedBy(
+  state: Common & Pick<Partial<Run>, "within">,
+  { question, shown_by }: Direction,
+): LoopAction {
+  const { stuck } = state;
+  if (!stuck || !question) throw new Error("the diagnosis asks nothing");
+  return asks(state, {
+    ...{ ...cameFrom(state, stuck), why: `${stuck.reason}. What shows it: ${shown_by}`, asks: question.ask },
+    options: question.options.map((one, index) => ({ id: "abc"[index] ?? "", ...one })),
+    advice: question.advice,
+  });
 }
 
-/** The diagnosis has the question that only the human can answer: until 0.4, all stops there. */
-export const askedBy = (state: Common, { question }: Direction): LineContent =>
-  stopped(state, state.stuck?.why ?? "", `${state.stuck?.reason}. The diagnosis: ${question?.ask}`);
+/** The human gives up: what stopped the work ends it (S-185). */
+export const givenUpBy = (state: Common, question: Question): LoopAction =>
+  write(
+    stopped(
+      state,
+      state.stuck?.why ?? "",
+      `${state.stuck?.reason}. Given up by the human, who was asked (${[question.opened.question, question.closed?.words].filter(Boolean).join(": ")})`,
+    ),
+  );
 
 /** A check that was wrong is no matter of difficulty (CG-32). */
-const isRetry = (given: LineOf<"accepted">): boolean => directionOf(given).direction === "retry";
+const isRetry = (given: LineOf<"accepted"> | null): boolean =>
+  given !== null && directionOf(given).direction === "retry";
 
-/** A direction is followed: the loop is counted again (CG-54), and the first `retry` brings the large model. */
-export function followed<S extends Common>(state: S, left: Pick<Followed, "kept" | "needs">): S | null {
-  const { stuck, directions } = state;
-  const { diagnosis: given, ...accepted } = state.accepted;
-  if (!stuck || !given || state.launch) return null;
+/** A direction, or an answer, is followed: the loop is counted again (CG-54), and the first `retry` brings the large model. */
+export function followed<S extends Common>(
+  state: S,
+  left: Pick<Followed, "to" | "kept" | "needs">,
+): S | null {
+  const { stuck, directions, question: asked } = state;
+  const { diagnosis: given = null, ...accepted } = state.accepted;
+  if (!stuck || !(asked ? asked.closed : given) || state.launch) return null;
   return {
-    ...{ ...state, accepted, readings: 0, stuck: null },
+    ...{ ...state, accepted, readings: 0, stuck: null, question: null },
     ...{
-      directions: [...directions, { stuck, given, ...left }],
+      directions: [...directions, { stuck, given, asked, ...left }],
       enlarged: isRetry(given) && !directions.some((one) => isRetry(one.given)),
     },
   };
 }
 
+const NOT_ON_THESE = ["not-light", "foreign-changed", "too-many-files"];
 /** Where the work may go on: at the latest where it stopped, and only where what comes before is accepted. */
-function placesOf(run: Run, results: Returned): Where[] {
-  const { stuck, accepted } = run;
-  if (!stuck) return [];
+export function placesOf(run: Run, results: Returned, stuck: Stuck): Place[] {
   return upTo(OF_RUN, stuck).filter((one) => {
-    if (one === "planning") return accepted.design !== undefined;
+    if (one === "planning") return run.accepted.design !== undefined;
     // Without a new code, only a reading may say something else.
     if (one === "verification") return stuck.why === "not-verified";
     if (one !== "code") return true;
-    // Too big for a light run: the same code would be so again. Nothing written: no file says what a task may touch.
-    return stuck.phase === "code" ? stuck.why !== "not-light" : touched(run, results).length > 0;
+    // The same code would be too big again, or still hold what is of the human. Nothing written: no file says what a task may touch.
+    return stuck.phase === "code" ? !NOT_ON_THESE.includes(stuck.why) : touched(run, results).length > 0;
   });
 }
 
 /** The places until the one where it stopped. */
-export const upTo = (places: readonly Where[], { phase }: Stuck) =>
+export const upTo = (places: readonly Place[], { phase }: Stuck): Place[] =>
   places.slice(0, places.indexOf(phase) + 1);
 export const stillOpen = (all: Statements["F"] = []) => all.filter((one) => one.status === "open");
 
 /** What the diagnosis is told, and what its direction is compared with. */
 export interface WhereStuck extends Stuck {
-  readonly places: readonly Where[];
+  readonly places: readonly Place[];
   /** One check corrected for a run: the second time, it would be made to pass (CG-55). Nothing to correct so in a wave. */
   readonly may_replan: boolean;
   readonly open: Statements["F"];
@@ -146,8 +186,8 @@ export function whereStuck(run: Run, results: Returned & Rounds<Returned>): Wher
   const ofCode = (stuck.phase === "code" ? task?.statements.F : verdict?.findings) ?? ofWhole;
   return {
     ...stuck,
-    places: placesOf(run, results),
-    may_replan: run.directions.every(({ given }) => directionOf(given).direction !== "replan"),
+    places: placesOf(run, results, stuck),
+    may_replan: run.directions.every(({ given }) => !given || directionOf(given).direction !== "replan"),
     open: stillOpen(ofPhase(stuck.phase) ? plan?.statements.F : ofCode),
   };
 }
@@ -168,9 +208,9 @@ export function wrongDirection(given: Direction, { needs, stuck }: Returned): st
     ...only("different", different, "retry"),
     ...only("check_wrong", check_wrong, "replan"),
     ...only("question", question, "ask"),
-    ...(goes_on_at !== null && !places.includes(goes_on_at)
-      ? [`fields.goes_on_at: ${goes_on_at}: one of ${places.join(", ")}`]
-      : []),
+    ...[goes_on_at, ...(question?.options ?? []).map((one) => one.goes_on_at)]
+      .filter((one) => one !== null && !places.includes(one))
+      .map((one) => `fields: goes_on_at: ${one}: one of ${places.join(", ")}`),
     ...(check_wrong && !may_replan
       ? ["fields.direction: `replan` is not allowed: once for a run, never in the steps of a wave"]
       : []),
