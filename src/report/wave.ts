@@ -18,7 +18,7 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { aroundOf, chosenIn, factsOf, sourcesOf } from "./documents.ts";
+import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
 import { afterwards, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
 import { readingsIn } from "./readings.ts";
 import { code, section, told } from "./words.ts";
@@ -45,7 +45,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
         : [],
     );
   const row = ({ id, text }: { id: string; text: string }) => `- ${id}. ${told(text)}`;
-  const choices = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
+  const chosen = [...(objective?.statements.D ?? []), ...(solution?.statements.D ?? [])];
   const { C = [], X = [] } = objective?.statements ?? {};
   const of = (said: (run: Run, its: Results, folder: string) => string) =>
     made.flatMap(([run, its]) => {
@@ -59,7 +59,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       const count = [its["review-plan"]?.statements.F, its.verdict?.findings]
         .flatMap((one) => one ?? [])
         .filter((one) => one.status === "open").length;
-      return count > 0 ? `${count} left open, on its page` : "";
+      return count > 0 ? `${count} not acted on, told on its page` : "";
     }),
   ];
   const missingLinks = objective ? doubts(all, created.need, wave.today).map((one) => `- ${told(one)}`) : [];
@@ -106,7 +106,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     ...section("Refused on the way, and noted by the readers", found),
     ...section("Links that are missing between all this, seen by the script", missingLinks),
     ...section("Chosen without you, not confirmed", [
-      ...choices.map(row),
+      ...choices(chosen),
       ...of((run, its, folder) => chosenIn(run, its, folder).join(", ")),
     ]),
     ...section(
@@ -120,7 +120,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     // Before the objective, nothing else says what was understood; after it, each criterion gives the words asked.
     ...section("What was understood of the need", objective ? [] : (findings?.statements.N ?? []).map(row)),
     ...section(
-      "Not seen, and why",
+      "Not seen when the work began, and why",
       (findings?.fields.not_observed ?? []).map((one) => `- ${told(one)}`),
     ),
     ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),

@@ -208,7 +208,7 @@ In this order:
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 
 **The page,** in this order: objective reached, partly or not; **right under it, what was left out of the need**; criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; how to keep or drop the work (CG-B8); what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
-"not confirmed", first those on which the most was built; what to try by hand; runs given up, split, changed or added, each with the direction and its reason; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
+"not confirmed", with what was set aside for each, first those on which the most was built; what to try by hand; runs given up, split, changed or added, each with the direction and its reason; foreign changes met; origin not taken in; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found, as they were when they were said; the facts that all this cites; time, waiting, time of the tests, tokens per model, share redone.
 
 ## 7. Stories to test

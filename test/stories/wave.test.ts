@@ -84,7 +84,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
         "Left out of the need, and why",
         "Met on the way, not done when it was said",
       ],
-      "Not seen, and why",
+      "Not seen when the work began, and why",
       "Facts",
       "Time and tokens",
     ],

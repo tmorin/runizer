@@ -257,7 +257,7 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
   assert.doesNotMatch(said, /Not proven by a test/);
   assert.match(
     said,
-    /not confirmed\n\n(- .*\n)+- \[r03\]\(runs\/r03\/result\.md\): 1 in \[design\]\(runs\/r03\/design\.md\)/,
+    /not confirmed\n\n( *- .*\n)+- \[r03\]\(runs\/r03\/result\.md\): 1 in \[design\]\(runs\/r03\/design\.md\)/,
   );
   assert.match(said, /^- \[r03\]\(.*\): .* tokens read/m);
   assert.doesNotMatch(said, /\| L(8|14) \|/);

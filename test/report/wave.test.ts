@@ -34,7 +34,10 @@ const steps = {
     },
     fields: {},
   },
-  objective: { statements: { ...NONE, C }, fields: {} },
+  objective: {
+    statements: { ...NONE, C, D: [{ id: "D2", text: "a file", from: ["N1"], set_aside: ["a page"] }] },
+    fields: {},
+  },
   roadmap: {
     statements: {
       ...NONE,
@@ -85,9 +88,10 @@ test("CG-CA CG-C2 the page says what each run brings, and where it is", () => {
     said,
     /in the runs done\n\n- \[r01\]\(.*\): K2 is read by an agent, not by a test: it reads well\n\n/,
   );
-  assert.match(said, /by the readers\n\n- \[r01\]\(.*\): 1 left open, on its page/);
+  assert.match(said, /by the readers\n\n- \[r01\]\(.*\): 1 not acted on, told on its page/);
   assert.match(said, /not done when it was said\n\n- \[r01\]\(.*\), PDF: later/);
   assert.match(said, /- \[r01\]\(.*\): 1 in \[needs\]\(runs\/r01\/needs\.md\)/);
+  assert.match(said, /\*\*D2\.\*\* a file\n {2}- from N1\n {2}- set aside: a page\n/);
   assert.match(said, /- its commit: feat: one\n/);
   assert.ok(said.endsWith("\n"));
 });

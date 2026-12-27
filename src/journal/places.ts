@@ -13,9 +13,17 @@ export function withoutPlaces(value: unknown, top: string): unknown {
   ];
   // `/app`, `/tmp` or `/root` are nobody's, and may be the address of a page.
   const places = known.filter(([path]) => path.lastIndexOf("/") > 0).sort(([a], [b]) => b.length - a.length);
+  // A tool may name a folder of its own after the project: `/a/shop` is `-a-shop`.
+  const written = new RegExp(
+    `(?<![\\w.~-])(?:${places.map(([path]) => path.replace(/[^A-Za-z0-9]/g, "-")).join("|")})(?![A-Za-z0-9])[\\p{L}\\p{N}_.-]*`,
+    "gu",
+  );
   const inAll = (one: unknown): unknown => {
     if (typeof one === "string")
-      return places.reduce((said, [path, name]) => said.replace(whole(path), () => name), one);
+      return places.reduce(
+        (said, [path, name]) => said.replace(whole(path), () => name),
+        places.length > 0 ? one.replace(written, "-") : one,
+      );
     if (Array.isArray(one)) return one.map(inAll);
     if (typeof one !== "object" || one === null) return one;
     return Object.fromEntries(Object.entries(one).map(([key, held]) => [inAll(key), inAll(held)]));

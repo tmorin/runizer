@@ -18,6 +18,12 @@ for (const [what, said, expected] of [
   ["after a line end written in a text", `a\\n${TOP}/a.js`, "a\\n./a.js"],
   ["in an address of a file", `file://${TOP}/a.js`, "file://./a.js"],
   ["the home folder", `${HOME}/.cache/x`, HOME.lastIndexOf("/") > 0 ? "~/.cache/x" : `${HOME}/.cache/x`],
+  [
+    "a folder that a tool named after the project",
+    "read /x/projects/-srv-customer-shop/a.txt",
+    "read /x/projects/-/a.txt",
+  ],
+  ["the same, for one of its folders", "cat -srv-customer-shop-café/a.txt", "cat -/a.txt"],
 ] as const)
   test(`FM-09 no folder of the machine is kept: ${what}`, () =>
     assert.equal(withoutPlaces(said, TOP), expected));
@@ -28,6 +34,8 @@ for (const said of [
   "GET /home/dashboard and /Users/42",
   "WORKDIR /home/somebody/app",
   "src/home/page.js",
+  "npm run a-srv-customer-shop",
+  "see /docs/-srv-customers-guide.md",
 ])
   test(`FM-09 what is not a folder of this machine is left: ${said}`, () =>
     assert.equal(withoutPlaces(said, TOP), said));
