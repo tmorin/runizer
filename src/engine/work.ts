@@ -219,12 +219,14 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   });
 }
 
-/** A command that an agent found: its tests may be green on what no commit has (EN-39). Said once: a report of coverage
+/** A command that an agent found: its tests may be green on what no commit has (EN-39). Said once for these files: a report of coverage
  * that the project follows does no harm. */
-const rewrites = ({ accepted, sample, tried }: State, put_back: readonly string[]): string | null =>
-  accepted["test-command"] && !sample && !tried && put_back.length > 0
-    ? `the test command changes files that git follows: ${put_back.slice(0, 5).join(", ")}. Avoid it, or say in \`tried\` why the tests do not read them`
-    : null;
+function rewrites({ accepted, sample, tried }: State, put_back: readonly string[]): string | null {
+  if (!accepted["test-command"] || sample || put_back.length === 0) return null;
+  const which = `${put_back.slice(0, 5).join(", ")} (${put_back.length} in all)`;
+  const said = `the test command changes files that git follows: ${which}. Avoid it, or say in \`tried\` why the tests do not read them`;
+  return tried?.includes(said) ? null : said;
+}
 
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
 async function doBranch({ top, journal }: Begun, run: Run, { line }: Of<"branch">) {

@@ -239,6 +239,20 @@ test("EN-39 a command that rewrites a file of the project, given again once this
   assert.match(page(project), /Changed by the tests, and put back: `coverage\.txt`/);
 });
 
+test("EN-39 sent back for another reason, a command that rewrites a file is still told so", (t) => {
+  const project = untold(t);
+  project.write("coverage.txt", "");
+  project.commit();
+  const given = command({ suites: [{ ...SEARCHED, run: `date > coverage.txt; ${SEARCHED.run}` }] });
+  const other = command({ suites: [{ ...SEARCHED, run: "true" }] });
+  project.agentsAnswer(
+    ...[other, pass, given, pass, command(), pass, needs()].map((one) => ({ result: one })),
+  );
+  project.runizer("start", "--run", "x");
+  assert.match(project.launches()[4]?.brief ?? "", /files that git follows: coverage\.txt/);
+  assert.equal(activities(project)[6], "needs first");
+});
+
 test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", (t) => {
   const project = untold(t);
   project.write("src/total.js", "export const total = () => 1;\n");
