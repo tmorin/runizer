@@ -46,7 +46,7 @@ test("CG-21 a start refused writes nothing, and shows all the problems", (t) => 
   assert.equal(run.status, 2);
   assert.match(run.stdout, /Changes not committed: \.runizer\/settings\.yaml/);
   assert.match(run.stdout, /profil is unknown/);
-  assert.match(run.stdout, /Nothing written, no agent launched/);
+  assert.match(run.stdout, /Nothing was done/);
   assert.deepEqual(project.runs(), []);
   assert.doesNotMatch(project.read(".git/info/exclude"), /runizer/);
 });
@@ -65,7 +65,7 @@ test("CG-06 a run that was cut keeps the folder: the next start says where it st
   );
   const second = project.runizer("start", "--run", "two");
   assert.equal(second.status, 2);
-  assert.match(second.stdout, /one-\w{4} is not over in this folder: its journal ends at .*running, needs/);
+  assert.match(second.stdout, /one-\w{4} is not over in this folder: its journal ends at .*stopped in needs/);
   assert.equal(project.runs().length, 1);
 });
 

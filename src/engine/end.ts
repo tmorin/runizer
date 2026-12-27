@@ -13,7 +13,7 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { remove, write } from "../files/index.ts";
+import { write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
 import { closingMessage, commitMessage, markOf, pageOfWave, pagesOf } from "../report/index.ts";
 import {
@@ -40,7 +40,6 @@ import {
   movedTo,
   noLonger,
   setUpChanged,
-  setUpKept,
   setUpOf,
   undoHalfDone,
 } from "./compare.ts";
@@ -321,7 +320,5 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
   forgetRestore(top);
   const { lines } = journal.read();
   const state = stateAfter(lines);
-  if (!state || !leavesNothing(state, lines)) return;
-  remove(setUpKept(top));
-  freeLock(top);
+  if (state && leavesNothing(state, lines)) freeLock(top);
 }

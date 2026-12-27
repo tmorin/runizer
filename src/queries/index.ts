@@ -1,18 +1,50 @@
 // What only shows. Nothing is written here (DR-0B).
-import { type Held, isOver, type Line, leavesNothing, type State, stateAfter } from "../domain/index.ts";
-import { type Journal, lockOf, works } from "../journal/index.ts";
-import { sleep } from "../process/index.ts";
+import { dirname, join } from "node:path";
+import {
+  type Held,
+  isOver,
+  isPaused,
+  type Line,
+  leavesNothing,
+  type State,
+  stateAfter,
+} from "../domain/index.ts";
+import { exists } from "../files/index.ts";
+import { Journal, lockOf, works } from "../journal/index.ts";
+import { now, sleep } from "../process/index.ts";
 
-export { ending, followed, refused, stopped, willDo } from "../report/index.ts";
+import { statusOf } from "../report/index.ts";
+
+export { ending, followed, goesOn, paused, refused, stopped, whereIs, willDo } from "../report/index.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;
 
+/** The work of the project where a command is typed. Another project inside it has its own (CG-06). */
+export function workAt(place: string): { readonly top: string; readonly held: Held } | null {
+  if (exists(join(place, ".git"))) {
+    const held = lockOf(place);
+    return held && { top: place, held };
+  }
+  return dirname(place) === place ? null : workAt(dirname(place));
+}
+
+/** Where the work is, and what to type (CG-B3). */
+export function status(place: string): string {
+  const work = workAt(place);
+  if (!work) return statusOf(null);
+  const { top, held } = work;
+  const journal = new Journal(top, held.wave, now);
+  const { lines } = journal.read();
+  const defect = journal.defect ?? null;
+  return statusOf({ id: held.wave, lines, works: works(top, held), defect });
+}
+
 export interface Followed {
   readonly state: State;
   readonly lines: readonly Line[];
-  /** The working process is gone, and the work is not over. */
-  readonly stopped: boolean;
+  /** The working process is gone. `cut`: its work is not over, and nothing says why. */
+  readonly how: "over" | "paused" | "cut";
 }
 
 /** Shows each line after `from` as it comes, until the working process is gone (CG-B1). */
@@ -38,7 +70,8 @@ export async function follow(
     // Its last line comes before its commit: once all is done, it has also freed the folder.
     if (state && gone) {
       const unfinished = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
-      return { state, lines, stopped: !isOver(state) || unfinished };
+      const over = isOver(state) && !unfinished;
+      return { state, lines, how: over ? "over" : isPaused(lines) && up_to > from ? "paused" : "cut" };
     }
     await sleep(LOOK_EVERY_MS);
   }

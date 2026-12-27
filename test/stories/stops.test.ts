@@ -82,7 +82,12 @@ async function played(project: Project, folder: string, { form }: Game, at: read
     child.stderr.setEncoding("utf8").on("data", (part) => {
       said += part;
     });
+    let last = "";
+    child.stdout.on("data", (part) => {
+      last += part;
+    });
     const [exit] = await once(child, "close");
+    if (exit === 0 && / is paused /.test(last)) continue;
     if (exit === 0) return { times, said };
     // Cut before the first line, or just after the last one: there is nothing to go on with.
     if (exit === 2 && /Nothing to go on with/.test(said) && project.runs().length > 0) return { times, said };
@@ -135,7 +140,9 @@ function prepared(t: TestContext, game: Game) {
 }
 
 for (const [name, game] of Object.entries(GAMES))
-  test(`DR-12 EN-32 ${name}, killed at any moment: the same end`, { concurrency: AT_ONCE }, async (t) => {
+  test(`DR-12 EN-32 ${name}, killed or paused at any moment: the same end`, {
+    concurrency: AT_ONCE,
+  }, async (t) => {
     const whole = prepared(t, game);
     await played(whole.project, whole.folder, game, []);
     const awaited = endOf(whole.project);
@@ -143,12 +150,13 @@ for (const [name, game] of Object.entries(GAMES))
     const moments = readFileSync(join(whole.folder, "seen"), "utf8").trim().split("\n");
     const by_chance = () => 1 + Math.floor(Math.random() * moments.length);
     const stops = EVERY
-      ? moments.map((_, index) => [index + 1])
+      ? // A pause waits for the end of the action: less often is enough.
+        moments.flatMap((_, index) => (index % 3 === 0 ? [[index + 1], [-index - 1]] : [[index + 1]]))
       : // Then a second one, while it goes on after the first.
-        [1, 2, 3, 4].map(() => [by_chance(), 1 + Math.floor(Math.random() * 60)]);
+        [1, -1, 1, -1].map((how) => [how * by_chance(), 1 + Math.floor(Math.random() * 60)]);
     await Promise.all(
       stops.map((at) =>
-        t.test(`${at.join(", then ")}: ${moments[(at[0] ?? 1) - 1]}`, async (one) => {
+        t.test(`${at.join(", then ")}: ${moments[Math.abs(at[0] ?? 1) - 1]}`, async (one) => {
           const { project, folder } = prepared(one, game);
           const { said } = await played(project, folder, game, at);
           assert.deepEqual(endOf(project), awaited, said);

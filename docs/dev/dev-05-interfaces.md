@@ -130,7 +130,7 @@ sequenceDiagram
   H->>A: stop, I need my machine
   A->>R: pause
   R->>G: stopped, with all they started
-  R-->>A: paused. 1 launch will be done again
+  R-->>A: paused. start goes on with it
   H->>A: you can go on
   A->>R: start (goes on, and follows)
   R->>G: a new launch of the same work

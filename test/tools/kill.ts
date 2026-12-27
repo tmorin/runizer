@@ -1,5 +1,5 @@
 // Loaded before the working process (`--import`), and by nothing else: it kills it at the moment asked, as a crash would (DR-12).
-// STOPS names a folder: `asked.json` holds the moments, one for each process that starts; `seen` gets one mark for each moment.
+// STOPS names a folder: `asked.json` holds the moments, one for each process that starts: below zero, it is asked to pause there (CG-93); `seen` gets one mark for each moment.
 import childProcess from "node:child_process";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -13,14 +13,20 @@ const folder = process.env["STOPS"];
 if (folder && /\/engine\/main\.[jt]s$/.test(process.argv[1] ?? "")) {
   const { openSync, readFileSync, writeFileSync, writeSync } = fs;
   const seen = openSync(join(folder, "seen"), "a");
-  const [at = 0, ...left]: number[] = JSON.parse(readFileSync(join(folder, "asked.json"), "utf8"));
+  const [asked = 0, ...left]: number[] = JSON.parse(readFileSync(join(folder, "asked.json"), "utf8"));
   writeFileSync(join(folder, "asked.json"), JSON.stringify(left));
+  const at = Math.abs(asked);
+  const pauses = asked < 0;
   let count = 0;
   /** `half`: what may be done of it before the end. */
   const moment = (name: string, half?: () => unknown): void => {
     count += 1;
     writeSync(seen, `${name}\n`);
     if (count !== at) return;
+    if (pauses) {
+      process.kill(process.pid, "SIGTERM");
+      return;
+    }
     half?.();
     process.kill(process.pid, "SIGKILL");
     for (;;);

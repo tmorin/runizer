@@ -139,6 +139,10 @@ export const notOurs = (problems: readonly Problem[] = []): Refusal =>
     },
   ]);
 
+/** `over`: given up, with files left in the folder. */
+export const howToGoOn = (over: boolean): string =>
+  `runizer start, without a need, ${over ? "shows its end again" : "goes on with it"}. To drop it: git switch <your branch>, then rm ${LOCAL}/lock`;
+
 function underWay({ id, where, moves, over }: NonNullable<Seen["under_way"]>): Problem {
   if (moves)
     return {
@@ -150,7 +154,7 @@ function underWay({ id, where, moves, over }: NonNullable<Seen["under_way"]>): P
     found: over
       ? `${id} left its files in this folder: ${where}`
       : `${id} is not over in this folder: ${where}`,
-    type_this: `runizer start, without a need, ${over ? "shows its end again" : "goes on with it"}. To drop it: git switch <your branch>, then rm ${LOCAL}/lock`,
+    type_this: howToGoOn(over),
   };
 }
 

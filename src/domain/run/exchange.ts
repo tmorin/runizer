@@ -51,9 +51,15 @@ export const readSetUp = (text: string): Map<string, string> | undefined => {
   return data && new Map(data);
 };
 
-/** `from`: the lines up to this one were already shown. */
+/** The number of the last line already shown; and `goes_on`: this process does the work, and does not follow another. */
 const answered = z.discriminatedUnion("outcome", [
-  z.strictObject({ outcome: z.literal("accepted"), top: z.string(), held, from: z.int() }),
+  z.strictObject({
+    outcome: z.literal("accepted"),
+    top: z.string(),
+    held,
+    from: z.int(),
+    goes_on: z.boolean(),
+  }),
   z.strictObject({
     outcome: z.literal("refused"),
     id: z.string(),

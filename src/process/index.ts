@@ -61,7 +61,11 @@ const LAST_WORDS_MS = 1000;
 
 /** Runs a program to its end, with a list of arguments: nothing is read by a shell (DR-06). */
 export function run(program: string, args: readonly string[], how: How): Promise<Ended> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    const { mark, most_ms } = how;
+    const marked = mark !== undefined;
+    // Git bears no mark: what it had begun ends.
+    if (marked && pause_asked) throw new PauseAsked();
     const child = spawn(program, args, {
       cwd: how.folder,
       env: environment(how),
@@ -70,19 +74,24 @@ export function run(program: string, args: readonly string[], how: How): Promise
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let stopped = false;
-    const { mark, most_ms } = how;
+    const stop = () => {
+      if (marked) killMarked(mark);
+      // One that has emptied its environment does not bear the mark any more.
+      child.kill("SIGKILL");
+    };
+    if (marked) moving.add(stop);
     const longest =
-      mark !== undefined && most_ms !== undefined
+      marked && most_ms !== undefined
         ? setTimeout(() => {
             stopped = true;
-            killMarked(mark);
-            // One that has emptied its environment does not bear the mark any more.
-            child.kill("SIGKILL");
+            stop();
           }, most_ms)
         : undefined;
     child.stdout.on("data", (part: Buffer) => out.push(part));
     child.stderr.on("data", (part: Buffer) => err.push(part));
     const end = (exit: number | null, missing: boolean) => {
+      moving.delete(stop);
+      if (marked && pause_asked) return reject(new PauseAsked());
       const bytes = Buffer.concat(out);
       resolve({
         exit,
@@ -99,7 +108,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
     });
     child.on("exit", (exit) => {
       clearTimeout(longest);
-      if (how.mark !== undefined) killMarked(how.mark);
+      if (marked) killMarked(mark);
       const late = setTimeout(() => {
         child.stdout.destroy();
         child.stderr.destroy();
@@ -116,7 +125,23 @@ export function run(program: string, args: readonly string[], how: How): Promise
   });
 }
 
+/** What is thrown when this program is asked to pause: its launch or its tests are ended, and nothing starts any more (CG-93). */
+export class PauseAsked extends Error {}
+let pause_asked = false;
+const moving = new Set<() => void>();
+export const isPauseAsked = (): boolean => pause_asked;
+/** `pause` is a signal, and leaves no file for a program that may be dead (CG-B4). */
+export function pauseWhenAsked(): void {
+  process.on("SIGTERM", () => {
+    pause_asked = true;
+    for (const stop of moving) stop();
+  });
+}
+export const askToPause = ({ pid }: Living): void => void orGone(() => process.kill(pid, "SIGTERM"));
+
 const MARK = "RUNIZER_LAUNCH";
+/** The launch or the tests inside which this program was started, if any (CG-96). */
+export const launchAround = (): string | null => process.env[MARK] ?? null;
 /** Borne by git, with the number of the process that asked for it: it is never killed, as it would leave a half of its work. */
 export const MARK_OF_GIT = "RUNIZER_GIT";
 

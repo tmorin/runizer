@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { start } from "../commands/index.ts";
-import { type Line, VERSION } from "../domain/index.ts";
-import { ending, followed, refused, stopped, willDo } from "../queries/index.ts";
+import { type Outcome, pause, start } from "../commands/index.ts";
+import { type Line, Refusal, VERSION } from "../domain/index.ts";
+import { ending, followed, paused, refused, status, stopped, willDo } from "../queries/index.ts";
 import { HELP } from "./help.ts";
 
 /** Spec-06, section 7. */
@@ -30,18 +30,40 @@ program
     if (need === undefined && (run || title !== null))
       program.error("error: --run and --title go with a need", { exitCode: EXIT.refused });
     const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title } as const);
-    const outcome = await start({ place: process.cwd(), asked }, show, (work) => say(`${work} goes on`));
-    if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
-    else if (outcome.outcome === "ended")
-      say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));
-    else say(stopped(outcome.state, outcome.defect));
-    if (outcome.outcome !== "refused" && outcome.defect !== null) process.exitCode = EXIT.defect;
-    else process.exitCode = outcome.outcome === "ended" ? 0 : EXIT[outcome.outcome];
+    end(await start({ place: process.cwd(), asked }, show, say));
   });
+
+program
+  .command("pause")
+  .description("Stops the work at once, with all it started; `runizer start` goes on with it.")
+  .action(async () => end(await pause(process.cwd())));
+
+program
+  .command("status")
+  .description("Where the work is, and what to type. It changes nothing.")
+  .action(() => {
+    say(status(process.cwd()));
+  });
+
+function end(outcome: Outcome): void {
+  if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
+  else if (outcome.outcome === "ended")
+    say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));
+  else if (outcome.outcome === "paused") say(paused(outcome.state));
+  else say(stopped(outcome.state, outcome.defect));
+  if ("defect" in outcome && outcome.defect !== null) process.exitCode = EXIT.defect;
+  else
+    process.exitCode =
+      outcome.outcome === "refused" || outcome.outcome === "stopped" ? EXIT[outcome.outcome] : 0;
+}
 
 function show(line: Line): void {
   const text = line.kind === "created" ? willDo(line) : followed(line);
   if (text !== null) say(text);
 }
 
-await program.parseAsync();
+await program.parseAsync().catch((error: unknown) => {
+  if (!(error instanceof Refusal)) throw error;
+  say(refused(error.id, error.problems));
+  process.exitCode = EXIT.refused;
+});

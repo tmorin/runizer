@@ -38,7 +38,7 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
   assert.equal(status(project), "?? notes.txt");
   // Nothing is left to go back to, nor to wait for (CG-85).
-  assert.deepEqual(readdirSync(join(project.top, ".runizer/local")), ["waves"]);
+  assert.deepEqual(readdirSync(join(project.top, ".runizer/local")), ["set-up.json", "waves"]);
   assert.equal(project.git("show", "HEAD:src/total.js"), FILES["src/total.js"].trim());
 });
 

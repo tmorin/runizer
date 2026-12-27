@@ -1,18 +1,25 @@
 // From facts to words. This piece touches nothing.
 import {
+  howToGoOn,
+  isOver,
+  isPaused,
   type Line,
   type LineContent,
   type LineOf,
   LOCAL,
+  leavesNothing,
   modelFor,
+  moving,
   nameOf,
   type Problem,
   STEPS,
   type State,
+  stateAfter,
+  stopsHere,
   suitesIn,
   WAVES,
 } from "../domain/index.ts";
-import { afterwards, stateOf, tokensSaid, total } from "./page.ts";
+import { afterwards, inAll, stateOf, tokensSaid, total } from "./page.ts";
 import { notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
@@ -72,8 +79,10 @@ function sayContent(line: LineContent): string | null {
         : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
     case "noted":
       return shown(line.text);
+    case "paused":
+      return "paused, as asked";
     case "resumed":
-      return `goes on, after a cut${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}`;
+      return `goes on, after a ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
@@ -179,23 +188,74 @@ export function refused(id: string, problems: readonly Problem[]): string {
   const each = problems.map(
     ({ found, type_this }) => `- ${shown(found)}${type_this ? `\n    ${shown(type_this)}` : ""}`,
   );
-  return [`Refused (${id}):`, ...each, "Nothing written, no agent launched."].join("\n");
+  return [`Refused (${id}):`, ...each, "Nothing was done."].join("\n");
 }
 
 /** The work stopped before its end. */
 export function stopped(state: State | null, defect: string | null): string {
-  const run = state?.what === "wave" ? (state.state === "closing" ? null : state.runs.at(-1)) : state;
-  const at =
-    state?.what === "wave" && state.state === "closing"
-      ? "its closing"
-      : run
-        ? `${run.within ? `${run.within.run}, ` : ""}${run.committed ? "around its commit" : (run.phase ?? "its start")}`
-        : state?.what === "wave"
-          ? `step ${state.step}`
-          : "its start";
-  const where = state ? `${state.created.id} stopped in ${at}` : "The work stopped before it began";
-  return `${where}.${state ? " `runizer start`, without a need, goes on with it." : ""}${words(defect)}`;
+  const where = state
+    ? `${state.created.id} stopped ${placeOf(state)}. ${GO_ON}`
+    : "The work stopped before it began.";
+  return `${where}${words(defect)}`;
 }
+const GO_ON = "`runizer start`, without a need, goes on with it.";
+export const paused = (state: State): string => `${state.created.id} is paused ${placeOf(state)}. ${GO_ON}`;
+
+/** To be read after "stopped", "works". */
+function placeOf(state: State): string {
+  if (state.what === "wave" && state.state === "closing") return "in its closing";
+  const run = state.what === "wave" ? state.runs.at(-1) : state;
+  if (!run)
+    return state.what === "wave"
+      ? `at the step ${state.step}, ${STEPS[(state.step ?? 1) - 1]}`
+      : "at its start";
+  const at = run.committed ? "around its commit" : run.phase ? `in ${run.phase}` : "at its start";
+  return `${at}${run.within ? ` of ${run.within.run}` : ""}`;
+}
+export const whereIs = (state: State): string =>
+  state.reason === null ? `stopped ${placeOf(state)}` : `given up: ${state.reason}`;
+
+/** Where it is; what is awaited, with the line to type; what moves; time and tokens (spec-06, section 7). */
+export function statusOf(
+  work: { id: string; lines: readonly Line[]; works: boolean; defect: string | null } | null,
+): string {
+  if (!work) return 'No work in this folder. To begin one: runizer start "<what you need>"';
+  const { id, lines, works } = work;
+  const state = stateAfter(lines);
+  if (!state)
+    return works
+      ? `${id} begins.`
+      : `${id} was cut before it began. Start again: runizer start "<what you need>"`;
+  if (!works) {
+    const left = isOver(state) && !leavesNothing(state, lines);
+    const where = left
+      ? `${id} is over, and left its files in this folder. ${howToGoOn(true)}`
+      : isPaused(lines)
+        ? paused(state)
+        : stopped(state, work.defect);
+    return [where, ...stopsSaid(lines), inAll(lines)].join("\n");
+  }
+  const { launch, tests } = moving(state);
+  const moves =
+    launch && !launch.ended
+      ? `${launch.started.activity}, by an agent (${launch.started.launch}), since ${launch.started.at.slice(11, 19)}`
+      : tests && !tests.ended
+        ? `the tests (${tests.started.tests})`
+        : null;
+  return [
+    `${id} works, ${placeOf(state)}. To follow it: runizer start. To stop it: runizer pause.`,
+    ...(moves ? [`Moving: ${moves}.`] : []),
+    inAll(lines),
+  ].join("\n");
+}
+/** The stop where it is now, and those before at the same place (CG-91). */
+const stopsSaid = (lines: readonly Line[]): string[] => {
+  const before = stopsHere(lines);
+  return before > 0 ? [`Stops at this same place: ${before + 1}.`] : [];
+};
+/** What `start` says first, when it goes on. `lines`: those before it. */
+export const goesOn = (id: string, lines: readonly Line[]): string =>
+  [`${id} goes on.`, ...stopsSaid(lines)].join(" ");
 
 const words = (defect: string | null): string =>
   defect ? `\nA defect of Runizer:\n${defect.split("\n").map(shown).join("\n")}` : "";

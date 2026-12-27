@@ -61,7 +61,7 @@ export function setUpChanged({ top, journal, set_up }: Begun): string[] {
 
 /** The restore points, and what a stop in the middle of a change needs. */
 export const RESTORE = join(LOCAL, "restore");
-export const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");
+const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");
 /** On disk, as a stop must not make those that an agent changed pass for those of the human (CG-24). Written
  * again before each action, as an agent can write there. */
 export const keepSetUp = ({ top, set_up }: Pick<Begun, "top" | "set_up">): void => {

@@ -145,7 +145,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | May use |
 | --- | --- |
 | `cli`, `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
-| `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine` and for the clock |
+| `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine`, to stop it by a signal and for the clock |
 | `queries` | `domain`, `journal`, `report`, `settings`, `files`; `process`, for the clock |
 | `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock only |
 | `agents` | `domain`, `adapter`, `files`, `process` |

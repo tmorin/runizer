@@ -17,7 +17,7 @@ import { z } from "zod";
 import type { Answer } from "./false-claude.ts";
 import { NEED } from "./results.ts";
 
-const PROGRAM = resolve("src/cli/main.ts");
+export const PROGRAM = resolve("src/cli/main.ts");
 const RUN = "node --test --test-reporter=junit --test-reporter-destination=junit.xml";
 export const SETTINGS = `repos:
   main:
@@ -112,6 +112,9 @@ export class Project {
   write(path: string, text: string): void {
     mkdirSync(dirname(join(this.top, path)), { recursive: true });
     writeFileSync(join(this.top, path), text);
+  }
+  has(path: string): boolean {
+    return existsSync(join(this.top, path));
   }
   read(path: string): string {
     return readFileSync(join(this.top, path), "utf8");

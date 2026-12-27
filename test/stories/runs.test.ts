@@ -358,7 +358,7 @@ test("CG-02 FM-53 an agent changes the page of a run already done: it is put bac
   const runs = ["sh", "-c", "sed -i s/Light/Other/ .runizer/waves/*/runs/r01/result.md"];
   project.agentsAnswer(...ROADMAP, ...run("one"), asked, { ...wrote, runs });
   const { stdout } = project.wave();
-  assert.match(stdout, /r02, code[\s\S]*r01\/result\.md was changed by something else/);
+  assert.match(stdout, /in code of r02[\s\S]*r01\/result\.md was changed by something else/);
   assert.match(project.read(`${project.runs()[0]}/runs/r01/result.md`), /^Light form/m);
 });
 

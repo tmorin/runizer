@@ -19,10 +19,12 @@ For an assistant that runs this for somebody:
      lines to type or to paste. Do not run these lines yourself: the choice is theirs.
      Nothing is pushed.
 
-Exit codes: 0 the work has ended, done or given up: the text says which; 1 a defect of Runizer;
+Exit codes: 0 the work has ended or is paused: the text says which; 1 a defect of Runizer;
 2 refused, nothing was done; 4 stopped before its end.
 
-After a stop, whatever it was, \`runizer start\` without a need goes on with the work that is there.
+To stop at once:  runizer pause     its agents and tests end; a commit under way ends first
+To go on, whatever stopped it:  runizer start     without a need
+Where it is, and what to type:  runizer status    it changes nothing
 
 Lines to paste in the instruction file of your harness, if you want them (Runizer never does it):
   When I say "with runizer", read \`runizer --help\`, then start it with my own words, in the

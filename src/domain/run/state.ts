@@ -98,6 +98,8 @@ export function evolve(run: Run, line: Line): Run {
       return moved(run, line);
     case "foreign-change":
       return run;
+    case "paused":
+      return run;
     case "resumed":
       return goneOn(run);
     case "noted":

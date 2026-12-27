@@ -30,7 +30,7 @@ test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, a
   const begun = Date.now();
   const second = project.runizer("start");
   assert.equal(second.status, 0, second.stdout + second.stderr);
-  assert.match(second.stdout, /goes on\n[\s\S]*Done\.\nOne commit/);
+  assert.match(second.stdout, /goes on\.\n[\s\S]*Done\.\nOne commit/);
   assert.doesNotMatch(second.stdout, /needs: an agent works/);
   const brief = project.launches()[2]?.brief ?? "";
   assert.match(brief, /Another agent had begun this same work[\s\S]*- "src\/total\.js", changed/);

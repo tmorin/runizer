@@ -115,6 +115,13 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   );
 }
 
+export const isPaused = (lines: readonly Line[]): boolean => lines.at(-1)?.kind === "paused";
+/** How many times the work went on at the place where it is: in the same launch, or the same tests (CG-91). */
+export function stopsHere(lines: readonly Line[]): number {
+  const since = lines.findLastIndex((one) => ["launch-ended", "tests-ended", "state"].includes(one.kind));
+  return lines.slice(since + 1).filter((one) => one.kind === "resumed").length;
+}
+
 /** The files are as it left them: those of a run given up are not there any more. */
 const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done");
 
@@ -182,6 +189,8 @@ function evolveWave(wave: Wave, line: Line): Wave {
       if (wave.state !== "closing") throw impossible(wave, line);
       return { ...wave, unseen: line.text, launch: null, refused: null };
     case "foreign-change":
+      return wave;
+    case "paused":
       return wave;
     case "resumed":
       return goneOn(wave);

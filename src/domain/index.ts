@@ -58,7 +58,7 @@ export {
 export type { Returned } from "./run/judge.ts";
 export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
-export { type Asked, acceptStart, type Harness, notOurs, type Seen } from "./run/start.ts";
+export { type Asked, acceptStart, type Harness, howToGoOn, notOurs, type Seen } from "./run/start.ts";
 export { beforeCode, lastReading, leavesFiles, type Run, readBefore } from "./run/state.ts";
 export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
@@ -98,6 +98,7 @@ export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
+  isPaused,
   leavesNothing,
   linesOf,
   missing,
@@ -106,6 +107,7 @@ export {
   type State,
   stateAfter,
   stepOf,
+  stopsHere,
   type Wave,
 } from "./wave/state.ts";
 export { judgeStep, type Step } from "./wave/steps.ts";

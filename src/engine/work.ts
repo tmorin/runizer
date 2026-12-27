@@ -38,6 +38,7 @@ import {
   isDelicate,
   isInVain,
   isOver,
+  isPaused,
   isReadAlone,
   isSearch,
   judge,
@@ -84,7 +85,7 @@ import {
 } from "../domain/index.ts";
 import { isFolder, makeFolder, readInside } from "../files/index.ts";
 import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
-import { stopwatch } from "../process/index.ts";
+import { isPauseAsked, PauseAsked, stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
 import {
@@ -137,18 +138,31 @@ export async function mend(begun: Begun): Promise<void> {
   const saved = await endCommit(begun, state, resultsOf);
   // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
   const now = stateAfter(journal.read().lines);
-  if (now && !isOver(now)) journal.add({ kind: "resumed", after: "cut", saved });
+  if (now && !isOver(now)) journal.add({ kind: "resumed", after: isPaused(lines) ? "pause" : "cut", saved });
+}
+
+/** What a launch may have written over in `local/`: the next program would believe it (CG-06, CG-24). */
+export function keepOurs(begun: Begun): void {
+  keepLock(begun.top, begun.held);
+  keepSetUp(begun);
+}
+
+/** What was cut goes on at the next start, as after any stop (CG-93). */
+export async function pause(begun: Begun): Promise<void> {
+  const { top, journal } = begun;
+  keepOurs(begun);
+  journal.add({ kind: "paused", reason: "asked", files: await takePoint(top) });
 }
 
 export async function work(begun: Begun): Promise<void> {
   const { journal } = begun;
   for (;;) {
-    keepLock(begun.top, begun.held);
-    keepSetUp(begun);
+    keepOurs(begun);
     const state = stateAfter(journal.read().lines);
     if (!state) throw new Error("the journal is empty");
     const action = decide(state, resultsOf);
     if (!action) break;
+    if (isPauseAsked()) throw new PauseAsked();
     const now = moving(state);
     // Not before what a launch wrote is put back, nor once the end is decided: nothing takes effect any more.
     const acts = now.state !== "closing" || ["test", "look-up", "launch"].includes(action.do);

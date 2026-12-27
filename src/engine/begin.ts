@@ -14,7 +14,6 @@ import {
   type Problem,
   Refusal,
   type Seen,
-  type State,
   type Suite,
   stateAfter,
   WAVES,
@@ -22,6 +21,7 @@ import {
 import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
+import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import { branchTaken, follows, hideLocal, ignores, look } from "../workspace/index.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
@@ -162,7 +162,7 @@ function underWay(top: string): Seen["under_way"] {
   const state = stateAfter(lines);
   const cut = unreadable.length > 0 ? `, and ${unreadable.length} of its lines cannot be read` : "";
   const at = state
-    ? `its journal ends at ${lines.at(-1)?.at}, ${where(state)}${cut}`
+    ? `its journal ends at ${lines.at(-1)?.at}, ${whereIs(state)}${cut}`
     : "it has no journal yet";
   return {
     id: held.wave,
@@ -171,12 +171,3 @@ function underWay(top: string): Seen["under_way"] {
     over: state !== null && isOver(state) && !leavesNothing(state, lines),
   };
 }
-const where = (state: State): string => {
-  if (state.what === "wave") {
-    const last = state.runs.at(-1);
-    if (last && state.state === "supervising") return `${last.within?.run}, ${where(last)}`;
-    return `${state.state}, step ${state.step}${state.reason ? `: ${state.reason}` : ""}`;
-  }
-  if (state.committed) return "cut around its commit";
-  return state.reason !== null ? `given up: ${state.reason}` : `${state.state}, ${state.phase ?? "no phase"}`;
-};

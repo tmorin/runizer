@@ -273,10 +273,12 @@ const contents = [
     /** Where the copies are: what the tests wrote if it was put back, what was there before otherwise. */
     saved: z.string().nullable(),
   }),
+  /** Asked by a signal, `pause` or that of the machine (CG-93). `files`: their state, as somebody may work here meanwhile (CG-89). */
+  z.strictObject({ kind: z.literal("paused"), reason: z.enum(["asked"]), files: z.string() }),
   /** The work goes on after a stop (CG-91): what has no line of its end was cut (FM-52). */
   z.strictObject({
     kind: z.literal("resumed"),
-    after: z.enum(["cut"]),
+    after: z.enum(["cut", "pause"]),
     /** Files were being moved, and are as before again: where the copies of what they held are. */
     saved: z.string().nullable(),
   }),

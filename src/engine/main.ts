@@ -1,9 +1,9 @@
 // The working process (CG-B2): a program apart, started by `start`, the only one that decides and acts.
 import { type Answered, Refusal, readGiven } from "../domain/index.ts";
 import { signOfLife } from "../journal/index.ts";
-import { answerOnce, endWith, everyMinute, readInput } from "../process/index.ts";
+import { answerOnce, endWith, everyMinute, PauseAsked, pauseWhenAsked, readInput } from "../process/index.ts";
 import { begin } from "./begin.ts";
-import { mend, work } from "./work.ts";
+import { keepOurs, mend, pause, work } from "./work.ts";
 
 const answer = (what: Answered) => answerOnce(JSON.stringify(what));
 
@@ -11,6 +11,7 @@ const words = (error: unknown) => (error instanceof Error ? (error.stack ?? erro
 
 /** Before there is a journal, what goes wrong is said to `start`; afterwards, it is left on disk (DR-08). */
 async function main(): Promise<void> {
+  pauseWhenAsked();
   const started = await begin(readGiven(await readInput())).catch((error: unknown) => {
     if (error instanceof Refusal) answer({ outcome: "refused", id: error.id, problems: [...error.problems] });
     else answer({ outcome: "defect", text: words(error) });
@@ -18,14 +19,18 @@ async function main(): Promise<void> {
   });
   if (!started) return endWith(1);
   const { begun, from } = started;
-  answer({ outcome: "accepted", top: begun.top, held: begun.held, from });
+  answer({ outcome: "accepted", top: begun.top, held: begun.held, from, goes_on: "journal" in begun });
   if (!("journal" in begun)) return;
   everyMinute(() => signOfLife(begun.top, begun.held));
   try {
     if (from > 0) await mend(begun);
-    await work(begun);
+    await work(begun).catch((error: unknown) => {
+      if (error instanceof PauseAsked) return pause(begun);
+      throw error;
+    });
   } catch (error) {
     begun.journal.leaveDefect(words(error));
+    keepOurs(begun);
     endWith(1);
   }
 }

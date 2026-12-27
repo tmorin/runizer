@@ -114,6 +114,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     },
   },
   "foreign-change": { kind: "foreign-change", put_back: false, files: ["a.txt"], saved: null },
+  paused: { kind: "paused", reason: "asked", files: "a1b2" },
   resumed: { kind: "resumed", after: "cut", saved: null },
   noted: { kind: "noted", what: "submodules", text: "The inside of the submodule `lib` is not covered." },
 };

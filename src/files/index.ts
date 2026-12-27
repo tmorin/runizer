@@ -73,6 +73,8 @@ const written = (path: string, time: string): boolean => (lookAt(path)?.ctime.to
 /** When it was written last, by the date that a program may set. */
 export const lastWritten = (path: string): string => lookAt(path)?.mtime.toISOString() ?? "";
 
+export const exists = (path: string): boolean => lookAt(path) !== undefined;
+
 /** The names in a folder, sorted; none if it does not exist. */
 export function names(folder: string): string[] {
   return existsSync(folder) ? readdirSync(folder).sort() : [];

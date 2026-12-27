@@ -1,8 +1,15 @@
 // What may be asked of Runizer (DR-0B).
-import { type Given, type Line, type Problem, readAnswered, type State } from "../domain/index.ts";
-import { Journal } from "../journal/index.ts";
-import { now, startApart } from "../process/index.ts";
-import { follow } from "../queries/index.ts";
+import {
+  type Given,
+  type Line,
+  type Problem,
+  readAnswered,
+  type State,
+  stateAfter,
+} from "../domain/index.ts";
+import { Journal, works } from "../journal/index.ts";
+import { askToPause, isAlive, launchAround, now, startApart } from "../process/index.ts";
+import { type Followed, follow, goesOn, whereIs, workAt } from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
 const ENGINE = new URL(
@@ -21,6 +28,7 @@ export type Outcome =
       readonly defect: string | null;
       readonly words: string;
     }
+  | { readonly outcome: "paused"; readonly state: State }
   /** The work stopped before its end: `defect`, if it could say why. */
   | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
 
@@ -28,16 +36,61 @@ export type Outcome =
 export async function start(
   given: Given,
   show: (line: Line) => void,
-  say: (work: string) => void,
+  say: (text: string) => void,
 ): Promise<Outcome> {
+  const inside = fromInside(given.place);
+  if (inside) return inside;
   const apart = await startApart(ENGINE, given.place, JSON.stringify(given));
   if ("words" in apart) return { outcome: "stopped", state: null, defect: apart.words || null };
   const answer = readAnswered(apart.answer);
   if (answer.outcome === "refused") return answer;
   if (answer.outcome === "defect") return { outcome: "stopped", state: null, defect: answer.text };
   const journal = new Journal(answer.top, answer.held.wave, now);
-  if (!given.asked) say(answer.held.wave);
-  const { state, lines, stopped } = await follow(answer.top, journal, answer.held, answer.from, show);
-  if (stopped) return { outcome: "stopped", state, defect: journal.defect ?? null };
+  if (!given.asked) {
+    const before = journal.read().lines.filter((one) => one.n <= answer.from);
+    say(answer.goes_on ? goesOn(answer.held.wave, before) : `${answer.held.wave} works: followed here.`);
+  }
+  return asOutcome(journal, await follow(answer.top, journal, answer.held, answer.from, show));
+}
+
+function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {
+  if (how === "paused") return { outcome: "paused", state };
+  if (how === "cut") return { outcome: "stopped", state, defect: journal.defect ?? null };
   return { outcome: "ended", state, lines, defect: journal.defect ?? null, words: journal.words };
+}
+
+/** Stops the work that moves, and waits until its process has ended (CG-93). */
+export async function pause(place: string): Promise<Outcome> {
+  const inside = fromInside(place);
+  if (inside) return inside;
+  const work = workAt(place);
+  if (!work) return no("CG-B4", "Nothing works in this folder", 'runizer start "<what you need>"');
+  const { top, held } = work;
+  const journal = new Journal(top, held.wave, now);
+  if (!works(top, held)) {
+    const state = stateAfter(journal.read().lines);
+    const where = state ? `, ${whereIs(state)}` : "";
+    return no("CG-B4", `${held.wave} does not move${where}`, "runizer start, without a need");
+  }
+  if (isAlive(held) === null) return no("CG-B4", `${held.wave} works in another container`, "Type it there");
+  askToPause(held);
+  return asOutcome(journal, await follow(top, journal, held, 0, () => undefined));
+}
+
+const no = (id: string, found: string, type_this: string): Outcome => ({
+  outcome: "refused",
+  id,
+  problems: [{ found, type_this }],
+});
+
+/** An agent does not drive the work it works for (CG-96). Elsewhere it may: the tests of Runizer start Runizer. */
+function fromInside(place: string): Outcome | null {
+  const mark = launchAround();
+  const work = mark === null ? null : workAt(place);
+  if (!work || mark?.split("/")[0] !== work.held.wave) return null;
+  return no(
+    "CG-96",
+    `This command comes from inside a launch of ${work.held.wave}`,
+    "Give your result: the work goes on by itself",
+  );
 }

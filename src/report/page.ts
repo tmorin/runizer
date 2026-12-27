@@ -335,11 +335,8 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
   const activity = new Map(
     lines.flatMap((one) => (one.kind === "launch-started" ? [[one.launch, one.activity]] : [])),
   );
-  const read: (number | null)[] = [];
-  const written: (number | null)[] = [];
-  const byTask = new Map<string, { ms: number; read: (number | null)[]; written: (number | null)[] }>();
+  const byTask = new Map<string, Spent>();
   let task: string | null = null;
-  let all = 0;
   const started = new Map<string, LineOf<"tests-started">>();
   const rows = lines.flatMap((line) => {
     if (of === "task" && line.kind === "state" && (line.task || line.phase))
@@ -350,7 +347,6 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
     const who = task ? `${task}, ` : "";
     if (line.kind === "tests-started") started.set(line.tests, line);
     if (line.kind === "tests-ended") {
-      all += line.duration_ms;
       if (mine) mine.ms += line.duration_ms;
       if (of === "run" && task) return [];
       return [
@@ -358,26 +354,19 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
       ];
     }
     if (line.kind !== "launch-ended") return [];
-    const { duration_ms, tokens } = line.figures;
-    all += duration_ms;
-    const each = Object.values(tokens);
-    const got = total(each.flatMap((one) => [one.input, one.cache_read, one.cache_write]));
-    const given = total(each.map((one) => one.output));
-    for (const one of [{ read, written }, ...(mine ? [mine] : [])]) {
-      one.read.push(got);
-      one.written.push(given);
+    const { duration_ms } = line.figures;
+    const { got, given } = tokensOf(line);
+    if (mine) {
+      mine.ms += duration_ms;
+      mine.read.push(got);
+      mine.written.push(given);
     }
-    if (mine) mine.ms += duration_ms;
     if (of === "run" && task) return [];
     return [
       `| ${line.launch} | ${who}${activity.get(line.launch)} | ${seconds(duration_ms)} | ${tokensSaid(got)} | ${tokensSaid(given)} |`,
     ];
   });
   if (rows.length + byTask.size === 0) return ["No agent, no test."];
-  const said = (one: { read: (number | null)[]; written: (number | null)[] }) =>
-    one.read.length > 0
-      ? `; ${tokensSaid(total(one.read))} tokens read, ${tokensSaid(total(one.written))} written`
-      : "";
   return [
     "L: an agent. P: tests, run by the script.",
     "",
@@ -385,10 +374,36 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
     "| --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    ...[...byTask].map(([id, one]) => `- ${of === "run" ? toRun(id) : id}: ${seconds(one.ms)}${said(one)}`),
+    ...[...byTask].map(([id, one]) => `- ${of === "run" ? toRun(id) : id}: ${spentSaid(one)}`),
     ...(byTask.size > 0 ? [""] : []),
-    `In all: ${seconds(all)}${said({ read, written })}.${cutIn(lines)}`,
+    inAll(lines),
   ];
+}
+interface Spent {
+  ms: number;
+  readonly read: (number | null)[];
+  readonly written: (number | null)[];
+}
+const spentSaid = ({ ms, read, written }: Spent): string =>
+  seconds(ms) +
+  (read.length > 0 ? `; ${tokensSaid(total(read))} tokens read, ${tokensSaid(total(written))} written` : "");
+function tokensOf({ figures }: LineOf<"launch-ended">) {
+  const each = Object.values(figures.tokens);
+  return {
+    got: total(each.flatMap((one) => [one.input, one.cache_read, one.cache_write])),
+    given: total(each.map((one) => one.output)),
+  };
+}
+export function inAll(lines: readonly Line[]): string {
+  const spent: Spent = { ms: 0, read: [], written: [] };
+  for (const line of lines) {
+    if (line.kind === "tests-ended") spent.ms += line.duration_ms;
+    if (line.kind !== "launch-ended") continue;
+    spent.ms += line.figures.duration_ms;
+    spent.read.push(tokensOf(line).got);
+    spent.written.push(tokensOf(line).given);
+  }
+  return `In all: ${spentSaid(spent)}.${cutIn(lines)}`;
 }
 /** What a stop has cut has no figure: it is said, and not counted as nothing (CG-72). */
 function cutIn(lines: readonly Line[]): string {

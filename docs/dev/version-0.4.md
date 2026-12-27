@@ -98,7 +98,7 @@ If no question is asked in trial 2, it is not a success: the trial was not playe
 | --- | --- |
 | A cloud machine is taken away while the work waits | the work under way is on this machine only, and is lost with it; so are the commits that nobody pushed. Said by `status`; looked at again with the real wave of 0.5 |
 | Set-up files changed by an agent are taken by a second `start`, typed without reading | the first one names them, and says to put them back if the human did not change them. The same convention as elsewhere |
-| An agent writes in the journal, and the machine stops before the next look | `start` would believe it. Accepted: the look comes just after each launch |
+| An agent writes in the journal and in `local/`, and the machine stops before the next look | `start` would believe it. Accepted: the look comes just after each launch, and an agent has our own rights, so that a key would be within its reach too |
 | A process that emptied its environment does not bear the mark, and goes on writing (WP-01) | it is seen as a change of somebody else. Accepted |
 | An agent says nothing for hours | `pause`, then `start`, by hand; by itself in 0.5 |
 | An assistant answers alone all the same | the page says that the answer was passed on, and not typed. A convention, as today (S-45) |
