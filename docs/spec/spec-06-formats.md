@@ -343,7 +343,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault`, once a run can be added (WP-29) |
 | `review-request` | also `runs_to_correct` |
-| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `settled`, `choice`; `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
+| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `different`, `settled`; until 0.6, `check_wrong` alone, then `change` (`split`, `scope`, `check`, `repair`) with `parts`, `scope`, `check_wrong` or `run_at_fault`; `question` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 

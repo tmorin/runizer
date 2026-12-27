@@ -70,14 +70,13 @@ function turn(run: Run, results: Results): Action {
   if (!stuck) throw new Error("a diagnosis, and nothing is stuck");
   if (!diagnosis) return launch(run, "diagnosis");
   const { goes_on_at, different, question, check_wrong } = diagnosis.fields;
-  if (goes_on_at === null) {
-    const asks = question ? question.ask : `${check_wrong?.check} is wrong: ${check_wrong?.what}`;
-    return givenUp(stuck.why, `${stuck.reason}. The diagnosis: ${asks}`);
-  }
-  if (ofPhase(goes_on_at) && run.began && !run.put_back) return { do: "put-back" };
-  if (goes_on_at === "code" && stuck.phase === "verification" && !repair(run))
+  // A check is corrected where it was written, and read again with the plan, by another agent (CG-52).
+  const place = check_wrong ? "needs" : goes_on_at;
+  if (place === null) return givenUp(stuck.why, `${stuck.reason}. The diagnosis: ${question?.ask}`);
+  if (ofPhase(place) && run.began && !run.put_back) return { do: "put-back" };
+  if (place === "code" && stuck.phase === "verification" && !repair(run))
     return write(oneMore(run, results, `Do what the diagnosis says, and nothing else:\n${different}`));
-  return write(begins("running", goes_on_at, "retry"));
+  return write(begins("running", place, "retry"));
 }
 
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */

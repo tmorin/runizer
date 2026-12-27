@@ -83,6 +83,8 @@ function placesOf(run: Run, results: Returned): Where[] {
 /** What the diagnosis is told, and what its direction is compared with. */
 export interface WhereStuck extends Stuck {
   readonly places: readonly Where[];
+  /** One check corrected for a run: the second time, it would be made to pass (CG-55). */
+  readonly may_replan: boolean;
   readonly open: Statements["F"];
 }
 export function whereStuck(run: Run, results: Returned): WhereStuck | undefined {
@@ -94,6 +96,7 @@ export function whereStuck(run: Run, results: Returned): WhereStuck | undefined 
   return {
     ...stuck,
     places: placesOf(run, results),
+    may_replan: run.directions.every(({ given }) => directionOf(given).direction !== "replan"),
     open: (all ?? []).filter((one) => one.status === "open"),
   };
 }
@@ -101,7 +104,7 @@ export function whereStuck(run: Run, results: Returned): WhereStuck | undefined 
 /** What is wrong in a direction, once compared with the work (CG-51). */
 export function wrongDirection(given: Direction, { needs, stuck }: Returned): string[] {
   if (!stuck) throw new Error("a direction, and nothing is stuck");
-  const { places, open } = stuck;
+  const { places, open, may_replan } = stuck;
   const checks = needs?.statements.K.map((one) => one.id) ?? [];
   const { direction, goes_on_at, different, settled, check_wrong, question } = given;
   const only = (name: string, value: unknown, of: Direction["direction"]) =>
@@ -117,6 +120,7 @@ export function wrongDirection(given: Direction, { needs, stuck }: Returned): st
     ...(goes_on_at !== null && !places.includes(goes_on_at)
       ? [`fields.goes_on_at: ${goes_on_at}: one of ${places.join(", ")}`]
       : []),
+    ...(check_wrong && !may_replan ? ["fields.direction: `replan` was used once already"] : []),
     ...(check_wrong && !checks.includes(check_wrong.check)
       ? [`fields.check_wrong: ${check_wrong.check}: not a check of this run`]
       : []),

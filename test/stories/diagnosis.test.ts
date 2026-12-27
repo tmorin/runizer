@@ -211,3 +211,81 @@ test("RN-56 nothing to change, refused by its reader, and the finding closed: wh
   assert.equal(project.launches().length, 4);
   assert.doesNotMatch(page(project), /no test that passes/);
 });
+
+/** A check that nothing can pass, then the same one made weaker, and what its reader says of it. */
+const replan = {
+  result: {
+    ...ASK,
+    fields: {
+      ...{ ...ASK.fields, direction: "replan", question: null },
+      check_wrong: { check: "K1", what: "no code gives 0.3 there", right: "three prices of 0.1 give 0.3" },
+    },
+  },
+};
+const asks = (one: object) => ({
+  result: {
+    ...PLAN_OF_RUN.needs,
+    statements: PLAN_OF_RUN.needs.statements.map((old) => ("id" in old && old.id === "K1" ? one : old)),
+  },
+});
+const nothing = { ...K, see: { test: "test/total.test.js › total has no error" } };
+const weaker = {
+  ...K,
+  text: "Does it give a number?",
+  see: { test: "test/total.test.js › total is a number" },
+};
+const finds = {
+  result: {
+    ...{ ...PLAN_OF_RUN["review-plan"], outcome: "rework" },
+    statements: [{ ...F, text: "K1 asks less than N1", place: "needs, K1", status: "open" }],
+  },
+};
+const closes = {
+  result: {
+    ...PLAN_OF_RUN["review-plan"],
+    statements: [{ ...F, text: "K1 asks less than N1", place: "needs, K1", status: "closed" }],
+  },
+};
+test("CG-52 CG-55 RN-33 a check that nothing can pass is corrected; one made weaker is refused by its reader", (t) => {
+  const { project, said } = start(
+    t,
+    ...[asks(nothing), design, planning, pass, { result: task(), files: FILES }, { result: task() }, replan],
+    ...[asks(weaker), design, planning, finds, asks(K), design, planning, closes],
+    ...[{ result: task(), files: FILES }, { result: task() }, { result: verdict() }],
+  );
+  assert.match(said, /needs, again: the diagnosis says so/);
+  assert.match(said, /Done\./);
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(
+    briefs[7] ?? "",
+    /The check K1 is said to be wrong:[\s\S]*Right: three prices of 0\.1 give 0\.3/,
+  );
+  // Its reader sees what was asked before, at each round: that of the first needs, and nothing that is the same.
+  for (const reader of [briefs[10], briefs[14]]) {
+    const before =
+      reader?.split("before, that are not the same now:**")[1]?.split("Compare each one")[0] ?? "";
+    assert.match(before, /total has no error/);
+    assert.doesNotMatch(before, /"id":"K2"/);
+  }
+  assert.match(page(project), /\*\*code, L7: replan\.\*\*[\s\S]*K1 is wrong: no code gives 0\.3 there/);
+});
+
+test("CG-55 CG-53 still refused: no other check is corrected, and the next reader still sees what was asked first", (t) => {
+  const settled = [{ finding: "F1", how: "closed", why: "a number is enough" }];
+  const { project, said } = start(
+    t,
+    ...[asks(nothing), design, planning, pass, { result: task(), files: FILES }, { result: task() }, replan],
+    ...[asks(weaker), design, planning, finds, asks(weaker), design, planning, finds],
+    ...[asks(weaker), design, planning, finds],
+    ...[
+      { result: { ...replan.result, fields: { ...replan.result.fields, settled } } },
+      { result: retry("design", { settled }) },
+    ],
+    ...[design, planning],
+  );
+  assert.match(page(project), /`replan` was used once already/);
+  // No answer was prepared for it: it is asked twice, then all stops there.
+  const reader = project.launches().at(-1)?.brief ?? "";
+  assert.match(reader, /before, that are not the same now:\*\*\n\n[^\n]*total has no error/);
+  assert.match(said, /Given up: review-plan, asked twice/);
+});

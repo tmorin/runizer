@@ -16,7 +16,7 @@ const F = {
 };
 const stuck: WhereStuck = {
   ...{ phase: "verification", why: "not-verified", reason: "slow" },
-  ...{ places: ["needs", "design", "code", "verification"] },
+  ...{ places: ["needs", "design", "code", "verification"], may_replan: true },
   open: [
     { ...F, type: "F", severity: "serious" },
     { ...F, type: "F", id: "F3", severity: "noted" },
@@ -35,8 +35,10 @@ test("CG-51 FM-40 the example of the diagnosis is accepted", () => {
 
 test("CG-50 RN-34 where it may go on: at the latest where it stopped, and never at what would be the same", () => {
   const places = (phase: string, why: string, run: object = {}) =>
-    whereStuck({ stuck: { phase, why, reason: "x" }, accepted: {}, changed: null, ...run } as never, returned)
-      ?.places;
+    whereStuck(
+      { stuck: { phase, why, reason: "x" }, accepted: {}, changed: null, directions: [], ...run } as never,
+      returned,
+    )?.places;
   const planned = { accepted: { design: {} } };
   const changed = { changed: { files: [{ path: "a.js" }] } };
   assert.deepEqual(places("needs", "malformed"), ["needs"]);
@@ -58,6 +60,8 @@ test("CG-51 a direction holds what it needs, and nothing of another one", () => 
   assert.match(said(wrong), /^fields\.check_wrong: K9: not a check of this run$/);
   const right = of({ direction: "replan", question: null, check_wrong: { ...check_wrong, check: "K1" } });
   assert.equal(said(right), "");
+  const again = judge("diagnosis", right, { ...returned, stuck: { ...stuck, may_replan: false } }, NOWHERE);
+  assert.deepEqual("errors" in again && again.errors, ["fields.direction: `replan` was used once already"]);
 });
 
 test("CG-51 CG-42 it goes on where it can, and each serious finding is upheld or closed", () => {

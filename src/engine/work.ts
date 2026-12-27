@@ -302,7 +302,7 @@ async function doLaunch(
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
         : []),
       ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
-      ...(run ? turnedBy(run, activity) : []),
+      ...(run ? turnedBy(run, activity, results) : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: again && {
@@ -464,11 +464,18 @@ function said(journal: Journal, run: Run) {
 }
 
 /** The last direction, for all that comes after it. */
-function turnedBy({ directions }: Run, activity: Activity): Input[] {
+function turnedBy({ directions }: Run, activity: Activity, { needs }: Results): Input[] {
   const last = directions.at(-1);
   if (!last) return [];
   const { stuck, kept } = last;
-  const text = directionText(directionOf(last.given), { reason: stuck.reason, kept }, activity);
+  const told = (one: Results["needs"]) =>
+    one ? [...one.statements.K, ...one.statements.FR, ...one.statements.NFR] : [];
+  const now = told(needs).map((one) => JSON.stringify(one));
+  // What was accepted before any direction: the second one must not hide what the first one changed.
+  const first = directions.find((one) => one.needs)?.needs;
+  const before = first ? told(readAll({ needs: first }).needs) : [];
+  const asked = before.filter((one) => !now.includes(JSON.stringify(one)));
+  const text = directionText(directionOf(last.given), { reason: stuck.reason, kept, asked }, activity);
   return [{ title: "The direction of the diagnosis", text }];
 }
 

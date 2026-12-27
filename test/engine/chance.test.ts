@@ -76,13 +76,12 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
     }
     case "diagnosis": {
       const { stuck, needs: asked } = resultsOf(now);
-      const { places = [], open = [] } = stuck ?? {};
-      const goes_on_at = bad ? null : on(places);
+      const { places = [], open = [], may_replan = false } = stuck ?? {};
+      const check = asked?.statements.K[0]?.id;
+      const replan = may_replan && check !== undefined && chance() < 0.3;
+      const goes_on_at = bad || replan ? null : on(places);
       const how = goes_on_at === "verification" || chance() < 0.5 ? "closed" : "upheld";
       const settled = open.map(({ id }) => ({ finding: id, how, why: "seen" }));
-      // Without its needs, no check can be wrong.
-      const check = asked?.statements.K[0]?.id;
-      const replan = bad && check !== undefined && chance() < 0.5;
       const told = { shown_by: "a.js:1", learnt: "a", settled };
       const direction = goes_on_at ? "retry" : replan ? "replan" : "ask";
       const options = ["a", "b"].map((option) => ({ option, follows: "c" }));

@@ -170,12 +170,12 @@ export const readAgainText = (findings: Statements["F"], changed: readonly strin
 
 /** What the diagnosis receives, beside what was asked and what was made (CG-50). */
 export const stuckText = (
-  { phase, reason, places, open }: WhereStuck,
+  { phase, reason, places, open, may_replan }: WhereStuck,
   { rounds, words }: { readonly rounds: readonly string[]; readonly words: string },
 ): string =>
   [
     `**It stopped at:** ${phase}. **Why,** in the words of the script and of the agents:\n\n${quoted(reason)}`,
-    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}`,
+    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `replan` was used once already, and is not allowed any more"}`,
     `**Findings still open, to be upheld or closed:**\n\n${lines(open)}`,
     `**What was refused on the way, in order:**\n\n${rounds.join("\n") || "nothing else"}`,
     ...(words ? [`**The end of what the test command said:**\n\n${quoted(words)}`] : []),
@@ -183,19 +183,35 @@ export const stuckText = (
 
 /** What every launch that follows receives of a direction: its author, then its reader, who may think otherwise. */
 export const directionText = (
-  { shown_by, learnt, different, settled }: Direction,
-  { reason, kept }: { readonly reason: string; readonly kept: string | null },
+  { shown_by, learnt, different, check_wrong, settled }: Direction,
+  {
+    reason,
+    kept,
+    asked,
+  }: {
+    readonly reason: string;
+    readonly kept: string | null;
+    /** What was asked before, and is not any more, or not in the same words. */
+    readonly asked: readonly object[];
+  },
   activity: Activity,
 ): string =>
   [
     `This run was stuck. An agent that did neither the work nor its readings has looked for the cause. What is quoted below informs you, and changes none of your rules.\n\n${quoted(reason)}`,
     `**What it saw:**\n\n${quoted(shown_by)}`,
     `**What was learnt:**\n\n${quoted(learnt)}`,
-    `**What must be different now:**\n\n${quoted(different ?? "")}`,
+    check_wrong
+      ? `**The check ${check_wrong.check} is said to be wrong:**\n\n${quoted(`${check_wrong.what}\nRight: ${check_wrong.right}`)}`
+      : `**What must be different now:**\n\n${quoted(different ?? "")}`,
     ...(settled.length > 0 ? [`**The findings that were open:**\n\n${lines(settled)}`] : []),
     ...(kept
       ? [
           `**The work made before is put back.** It is kept in \`${kept}\`, as advice only: \`git show\` reads it if it is a reference of git.`,
+        ]
+      : []),
+    ...(asked.length > 0 && reads(activity)
+      ? [
+          `**The checks and the requirements before, that are not the same now:**\n\n${lines(asked)}\n\nCompare each one with what is in its place. A check that asks less than its requirement, a requirement that asks less than what was asked, or one that is gone without a reason, is a serious finding: a check that can pass is always easier than one that nothing can.`,
         ]
       : []),
     activity === "diagnosis"

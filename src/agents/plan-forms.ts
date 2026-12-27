@@ -132,6 +132,6 @@ ${DID}
 - **\`goes_on_at\`:** for \`retry\`, one of the places given below. Before \`code\`, the files are put back as at the start, and the work is kept aside as advice; at \`code\`, they stay as they are; at \`verification\`, the same work is read again: only when you close every finding.
 - **\`different\`:** for \`retry\`, what will be different this time.
 - **\`settled\`:** each serious finding still open, once: \`finding\`, its name; \`how\`, \`upheld\` or \`closed\`; \`why\`. An empty list if there is none.
-- **\`check_wrong\`:** for \`replan\`: \`check\`, its name; \`what\` is wrong in it; \`right\`, what it must say.
+- **\`check_wrong\`:** for \`replan\`: \`check\`, its name; \`what\` is wrong in it; \`right\`, what it must say. The needs are written again with it, and another agent compares both: one made weaker is refused. Once for a run. The test of a criterion of the wave is not yours to change: if it is the test that is wrong, \`ask\`.
 - **\`question\`:** for \`ask\`: \`ask\`, one sentence; \`options\`, two to four, each with \`option\` and what \`follows\`; \`advice\`, the one that you would take, and why.`,
 };

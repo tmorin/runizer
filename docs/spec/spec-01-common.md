@@ -258,10 +258,10 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | --- | --- | --- |
 | CG-50 | S | The diagnosis is launched with an agent that is neither the author nor the validator |
 | CG-51 | S | A direction, or a change of the plan, that is not allowed there is a malformed result |
-| CG-52 | S | A `replan` is judged by another agent before it is applied: `check` by `review-plan`, the others by a review of request. `retry` and `ask` are not (S-33): the work done again goes through its ordinary checks |
+| CG-52 | S | A `replan` is judged by another agent: `check` by the `review-plan` that follows it, or by the verification if nothing is left to change; the others by a review of request, before they are applied. The reader of a check corrected receives the checks and the requirements as they were, when they are not the same now, and refuses one made weaker. `retry` and `ask` are not judged (S-33): the work done again goes through its ordinary checks |
 | CG-53 | S | **It always ends.** Two directions in all for a run, and two for the steps of a wave, whatever they are (S-183); a `split` for a run only once, and never for a part. Runs added: WV-66. The next stop is for the human, with what stopped the work |
 | CG-54 | S | After a direction, the count of the loop starts again, and so do the returns of the verification. After an answer of the human, so does the count of CG-53. What the diagnosis closes goes to the next reader, who may open it again (CG-42), and is on the page |
-| CG-55 | S | A `replan` refused by its validator counts as a direction: the diagnosis is launched once more with the refusal, and may only `retry` or `ask` |
+| CG-55 | S | **Once for a run:** one `check` corrected. One that its reader refuses is done again like any part of the plan (CG-47); if it is still refused, the diagnosis that follows may only `retry` or `ask`. Another `replan` refused by its validator counts as a direction, in the same way |
 | CG-56 | S | If the diagnosis itself cannot be obtained (CG-15, CG-46), the human is asked, by the script |
 
 ## 8. Escalation

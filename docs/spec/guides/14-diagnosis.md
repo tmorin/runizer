@@ -27,6 +27,6 @@ Usual size: 10 lines.
 
 ## Verify
 
-Another agent reads a check that is corrected. What you close is given to the next reader, who may open it again.
+A check that you correct is written again in the needs, and another agent compares it with the one before. What you close is given to the next reader, who may open it again.
 
 **Usual defects:** `retry` with the same advice in other words; a check called wrong because it disturbs; `ask` to be reassured.

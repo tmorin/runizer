@@ -4,7 +4,7 @@ import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } 
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
-import type { Stuck } from "./direction.ts";
+import { directionOf, type Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
 
@@ -65,6 +65,8 @@ export interface Followed {
   readonly stuck: Stuck;
   readonly given: LineOf<"accepted">;
   readonly kept: string | null;
+  /** When the needs are made again: what they were, for the reader to see what is asked no more (CG-52). */
+  readonly needs: LineOf<"accepted"> | null;
 }
 
 export interface Task {
@@ -201,16 +203,23 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   return { ...now, branched: true, enlarged: false, ...(run.began ? { checks: {} } : {}) };
 }
 
+/** A check that was wrong is no matter of difficulty (CG-32). */
+const isRetry = (given: LineOf<"accepted">): boolean => directionOf(given).direction === "retry";
+
 /** The work goes on where the diagnosis says, and its loop is counted again (CG-54). */
 function turned(run: Run, line: LineOf<"state"> & Line): Run {
   const { phase } = line;
   const { diagnosis: given, ...accepted } = run.accepted;
   const { stuck, began, added } = run;
+  const needs = (phase === "needs" && accepted.needs) || null;
   const kept = began && ofPhase(phase ?? "") ? run.kept_in : null;
   if (!phase || !stuck || !given || run.launch) throw impossible(run, line);
   const now: Run = {
     ...{ ...run, phase, accepted, readings: 0, stuck: null, added_before: added.length },
-    ...{ directions: [...run.directions, { stuck, given, kept }], enlarged: run.directions.length === 0 },
+    ...{
+      directions: [...run.directions, { stuck, given, kept, needs }],
+      enlarged: isRetry(given) && !run.directions.some((one) => isRetry(one.given)),
+    },
   };
   if (ofPhase(phase)) return replanned(now, phase, stuck);
   const { verification: said, ...others } = accepted;
