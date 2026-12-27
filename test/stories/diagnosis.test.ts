@@ -49,7 +49,10 @@ test("SC-05 RN-34 CG-32 CG-54 a task that never passes: back to the design, its 
   const briefs = project.launches().map((one) => one.brief);
   const [diagnosis = "", again = "", , reader = ""] = briefs.slice(6);
   assert.match(diagnosis, /You did neither this work nor its readings/);
-  assert.match(diagnosis, /It stopped at:\*\* code\. \*\*Why:\*\* T1, done 2 times, is still refused: K1/);
+  assert.match(
+    diagnosis,
+    /It stopped at:\*\* code\. \*\*Why,\*\* [^\n]*\n\n> T1, done 2 times, is still refused: K1/,
+  );
   assert.match(diagnosis, /may go on at:\*\* `needs`, `design`, `planning`, `code`$/m);
   assert.match(diagnosis, /T1: \*\*refused\*\* by the script/);
   assert.match(diagnosis, /### Accepted: planning/);
