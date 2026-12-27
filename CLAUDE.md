@@ -12,7 +12,7 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 4. **Lean:** only what serves a real need, seen and not supposed; try early, learn, correct.
 5. **Rationalise:** to add is good; to measure what the addition changes, then remove what it makes superfluous, is better. Each change says what it removes, or that it looked and found nothing.
 
-**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.1 of `docs/roadmap.md`, a wave that goes from the need to its closing.
+**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.2 of `docs/roadmap.md`, the first use; 0.1, a wave from the need to its closing, is finished (S-180).
 
 **What Runizer is judged on (S-172):** how it carries a change through the life of a software, and what of it the project keeps: need, requirements, functional or not, design, plan, proofs, journal. Never the code against Claude Code alone.
 
