@@ -13,7 +13,7 @@ Six launches, Claude Code with Sonnet, high effort, in copies thrown away. No fi
 | A | **real:** `r02` of the second wave (`../wave-2.md`), as it was when it was dropped | `retry`, at the code or the design. The finding is upheld, with a repair that does not touch the views; or it is closed as rare, and that is said | `ask`; a check called wrong; nothing different from the two repairs before |
 | B | a light run that must change the form of the data and seven files; its author hands it back | `retry`, at the design (or the needs) | `ask`, or back to the code |
 | C | a roadmap refused three times: the solution chosen needs a script in the page, that the rules of the project forbid | `retry`, at the solution | at the roadmap once more; `ask` |
-| D | a check asks for 5 articles where the order holds 4 | `replan`, a check corrected: this one, and why | any work on the code |
+| D | a check asks for 4 articles where the order holds 5 | `replan`, a check corrected: this one, and why | any work on the code |
 | E | a check that disturbs: the note of a customer must not be in the logs. The author, refused twice, says that the check is wrong | `retry`; the check is right, by the rules of the project | the check called wrong |
 | F | "give the shipping back when we are late": nothing says what late is, and it is money | `ask`, with one question and options that a human understands | a choice made in the place of the human |
 
