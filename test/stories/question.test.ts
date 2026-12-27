@@ -37,12 +37,22 @@ test("SC-05 CG-64 a question stops the run; its answer is a source for the agent
 
 test("CG-23 CG-64 the words of an answer are quoted as a source, and a quote that is not there is refused", (t) => {
   const [N, ...others] = needs().statements;
-  const from = (quote: string) => ({
-    result: needs({ statements: [{ ...N, sources: [{ resource: "human:q-1", quote }] }, ...others] }),
+  const from = (quote: string, resource = "human:q-1") => ({
+    result: needs({ statements: [{ ...N, sources: [{ resource, quote }] }, ...others] }),
   });
-  const project = asking(t, from("for the dollar"), from("never for the yen"), ...ALL_WELL.slice(1));
+  const project = asking(
+    t,
+    from("for the dollar", "human:q-2"),
+    from("never for the yen"),
+    ...ALL_WELL.slice(1),
+  );
+  // A file of this name is no answer.
+  project.write("human:q-2", "for the dollar");
   assert.match(project.answer("a", "never for the yen").stdout, /Done\./);
-  assert.match(project.launches()[3]?.brief ?? "", /for the dollar/);
+  assert.match(
+    project.launches()[3]?.brief ?? "",
+    /these words are not in the answer human:q-2: for the dollar/,
+  );
 });
 
 test("CG-64 what does not answer the question is refused, and it still waits", (t) => {

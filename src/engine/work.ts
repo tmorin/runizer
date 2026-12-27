@@ -617,7 +617,7 @@ function turnedBy(
 
 /** The words of an answer, by the name of its question. */
 const answerIn = (lines: readonly Line[], name: string): string | undefined => {
-  const asked = answersIn(lines).find((one) => `human:${one.opened.question}` === name);
+  const asked = answersIn(lines).find((one) => one.opened.question === name);
   return asked ? decided(asked) : undefined;
 };
 
@@ -682,8 +682,8 @@ async function doJudge(
   const judged = judge(activity, journal.raw(name), before, {
     need: state.created.need,
     // What Runizer wrote there holds the need and every result: any words would be found.
-    textOf: (path) =>
-      answerIn(journal.read().lines, path) ?? journal.clean(readInside(top, path, [LOCAL, WAVES])),
+    textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
+    answerOf: (question) => answerIn(journal.read().lines, question),
     known: state.known,
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });

@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 /** What our own files of `raw/` hold; anything else is a defect. */
+/** Files changed, as they were kept beside the journal. */
+export const listOfChanges = (value: unknown) =>
+  z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) })).parse(value);
 export const listOfTexts = (value: unknown): string[] => z.array(z.string()).parse(value);
 export const passedIn = (value: unknown): string[] =>
   z.looseObject({ passed: z.array(z.string()) }).parse(value).passed;

@@ -232,6 +232,22 @@ test("WV-50 WV-51 a run given up is put back, its work kept in git; those that n
   assert.equal(project.git("branch", "--show-current"), "main");
 });
 
+test("WV-51 names too long for the journal: all is put back, and what git ignores enters git no more than before", (t) => {
+  const project = new Project(t);
+  const [asked, wrote] = run("two");
+  const long = (name: string) => `${Array(18).fill(name.repeat(200)).join("/")}.txt`;
+  const names = Object.fromEntries(["a", "b", "c", "d"].map((one) => [long(one), "x"]));
+  const files = { ...names, ".gitignore": "junit.xml\nsecret.txt\n", "secret.txt": "key" };
+  project.agentsAnswer(...FOUR, ...run("one"), asked, { ...wrote, files }, ...run("three"), ...END);
+  const { stdout } = project.toTheEnd();
+  assert.match(stdout, /r02 was given up: .*too long to be listed/);
+  const aside = `refs/runizer/${project.runs()[0]?.split("/").at(-1)}/r02`;
+  const kept = project.git("ls-tree", "-r", "--name-only", aside);
+  assert.equal(kept.split("\n").filter((one) => /^[abcd]{200}/.test(one)).length, 4);
+  assert.doesNotMatch(kept, /secret/);
+  assert.equal(project.status(), "");
+});
+
 test("CG-14 a run given up that touched a file of the human is put back, and this file as it was", (t) => {
   const [asked, wrote] = run("two");
   const project = new Project(t);

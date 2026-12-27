@@ -299,6 +299,8 @@ export async function doCompare(
   const now = await look(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
   const inside = now.out_of_reach.join(", ");
+  // The line holds the first ones only.
+  journal.keepRaw(name, changes, CHANGES);
   journal.add({
     ...{
       kind: "changed",
@@ -349,6 +351,8 @@ function writtenByTests(journal: Journal): string[] {
 
 /** The files that hold work of the human when the code begins: they may have made some since the start. */
 export const YOURS = "yours.json";
+/** All that a launch changed, without what goes in no commit. */
+export const CHANGES = "changes.json";
 
 /** By their names: removed, renamed, ignored, or not reached any more. */
 export function noLonger(journal: Journal, { departure, complete }: Run): string[] {

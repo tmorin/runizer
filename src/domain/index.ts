@@ -2,7 +2,7 @@ export type { Around } from "./around.ts";
 export { namesTaken, roundBefore } from "./document.ts";
 export { doubts } from "./evidence.ts";
 export { shortly } from "./form.ts";
-export { failedIn, fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./json.ts";
+export { failedIn, fromJson, fromJsonOrNothing, listOfChanges, listOfTexts, passedIn } from "./json.ts";
 export {
   type Activity,
   documentOf,

@@ -8,8 +8,10 @@ import type { Known } from "./tests.ts";
 /** What the script looks at to believe an agent. */
 export interface Seen {
   readonly need: string;
-  /** The text of a file of the project, or of an answer (`human:q-1`, CG-64), or nothing. */
+  /** The text of a file of the project, or nothing. */
   readonly textOf: (path: string) => string | undefined;
+  /** What the human answered to a question, by its name (CG-64). Never a file: an agent may write one of any name. */
+  readonly answerOf: (question: string) => string | undefined;
   /** The knowledge, and what sets up Runizer or a harness: no task may name them (RN-30). */
   readonly closed: (path: string) => boolean;
   /** The tests that were not green before the work. */
@@ -25,7 +27,7 @@ export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: See
 ];
 
 /** A quote is looked for whole, whatever its spaces and its lines. A command is not run again here (S-162). */
-function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf }: Seen): string[] {
+function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf, answerOf }: Seen): string[] {
   return sources.flatMap(({ resource, quote = "" }) => {
     const isIn = (text: string) => flat(text).includes(flat(quote));
     if (flat(quote) === "" && !resource.startsWith("command:"))
@@ -33,7 +35,7 @@ function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf }: Seen): 
     const missing = (where: string) => [`${id}: sources: these words are not in ${where}: ${quote}`];
     if (resource === "human") return isIn(need) ? [] : missing("the need");
     if (resource.startsWith("human:"))
-      return isIn(textOf(resource) ?? "") ? [] : missing(`the answer ${resource}`);
+      return isIn(answerOf(resource.slice("human:".length)) ?? "") ? [] : missing(`the answer ${resource}`);
     if (resource.startsWith("command:")) return [];
     if (!resource.startsWith("repo:"))
       return [
