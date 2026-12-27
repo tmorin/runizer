@@ -73,6 +73,8 @@ export function run(program: string, args: readonly string[], how: How): Promise
         ? setTimeout(() => {
             stopped = true;
             killMarked(mark);
+            // One that has emptied its environment does not bear the mark any more.
+            child.kill("SIGKILL");
           }, most_ms)
         : undefined;
     child.stdout.on("data", (part: Buffer) => out.push(part));

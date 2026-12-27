@@ -103,3 +103,13 @@ test("CG-AG a command that never ends is stopped with all that it started, and s
   await new Promise((resolve) => setTimeout(resolve, 2200));
   assert.deepEqual(readdirSync(top), []);
 });
+
+test("CG-AG a command that has emptied its environment is stopped too", async (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  const run = "exec env -i sleep 5";
+  const from = performance.now();
+  const ended = await runTests(top, { run, one: run, in: ".", report: "j.xml" }, null, "bare/P1", 300);
+  assert.ok(performance.now() - from < 2000);
+  assert.match(ended.stopped ?? "", /it did not end: exec env/);
+});
