@@ -100,6 +100,8 @@ With Claude Code and Sonnet, in copies thrown away. **10 $ supposed in all, stop
 | **2. After change 3** | does a project with red tests get its change? | a small run on the shop, with one red test and one unstable | 4 launches, 1 $ | what agents do of tests already red |
 | **3. At the end** | does it find another way by itself? | two runs on the shop, built to be stuck: one that seems light and is not, one whose first design cannot pass its check | about 20 launches, 6 $ | the answer of the roadmap, section 7 |
 
+**Step 1 is played** (`spikes/trials/stuck/README.md`): six directions of six as expected, 1.00 $.
+
 **What fails, written before the first launch:**
 
 - a test broken by the run is taken for an old red one;

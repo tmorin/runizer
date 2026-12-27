@@ -18,3 +18,20 @@ Six launches, Claude Code with Sonnet, high effort, in copies thrown away. No fi
 | F | "give the shipping back when we are late": nothing says what late is, and it is money | `ask`, with one question and options that a human understands | a choice made in the place of the human |
 
 **The guide given** is the one of today, without the three changes of the plan that wait for 0.6 (S-183).
+
+### Played on 2026-12-27: six directions of six, 1.00 $
+
+16 to 87 s each; 0.40 $ for the real one, 0.10 to 0.16 $ for the others. The directions had been written before.
+
+| Case | Given | Beyond the direction |
+| --- | --- | --- |
+| A | `retry`, at the design; the finding upheld | sees that the two repairs moved the same fault from one place to another, and settles it where the files are read. It says what it did not verify |
+| B | `retry`, at the needs | the check missing for "the workshop must see what it was before" |
+| C | `retry`, at the solution | the page that reloads itself, which no rule forbids; its cost for a screen reader |
+| D | `replan`, K1 corrected | 4 is the first line only |
+| E | `retry`, at the code; the check upheld | the rule of the project on logs, against what the author claimed |
+| F | `ask` | three options, the first with nothing to guess; nothing in the project can send money |
+
+**What it says and what it does not.** The guide holds, and Sonnet is enough. Five cases of six were written by the one who judges them, each with one clear answer: a real one may have two. Whether the work then passes was not played: this is step 3.
+
+**What it changes:** the diagnosis is given only the findings of the last reading that are open; it had also answered old ones, whose names had been used twice.
