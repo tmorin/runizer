@@ -9,7 +9,9 @@ import { readReport } from "../../../src/shell/report.ts";
 const [, , given, file, seen] = process.argv as string[];
 const top = realpathSync(given);
 const { run, one, in: inside, report } = JSON.parse(readFileSync(file, "utf8")).fields;
-const shown = JSON.stringify({ run, one, inside, report }, null, 1);
+const shown = JSON.stringify({ run, one, inside, report }, null, 1)
+  // What cannot be seen is shown.
+  .replace(/[^\x20-\x7e\n]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
 const print = createHash("sha256").update(shown).digest("hex").slice(0, 12);
 if (seen !== print) {
   console.log(`${shown}\nRead it. If it only runs the tests of this project: node check.ts ${given} ${file} ${print}`);
@@ -49,7 +51,7 @@ const pass = (line: string, name = "") => {
     const first = words.findIndex((word) => !/^[A-Z_]+=/.test(word));
     const [program = "", ...rest] = words.slice(first);
     if (!PROGRAMS.includes(program)) throw new Error(`not in the list of programs: ${program}`);
-    const env = { PATH, HOME, JAVA_HOME, LANG, ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))) };
+    const env = { PATH, HOME, JAVA_HOME, LANG, ...Object.fromEntries(words.slice(0, first).map((word) => word.split(/=(.*)/s).slice(0, 2))), npm_config_yes: "false" };
     const ended = spawnSync(program, rest, { cwd: folder, env, encoding: "utf8", maxBuffer: 1 << 28, timeout: 20 * 60_000 });
     exit = ended.status ?? 1;
     out += ended.stdout + ended.stderr;
