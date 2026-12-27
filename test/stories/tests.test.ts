@@ -227,6 +227,18 @@ test("EN-39 CG-1A a command found by an agent that rewrites a file of the projec
   assert.equal(project.read("src/other.js"), "");
 });
 
+test("EN-39 a command that rewrites a file of the project, given again once this was said, is kept", (t) => {
+  const project = untold(t);
+  project.write("coverage.txt", "");
+  project.commit();
+  const run = `date > coverage.txt; ${SEARCHED.run}`;
+  const given = command({ suites: [{ ...SEARCHED, run }] });
+  project.agentsAnswer(...[given, pass, given, pass, needs()].map((one) => ({ result: one })));
+  project.runizer("start", "--run", "x");
+  assert.equal(activities(project)[4], "needs first");
+  assert.match(page(project), /Changed by the tests, and put back: `coverage\.txt`/);
+});
+
 test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", (t) => {
   const project = untold(t);
   project.write("src/total.js", "export const total = () => 1;\n");

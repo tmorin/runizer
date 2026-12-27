@@ -56,3 +56,18 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 | Refused on the way | the needs once, by the script: a requirement and a check that came from nothing asked. Corrected at the second try |
 
 **What it changes:** nothing in `--help`. **Seen and left:** the way to run one test reads the name as a pattern (`--test-name-pattern`), said by its author; the names that Runizer accepts hold none of the signs concerned but the point, that matches itself.
+
+## Step 3: does it find by itself the suites of a real project?
+
+**Played on 2026-12-27** on ArchiCode, in a copy thrown away, without any setting, stopped once the command was tried. **Four launches, 2.51 $ at the list price** (1 $ was supposed, for two launches), 39 minutes, of which 21 for the first author, who ran every suite.
+
+| Looked at | Seen |
+| --- | --- |
+| The suites | **both are found, and two more:** the integration tests in Java, and one test of duration. 5,657 tests. Left out, each with its reason: Rust, the browser, the native image, the scripts of release |
+| The reader | refused once, for two reasons: for a name that does not exist, the way to run one JavaScript test ends well; 16 integration tests are red because of this machine |
+| The try by the script | 5,641 passed, 16 failed: the work ended there, with the names, and the lines for the settings. One more was red for the author, that the script did not see |
+| Were they right? | yes: without the two variables that this machine gives to Java, the 64 integration tests pass (tried by hand) |
+
+**No false answer. One of the failures written before did happen:** while the author looked, one of its tries rewrote a file that git follows; it put the file back, dropped that form, and said so. The refusal for the name that does not exist was for nothing: the script never believes how a command ends, it looks for the name. To please this reader, the author wrote a long line of code that nobody can read. The guide did not say it.
+
+**What it changes:** the guide says that the script looks for the name and for nothing else, that no code goes around a command, and that a suite red because of the machine is left out aloud. A command that rewrites a file that git follows goes back to its author once only: ArchiCode follows a file of coverage that its own tests write.

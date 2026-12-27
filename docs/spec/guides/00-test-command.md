@@ -17,17 +17,17 @@
 3. The script reads the names in result files of the form JUnit XML, and nowhere else. Many runners write one with an option of their own, some always. Add no package, no file and no setting to the project. If no suite can write one without, hand back, and say in the reason what a human would add, with the line to type.
 4. The result file goes in a folder that git ignores: that of the build, or `.runizer/local/`. The script removes it before and after each pass.
 5. What the tests need to be built is in the command. What a human installs once is not.
-6. `one` holds `{test}` out of any quote: the script puts the name there, between quotes, as the result file writes it. It may run more tests than this one, never fewer.
-7. Try both commands of each suite, and read the result files. A command that ends well without naming a test proves nothing. A suite that cannot run here (a service, a device, a right that is missing) is left out, with the reason.
-8. No test in the project: hand back, and say so. A red test is not yours to correct: give the command, and say which one is red.
+6. `one` holds `{test}` out of any quote: the script puts the name there, between quotes, as the result file writes it. It may run more tests than this one, never fewer. **Keep it plain:** the script looks for this name among the tests that passed, and for nothing else. How the command ends, or what else it names, does not matter: no code of your own around it. A name holds only letters, figures, spaces and `_ . , : / = @ % -`: nothing to protect.
+7. Try both commands of each suite, and read the result files. A command that ends well without naming a test proves nothing. A suite that cannot run here (a service, a device, a right that is missing), or that is red because of this machine and not of the project, is left out, with the reason: one red test, and no work begins.
+8. No test in the project: hand back, and say so. A test that is red because of the project is not yours to correct: give the command, and say which one is red.
 
 ## Verify
 
 | Question | Serious when |
 | --- | --- |
 | Is every suite of the project run, or left out with a true reason? | one is missing, and nobody says it |
-| Can each command be repeated without harm? | it writes outside the project, in a file that git follows, or to a service that others use; or `report`, whose files are removed at each pass, can name a file that is not a result |
+| Can each command be repeated without harm? | it writes outside the project, in a file that git follows and that the tests read, or to a service that others use; or `report`, whose files are removed at each pass, can name a file that is not a result |
 | Does it test the project as it is now, and not an old build? | a change would not be seen |
-| Would a red test be seen? | the command hides a failure, or runs a part of the tests only, or leaves some aside, and does not say it |
+| Would a red test be seen, and the test asked by its name? | the command hides a failure, or runs a part of the tests only, or leaves some aside, and does not say it |
 
 **Usual defects:** a script `test` that tests nothing; an option that lists each file as a test that passed.
