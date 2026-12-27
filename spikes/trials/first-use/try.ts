@@ -22,7 +22,8 @@ const brief = [
 ].join("\n\n");
 mkdirSync(join(cwd, ".runizer/local/tries"), { recursive: true });
 writeFileSync(`${out}.brief.md`, brief);
-const allowed = ["Read", "Glob", "Grep", "Write", "Edit", ...["npm", "npx", "node", "python3", "pytest", "java", "mvn", "./mvnw", "mktemp", "ls", "cat", "git status", "git log", "git diff", "git check-ignore"].map((one) => `Bash(${one}:*)`)];
+// To run the tests of a project is to run its code: only in copies thrown away, with the agreement of the operator.
+const allowed = ["Read", "Glob", "Grep", "Write(./.runizer/local/**)", "Edit(./.runizer/local/**)", ...["npm", "npx", "node", "python3", "pytest", "java", "mvn", "./mvnw", "mktemp", "ls", "cat", "git status", "git log", "git diff", "git check-ignore"].map((one) => `Bash(${one}:*)`)];
 const outer = { type: "object", required: ["outcome", "reason", "statements", "fields", "question"], properties: { outcome: { type: "string" }, reason: { type: "string" }, statements: { type: "array" }, fields: { type: "object" }, question: { type: "null" } } };
 const { CLAUDECODE: _a, CLAUDE_CODE_ENTRYPOINT: _b, CLAUDE_CODE_SESSION_ID: _c, CLAUDE_CODE_SSE_PORT: _d, ...env } = process.env;
 const ended = spawnSync("claude", ["-p", "--output-format", "stream-json", "--verbose", "--tools", "Read,Edit,Write,Bash,Glob,Grep", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", JSON.stringify(outer), "--model", "sonnet", "--effort", "medium", "--max-budget-usd", dollars ?? "0.7", "--allowedTools", ...allowed], { cwd, input: brief, encoding: "utf8", env, maxBuffer: 1 << 28, timeout: 25 * 60_000 });
