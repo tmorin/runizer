@@ -137,10 +137,13 @@ export interface WhereStuck extends Stuck {
 export function whereStuck(run: Run, results: Returned & Rounds<Returned>): WhereStuck | undefined {
   const { stuck } = run;
   if (!stuck) return undefined;
-  const { "read-task": task, verdict, earlier } = results;
-  // Stopped in a rework: what asked for it is still open.
+  const { verdict, earlier, found } = results;
+  // Stopped in a rework, or in a repair: what asked for it is still open.
   const plan = results["review-plan"] ?? earlier?.["review-plan"];
-  const ofCode = stuck.phase === "code" ? task?.statements.F : verdict?.findings;
+  const task = results["read-task"] ?? earlier?.["read-task"];
+  // Of a code put back since, it is for the next reader of the whole alone.
+  const ofWhole = run.added.length > 0 || stuck.phase === "verification" ? found : undefined;
+  const ofCode = (stuck.phase === "code" ? task?.statements.F : verdict?.findings) ?? ofWhole;
   return {
     ...stuck,
     places: placesOf(run, results),

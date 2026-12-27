@@ -393,7 +393,9 @@ async function inputsOf(
     const noted =
       activity === "task"
         ? run.read
-            .filter((one) => one.activity !== "verification" || one === readBefore(run))
+            .filter(
+              (one) => one.activity !== "verification" || (run.added.length > 0 && one === readBefore(run)),
+            )
             .flatMap((one) => readingOf(one.result).statements)
             .filter((one) => isOpen(one) && one.severity === "noted")
         : [];
@@ -416,7 +418,7 @@ async function inputsOf(
     return [...inputs, { title: "The change", text: changeText(results.task, seen) }];
   }
   if (run.phase === "verification" && !began)
-    return [...asked, { title: "The change", text: NOTHING_CHANGED }];
+    return [...asked, { title: "The change", text: NOTHING_CHANGED }, ...roundOfWhole(run, results)];
   const work = workOf(results);
   if (results.stuck && !work) return asked;
   if (!work || !changed)
@@ -432,26 +434,26 @@ async function inputsOf(
     must_stay,
     missing: noLonger(journal, run),
   };
-  const { found = [] } = results;
   const unread = [...T.filter((one) => "read" in one.check && !isReadAlone(one.work)), ...run.added];
   return [
     ...asked,
     { title: "The change", text: changeText(work, seen) },
-    ...(found.length > 0
-      ? [
-          {
-            title: "The round before",
-            text: readAgainText(
-              found,
-              run.added.map(({ id }) => id),
-            ),
-          },
-        ]
-      : []),
+    ...roundOfWhole(run, results),
     ...(unread.length > 0
       ? [{ title: "Tasks seen by a reading, that is yours", text: readingsText(unread) }]
       : []),
   ];
+}
+
+/** What the reading of the whole before this one had found, for the next one to answer (CG-42). */
+function roundOfWhole({ added, directions }: Run, { found = [] }: Results): Input[] {
+  if (found.length === 0) return [];
+  const last = directions.at(-1);
+  // Sent back to its reader alone, nothing was made again.
+  const same = last && directionOf(last.given).goes_on_at === "verification";
+  const again = added.length === 0 && !same && directions.some((one) => one.kept);
+  const names = again ? ["the whole code, put back since"] : added.map(({ id }) => id);
+  return [{ title: "The round before", text: readAgainText(found, names) }];
 }
 
 /** What the diagnosis is told first, of a run or of the steps of a wave. */

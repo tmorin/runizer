@@ -193,7 +193,7 @@ function turned(run: Run, line: LineOf<"state"> & Line): Run {
   const { phase } = line;
   const { stuck, began, added } = run;
   const next = followed(run, {
-    needs: (phase === "needs" && run.accepted.needs) || null,
+    needs: (phase === "needs" && (run.accepted.needs ?? run.earlier.needs)) || null,
     kept: began && ofPhase(phase ?? "") ? run.kept_in : null,
   });
   if (!phase || !stuck || !next) throw impossible(run, line);
@@ -219,12 +219,14 @@ function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
   const { "light-work": light, task, "read-task": _read, verification: _said, ...accepted } = run.accepted;
   const undone = [light, task, ...Object.values(run.tasks)].filter((one) => one !== undefined);
   const coded = !ofPhase(stuck.phase);
+  // The code is undone, not what was found in it: the next reader of the whole answers it (CG-42).
+  const last = lastReading(run);
   return {
     ...backTo({ ...run, accepted, replaced: [...run.replaced, ...undone] }, phase),
     // Its needs were not enough for a light run (RN-91).
     ...{ full: run.full || phase !== "needs" || coded },
     ...{ gone: [...run.gone, ...run.added.map((one) => one.id)] },
-    ...{ task: null, tasks: {}, read: [], added: [], added_before: 0 },
+    ...{ task: null, tasks: {}, read: last ? [last] : [], added: [], added_before: 0 },
     ...{ began: null, changed: null, put_back: false, before: {} },
     // The files are those of the start again: what was seen on them then holds, and is not run once more.
     ...(began ? { complete: complete_before } : {}),

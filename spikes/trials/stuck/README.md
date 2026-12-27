@@ -48,3 +48,18 @@ Six launches, Claude Code with Sonnet, high effort, in copies thrown away. No fi
 - The change is made, tested and committed: four files, three tests more. The two old tests are as they were, and no check names them.
 - The page lists both, each under its title, and says "2 failed" before and after.
 - The two authors looked at the cause of each without touching them, and told it under what was met on the way. The same two facts are there twice, once from each author: seen, and left so, because two texts written by two agents cannot be compared by a script.
+
+## Step 3: does the work then pass, by itself?
+
+**The question:** once it is stuck, does a run find another way and finish, with no hand of ours? Step 1 saw the direction alone; nobody has seen what real agents make of it.
+
+**A stuck run cannot be ordered from a good agent.** So the first launches are answered by the false harness, with a plan prepared to fail; from the diagnosis on, every launch is the real Claude Code, with Sonnet. The script is the same throughout, and sees no difference.
+
+| Run, on a copy of the shop | Prepared, for nothing | Real, about 9 launches each |
+| --- | --- | --- |
+| **A light run that is not light:** the date at which an order was cancelled is kept, and shown to the customer | needs that say "light, two files"; an author that hands back: the form of the data changes, and seven files with it | the diagnosis, then all that it asks for, to the commit |
+| **A design that cannot pass its check:** the page of an order shows its new status without being loaded again by hand | needs, a plan with a script in the page, accepted; a task that fails twice, because the rules of the shop let no script run there | the same |
+
+**What fails, written before:** those of section 5 of the plan. Above all: the same work again in other words; a check made weaker and accepted; a finding closed to go on, that the page does not say; a run given up all the same.
+
+**Stopped** at 24 launches or 8 $, both runs together.

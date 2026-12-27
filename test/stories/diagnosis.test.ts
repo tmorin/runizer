@@ -301,3 +301,37 @@ test("CG-08 CG-54 the needs asked twice for nothing in a rework, then made again
   assert.match(said, /Given up: review-plan, asked twice/);
   assert.match(project.launches()[7]?.brief ?? "", /K1 asks less than N1/);
 });
+
+test("CG-42 CG-54 what was found in a code put back is still told, to the diagnosis and to the last reader", (t) => {
+  const settled = [{ finding: "F1", how: "closed", why: "too rare" }];
+  const red = { result: task(), files: { "src/total.js": "export const total = () => 0.3;\n" } };
+  const { project } = start(
+    t,
+    ...[asked, design, planning, pass, { result: task(), files: FILES }, { result: task() }],
+    // Its reader refuses, then the repairs fail for another cause.
+    ...[refuses, red, red, { result: retry("design", { settled }) }],
+    ...[design, planning, pass, { result: task(), files: WRONG }, { result: task() }],
+    { result: retry("code") },
+    ...[{ result: task(), files: FILES }, { result: task() }, refuses],
+  );
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(briefs[9] ?? "", /upheld or closed:\*\*\n\n- [^\n]*"id":"F1"/);
+  const reader = briefs[18] ?? "";
+  assert.match(reader, /### The round before[\s\S]*"id":"F1"[\s\S]*the whole code, put back since/);
+  // Its code is not there any more: the second diagnosis has nothing to say of it.
+  assert.match(briefs[15] ?? "", /upheld or closed:\*\*\n\nnone/);
+});
+
+test("CG-52 the needs made again in the middle of their rework: their reader sees what was asked first", (t) => {
+  const badly = { result: { ...PLAN_OF_RUN.needs, outcome: "ok" } };
+  const settled = [{ finding: "F1", how: "upheld", why: "it is so" }];
+  const already = { ...K, text: "A number?", see: { test: "test/total.test.js › total of one price" } };
+  const { project, said } = start(
+    t,
+    ...[asked, design, planning, finds, badly, badly, { result: retry("needs", { settled }) }],
+    ...[asks(already), { result: verdict() }],
+  );
+  assert.match(said, /nothing had to change/);
+  const reader = project.launches().at(-1)?.brief ?? "";
+  assert.match(reader, /before, that are not the same now:\*\*\n\n[^\n]*total has two decimals/);
+});

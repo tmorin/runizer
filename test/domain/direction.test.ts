@@ -36,7 +36,14 @@ test("CG-51 FM-40 the example of the diagnosis is accepted", () => {
 test("CG-50 RN-34 where it may go on: at the latest where it stopped, and never at what would be the same", () => {
   const places = (phase: string, why: string, run: object = {}) =>
     whereStuck(
-      { stuck: { phase, why, reason: "x" }, accepted: {}, changed: null, directions: [], ...run } as never,
+      {
+        stuck: { phase, why, reason: "x" },
+        accepted: {},
+        changed: null,
+        directions: [],
+        added: [],
+        ...run,
+      } as never,
       returned,
     )?.places;
   const planned = { accepted: { design: {} } };
@@ -48,6 +55,24 @@ test("CG-50 RN-34 where it may go on: at the latest where it stopped, and never 
   // Nothing was written: nothing to repair.
   assert.deepEqual(places("verification", "not-verified"), ["needs", "design", "verification"]);
   assert.deepEqual(places("verification", "tests-not-green", changed), ["needs", "design", "code"]);
+});
+
+test("CG-54 what asked for a rework is still open while it is not read again, but not once its code is put back", () => {
+  const open = (phase: string, results: object, added: readonly object[] = []) => {
+    const run = {
+      stuck: { phase, why: "malformed", reason: "x" },
+      accepted: {},
+      changed: null,
+      directions: [],
+      added,
+    };
+    return whereStuck(run as never, results as never)?.open.length;
+  };
+  const F = [{ id: "F1", status: "open" }];
+  assert.equal(open("needs", { earlier: { "review-plan": { statements: { F } } } }), 1);
+  assert.equal(open("code", { earlier: { "read-task": { statements: { F } } } }), 1);
+  assert.equal(open("code", { found: F }, [{ id: "T2" }]), 1);
+  assert.equal(open("code", { found: F }), 0);
 });
 
 test("CG-51 a direction holds what it needs, and nothing of another one", () => {
