@@ -1,0 +1,41 @@
+# Runizer
+
+Runizer takes a software change from the need to a verified result, on its own, with the coding agent you already use.
+
+**An agent codes; a program orchestrates and checks.** A need becomes a *wave*, cut into *runs*, cut into *tasks*. Each has its check. What a script can check, a script checks; what an agent does, another agent reads. What was asked, designed, tried, refused and proven stays in your project, beside the code.
+
+## Where it is
+
+**In development: not released, and not on npm.** It works from its sources, on Linux, with Claude Code. It is being made version by version: see the [roadmap](docs/roadmap.md) for what is there and what is not.
+
+## Try it
+
+It needs Node 24 or 26, git, and Claude Code installed and logged in. **It launches agents on your own account: a small change takes a few launches, a wave takes many.**
+
+```sh
+git clone https://github.com/tmorin/runnizer
+cd runnizer
+npm ci
+npm run build
+node dist/cli/main.js --help
+```
+
+Then, in the folder of a project that has tests, on the branch to start from:
+
+```sh
+node <folder of runnizer>/dist/cli/main.js start --run "<one small change>"
+```
+
+It works on a branch of its own and pushes nothing. At the end, it says which lines keep the work, and which drop it.
+
+**The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose.
+
+## To read
+
+- [The vision](docs/vision.html), one page, to be opened in a browser
+- [What each document holds](docs/CLAUDE.md)
+- [The rules of the project](CLAUDE.md)
+
+## License
+
+[Apache 2.0](LICENSE)
