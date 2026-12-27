@@ -335,7 +335,7 @@ test("DR-23 PR-18 the checks on GitHub run all, with no secret, no right to writ
   assert.doesNotMatch(flow, /secrets|: write/);
   for (const [, used = ""] of flow.matchAll(/uses: (\S+)/g)) assert.match(used, /@[0-9a-f]{40}$/);
   // What `npm run check` does, the tests in as many parts as there are machines.
-  const tests = 'node --test --test-shard=${{ matrix.part }}/4 "test/**/*.test.ts"';
+  const tests = `node --test --test-shard=\${{ matrix.part }}/4 "test/**/*.test.ts"`;
   for (const command of ["npm ci", "npm run types && npm run lint", tests])
     assert.ok(flow.includes(`- run: ${command}\n`));
   assert.match(flow, /^ +part: \[1, 2, 3, 4\]$/m);
