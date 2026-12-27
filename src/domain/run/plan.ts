@@ -1,8 +1,10 @@
-// What a run in the full form returns between its needs and its verification (spec-03, sections 3 to 5): the
+// What the search of the test command returns, before a run or a wave (CG-A0). Then what a run in the full form returns
+// between its needs and its verification (spec-03, sections 3 to 5): the
 // design, the planning, the reader of both and of the needs, each task and its reader.
 import { z } from "zod";
 import { AUTHOR, type Form, REVIEW, type Read } from "../form.ts";
 import { path, text, texts } from "../statements.ts";
+import { suiteForm } from "../suite.ts";
 import { did, subject } from "./code.ts";
 import { otherNeeds } from "./needs.ts";
 
@@ -10,6 +12,17 @@ import { otherNeeds } from "./needs.ts";
 const later = (...names: string[]) => Object.fromEntries(names.map((name) => [name, z.unknown().optional()]));
 
 export const PLAN_FORMS = {
+  "test-command": {
+    outcomes: AUTHOR,
+    kinds: [],
+    fields: z.strictObject({
+      suites: z.array(suiteForm).min(1),
+      from: text,
+      left_out: z.array(z.strictObject({ suite: text, why: text })),
+      tried: texts,
+    }),
+  },
+  "review-test-command": REVIEW,
   design: {
     outcomes: AUTHOR,
     kinds: ["D", "E"],

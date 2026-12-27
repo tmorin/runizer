@@ -34,6 +34,9 @@ export function willDo({
     `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
     `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; nothing is pushed`,
     `  written     ${WAVES}/, with each commit; ${LOCAL}/, never committed`,
+    ...(settings.test.length === 0
+      ? ["  tests       not known: an agent looks for how to run them first, and another one judges it"]
+      : []),
     ...settings.test.flatMap((one) => [
       `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
       `  one test    ${shown(one.one)}, seen in ${shown(one.report)}`,

@@ -64,7 +64,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 ## 2. Needs
 
 **The result holds:** the requirements `FR`, `NFR`, when they say more than the criteria (CG-C0); checks `K1`..`Kn`, each a question answered by yes or no, with a command and the result expected, or what must be read; what each one serves, a requirement or a criterion; what is out of scope; the advice kept, and left out
-with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; the test command (CG-A0); what was found around the change (CG-C9); the form, full or light.
+with its reason. For a run alone, also: the demands `N`, the facts and the cause, briefly; what was found around the change (CG-C9); the form, full or light.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 | RN-11 | S | Each check that is a named test is looked for in the complete pass made on the same files, as soon as there is one: **already true** if this name passed (kept: it must not break), **not yet** otherwise (expected). No test is run for it: until the code, what a launch or the tests change in the files that git follows is put back (CG-14, EN-39). Any other command is run once the review of the planning has passed (CG-1A), twice if it fails: **not yet**, **already true**, or **cannot run** (command not found, stopped, no answer). The last one goes back to the author: a round. A file that the author names and that is absent makes the check **not yet** |
 | RN-12 | S | A command that lasts is declared so by the author, and is not tried now. One that writes outside the project or cannot be repeated is not a check: it is an action. No test runs against the real target |
 | RN-13 | A | A check by reading is written only when no command can answer, with the reason |
-| RN-14 | S | A run is not light if the roadmap says that it is full, if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if more than five files are named (RN-92), if the test command is not known yet (a project known to have no test is not concerned), or if a check is a command other than a named test (CG-1A; until 0.2 such a check is refused in any run). A run whose plan was read once stays full: what was refused is read again (CG-45). "All the tests pass" is not a check: the script always sees to it (CG-A2) |
+| RN-14 | S | A run is not light if the roadmap says that it is full, if its needs name a contract, a data format, an action that cannot be undone, or sensitive work, if more than five files are named (RN-92), or if a check is a command other than a named test (CG-1A). A run whose plan was read once stays full: what was refused is read again (CG-45). "All the tests pass" is not a check: the script always sees to it (CG-A2) |
 
 ## 3. Design
 

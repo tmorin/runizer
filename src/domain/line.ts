@@ -27,7 +27,8 @@ export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
   profile: z.enum(["LOW", "HIGH"]),
   instruction: z.string().nullable(),
-  test: z.array(suite).min(1),
+  /** Empty: nobody gave it, and it is looked for first (CG-A0). */
+  test: z.array(suite),
   commit_trailer: z.string().nullable(),
   /** By harness, then by size: what replaces the model of the adapter (CG-33). */
   models: z.record(z.string(), z.partialRecord(size, z.string())),
@@ -54,16 +55,21 @@ const OF_WAVE = [
   ...(["review-analysis", "review-roadmap", "observation", "review-observation"] as const),
 ] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
+/** Before a run or a wave, when nobody gave the test command. */
+export const SEARCH = ["test-command", "review-test-command"] as const;
 const OF_RUN = [
+  ...SEARCH,
   ...(["needs", "design", "planning", "review-plan"] as const),
   ...(["task", "read-task", "light-work", "verification"] as const),
 ] as const;
+export const isSearch = (activity: Activity): boolean => SEARCH.some((one) => one === activity);
 export type RunActivity = (typeof OF_RUN)[number];
 const activity = z.enum([...OF_WAVE, ...OF_RUN]);
 export type Activity = z.infer<typeof activity>;
 export const ofWave = (one: Activity): one is WaveActivity => OF_WAVE.some((name) => name === one);
 /** What one reader reads whole: the parts, in the order in which they are made. */
 const DOCUMENTS: readonly Document[] = [
+  { parts: ["test-command"], reader: "review-test-command" },
   { parts: ANALYSIS, reader: "review-analysis" },
   { parts: ["roadmap"], reader: "review-roadmap" },
   { parts: PLAN, reader: "review-plan" },
@@ -71,8 +77,13 @@ const DOCUMENTS: readonly Document[] = [
   { parts: ["observation"], reader: "review-observation" },
 ];
 export type Reader =
-  "review-analysis" | "review-roadmap" | "review-plan" | "read-task" | "review-observation";
-export type Part = (typeof STEPS)[number] | (typeof PLAN)[number] | "task" | "observation";
+  | "review-test-command"
+  | "review-analysis"
+  | "review-roadmap"
+  | "review-plan"
+  | "read-task"
+  | "review-observation";
+export type Part = "test-command" | (typeof STEPS)[number] | (typeof PLAN)[number] | "task" | "observation";
 interface Document {
   readonly parts: readonly [Part, ...Part[]];
   readonly reader: Reader;
@@ -83,7 +94,7 @@ export function documentOf(activity: Activity): Document | undefined {
   return DOCUMENTS.find(({ parts, reader }) => [...parts, reader].some((one) => one === activity));
 }
 export const ofPart = (activity: Activity): activity is Part =>
-  [...STEPS, ...PLAN, "task", "observation"].some((one) => one === activity);
+  ["test-command", ...STEPS, ...PLAN, "task", "observation"].some((one) => one === activity);
 export const isReader = (one: Activity): one is Reader => documentOf(one)?.reader === one;
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);

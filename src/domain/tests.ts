@@ -124,6 +124,12 @@ export function whyNotGreen({ exit, passed, failed, reported }: TestsSeen): stri
   return passed.length === 0 ? "the report names no test" : null;
 }
 
+/** A name that no project has. */
+export const ABSENT = "runizer looks for a test that does not exist";
+/** Some runners say that a name they do not know has passed: a check would be proved before the work is done. */
+export const whyNotAbsent = ({ passed }: TestsSeen): string | null =>
+  passed.includes(ABSENT) ? "the command for one test says that a test that does not exist has passed" : null;
+
 /** Why one named test could not be looked for, or nothing. That it is absent, or fails, is an answer. */
 export function whyNotSeen({ exit }: TestsSeen): string | null {
   return exit === null || exit === 126 || exit === 127 ? "the command for one test cannot run" : null;

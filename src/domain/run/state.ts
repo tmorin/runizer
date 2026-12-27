@@ -1,6 +1,7 @@
 // The state of a run, computed from the lines alone (CG-01).
 import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from "../line.ts";
 import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
+import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 
@@ -119,6 +120,7 @@ function checked(run: Run, { check, answer }: LineOf<"checked">): Run {
 }
 
 function moved(run: Run, line: LineOf<"state"> & Line): Run {
+  if (isSearchedAgain(run, line)) return searchedAgain(run, line);
   if (line.of === "task") return movedTask(run, line);
   // The project refused the commit, or changed it.
   if (line.of === "run" && run.committed && line.from === "done" && line.to === "given-up")

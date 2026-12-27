@@ -7,8 +7,8 @@ import {
   type Problem,
   Refusal,
   type Seen,
-  type SettingsRead,
   type State,
+  type Suite,
   stateAfter,
 } from "../domain/index.ts";
 import { isFolder, read } from "../files/index.ts";
@@ -27,7 +27,12 @@ export async function begin(given: Given): Promise<Begun> {
     place: given.place,
     ...project,
     settings: "settings" in settled ? settled.settings : null,
-    settings_problems: "problems" in settled ? settled.problems : await reportFollowed(top, settled.settings),
+    settings_problems:
+      "problems" in settled
+        ? settled.problems
+        : top === null
+          ? []
+          : await wrongReports(top, settled.settings.test),
     harnesses,
     known_harnesses: HARNESSES_KNOWN,
     under_way: top === null ? null : underWay(top),
@@ -57,13 +62,12 @@ export async function begin(given: Given): Promise<Begun> {
 }
 
 /** The report is removed around each pass, so that an old one never speaks: it cannot be a file of the project. */
-async function reportFollowed(top: string | null, { test }: SettingsRead): Promise<Problem[]> {
-  if (top === null) return [];
+export async function wrongReports(top: string, test: readonly Suite[]): Promise<Problem[]> {
   const problems: Problem[] = [];
   for (const { in: folder, report } of test) {
     const path = join(folder, report);
     const no = (found: string, type_this?: string) =>
-      problems.push({ found: `${SETTINGS}: test.report: ${found}`, ...(type_this ? { type_this } : {}) });
+      problems.push({ found: `test: report: ${found}`, ...(type_this ? { type_this } : {}) });
     if (isFolder(join(top, path))) no(`${report} is a folder`);
     else if (await follows(top, path))
       no(`git follows ${report}`, `git rm --cached ${path}, and add it to .gitignore`);

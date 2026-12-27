@@ -80,7 +80,7 @@ models:
 | `.test.one` | a command that runs one named test; `{test}` receives its name, as the report writes it. In the `see` of a check, `<file> › <name>`, only what follows the first ` › ` is given | found; without it, CG-AE |
 | `.test.related` | a command; `{files}` receives the files changed | none |
 | `.test.fast` | a command | none |
-| `.test.report` | the result file, in the form JUnit XML; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git never follows it, and ignores it if it has a `*` | found; without it, CG-AE |
+| `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git never follows it, and ignores it if it has a `*` | found; without it, CG-AE |
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
 | `.prepare.run` | the command that makes a copy ready | found |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
@@ -323,7 +323,8 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Activity | `fields` |
 | --- | --- |
-| `findings` | `test_command`, if nobody gave it: `command` (the key `run` of the settings), `in`, `one`, `report`; `prepare_command`: `command`, `in`; `not_observed`, `other_needs` |
+| `test-command` | `suites`, one at least, each with `run`, `in`, `one` and `report`, as in the settings (section 3); `from`, where they were found; `left_out`: each `suite`, and `why`; `tried`, a list of texts |
+| `findings` | `not_observed`, `other_needs` |
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
 | `design` | `approach`, one text; `architecture_document`, or `null` if none changes; `rejected`: each other `way`, and `why` not; `answers`: for each `check`, `how`; `items_false` |
@@ -331,13 +332,13 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; `test_command`, `prepare_command`; what makes it not light (RN-14), in `not_light` |
+| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit |
 | `task`, `light-work` | `did`; `files_added`, with the reason; for `light-work`, also `design` in short, `subject`, and `not_light` (RN-94) |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
 | `retrospective`, `knowledge` | `operations`, below; `reported`: what is false and may not be changed, or disagrees (KN-33, KN-37), with its sources; `still_true`: items named by the design and seen again (RN-60); `advice`, `other_needs`; `rules` and `decisions` proposed |
 | `observation` | `answers`, for each criterion seen by reading, and no other: `check`, its name, `answer` (`yes`, `no`, `cannot-tell`), `place`, which for a `yes` starts with a file of the project; `to_try`, a list of texts |
-| every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`), `test_command`, `prepare_command` |
+| every review | `harmless`: the commands judged so: the name of the statement, or of the operation, followed by `#` and a number if it holds several (`E1#2`) |
 | `verification` | also `answers`, for each check by reading: `check`, `answer` (`yes`, `no`, `cannot-tell`), `place`. `pass` against a serious finding or an answer that is not `yes` is refused as a wrong form, and so is `rework` without either |
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault`, once a run can be added (WP-04) |

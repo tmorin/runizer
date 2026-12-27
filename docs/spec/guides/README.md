@@ -31,6 +31,7 @@ The number follows the order in which a wave meets them.
 
 | Guide | Author | Validator | Product |
 | --- | --- | --- | --- |
+| [00 test command](00-test-command.md) | `test-command` | `review-test-command` | how the tests are run, before all the rest |
 | [01 findings](01-findings.md) | `findings` | `review-analysis` | the demands and the facts |
 | [02 cause](02-cause.md) | `cause` | `review-analysis` | why it is so |
 | [03 objective](03-objective.md) | `objective` | `review-analysis` | the state wanted, and how it is seen |

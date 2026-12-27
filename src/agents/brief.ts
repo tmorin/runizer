@@ -1,6 +1,7 @@
 // The text that a launch receives, in four layers: base, role, activity, job (AG-01).
 import {
   type Activity,
+  isSearch,
   mayChange,
   ofPlan,
   ofWave,
@@ -63,6 +64,8 @@ const ASKED: Record<Activity, string> = {
   "review-roadmap": "read the roadmap with fresh eyes",
   observation: "say if each criterion is true now, and what a human can try by hand",
   "review-observation": "read with fresh eyes what was said of each criterion, and of what to try",
+  "test-command": "find how the tests of this project are run, and named",
+  "review-test-command": "read with fresh eyes how the tests are said to be run",
   needs: "say what one change must make true, and how it will be seen",
   design: "say how the change will be built, so that each check is true",
   planning: "cut the change into tasks, each with its check",
@@ -84,6 +87,8 @@ const GUIDE: Record<Activity, readonly string[]> = {
   "review-roadmap": toVerify("roadmap"),
   observation: [guide("observation")],
   "review-observation": toVerify("observation"),
+  "test-command": [guide("test-command")],
+  "review-test-command": toVerify("test-command"),
   needs: [guide("needs")],
   design: [guide("design")],
   planning: [guide("planning")],
@@ -149,11 +154,11 @@ const OUTER = `One JSON object, with these five keys and no other:
 function jobText({ activity, need, settings, from, inputs, refused }: Job): string {
   return [
     "## This launch",
-    `**The need, as the human wrote it:**\n\n${quoted(need)}`,
+    ...(isSearch(activity) ? [] : [`**The need, as the human wrote it:**\n\n${quoted(need)}`]),
     `**The project** is the current folder. The work starts from ${from}.`,
-    `**Tests.** ${settings.test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`,
+    ...(isSearch(activity) ? [SEARCHED] : [testsText(settings)]),
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
-    ...(activity === "needs" || activity === "findings" ? [FIRST] : []),
+    ...(["needs", "findings", "test-command"].includes(activity) ? [FIRST] : []),
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]
       : []),
@@ -161,6 +166,11 @@ function jobText({ activity, need, settings, from, inputs, refused }: Job): stri
     ...(refused ? [`### A first try was refused\n\n${refusedText(activity, refused)}`] : []),
   ].join("\n\n");
 }
+
+const SEARCHED =
+  "**Before any work** in this project, a script must know how its tests are run. The work itself is of others.";
+const testsText = ({ test }: SettingsRead): string =>
+  `**Tests.** ${test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`;
 
 /** Known before the plan is paid (CG-B9): the harness says no only when it is asked. */
 const FIRST = `**Before anything else,** write a file of one word in \`${TRIES_IN}/\`, with the tool that writes files. Those who will write the code need this right. If it is refused, hand back at once, and say so.`;

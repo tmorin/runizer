@@ -21,6 +21,24 @@ const finding = (on: string, place: string, text: string) =>
   );
 
 export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
+  "test-command": result([], {
+    suites: [
+      {
+        run: "npx vitest run --reporter=junit --outputFile=out/junit.xml",
+        in: "web",
+        one: "npx vitest run -t {test} --reporter=junit --outputFile=out/junit.xml",
+        report: "out/junit.xml",
+      },
+    ],
+    from: "the job `page` of the automatic build runs `npm test` in `web`",
+    left_out: [{ suite: "the tests in a browser, `npm run e2e`", why: "no browser here" }],
+    tried: ["all: 214 passed in 12 s", "one, `keeps the order`: 1 passed"],
+  }),
+  "review-test-command": finding(
+    "test-command",
+    "suites, 1",
+    "The suite of `api` is run by the automatic build, and is neither here nor left out: a red test there would not be seen. Right when it is one of the suites, or left out with a true reason",
+  ),
   design: result([separator], {
     approach:
       "`src/export.js` (new) turns an invoice into a line; the page calls it for each one. When a page does not come, the file stops, and the user sees the message of `showError`",
@@ -69,6 +87,11 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
 };
 
 export const PLAN_RULES: Record<PlanActivity, string> = {
+  "test-command": `- **Statements allowed:** none.
+- **\`suites\`:** each with \`run\`, all its tests; \`in\`, the folder where both commands are run, \`.\` for the top; \`one\`, one test, with \`{test}\` out of any quote; \`report\`, its result file from \`in\`: it ends with \`.xml\`, \`*\` stands for any part of a name, and git ignores it.
+- **\`from\`:** where they were found. **\`left_out\`:** each \`suite\` that is not run, and \`why\`; an empty list if there is none. **\`tried\`:** what you ran, and what the result files said.
+- **Hand back** if the project has no test, or if none can be named without adding something to it: say in \`reason\` what a human would add.`,
+  "review-test-command": reviewRules(", or `test-command`"),
   design: `- **Statements allowed:** \`D\`, the choices, contracts included, and \`E\`, the facts they rest on.
 ${SOURCES}
 - **\`approach\`:** one text, with only the parts that the change touches.

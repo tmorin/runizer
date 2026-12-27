@@ -17,7 +17,7 @@ export interface Rounds<R> {
   /** The names of all the statements that a rework has put aside, whatever the round. */
   readonly used?: readonly string[];
 }
-type Results = Parts &
+export type Results = Parts &
   Rounds<Parts> & {
     readonly tasks?: Readonly<Record<string, { readonly statements: Statements }>>;
     readonly work?: { readonly statements: Statements };
@@ -25,12 +25,12 @@ type Results = Parts &
   };
 
 /** How many times a document is read, whatever the profile (spec-01, section 6). */
-const READINGS = 3;
+export const READINGS = 3;
 
 /** What its reader says: nothing against it, the part to do again with those after it, or why all stops there. Only a
  * serious finding still open causes a rework (CG-43), up to the maximum (CG-40). */
 export function afterReading(
-  { readings }: Common,
+  { readings }: Pick<Common, "readings">,
   results: Results,
   reader: Reader,
 ): { readonly again: Part } | { readonly refused: string } | null {

@@ -51,7 +51,8 @@ A script does what it can; the rest is asked of an agent, one question at a time
 
 | Activity | Asked by | Receives | Returns | Told | Hands back when | Judged by |
 | --- | --- | --- | --- | --- | --- | --- |
-| `findings` | wave, step 1 | the need as given | spec-02 §3 | evidence can be seen again; the words of the human are quoted; how a test command is recognised (CG-A0) | the need is already met, contradicts the facts, or asks only for what no agent may change (CG-24) | `review-analysis` |
+| `test-command` | wave or run alone, before all the rest, if neither the settings nor knowledge give it | the project, and not the need; in a round, what the try by the script said | CG-A0 | every suite is run or left out aloud; it is tried; nothing is added to the project | there is no test, or none can be named without adding something | `review-test-command` |
+| `findings` | wave, step 1 | the need as given | spec-02 §3 | evidence can be seen again; the words of the human are quoted | the need is already met, contradicts the facts, or asks only for what no agent may change (CG-24) | `review-analysis` |
 | `cause` | wave, step 2 | the findings | spec-02 §3 | tries to prove the cause wrong | no cause can be shown | `review-analysis` |
 | `objective` | wave, step 3 | the steps before | spec-02 §3 | a criterion is a state that can be observed, and would be seen false today; what nobody asked, looked for around the change (CG-C9) | nothing can observe it, or all is already true | `review-analysis` |
 | `tech-analysis` | `solution` or `design` (AG-27) | the question and why; the needs, or the objective; the project | the criteria, the facts and measures `E`, a table of the candidates, what the figures say, their limits | the criteria are written first; what exists is a candidate; it does not choose | the question cannot be answered, even in part | `review-tech-analysis` |
@@ -82,6 +83,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 
 | Activity | Judges | By | Also returns |
 | --- | --- | --- | --- |
+| `review-test-command` | the test command | CG-A0, CG-1A: is it harmless to repeat? is a suite left out in silence? would a red test be seen? | |
 | `review-analysis` | steps 1 to 4 | spec-02 §3, WV-23 to WV-26, CG-C9, CG-6E | the commands judged harmless (CG-1A) |
 | `review-tech-analysis` | a technical analysis | are the criteria those of the need? are the conditions the same for all? it launches again the measure that decides | |
 | `review-roadmap` | the roadmap | WV-33, RN-36, CG-6E, CG-6H | |

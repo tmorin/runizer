@@ -39,16 +39,16 @@ Runizer was just installed. The project has a clean folder, on `main`, and a fil
 | 1 | Human: "with runizer, fix the date in the invoice footer". The assistant reads `--help`, then leaves `runizer start --run "..."` in the background | CG-BA, CG-B1 |
 | 2 | Checks: system, Node, branch, author of commits, harness, lock, restore point. All is right | CG-B6, CG-26, CG-87 |
 | 3 | It says what it will do: identifier, harness found, LOW, a branch of the run from the origin, one commit, no push, what is written in the project, no limit of cost, test command unknown, `notes.txt` left alone | CG-B7, CG-83, RN-A0 |
-| 4 | Needs: demands, facts, cause, checks, and the test command found in the automatic build. It is a full run, as this command is not accepted yet | RN-14, CG-A0 |
-| 5 | Design, planning, then one review of all three, with the facts and the cause. It judges the test command harmless; the script tries it, makes one complete pass of the tests, as no duration is known, then looks for the checks in it: "not yet" | RN-32, RN-A2, CG-1A, CG-A3, RN-11 |
-| 6 | One task: the change and its test. The script sees the test pass by its name | RN-41, RN-42, CG-A0 |
+| 4 | An agent finds the test command in the automatic build, another judges it; the script runs all the tests, then one by its name, then a name that does not exist | CG-A0, CG-1A, CG-A3 |
+| 5 | Needs: demands, facts, cause, checks. The script looks for the checks in the tests that passed: "not yet". One file, no contract: light | RN-11, RN-14, RN-92 |
+| 6 | Second call: the change and its test. The script sees the test pass by its name | RN-90, RN-42, CG-A0 |
 | 7 | The verification passes; then the origin is taken in, and nothing had moved | RN-50 to RN-54, RN-A3 |
 | 8 | The retrospective finds nothing more to keep; the script writes the test command in knowledge | RN-62, KN-27 |
 | 9 | One commit on the branch of the run. `start` ends; the page gives the time, the tokens, and the lines to keep the work or to drop it | RN-70, CG-CB, CG-B8 |
 
-**The human saw** two messages: what will be done, and the end. No question. **Launches:** 7.
+**The human saw** two messages: what will be done, and the end. No question. **Launches:** 6.
 
-**Variant:** the human approves each request of their harness by hand. The first launch that must write, the fifth, is refused: the human is asked at once, with the line to record. They record it, answer "go on", and the run goes on (CG-B9, RN-A4). **Another:** they write `test` in the settings before; the first run can then be light, 4 launches (CG-A0, RN-14).
+**Variant:** the human approves each request of their harness by hand. The first launch that must run the tests is refused: the human is asked at once, with the line to record. They record it, answer "go on", and the run goes on (CG-B9, RN-A4). **Another:** they write `test` in the settings before: 4 launches (CG-A0). **Another:** the project has no test: the work ends after one launch, with what to add (CG-AI).
 
 ## SC-02 A small fix, on another day
 

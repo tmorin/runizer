@@ -181,7 +181,7 @@ const RULES: Record<WaveActivity, string> = {
   findings: `- **Statements allowed:** \`N\` and \`E\`.
 ${SOURCES} An \`N\` has one source at least that is \`human\` or a file.
 - **\`for_whom\`, \`what_for\`:** \`null\` when neither the need nor the project says it.
-- **\`fields\`:** \`not_observed\`, a list of texts, empty if there is none; ${OTHER}. The test command is known: do not return it.
+- **\`fields\`:** \`not_observed\`, a list of texts, empty if there is none; ${OTHER}.
 - **Hand back** only if the need is already met, contradicts the facts, or asks only for what no agent may change.`,
   cause: `- **Statements allowed:** \`U\` and \`E\`. ${NEW_FACTS}.
 ${SOURCES}

@@ -21,6 +21,7 @@ import {
   taskText,
 } from "../agents/index.ts";
 import {
+  ABSENT,
   type Action,
   type Activity,
   beforeCode,
@@ -33,6 +34,7 @@ import {
   isDelicate,
   isInVain,
   isReadAlone,
+  isSearch,
   judge,
   type LineContent,
   LOCAL,
@@ -61,6 +63,7 @@ import {
   together,
   WAVES,
   type WorkKind,
+  whyNotAbsent,
   whyNotGreen,
   whyNotSeen,
   workOf,
@@ -70,6 +73,7 @@ import { type Journal, keepLock, LONGEST_LINE } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
 import { runTests } from "../shell/index.ts";
 import { between, onNewBranch, position, takePoint, uncommitted } from "../workspace/index.ts";
+import { wrongReports } from "./begin.ts";
 import {
   type Begun,
   branchOf,
@@ -180,15 +184,13 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   journal.add({ kind: "tests-started", tests, scope, names: [...names] });
   const elapsed = stopwatch();
   const ran: TestsSeen[] = [];
+  let absent: string | null = null;
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
-    const one = await runTests(
-      top,
-      suite,
-      scope === "complete" ? null : name,
-      `${state.created.id}/${tests}`,
-    );
+    const mark = `${state.created.id}/${tests}`;
+    const one = await runTests(top, suite, scope === "complete" ? null : name, mark);
     ran.push(one);
+    absent ??= scope === "sample" ? whyNotAbsent(await runTests(top, suite, ABSENT, mark)) : null;
     if (scope === "check" && [...one.passed, ...one.failed].includes(name)) break;
   }
   const suites = ran.map((one) => journal.clean(one));
@@ -200,7 +202,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   journal.keepRaw(tests, { ...seen, words });
   const whys = suites.map(scope === "complete" ? whyNotGreen : whyNotSeen);
   const at = whys.findIndex((why) => why !== null);
-  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? null;
+  const problem = whys[at]?.slice(0, LONGEST_WORDS) ?? absent;
   journal.leaveWords(suites[at]?.words ?? "");
   journal.add({
     ...{ kind: "tests-ended", tests, duration_ms, exit },
@@ -248,12 +250,17 @@ async function doLaunch(
     const yours = began ? journal.raw(began.launch, YOURS) : await uncommitted(top);
     journal.keepRaw(name, yours, YOURS);
   }
+  const tried = [state.tried, ...(activity === "test-command" ? [journal.words] : [])].filter(Boolean);
   const brief = briefOf({
     activity,
     ...{ need, settings, within: Boolean(results.within) },
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
       ...(results.within ? [{ title: "This run", text: runText(results.within) }] : []),
+      ...(activity === "review-test-command" ? accepted("test-command", results) : []),
+      ...(isSearch(activity) && state.tried
+        ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
+        : []),
       ...(run ? await inputsOf(begun, run, activity, results) : stepsOf(activity, results, state)),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
@@ -449,12 +456,12 @@ function roundOf(activity: Activity, results: Results): Input[] {
 /** What no task may name (RN-30). */
 const CLOSED = ["docs/knowledge", ".runizer", ...SET_UP.files];
 
-function doJudge(
+async function doJudge(
   { top, journal }: Begun,
   need: string,
   before: Results,
   { launch: name, activity }: Of<"judge">,
-): void {
+): Promise<void> {
   const judged = judge(activity, journal.raw(name), before, {
     need,
     // What Runizer wrote there holds the need and every result: any words would be found.
@@ -462,6 +469,8 @@ function doJudge(
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
+  const suites = "returned" in judged ? judged.returned["test-command"]?.fields.suites : undefined;
+  errors.push(...(await wrongReports(top, suites ?? [])).map(({ found }) => found));
   // Room is left for the rest of its line (FM-51).
   const bytes = Buffer.byteLength(JSON.stringify(journal.raw(name)));
   if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);

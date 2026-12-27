@@ -62,7 +62,7 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   [
     "a suite of a list without its way to run one test",
     "repos: {main: {path: ., test: [{run: a, one: 'b {test}', report: r.xml}, {run: c, report: s.xml}]}}",
-    /not delivered yet/,
+    /go together/,
   ],
   [
     "CG-21 a wrong value in a list, with its place",
@@ -71,7 +71,13 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   ],
   ["a file that is not YAML", "repos: [", /settings\.yaml/],
   ["spec-06 no repository at `.`", project().replace("path: .", "path: ../api"), /has the path/],
-  ["CG-27 no test command", undefined, /not delivered yet \| .*repos/],
+  ["CG-A0 a test command without its result file", project().replace(", report: j.xml", ""), /go together/],
+  [
+    "a command with a hidden character",
+    project().replace("report: j.xml", 'report: "j\\u202e.xml"'),
+    /hidden character/,
+  ],
+  ["a result file that is not XML", project().replace("j.xml", "j.txt"), /ends with \.xml/],
 ];
 for (const [what, text, expected] of REFUSED)
   test(`${what} is refused`, () => assert.match(problems(text), expected));

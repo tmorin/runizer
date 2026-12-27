@@ -1,4 +1,5 @@
 // What a run and a wave do alike: launch an agent, look at what it did, judge what it gave back.
+import { z } from "zod";
 import {
   type Activity,
   documentOf,
@@ -7,6 +8,8 @@ import {
   type LineContent,
   type LineOf,
   type Part,
+  SEARCH,
+  settingsRead,
 } from "./line.ts";
 
 /** A launch whose result is not accepted yet. */
@@ -36,11 +39,13 @@ export interface Common {
   readonly earlier: Common["accepted"];
   /** All that the reworks have put aside since the start. */
   readonly replaced: readonly LineOf<"accepted">[];
+  /** What the try of the test command that an agent found said against it. */
+  readonly tried: string | null;
 }
 export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
-  ...{ readings: 0, earlier: {}, replaced: [] },
+  ...{ readings: 0, earlier: {}, replaced: [], tried: null },
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
@@ -74,14 +79,32 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
       return { ...state, launch: { ...launch, judged: line } };
     case "accepted":
       if (!mine(line.launch) || !launch?.judged?.passed) throw impossible(state, line);
-      return {
+      return known({
         ...state,
         launch: null,
         refused: null,
         accepted: { ...state.accepted, [line.activity]: line },
         readings: state.readings + (isReader(line.activity) ? 1 : 0),
-      };
+      });
   }
+}
+
+/** The test command is asked for until its reader accepts it. */
+export const isSearching = ({ created, state }: Common): boolean =>
+  created.settings.test.length === 0 && (state === "running" || state === "analysing");
+
+/** Its author, then its reader; nothing when it is known. */
+export const searchedBy = (state: Common) =>
+  isSearching(state) ? SEARCH.find((one) => !state.accepted[one]) : undefined;
+
+/** Once accepted, it is that of the settings, and the work begins as if the human had given it. */
+function known<S extends Common>(state: S): S {
+  const { "test-command": found, "review-test-command": said } = state.accepted;
+  // Once only: what comes after has its own rounds.
+  if (!isSearching(state) || !found || said?.result["outcome"] !== "pass") return state;
+  const test = z.object({ suites: settingsRead.shape.test }).parse(found.result["fields"]).suites;
+  const created = { ...state.created, settings: { ...state.created.settings, test } };
+  return { ...state, created, readings: 0, earlier: {} };
 }
 
 /** Back to a part of a document: it is done again with those after it and read again, and what they were is kept. */

@@ -15,7 +15,6 @@
 > - E3 The customer with the most invoices has 12 000. *`make stats`: "max per customer: 12000"*
 > - E4 The list is sorted by date. *test `list › stays sorted`*
 >
-> **Test command:** all `npm test`; one `npm test -- -t "{test}"`, as the automatic build does. *Or: none found, tried `make`, `npm test`*
 > **Not observed:** the time of the page in production, no access
 > **Other needs met:** the total is wrong when a line has no price
 
@@ -27,7 +26,6 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 2. Look at today's **behaviour,** not only the code. A defect is made to happen again first: the fact is what is seen, not what the report says.
 3. Look for what will weigh on the solution: sizes, callers, rules written far from the code, earlier tries.
 4. If every demand is already true, or the facts contradict the need, hand back, with the evidence.
-5. The test command: what the automatic build runs comes before what the documentation says. One that ends well without naming a test proves nothing. Name also the command that installs what a fresh copy of the project needs.
 
 ## Verify
 
@@ -36,7 +34,6 @@ Usual size: 2 to 5 demands, 5 to 15 facts.
 | Is each sentence of the need in a demand, with its meaning? | a wish is lost, changed or invented |
 | Does the evidence show this fact, and not another near it? | the next step would rest on something false |
 | What fact would change everything, and was not looked for? | it can be seen from here |
-| Does the test command run here, and name the tests? | no |
 | Is "already done", or "contradicts the facts", really shown? | the wave would stop, or go on, wrongly |
 
 **Usual defects:** a cause or a solution shown as a fact; the absence of a thing "proven" by one search with one word.

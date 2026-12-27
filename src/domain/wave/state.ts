@@ -1,7 +1,8 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
 import { type Line, type LineContent, type LineOf, STEPS, type WaveActivity } from "../line.ts";
-import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly } from "../loop.ts";
+import { backTo, type Common, evolveLoop, impossible, isOfLoop, isOver, newly, searchedBy } from "../loop.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
+import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, isOfTests, type Tested, UNTESTED } from "../tests.ts";
 
@@ -150,17 +151,19 @@ function evolveWave(wave: Wave, line: Line): Wave {
     if (last && !isOfWave(line)) return inRun(wave, last, line);
   }
   if (isOfLoop(line)) {
-    if (line.kind === "launch-started" && line.activity !== awaited(wave)) throw impossible(wave, line);
+    if (line.kind === "launch-started" && line.activity !== (searchedBy(wave) ?? awaited(wave)))
+      throw impossible(wave, line);
     return evolveLoop(wave, line);
   }
   if (isOfTests(line)) {
     // Before its first agent, then at its closing: nothing changes in between, but by its runs.
-    if (wave.state !== "closing" && (wave.state !== "analysing" || wave.launches > 0))
+    if (wave.state !== "closing" && (wave.state !== "analysing" || wave.accepted.findings))
       throw impossible(wave, line);
     return evolveTests(wave, line);
   }
   switch (line.kind) {
     case "state":
+      if (isSearchedAgain(wave, line)) return searchedAgain(wave, line);
       if (!mayMove(wave, line)) throw impossible(wave, line);
       return line.to === "analysing" ? toStep(wave, line.step ?? 0) : further(wave, line);
     case "noted":

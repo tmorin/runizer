@@ -1,11 +1,13 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
+
 import { afterReading, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN } from "../line.ts";
 import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
+import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
-import { beforeWork, type Check, lookUp, type TestAction, tests } from "../tests.ts";
+import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
@@ -33,7 +35,7 @@ export function decide(run: Run, results: Results): Action | null {
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
   if (run.launch) return afterLaunch(run, run.launch);
-  if (run.phase && ofPhase(run.phase)) return beforeWork(run) ?? plan(run, run.phase, results);
+  if (run.phase && ofPhase(run.phase)) return testsReady(run, results) ?? plan(run, run.phase, results);
   if (run.phase === "code") {
     if (run.full || run.added.length > 0) return tasks(run, results);
     return work ? afterCode(run, work) : launch(run, "light-work");

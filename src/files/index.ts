@@ -73,7 +73,14 @@ export function names(folder: string): string[] {
   return existsSync(folder) ? readdirSync(folder).sort() : [];
 }
 
-/** The files, or folders, that this path names from a folder. `*` is any part of one name, and then no link is followed. */
+/** Its folder is in this one, once the links are followed: the last part that exists, and that is without a `*`. */
+export function isWithin(top: string, path: string): boolean {
+  const folder = dirname(path);
+  if (folder.includes("*") || !existsSync(folder)) return isWithin(top, folder);
+  return `${realpathSync(folder)}${sep}`.startsWith(realpathSync(top) + sep);
+}
+
+/** The files, or folders, that this path names from a folder. `*` is any part of one name, never of a link. */
 export const matching = (folder: string, path: string): string[] =>
   path.split("/").reduce<string[]>(
     (places, step) => {

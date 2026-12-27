@@ -1,7 +1,7 @@
 // The commands of the project: its tests, seen by their names (CG-A0).
 import { join } from "node:path";
 import { type Suite, type TestsSeen, together } from "../domain/index.ts";
-import { isFolder, matching, read, remove } from "../files/index.ts";
+import { isFolder, isWithin, matching, read, remove } from "../files/index.ts";
 import { type Ended, run } from "../process/index.ts";
 import { readReport } from "./report.ts";
 
@@ -18,7 +18,7 @@ export async function runTests(
   if (before) return before;
   const ended = await run("sh", ["-c", command], { folder: join(top, suite.in), mark });
   const texts = resultsOf(top, suite)
-    .filter((path) => !isFolder(path))
+    .filter((path) => !isFolder(path) && isWithin(top, path))
     .flatMap((path) => read(path) ?? []);
   const after = removeResults(top, suite);
   if (after) return after;
@@ -31,11 +31,16 @@ export async function runTests(
 }
 
 const resultsOf = (top: string, suite: Suite): string[] => matching(join(top, suite.in), suite.report);
-/** Removes the result files, or says why the tests cannot be run: a folder is in the place of one of them. */
+/** Removes the result files, or says why the tests cannot be run: nothing else is removed, nor outside the project. */
 export function removeResults(top: string, suite: Suite): TestsSeen | null {
   const files = resultsOf(top, suite);
-  if (files.some(isFolder))
-    return { exit: null, passed: [], failed: [], reported: false, words: `${suite.report} is a folder` };
+  const barred = (why: string): TestsSeen => ({
+    ...{ exit: null, passed: [], failed: [], reported: false, words: `${suite.report} ${why}` },
+  });
+  if (files.some(isFolder)) return barred("is a folder");
+  // Before the command writes there, too.
+  if ([join(top, suite.in, suite.report), ...files].some((path) => !isWithin(top, path)))
+    return barred("leads out of the project");
   files.forEach(remove);
   return null;
 }

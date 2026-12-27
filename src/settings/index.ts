@@ -1,38 +1,12 @@
 // `.runizer/settings.yaml`, written by the human only (spec-06, section 2).
 import { parseDocument } from "yaml";
 import { z } from "zod";
-import { type Problem, type SettingsRead, SIZES } from "../domain/index.ts";
+import { type Problem, type SettingsRead, SIZES, suiteForm } from "../domain/index.ts";
 
 export const SETTINGS = ".runizer/settings.yaml";
 
 const text = z.string().min(1);
-const inRepository = text.refine((path) => !path.startsWith("/") && !path.split("/").includes(".."), {
-  message: "a folder of the repository",
-});
-/** Without its mark, the command would run something else than what is asked (FM-12). */
-const with_ = (mark: string) =>
-  text
-    .refine((command) => command.includes(mark), { message: `it must hold ${mark}` })
-    .refine((command) => !command.includes(mark) || outOfQuotes(command, mark), {
-      message: `${mark} must be out of any quote, and come after no backquote nor $(: Runizer adds the quotes`,
-    });
-
-/** Inside quotes or a command inside the command, what replaces the mark could be read by the shell. */
-function outOfQuotes(command: string, mark: string): boolean {
-  const parts = command.split(mark).slice(0, -1);
-  return parts.every((_, index) => {
-    const before = parts.slice(0, index + 1).join(mark);
-    const left = before.replace(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g, "");
-    return !/['"\\]/.test(left) && !/`|\$\(/.test(before);
-  });
-}
-
-const suite = z.strictObject({
-  run: text.optional(),
-  in: inRepository.optional(),
-  one: with_("{test}").optional(),
-  report: inRepository.optional(),
-});
+const suite = suiteForm.partial();
 const repository = z.strictObject({
   path: text,
   /** One suite, or a list. */
@@ -74,10 +48,10 @@ export function settle(content: string | undefined): Settled {
   const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report }) =>
     run && one && report ? [{ run, in: folder, one, report }] : [],
   );
-  if (test.length === 0 || test.length < (project?.test?.length ?? 0)) {
+  if (test.length < (project?.test?.length ?? 0)) {
     problems.push({
-      found: "The test command is not in the settings; to find it is not delivered yet",
-      type_this: `In ${SETTINGS}: repos: {main: {path: ., test: {run: <all the tests>, one: <one test, with {test}>, report: <its result file, JUnit XML>}}}`,
+      found: `${SETTINGS}: test: run, one and report go together; without any of them, an agent looks for them`,
+      type_this: `repos: {main: {path: ., test: {run: <all the tests>, one: <one test, with {test}>, report: <its result file, JUnit XML>}}}`,
     });
     return { problems };
   }

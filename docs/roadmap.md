@@ -48,10 +48,9 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| Test command found | 0.2 | it is written in the settings, or the start is refused |
 | Diagnosis, change of the plan; a loop that no longer progresses (CG-41): the maximum stops it | 0.3 | a loop that stops, an author that hands back, a light run that is not light after all, a commit that a hook refuses: a run is `given-up`, what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached; but the wave closes at once, and nothing is put back, when the cause is not in the work of the run and would strike the next one: the harness, a right, the set-up or the project changed, a file of the human touched; in the steps of the wave, the wave closes there, with the reason |
 | Tests already red or unstable | 0.3 | the start is refused, with their names |
-| A command written by an agent (CG-1A) | 0.2 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command of the settings is run as before |
+| A command written by an agent, other than that of the tests (CG-1A) | 0.5 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command is run |
 | A silent agent (CG-16) | 0.4 | the human stops it by hand |
 | Tests that never end | 0.3 | the human stops them by hand; `start` shows how long they have lasted |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
@@ -82,7 +81,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-27 | **From the roadmap to the closing** (finished, `ana/ana-20261226-wp-27.md`) | the runs one after the other, each with its commit; what a run receives; observation of the criteria; the page, that shows the chain (`trace` waits, S-177) | SC-03 but what is learnt, with the real harness, on a project thrown away; an agent that weakens a test is caught (SC-11) |
 | | **Decided: a need is well cut and followed, go on** (S-180) | | |
 | | **0.2 The first use** | | |
-| WP-28 | **The first use** | the test command found and tried; a command written by an agent, judged harmless, then run by the script; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
+| WP-28 | **The first use** | the test command found, judged and tried; `--help` | SC-01 but what is learnt, driven by an assistant from `--help` alone |
 | | **0.3 When it does not pass** | | |
 | WP-04 | **The three directions** | diagnosis, its limits, the large model after a `retry` (CG-32), split, scope, check, run added; a run alone that becomes a wave; the model of the engine played again first (`spec/spec-07-engine.md`, section 7); before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05 |
 | WP-05 | **Tests that prove** | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
@@ -92,7 +91,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-11 | **It waits** | questions while the rest goes on, message to the human, work set aside and taken again, `answer`, `pause`, `resume`, `give-up`, `close`, files changed by someone else | SC-07, SC-10, SC-11 |
 | WP-07 | **What cannot be undone** | the question, the yes typed, the action done once, what is allowed or forbidden in advance | SC-04 |
 | | **0.5 Learn and last** | | |
-| WP-08 | **What is learnt** | items read, added, corrected, confirmed, removed; retrospective; the whole at the closing; documents become false | SC-12; the next run receives what this one learnt |
+| WP-08 | **What is learnt** | commands written by an agent, for the facts and the checks: judged harmless, then run by the script; items read, added, corrected, confirmed, removed; retrospective; the whole at the closing; documents become false | SC-12; the next run receives what this one learnt |
 | WP-13 | **It lasts for hours** | limits given, pause before the end of the quota (S-82; its threshold is chosen here) | a real wave of several hours |
 | | **To decide: does a wave hold?** | | |
 | | **0.6 A living project** | | |
@@ -128,10 +127,10 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 
 | Version | Requirements |
 | --- | --- |
-| 0.2 | CG-1A, CG-A0, RN-12 |
+| 0.2 | CG-A0, CG-AI |
 | 0.3 | CG-41, CG-50 to CG-56, CG-A7, CG-A8, CG-AG, WV-60, WV-62 to WV-66, RN-03, RN-34, RN-80 to RN-86, AG-13, AG-21, FM-56 |
 | 0.4 | CG-16, CG-19, CG-60 to CG-65, CG-67, CG-69 to CG-6C, CG-6F to CG-6H, CG-89, CG-90 to CG-93, CG-97, CG-B4, CG-B5, CG-B9, WV-12, WV-13, WV-44, WV-45, WV-52, WV-53, RN-35, RN-36, RN-45, RN-46, RN-A4, RN-A5, AG-25, EN-06, EN-11, EN-32 to EN-38, EN-51 |
-| 0.5 | CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
+| 0.5 | CG-1A, RN-12, CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
 | 0.6 | CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-81, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
 | 0.7 | CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
 | 0.8 | HA-21 |

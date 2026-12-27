@@ -6,6 +6,7 @@ export { failedIn, fromJson, fromJsonOrNothing, listOfTexts, passedIn } from "./
 export {
   type Activity,
   documentOf,
+  isSearch,
   JOURNAL_FORM,
   type Line,
   type LineContent,
@@ -58,13 +59,16 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
+export { suiteForm } from "./suite.ts";
 export {
+  ABSENT,
   type Check,
   nameOf,
   saidBy,
   sampleOf,
   type TestsSeen,
   together,
+  whyNotAbsent,
   whyNotGreen,
   whyNotSeen,
 } from "./tests.ts";
