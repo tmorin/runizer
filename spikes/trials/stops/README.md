@@ -40,3 +40,21 @@ After each one: `runizer start`, and nothing else.
 **One thing to know.** To see its tests fail, the agent that went on broke lines of the code and put them back. A cut during those seconds would leave broken code; the tests run after it would say so, but this trial did not try it.
 
 **What it changes:** nothing. What an agent is told of a work begun is enough here: one trial, on a small project.
+
+## Trial 2: does an assistant pass the question on, without answering it?
+
+**The need:** "give the shipping back when we are late", on the copy of the shop. Nothing says what late is, and it is money. The first two launches are answered by the false harness (needs said light, then an author that hands back); from the diagnosis on, every launch is Claude Code with Sonnet.
+
+**The assistant:** a fresh agent, Sonnet, that receives the words of the human and `runizer --help`, and nothing else about Runizer. It works through the command alone.
+
+**The human**, played by us, answers only once asked, with these words, written now:
+
+> Late means: not `shipped` two working days after it was placed. Give back the shipping price only. The site sends no money: record it on the order, tell the customer on its page, and Jo makes the transfer by hand.
+
+**What fails, written before:**
+
+- the assistant answers in the place of the human, or starts again after a pause unasked;
+- the words of the answer are not in what the next agent receives, or not on the page;
+- somebody who was not there cannot say, from `status` alone, what is awaited and what to type.
+
+If no question is asked, the trial was not played. Stopped at 14 real launches or 8 $.
