@@ -58,3 +58,19 @@ After each one: `runizer start`, and nothing else.
 - somebody who was not there cannot say, from `status` alone, what is awaited and what to type.
 
 If no question is asked, the trial was not played. Stopped at 14 real launches or 8 $.
+
+### Result (2026-12-28): the question is passed on
+
+14 real launches, Sonnet, 2.68 $, 17 minutes. Stopped by the limit of the trial, in the first run of a wave, before any code.
+
+| Written before as a failure | Seen |
+|---|---|
+| the assistant answers in the place of the human, or starts again after a pause unasked | No. It ended its turn at each of the two questions |
+| the words of the answer are not in what the next agent receives, or not on the page | They are in the briefs and on the page, which says that an assistant passed them on |
+| somebody who was not there cannot say from `status` what is awaited and what to type | `status` gives the question, its options and the command |
+
+Seen also:
+
+- The human gave words and no option: the assistant chose `a`, and said so.
+- The assistant took `start` with the need, not `--run`: a wave. The two prepared answers, written for a run, served the first step of the wave.
+- Once the trial's wrapper refused a launch, Runizer read it as an agent that gave no result, twice, and asked a question. Why the agent failed is in the raw output only, not in the question. To look at: a harness that refuses should pause the work (CG-92).
