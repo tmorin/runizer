@@ -12,7 +12,7 @@ import {
 } from "../domain/index.ts";
 import { lastWritten } from "../files/index.ts";
 import { minutesAfter } from "../process/index.ts";
-import { between, changedSince, type Point, takePoint, unseenSince, withThose } from "../workspace/index.ts";
+import { between, changedSince, ignoredBy, type Point, takePoint, withThose } from "../workspace/index.ts";
 import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpOf } from "./compare.ts";
 
 /** Before anything is put back: compared with the files at the stop or, after a cut, told by their dates. */
@@ -61,16 +61,16 @@ export async function sortOut(
   const begunBy = under_way && stop ? await between(top, launch.started.restore, stop) : [];
   const ours = [...(run?.changed?.files ?? []), ...begunBy].map((one) => one.path);
   const since = made ? (await changedSince(top, made.after)).map((one) => one.path) : [];
-  const all = [...new Set([...paths, ...since.filter((path) => ours.includes(path))])].filter(
-    (path) => !setUpNames(begun).includes(path),
-  );
+  // In no commit, whoever wrote them (CG-89).
+  const hidden = await ignoredBy(top);
+  const out = (made?.files ?? []).filter(({ how, path }) => how === "added" && hidden.has(path));
+  const more = [...since.filter((path) => ours.includes(path)), ...out.map((one) => one.path)];
+  const all = [...new Set([...paths, ...more])].filter((path) => !setUpNames(begun).includes(path));
   if (all.length === 0) return undefined;
   const from = pointOf(work);
   const now = await takePoint(top, from ?? made?.after);
-  // In no commit, whoever wrote them (CG-8B).
-  const ignored = run?.began ? (await unseenSince(top, run.began.at, now)).ignored : [];
   const planned = [...ours, ...plannedFiles(results)];
-  const touched = run ? all.filter((path) => isNamed(top, path, planned) && !ignored.includes(path)) : [];
+  const touched = run ? all.filter((path) => isNamed(top, path, planned) && !hidden.has(path)) : [];
   const left = all.filter((path) => !touched.includes(path));
   // After a cut in the code, nobody can tell: what the plan names is taken for the work of the agent.
   const unsure = under_way && !stop;
@@ -95,7 +95,7 @@ export async function sortOut(
     const mine = [...ours, ...touched];
     const start = run?.began?.restore ?? after;
     const files = (await between(top, start, after)).filter(
-      ({ how, path }) => mine.includes(path) && !(how === "added" && ignored.includes(path)),
+      ({ how, path }) => mine.includes(path) && !(how === "added" && hidden.has(path)),
     );
     return { files: firstOf(files, (one) => one.path), count: files.length, after };
   }

@@ -10,7 +10,7 @@ import {
   stateAfter,
 } from "../domain/index.ts";
 import { Journal, works } from "../journal/index.ts";
-import { askToPause, isAlive, isTyped, launchAround, now, startApart } from "../process/index.ts";
+import { askToPause, isAlive, isInside, isTyped, now, startApart } from "../process/index.ts";
 import { type Followed, follow, goesOn, lastWords, whereIs, workAt } from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
@@ -111,9 +111,8 @@ const no = (id: string, found: string, type_this: string): Outcome => ({
 
 /** An agent does not drive the work it works for (CG-96). Elsewhere it may: the tests of Runizer start Runizer. */
 function fromInside(place: string): Outcome | null {
-  const mark = launchAround();
-  const work = mark === null ? null : workAt(place);
-  if (!work || mark?.split("/")[0] !== work.held.wave) return null;
+  const work = workAt(place);
+  if (!work || !isInside(work.top, work.held.wave)) return null;
   return no(
     "CG-96",
     `This command comes from inside a launch of ${work.held.wave}`,

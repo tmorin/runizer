@@ -95,7 +95,7 @@ import {
 } from "../domain/index.ts";
 import { isFolder, makeFolder, readInside } from "../files/index.ts";
 import { type Journal, LONGEST_LINE, signOfLife } from "../journal/index.ts";
-import { isPauseAsked, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
+import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
 import {
@@ -304,7 +304,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   let absent: string | null = null;
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
-    const mark = `${begun.held.wave}/${tests}`;
+    const mark = launchMark(top, begun.held.wave, tests);
     const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
     const one = await pass();
     // Before the work, what is red is looked at once more: it says nothing of what will be changed (CG-A7).
@@ -440,7 +440,13 @@ async function doLaunch(
   });
   makeFolder(join(top, TRIES_IN));
   const elapsed = stopwatch();
-  const order = { folder: top, brief, mark: `${begun.held.wave}/${name}`, model, effort: asked.effort };
+  const order = {
+    folder: top,
+    brief,
+    mark: launchMark(top, begun.held.wave, name),
+    model,
+    effort: asked.effort,
+  };
   const launched = await launch(harness, order, journal.rawFolder(name));
   journal.keepRaw(name, journal.clean(launched.result));
   // Of a program that did well, nothing is a cause.

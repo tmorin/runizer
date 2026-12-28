@@ -156,7 +156,8 @@ function withFiles(before: Run, run: Run, line: Line): Run {
 function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
   if (!others?.changed || !run.changed) return run;
   const now = { ...run, changed: { ...run.changed, ...others.changed } };
-  if (others.taken === null) return now;
+  // Nothing came in the work, and nothing went out of it.
+  if (others.taken === null && others.changed.count === run.changed.count) return now;
   const { verification: said, "read-task": read, ...accepted } = run.accepted;
   const { launch } = run;
   const reads = launch !== null && !mayChange(launch.started.activity);

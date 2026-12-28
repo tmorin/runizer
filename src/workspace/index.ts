@@ -5,6 +5,7 @@ export {
   files,
   follows,
   hideLocal,
+  ignoredBy,
   ignores,
   kept,
   look,

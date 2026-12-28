@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { existsSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
@@ -100,6 +100,28 @@ test("CG-16 EN-32 in a wave too, what a run that was cut left alive is ended", (
   while (Date.now() - begun < 3500) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
   assert.equal(project.git("show", "HEAD:src/one.js"), wrote.files?.["src/one.js"]?.trim());
   assert.equal(project.read("src/one.js"), wrote.files?.["src/one.js"]);
+});
+
+test("CG-16 a copy of the project, where the same work goes on, ends nothing that works in the first folder", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(
+    { result: needs(), runs: killed("sleep 60 & echo $! > .runizer/local/left") },
+    ...ALL_WELL,
+  );
+  project.runizer("start", "--run", NEED);
+  const left = `/proc/${project.read(".runizer/local/left").trim()}`;
+  const copy = new Project(t);
+  rmSync(copy.top, { recursive: true });
+  cpSync(project.top, copy.top, { recursive: true });
+  copy.agentsAnswer(...ALL_WELL);
+  assert.match(copy.runizer("start").stdout, /Done\./);
+  assert.ok(existsSync(left));
+  // Renamed, it is the same folder.
+  const top = `${project.top}-renamed`;
+  renameSync(project.top, top);
+  Object.assign(project, { top });
+  project.runizer("start");
+  assert.ok(!existsSync(left));
 });
 
 test("CG-06 seen from another container, a work is dead after five minutes without a sign", (t) => {

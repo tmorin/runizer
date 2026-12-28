@@ -164,7 +164,7 @@ test("CG-14 CG-89 a reader cut after it wrote, and a file of the work changed: w
   assert.equal(project.status(), "");
 });
 
-test("CG-8B a file of the work that the human has git ignore during a stop is not in the commit", (t) => {
+test("CG-89 a file of the work that the human has git ignore during a stop is not in the commit", (t) => {
   const project = started(
     t,
     ASKED ?? {},
@@ -186,4 +186,21 @@ test("CG-90 something was still alive after a cut: no date tells whose a file is
   assert.match(project.read(".runizer/local/lock"), /"last_sign":null/);
   assert.match(start(project), /Done\./);
   assert.equal(project.held(), null);
+});
+
+test("CG-89 it is not even when nothing else changed, nor when the agent that goes on writes; all is tested and read again", (t) => {
+  const key = { ...WROTE, files: { ...FILES, "src/key.js": "x" } };
+  const ignored = (...answers: Parameters<Project["agentsAnswer"]>) => {
+    const project = started(t, ASKED ?? {}, ...answers);
+    if (answers.length > 3) start(project);
+    project.write(".git/info/exclude", "src/key.js\n");
+    assert.match(start(project), /Done\.\nOne commit/);
+    assert.doesNotMatch(inCommit(project), /key/);
+    assert.equal(project.read("src/key.js"), "x");
+    return project;
+  };
+  assert.equal(times(ignored(key, NO_RIGHT, READ ?? {}), "tests-ended"), 4);
+  ignored({ files: key.files, ...NO_RIGHT }, WROTE ?? {}, READ ?? {});
+  // Written by an agent, then another one cut in its code.
+  ignored({ files: key.files, ...NO_RIGHT }, { runs: ["sh", "-c", KILLS] }, WROTE ?? {}, READ ?? {});
 });

@@ -2,7 +2,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, readlinkSync } from "node:fs";
+import { readdirSync, readFileSync, readlinkSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 
 /** The time, in UTC (FM-02). */
@@ -162,8 +162,9 @@ export async function sleepUnlessPaused(duration_ms: number): Promise<void> {
 export const askToPause = ({ pid }: Living): void => void orGone(() => process.kill(pid, "SIGTERM"));
 
 const MARK = "RUNIZER_LAUNCH";
-/** The launch or the tests inside which this program was started, if any (CG-96). */
-export const launchAround = (): string | null => process.env[MARK] ?? null;
+/** Whether this program was started inside a launch or the tests of this work (CG-96). */
+export const isInside = (top: string, work: string): boolean =>
+  process.env[MARK]?.startsWith(launchMark(top, work, "")) === true;
 /** By somebody in a terminal, and not by a program (CG-B4). */
 export const isTyped = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;
 /** Borne by git, with the number of the process that asked for it: it is never killed, as it would leave a half of its work. */
@@ -186,8 +187,15 @@ export async function gitLeftBy({ pid, since }: Living, most_ms: number): Promis
     await sleep(50);
   }
 }
+/** The mark of a launch or of a pass of tests. A copy of the project may go on with the same work: the folder is told by its
+ * number on the disk, that it keeps when it is renamed. */
+export const launchMark = (top: string, work: string, name: string): string => {
+  const { dev, ino } = statSync(top);
+  return `${dev}-${ino}/${work}/${name}`;
+};
 /** What the launches and the tests of this work left, once its process is dead (CG-16). Says if there was anything. */
-export const killLeftBy = (work: string): boolean => killMarked(`${work}/`, false);
+export const killLeftBy = (top: string, work: string): boolean =>
+  killMarked(launchMark(top, work, ""), false);
 
 /** By the mark, not by the group: a program may leave its group (CG-16). Again while some are born meanwhile; not for ever:
  * the system may hold one that it does not let go. */

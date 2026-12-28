@@ -22,7 +22,7 @@ test("CG-10 HA-10 HA-12 HA-14 a launch receives its brief apart from the command
   assert.match(args.at(-5) ?? "", /^\{"type":"object"/);
   assert.deepEqual(args.slice(-4), ["--model", "sonnet", "--effort", "high"]);
   assert.ok(!launch?.args.some((one) => /allow|permission|fallback|dangerously/i.test(one)));
-  assert.match(launch?.mark ?? "", /^\d{8}-the-total-is-wrong-\w{4}\/L1$/);
+  assert.match(launch?.mark ?? "", /^\d+-\d+\/\d{8}-the-total-is-wrong-\w{4}\/L1$/);
   assert.equal(launch?.inside, undefined);
   assert.equal(launch?.cache, "5m");
 });

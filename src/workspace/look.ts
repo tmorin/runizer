@@ -94,11 +94,9 @@ export interface Unseen {
   readonly shown: string[];
 }
 export async function unseenSince(top: string, time: string, point: Point): Promise<Unseen> {
-  const list = async (...more: string[]) =>
-    (await said(top, "ls-files", "-z", "--others", ...more)).split("\0").filter((path) => path !== "");
-  const hidden = new Set(await list("--ignored", "--exclude-standard"));
+  const hidden = await ignoredBy(top);
   const known = new Set(await namesIn(top, point));
-  const recent = (await list()).filter(
+  const recent = (await unknownTo(top)).filter(
     (path) =>
       !OURS.some((one) => path === one || path.startsWith(`${one}/`)) &&
       (hidden.has(path) || !known.has(path)) &&
@@ -109,6 +107,12 @@ export async function unseenSince(top: string, time: string, point: Point): Prom
     shown: recent.filter((path) => !hidden.has(path)),
   };
 }
+
+const unknownTo = async (top: string, ...more: string[]) =>
+  (await said(top, "ls-files", "-z", "--others", ...more)).split("\0").filter((path) => path !== "");
+/** The files that git ignores now: they go in no commit, whoever wrote them. */
+export const ignoredBy = async (top: string): Promise<ReadonlySet<string>> =>
+  new Set(await unknownTo(top, "--ignored", "--exclude-standard"));
 
 /** What the human has not committed: files changed, and files unknown to git. */
 export async function uncommitted(top: string): Promise<string[]> {

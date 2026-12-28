@@ -76,7 +76,7 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
   let held: Held = { wave: dead.wave, ...myself(), last_sign };
   if (!takeOver(top, dead, held)) throw justTaken();
   // What went on alone may have written since: then no date tells whose a file is.
-  if (killLeftBy(dead.wave)) {
+  if (killLeftBy(top, dead.wave)) {
     held = { ...held, last_sign: null };
     signOfLife(top, held);
   }

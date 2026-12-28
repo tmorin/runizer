@@ -30,6 +30,7 @@ import {
   type Change,
   changedSince,
   endsWith,
+  ignoredBy,
   look,
   namesFollowed,
   type Point,
@@ -251,8 +252,9 @@ export async function doCompare(
   let after = await takePoint(top, restore);
   const all = await between(top, began?.restore ?? restore, after);
   const undo = mayUndo && !moved;
-  // Hidden by a rule that this launch has written: it goes in no commit.
   const seen = mayUndo ? null : await unseenSince(top, since, after);
+  // By a rule that this launch, or somebody else since, has written.
+  const hidden = mayUndo ? null : await ignoredBy(top);
   const during = began ? (await between(top, restore, after)).map((one) => one.path) : [];
   const ours = [...during, ...(before?.files.map((one) => one.path) ?? [])];
   // Not a part of the change, and not put back either: the human may have given a right. They are named next (CG-24).
@@ -262,7 +264,7 @@ export async function doCompare(
       !set_up.includes(path) &&
       // What moved between two launches is of the tests or of somebody else, and was said.
       (!began || ours.includes(path)) &&
-      (how !== "added" || !seen?.ignored.includes(path)),
+      (how !== "added" || !hidden?.has(path)),
   );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
