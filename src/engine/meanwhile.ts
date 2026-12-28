@@ -39,9 +39,12 @@ export function filesAtStop(lines: Parameters<typeof stopsIn>[0]): Point | null 
   if (!first || first.kind === "question-closed") return null;
   return first.kind === "paused" && first.reason === "project-moved" ? null : first.files;
 }
-/** What the launch or the tests under way are compared with. */
-const pointOf = ({ launch, tests, before_cut }: State): Point | null =>
-  launch?.started.restore ?? tests?.started.restore ?? before_cut;
+/** What the files are compared with: the point of the launch or of the tests under way; between two, what the code left. */
+const pointOf = (work: State): Point | null =>
+  work.launch?.started.restore ??
+  work.tests?.started.restore ??
+  work.before_cut ??
+  (work.what === "run" ? (work.changed?.after ?? null) : null);
 
 type Others = NonNullable<LineOf<"resumed">["others"]>;
 /**

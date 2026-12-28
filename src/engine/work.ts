@@ -192,8 +192,8 @@ export async function mend(begun: Begun): Promise<boolean> {
     ...(others ? { others } : {}),
     ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
-  // From now on, its own signs count.
-  forgetSign(begun);
+  // From now on, its own signs count. Not while the project is elsewhere: nothing was compared (a `close` goes this far).
+  if (!away) forgetSign(begun);
   if (taken.length > 0) begun.set_up = setUpOf(top, journal);
   keepSetUp(begun);
   return true;

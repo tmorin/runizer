@@ -7,6 +7,7 @@ import {
   lstatSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   utimesSync,
@@ -293,6 +294,57 @@ test("CG-90 after a cut, a `start` typed on another branch forgets nothing: what
   project.git("switch", "-q", "-c", "elsewhere");
   assert.match(start(project), /is paused/);
   project.git("switch", "-q", branch);
+  assert.match(start(project), /left alone: README\.md[\s\S]*Done\./);
+  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
+});
+
+test("CG-88 a `close` typed on another branch forgets nothing: what the human changed stays theirs", (t) => {
+  const project = started(t, ASKED ?? {}, WROTE ?? {}, { ...READ, runs: ["sh", "-c", KILLS] }, READ ?? {});
+  const before = Date.now() / 1000 - 600;
+  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
+  const branch = project.git("branch", "--show-current");
+  add(project, "README.md");
+  project.git("switch", "-q", "-c", "elsewhere");
+  assert.match(project.runizer("close").stdout, /is paused/);
+  project.git("switch", "-q", branch);
+  project.runizer("start");
+  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
+});
+
+test("CG-88 cut between two actions: what the human changes then is compared all the same, and no test takes it for its own", (t) => {
+  const stops = mkdtempSync(join(tmpdir(), "runizer-between-"));
+  t.after(() => rmSync(stops, { recursive: true }));
+  const cut = (at: number) => {
+    const project = new Project(t);
+    project.write("README.md", "The shop\n");
+    project.commit();
+    project.agentsAnswer(ASKED ?? {}, WROTE ?? {}, READ ?? {});
+    writeFileSync(join(stops, "asked.json"), JSON.stringify([at]));
+    rmSync(join(stops, "seen"), { force: true });
+    project.env["STOPS"] = stops;
+    project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/kill.ts")}`;
+    project.runizer("start", "--run", NEED);
+    return project;
+  };
+  cut(0);
+  // Just after the code is accepted: neither a launch nor tests are under way. The moments before the last pass are tried.
+  const seen = readFileSync(join(stops, "seen"), "utf8").trim().split("\n");
+  let at = seen.lastIndexOf("before sh ");
+  let project = cut(at);
+  // As text: a line may be cut in its middle.
+  const between = () => {
+    const path = `${project.runs()[0]}/journal.jsonl`;
+    const last = (project.has(path) ? project.read(path) : "").split("\n").filter(Boolean).at(-1) ?? "";
+    return /"kind":"accepted".*"activity":"light-work".*\}$/.test(last);
+  };
+  while (!between() && at > 1) {
+    at -= 1;
+    project = cut(at);
+  }
+  assert.ok(between(), "no stop between the code and its tests");
+  const before = Date.now() / 1000 - 600;
+  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
+  add(project, "README.md");
   assert.match(start(project), /left alone: README\.md[\s\S]*Done\./);
   assert.equal(project.read("README.md"), `The shop\n${MINE}`);
 });

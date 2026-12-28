@@ -102,6 +102,7 @@ If no question is asked in trial 2, it is not a success: the trial was not playe
 | A process that emptied its environment does not bear the mark, and goes on writing (WP-01) | it is seen as a change of somebody else. Accepted |
 | An agent says nothing for hours | `pause`, then `start`, by hand; by itself in 0.5 |
 | The rights of a file, changed by the human during a stop, its content unchanged | git does not keep them: what puts the file back gives it those of the restore point. Accepted |
+| Removed by the human after a cut, between two actions; or a change left alone when more than 100 files were made; or a `close` typed elsewhere after a pause, then an edit | the next pass of tests or look may put it back: the content stays in git or in the copies, and the page says it was put back. Known, not repaired in 0.4 |
 | An assistant answers alone all the same | the page says that the answer was passed on, and not typed. A convention, as today (S-45) |
 
 ## 6. The version is finished when
