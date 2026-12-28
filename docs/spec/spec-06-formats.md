@@ -138,7 +138,7 @@ What `measures --json` gives (CG-76), computed from the journals of `.runizer/wa
 
 | Key | Values |
 | --- | --- |
-| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `split`, `goes-on` (after a launch cut), `malformed`, `with-analysis` (AG-27) |
+| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `split`, `goes-on` (after a launch cut, or that ended with its work begun, CG-46), `malformed`, `with-analysis` (AG-27) |
 | `activity` | an activity of `spec-05-agents.md`, or `tests`, `check`, `prepare`, `action` for the script |
 | `at` of a launch | its start |
 | `knowledge` | the identifiers of the items given (KN-30, KN-44) |
@@ -386,7 +386,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Kind | Holds | Changes |
 | --- | --- | --- |
-| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), and the state of their tests as read at the start (FM-55) | first line, once |
+| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), the state of the files, and the state of their tests as read at the start (FM-55) | first line, once |
 | `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
 | `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave that closes after its runs: `commit`, where they left the project. For a wave `closed`: its `result`. For a run of a wave that begins: its name in the roadmap, `run`, and `commit`, where it starts; until 0.7, when runs go side by side, the lines that follow are of this run, down to its end | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
@@ -395,11 +395,11 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` when it stands for another one; until 0.6, only a task (RN-55) | the chain, the tasks |
-| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included), files state; how it ended, duration; numbers by result, `raw/` having the names; the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
+| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7, with the cause of the stop, and the state of the files; the option, the words added, `by`: `typed` or `passed-on` | what waits |
-| `paused`, `resumed` | the reason (CG-91), what to put right, the state of the files; the words of the harness are in `local/` (FM-09). `resumed` is written when the work goes on, by a new program or by the one that slept, after a cut too, and says after what; `close`, that the human closes the work, and how that came, as for an answer (CG-B4); `saved`, where the copies are if files were being moved when it was cut (EN-37); `taken`, the set-up files taken as they are (CG-24); `others`, what somebody else changed meanwhile (CG-89): the names `taken` in the work and those `left` alone, `restore`, the point of what is done again, and `changed`, the files of the work with them | the marks |
+| `paused`, `resumed` | the reason (CG-91), what to put right, the state of the files; the words of the harness are in `local/` (FM-09). `resumed` is written when the work goes on, by a new program or by the one that slept, after a cut too, and says after what; `close`, that the human closes the work, and how that came, as for an answer (CG-B4); `saved`, in both, where the copies are of what was undone (CG-90), all the folders since the last line; `taken`, the set-up files taken as they are (CG-24); `others`, what somebody else changed meanwhile (CG-89): the names `taken` in the work and those `left` alone, `restore`, the point of what is done again, and `changed`, the files of the work with them | the marks |
 | `foreign-change` | the files, what they touch; `put_back`, for files that git follows and that the tests changed (EN-39); `saved`, where the copies are: what the tests wrote if it was put back, what was there before otherwise: the tests run with the rights of Runizer, and may write over a file of the human | CG-88, CG-89 |
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
@@ -410,21 +410,21 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `changed-while-cut` (CG-90), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
+| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-50 | S | The list of kinds is closed. A kind of line that this version does not know makes the journal unreadable for it: refused, as in CG-90 |
 | FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
-| FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. What misses its line of end when `resumed` is written was cut: it is done again under a new number (section 4 of `spec-07-engine.md`). Its figures are not known, and the page says so |
+| FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. **Every line that ends an action that may change the files of the project, or that stops the work, holds their state,** as `created` and `resumed` do. The last one is where a cut goes back to (CG-90): a launch ends at `changed`, and not at `launch-ended`. What misses its line of end was cut: it is done again under a new number (section 4 of `spec-07-engine.md`). Its figures are not known, and the page says so |
 | FM-53 | S | A journal that is not, byte for byte, what the working process wrote stops the work: it is put back as it was, `start` says so, and nothing goes on (CG-02, EN-38). The same holds for a file put beside it, which is taken out |
 | FM-56 | S | The diagnosis has no line of its own: the `state` that launches it holds what stopped the work, and its direction is in its accepted result. CG-53 counts these |
 | FM-54 | S | The measures (section 4) are computed from the journal, never kept apart |
 | FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each pass, and read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines). Lost, it is made again by a complete pass (CG-A3) |
 
-**What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24); `restore/half-done.json` the files about to be moved, with their restore point (EN-37).
+**What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24).
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

@@ -31,7 +31,7 @@ The working process ends by itself when the work is over or stopped (CG-91). Whi
 | `start` without a need | the same, or follows the one that works |
 | `pause` | a signal to the working process, which stops what moves, writes the line and ends |
 
-**What the working process survives** (tried): the end of the command, the harness killed with all its group, the terminal closed. **What it does not:** the end of the machine, of a container, of a cloud session or of a sandbox that takes its processes with it. Then nothing is lost: `start` goes on from the journal (CG-90).
+**What the working process survives** (tried): the end of the command, the harness killed with all its group, the terminal closed. **What it does not:** the end of the machine, of a container, of a cloud session or of a sandbox that takes its processes with it. Then only the launch under way is lost: `start` goes on from the journal (CG-90).
 
 ## 2. Who talks with whom
 
@@ -71,7 +71,7 @@ flowchart LR
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then the loop stops (CG-15) |
 | 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
-| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, a pause names it, and the next `start` takes it in (CG-8A, CG-89) |
+| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost (CG-8A, CG-89, CG-90) |
 
 **An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
 

@@ -37,7 +37,7 @@ The word of the specifications is the name in the code, and has one sense there 
 | **mark** | added to a state, not a state: **paused** (with its reason) and **waiting** (a question is open) | a state: `waiting` is also one for a run and for a criterion, always qualified; the *mark of the processes* of a launch (qualified: *process mark*) | CG-91, spec-02 §2 |
 | **pause** | the work stopped at a line by the human, or until something is put right. No program is left, but while the harness is unavailable | a cut; a question | CG-91 |
 | **stop** | the work does not move any more: a question, a pause or a cut. Of a launch: Runizer ends it, with all it started | the end of a loop (*loop stopped*, always qualified); a step that "asks to stop" (a question) | CG-91, CG-16 |
-| **cut** | the working process, or a launch, found dead without its line of end | a pause | CG-90 |
+| **cut** | the working process, or a launch, found dead without its line of end; a stop made while the project is elsewhere, if no line holds the state of the files | a pause | CG-90 |
 | **interruption** | a launch ended without a result, not by its own fault; the second at the same place stops the loop | a stop asked by the human, which is never counted | CG-46 |
 | **go on** / **follow** | *go on*: `start` without a need, after any stop; its line is `resumed`. *Follow*: `start` shows a work that moves | each other | CG-90, CG-B2 |
 | **put back** | the script gives files the content of a restore point (CG-86), saving first what it replaces | work set aside then taken again (WV-52): code says *taken again*; a command: there is none (S-96); the kind of question `undo`, which means "what cannot be undone" | CG-86 |

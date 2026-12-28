@@ -207,7 +207,7 @@ sequenceDiagram
   end
 ```
 
-When it goes on after a stop, the engine first stops the processes left alive, except an action that cannot be undone, which is left to finish; then it follows the three rules of `spec-07-engine.md`, section 4: find the commit, never guess an action that cannot be undone, do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short has no line of its end: `resumed` says it (FM-52), and its identifier is not used again.
+When it goes on after a stop, the engine first stops the processes left alive, except an action that cannot be undone, which is left to finish; then it follows `spec-07-engine.md`, section 4: find the commit or the branch, never guess an action that cannot be undone, put the files back and do the rest again. An action that cannot be undone has a line before it, and the human is asked (CG-65). A launch cut short has no line of its end: `resumed` says it (FM-52), and its identifier is not used again.
 
 **When the working process itself fails** (a defect, DR-08), it is detached and nobody sees it. It leaves its message in `.runizer/local/`; `start` and `status` show it, instead of waiting without end.
 

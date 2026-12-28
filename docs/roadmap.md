@@ -85,7 +85,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-05 | **Tests that prove** (finished, `ana/ana-20261227-wp-04.md`) | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
 | WP-04 | **Another way** (finished, the same report) | diagnosis: `retry`, a check corrected, `ask`; two directions at most, the large model after the first `retry` (CG-32); chance plays the rules of the engine. Before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05, up to its third step and without its split |
 | | **0.4 Stop and wait** | | |
-| WP-02 | **Stop, and go on** | one way to stop and one to go on: the lock, the work begun, the restore points, a program that dies, `pause`, `status`, what only has to be put right, a harness unavailable | killed before and after each line, it ends in the same way (DR-12); SC-06 |
+| WP-02 | **Stop, and go on** | one way to stop and one to go on: the lock, the work begun, the restore points, a program that dies, `pause`, `status`, what only has to be put right, a harness unavailable | killed at each kind of moment, it ends in the same way (DR-12); SC-06 |
 | WP-11 | **It waits** | questions, one at a time, `answer`, `close`, files changed by the human meanwhile | SC-07, SC-10, SC-11 |
 | | **0.5 Learn and last** | | |
 | WP-08 | **What is learnt** | commands written by an agent, for the facts and the checks: judged harmless, then run by the script; items read, added, corrected, confirmed, removed; retrospective; the whole at the closing; documents become false | SC-12; the next run receives what this one learnt |

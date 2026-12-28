@@ -45,15 +45,15 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 
 1. take the lock (CG-06, CG-8D); read the journal, ending the line that was cut (CG-04);
 2. stop what is still alive: git ends what it had begun, or after ten seconds the start is refused and names it, before the lock is taken; every process that bears the mark of a launch of this wave (CG-16), except an action that cannot be undone, which is left to finish;
-3. compare the files with those of the stop, or by their dates after a cut (CG-90); then apply the three rules below: look for a commit, put back the files that were being moved;
-4. sort out what somebody else changed (CG-89): the work is paused, to name it, or goes on with it. A wait for the harness ends by the same steps. While the project is elsewhere nothing of it is moved, its index included, and the date of the dead program is kept;
+3. if the work is over, move no file. Otherwise, after a cut, look for the commit or the branch that was being made (EN-35); then, if the project is elsewhere or in a merge, pause (CG-91): nothing of it is moved, its index included;
+4. after a cut, put the files back (CG-90); after a line of stop, sort out what the human changed (CG-89). A wait for the harness ends by this last step;
 5. write `resumed`, that says if the human closes the work, and go on with section 1: a work closed begins nothing more, gives up its runs, puts aside what is not finished (WV-51), and a wave goes to its closing (WV-13). One that is already closing goes on with its closing. An answer is written before that, just after step 1 (CG-64). A command cut before it is refused or taken says so: it is typed again.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-35 | S | **A commit is looked for in git,** by its last lines (CG-84): the journal ends on the line that ends the run, and the lock is still there. Found: the folder is freed. Not found: it is made again |
+| EN-35 | S | **Two actions only are looked for in git before they are made again.** **The commit,** when the journal ends on the line that ends the run or the wave: by its last line (CG-84), from where the run started to where the branch is. Found, it is compared, and not the folder, with what was verified, and no file is put back; if it differs, a hook changed it (RN-72). Not found, the files are put back as they were verified, and it is made. **The branch,** when the code is about to begin: by its name, at the commit of the start, whether the project is on it yet or not. Found, the project goes on it. A project moved by one of these two is not elsewhere |
 | EN-36 | S | **An action that cannot be undone is never guessed:** the human is asked, with the output already seen (CG-65) |
-| EN-37 | S | **Everything else is done again.** A launch goes on with the work begun (CG-90); a result already given is judged again; tests, a push, a file, a message to the human are simply done once more. What moves the files of the project by itself (join, origin taken in, work set aside or taken again, commit with the hooks of the project) takes a restore point first, and starts again from it |
+| EN-37 | S | **Everything else is done again.** A result compared is judged again; a push, a page, a message to the human are simply done once more. So is this section, if it is cut |
 | EN-32 | S | With or without stops, even while these rules are applied, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
@@ -100,18 +100,19 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 | something already true | 3 launches, 31 s, no commit |
 | a new format of data | said to be full by the first launch; the trial stops there |
 
-Three rules proved their use. The verification caught a check held as proved before any code (CG-A0, corrected since). The "once more" of CG-15 repaired a result in the wrong form. The time of the last sign of the launch cut, with the plan, told the work from the changes of the human. **Not seen:** a rework asked by the reviewer for a real defect of the code, a file removed by the human during the stop, a quota, knowledge written (nothing was judged worth it, in the five runs that went that far). The project is very small, and only one model was used.
+Three rules proved their use, the last one replaced since (S-187). The verification caught a check held as proved before any code (CG-A0, corrected since). The "once more" of CG-15 repaired a result in the wrong form. The time of the last sign of the launch cut, with the plan, told the work from the changes of the human. **Not seen:** a rework asked by the reviewer for a real defect of the code, a file removed by the human during the stop, a quota, knowledge written (nothing was judged worth it, in the five runs that went that far). The project is very small, and only one model was used.
 
 ## 8. Stories to test
 
 | Story | Expected |
 | --- | --- |
-| Killed before and after each line, and while the rules of section 4 are applied | EN-32 |
+| Killed at each kind of moment (DR-12), and while the rules of section 4 are applied | EN-32 |
 | Killed between the line that ends a run and its commit | one commit |
 | Killed during an action that cannot be undone, dead or still moving | never done again without a yes; asked with its output |
-| An agent cut in the middle of a task | another one goes on with the files as they are; what it may not change is put back at the end |
-| The human changes a file while the work is stopped | nothing undone; the file is named on the page |
-| A hook of the project changes files, then the program is killed | no foreign change; verified again |
+| An agent cut in the middle of a task | its files are put back, with a copy that is named; another one does the task |
+| The human changes a file after a pause or a question | nothing undone; the file is named on the page |
+| The human changes a file while an agent works, then a pause or a cut; or after a cut | put back, with a copy; named by `start` and on the page |
+| A hook of the project changes files, then the program is killed | the commit found, and RN-72 if it is not what was verified; not found, the files put back and the commit made |
 | A launch that kills the program each time | nothing starts again by itself; the third `start` says that it is the third |
 | Two runs of a lane ready to join | one after the other; the second on the state left by the first |
 | The run that joins asks a question | its work is set aside, the next one joins |

@@ -142,7 +142,7 @@ A wave of five runs, started at 6 p.m.
 | | the commit of r03 is found in git, and not made again: r03 is `done`, r04 starts | EN-35, CG-84 |
 | 10 a.m. | the closing: `reached`, the same as without the night | EN-32 |
 
-**Variants:** The power is cut in the middle of a task: a new agent looks at the files as they are and finishes (EN-37, CG-90). `limits.cost` was given and is reached: a question `limit`; raising it is typed by the human (CG-75, CG-67). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: `start` says so, and the assistant asks before a fourth (CG-91). The login was lost: paused, `status` gives the words of the harness (CG-92).
+**Variants:** The power is cut in the middle of a task: what its agent had written is put back, with a copy, and a new one does the task (EN-37, CG-90). `limits.cost` was given and is reached: a question `limit`; raising it is typed by the human (CG-75, CG-67). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: `start` says so, and the assistant asks before a fourth (CG-91). The login was lost: paused, `status` gives the words of the harness (CG-92).
 
 ## SC-07 The human works in the same folder
 
@@ -151,7 +151,8 @@ The wave is on its own branch, in the folder of the human, who goes on editing.
 | What the human does | Expected | Rules |
 | --- | --- | --- |
 | changes `README.md`, which no run plans | shown at the next `start`, or on the page; never in a commit of Runizer | CG-88 |
-| changes `src/tax.js`, planned by the run under way, while it is stopped | `start` pauses, and names it: the human puts it back, or types `start` again, which takes it in. The results of tests made before no longer count | CG-89, CG-8B |
+| changes `src/tax.js`, planned by the run under way, while it is paused or asks | `start` pauses, and names it: the human puts it back, or types `start` again, which takes it in. The results of tests made before no longer count | CG-89, CG-8B |
+| changes any file while an agent works, then the work is paused or cut; or after a cut, before `start` | put back as the last line of the journal left it; what the human wrote is copied and named | CG-90 |
 | changes a planned file while an agent works on it | cannot be told apart: it is in the work, and read by the verification | CG-8A |
 | edits `docs/knowledge/domain/refund.md` | kept as it is, never committed; the item is doubtful, still given, marked so, and listed on the final page with the command that confirms it | KN-52, KN-53, KN-38, CG-88 |
 | needs an urgent fix, elsewhere | another worktree, on the origin; once merged, the wave takes it in before its next run | CG-06, WV-47 |
@@ -194,7 +195,7 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | What the human says to the assistant | Expected | Rules |
 | --- | --- | --- |
 | "stop, I need my machine" | `pause`: agents and tests stopped with all they started, in a few seconds; a commit under way ends first | CG-93 |
-| "you can go on" | `start`: the work begun goes on, no attempt is lost | CG-90, CG-93 |
+| "you can go on" | `start`: the launch that was stopped is done again, no attempt is counted | CG-90, CG-93 |
 | "finally the export must hold the tax number", after r01 has started | nothing in the commands takes it, nor takes a run out: the criteria are fixed. The assistant proposes another need after this one, or to close and start again | WV-25 |
 | "stop everything" | `close`: nothing new starts, the work under way is set aside (WV-51), the closing says what is reached | CG-B4, WV-13 |
 | "I want nothing of it" | the lines of the end: go back to `main`, delete the branch. The human types them, or asks the assistant | CG-B8 |
