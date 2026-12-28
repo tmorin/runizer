@@ -2,7 +2,7 @@
 import { afterReading } from "../document.ts";
 import { shortly } from "../form.ts";
 import { type Place, STEPS } from "../line.ts";
-import { afterLaunch, isOver, type LoopAction, launch, stopped, write } from "../loop.ts";
+import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { chosen } from "../question.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import {
@@ -32,6 +32,8 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
 /** What stops it in its steps is looked at by a fresh agent, then asked to the human (CG-50, WV-12). */
 function decideWave(wave: Wave, results: Results): Action | null {
   const { question } = wave;
+  if (wave.closing && wave.state === "analysing" && question?.closed?.option !== "give-up")
+    return lookedAt(wave) ?? write(stopped(wave, "closed", CLOSED));
   if (question && wave.state === "analysing") {
     const { goes_on_at } = chosen(question);
     return goes_on_at === null ? givenUpBy(wave, question) : goesTo(wave, goes_on_at, "answered");
@@ -80,6 +82,14 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
     if (leavesFiles(last)) return { do: "put-back" };
   }
   const left = roadmap.filter(({ id }) => !wave.runs.some(({ within }) => within?.run === id));
+  if (wave.closing) {
+    // Those given up for another reason: the others say what the whole says.
+    const short = [
+      CLOSED,
+      ...wave.runs.filter((one) => one.state !== "done" && one.why !== "closed").map(givenUp),
+    ];
+    return write(stopped(wave, "closed", short.join("; ").slice(0, 1000)));
+  }
   const next = left.find((one) => missing(wave, one).length === 0);
   if (next) return { do: "begin", run: next.id };
   const lost = [

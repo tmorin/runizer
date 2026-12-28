@@ -117,7 +117,7 @@ export function evolve(run: Run, line: Line): Run {
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
-      return takenIn(goneOn(run, line), line);
+      return takenIn({ ...goneOn(run, line), ...(line.close ? { closing: true } : {}) }, line);
     case "noted":
       return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;
     case "checked":

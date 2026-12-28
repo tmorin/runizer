@@ -336,6 +336,8 @@ const contents = [
     after: z.enum(["cut", "pause", "answer"]),
     /** Files were being moved, and are as before again: where the copies of what they held are. */
     saved: z.string().nullable(),
+    /** The human closes the work, typed or passed on (CG-B4). */
+    close: z.enum(["typed", "passed-on"]).optional(),
     /** The set-up files taken as the human left them (CG-24). */
     taken: z.string().optional(),
     /** What somebody else changed meanwhile (CG-89). */

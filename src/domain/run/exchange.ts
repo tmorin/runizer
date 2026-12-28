@@ -9,6 +9,8 @@ const given = z.strictObject({
   asked: z
     .strictObject({ what: z.enum(["run", "wave"]), need: z.string(), title: z.string().nullable() })
     .nullable(),
+  /** `close`, and how it came (CG-B4). */
+  close: z.enum(["typed", "passed-on"]).nullable(),
   /** What the human answers to the question that is open (CG-64). */
   answer: z
     .strictObject({

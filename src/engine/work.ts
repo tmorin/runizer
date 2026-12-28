@@ -158,11 +158,12 @@ export async function mend(begun: Begun): Promise<boolean> {
   const since = journal.read().lines;
   const now = stateAfter(since);
   if (isPaused(since) && since.length > lines.length) return false;
-  if (!now || isOver(now)) return true;
+  // One that was closed, then stopped, has still to put back what it left.
+  if (!now || (isOver(now) && !(moving(now).closing && isPaused(since)))) return true;
   const work_now = moving(now);
   const away = await movedSince(top, work_now);
   // The files at the stop are still to be compared, once the project is back.
-  if (away && filesAtStop(lines) && (await pausedAway(begun, work_now))) return false;
+  if (!begun.close && away && filesAtStop(lines) && (await pausedAway(begun, work_now))) return false;
   const others = away ? undefined : await sortOut(begun, work_now, paths_changed, resultsOf(work_now));
   if (others === null) return false;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
@@ -175,6 +176,7 @@ export async function mend(begun: Begun): Promise<boolean> {
   const after = answered ? "answer" : isPaused(lines) ? "pause" : "cut";
   journal.add({
     ...{ kind: "resumed", after, saved },
+    ...(begun.close ? { close: begun.close } : {}),
     ...(others ? { others } : {}),
     ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
@@ -195,7 +197,7 @@ export async function work(begun: Begun): Promise<void> {
     const state = stateAfter(lines);
     if (!state) throw new Error("the journal is empty");
     // Paused around its commit, then done: nothing is written after it.
-    if ((isPaused(lines) || isAsking(moving(state))) && !isOver(state)) return;
+    if ((isPaused(lines) || isAsking(moving(state))) && (!isOver(state) || moving(state).closing)) return;
     if (pausedBy(lines)?.reason === "harness-unavailable") {
       await sleepUnlessPaused(TRY_AGAIN_MS);
       journal.add({ kind: "resumed", after: "pause", saved: null });

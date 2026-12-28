@@ -13,7 +13,7 @@ import {
 import { lastWritten } from "../files/index.ts";
 import { minutesAfter } from "../process/index.ts";
 import { between, changedSince, ignoredBy, type Point, takePoint, withThose } from "../workspace/index.ts";
-import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpOf } from "./compare.ts";
+import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpNames } from "./compare.ts";
 
 /** Before anything is put back: compared with the files at the stop or, after a cut, told by their dates. */
 export async function changedMeanwhile({ top, journal, last_sign }: Begun, state: State): Promise<string[]> {
@@ -74,7 +74,7 @@ export async function sortOut(
   const left = all.filter((path) => !touched.includes(path));
   // After a cut in the code, nobody can tell: what the plan names is taken for the work of the agent.
   const unsure = under_way && !stop;
-  if (touched.length > 0 && !unsure && !goesOnWith(lines)) {
+  if (touched.length > 0 && !unsure && !goesOnWith(lines) && !begun.close) {
     const text = `files of this work were changed during the stop: ${namesIn(begun, touched, "taken")}. Put back what is not for it: the next start takes them in as they are, and all is tested and read again`;
     // As before all that somebody else changed: the next start must see it too.
     await pause(begun, "files-changed", text, stop ?? (from ? await withThose(top, now, from, all) : now));
@@ -100,8 +100,3 @@ export async function sortOut(
     return { files: firstOf(files, (one) => one.path), count: files.length, after };
   }
 }
-
-const setUpNames = ({ top, journal, set_up }: Begun): string[] => [
-  ...set_up.keys(),
-  ...setUpOf(top, journal).keys(),
-];

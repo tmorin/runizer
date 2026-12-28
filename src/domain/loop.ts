@@ -57,15 +57,19 @@ export interface Common {
   readonly question: Question | null;
   /** After the first `retry`, the authors have a large model until their loop ends (CG-32). */
   readonly enlarged: boolean;
+  /** The human has closed the work: nothing more is begun (WV-13). */
+  readonly closing: boolean;
 }
 export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
   ...{ readings: 0, earlier: {}, replaced: [], tried: null },
-  ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null },
+  ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null, closing: false },
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
+/** What a work says that the human closed. */
+export const CLOSED = "closed by the human";
 export const isOver = ({ state }: Common): boolean => OVER.includes(state);
 
 const KINDS = ["launch-started", "launch-ended", "changed", "judged", "accepted"] as const;
@@ -92,7 +96,8 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
       if (!launch || !mine(line.launch) || launch.ended || launch.cut) throw impossible(state, line);
       return { ...state, launch: { ...launch, ended: line } };
     case "changed":
-      if (!launch?.ended || !mine(line.launch) || launch.changed) throw impossible(state, line);
+      if (!launch || !(launch.ended || state.closing) || !mine(line.launch) || launch.changed)
+        throw impossible(state, line);
       return { ...state, launch: { ...launch, changed: line } };
     case "judged":
       if (launch?.ended?.ended !== "answered" || launch.judged) throw impossible(state, line);
@@ -221,6 +226,13 @@ export function evolvePaused<S extends Common>(state: S, { reason }: LineOf<"pau
   const again =
     reason === "right-missing" || launch?.ended?.ended === "unavailable" || launch?.changed?.moved != null;
   return again && launch ? { ...state, launch: { ...launch, cut: true } } : state;
+}
+
+/** Closed while a launch had no end: what it wrote is looked at first, as of any other (CG-14, WV-13). */
+export function lookedAt({ closing, launch }: Common): LoopAction | null {
+  if (!closing || !launch || launch.changed) return null;
+  const { launch: name, restore, may_change } = launch.started;
+  return { do: "compare", launch: name, since: launch.since, restore, undo: !may_change };
 }
 
 /** A wrong form is asked once more (CG-15). Another failure stops the work, and says why. */

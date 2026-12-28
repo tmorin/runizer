@@ -3,7 +3,7 @@
 import { afterReading, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
-import { afterLaunch, isOver, type LoopAction, launch, write } from "../loop.ts";
+import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
 import { chosen, decided, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
@@ -13,7 +13,7 @@ import type { Work } from "./code.ts";
 import { askedBy, givenUpBy, orAsked, placesOf, type Stuck } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
-import type { Phase, Run } from "./state.ts";
+import { leavesFiles, type Phase, type Run } from "./state.ts";
 import { checksOfTask, RETURNS, TRIES, touched } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
@@ -33,6 +33,20 @@ export type Action =
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
+  // Closed by the human, a run alone leaves the folder as before it: what it made is kept aside (WV-51).
+  if (run.closing && !run.within && leavesFiles(run)) return { do: "put-back" };
+  if (run.closing && !isOver(run) && run.question?.closed?.option !== "give-up")
+    return (
+      lookedAt(run) ??
+      write({
+        kind: "state",
+        of: "run",
+        from: run.state,
+        to: "given-up",
+        why: "closed",
+        subject: CLOSED,
+      })
+    );
   if (run.question) return isOver(run) ? null : afterAnswer(run, run.question, results);
   const action = goesOn(run, results);
   if (action?.do !== "write" || action.line.kind !== "state" || action.line.to !== "given-up") return action;

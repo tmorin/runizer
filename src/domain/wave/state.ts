@@ -207,7 +207,8 @@ function inRun(wave: Wave, last: Run, line: Line): Wave {
   return { ...wave, launches, questions, passes, lasted_ms, runs: [...wave.runs.slice(0, -1), run] };
 }
 
-function evolveWave(wave: Wave, line: Line): Wave {
+function evolveWave(before: Wave, line: Line): Wave {
+  const wave = line.kind === "resumed" && line.close ? { ...before, closing: true } : before;
   if (wave.state === "supervising") {
     if (begins(line)) return begun(wave, line);
     const last = wave.runs.at(-1);
@@ -277,7 +278,8 @@ function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<
   if (to !== "closing") return now;
   const over = {
     reason: subject ?? "",
-    runs_over: why === "runs-over",
+    // Closed between its runs, the one under way put back: the folder is what the wave made (WV-90).
+    runs_over: why === "runs-over" || (why === "closed" && wave.state === "supervising"),
     closes_at: commit ?? null,
     readings: 0,
     earlier: {},

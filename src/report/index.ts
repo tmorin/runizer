@@ -89,7 +89,7 @@ function sayContent(line: LineContent): string | null {
     case "question-closed":
       return `${line.question} is answered: ${line.option}${line.words ? `. ${shown(line.words)}` : ""}`;
     case "resumed":
-      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${duringStop(
+      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${duringStop(
         line,
       )
         .map((one) => `\n  ${shown(one)}`)

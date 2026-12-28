@@ -39,15 +39,15 @@ import { branchTaken, follows, hideLocal, ignores, look } from "../workspace/ind
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
-export async function begin({ place, asked, answer }: Given): Promise<{
+export async function begin({ place, asked, answer, close }: Given): Promise<{
   readonly begun: Begun | { readonly top: string; readonly held: Held };
   readonly from: number;
 }> {
-  return asked ? { begun: await beginNew(place, asked), from: 0 } : goOn(place, answer);
+  return asked ? { begun: await beginNew(place, asked), from: 0 } : goOn(place, answer, close);
 }
 
 /** The first steps after a stop (spec-07, section 4): one program only, and nothing of the last one is left. */
-async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof begin> {
+async function goOn(place: string, answer: Given["answer"], close: Given["close"]): ReturnType<typeof begin> {
   const { top, local_not_ours } = await look(place);
   // What it holds would be obeyed: the command of the tests, and the files to put back.
   if (local_not_ours) throw notOurs();
@@ -61,6 +61,8 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
     ]);
   const journal = new Journal(top, dead.wave, now);
   if (works(top, dead) && answer) throw notAnswered(`${dead.wave} works, and asks nothing`);
+  if (works(top, dead) && close)
+    throw new Refusal("CG-B4", [{ found: `${dead.wave} works`, type_this: "runizer close, again" }]);
   if (works(top, dead))
     return { begun: { top, held: dead }, from: Math.max(0, lastOf(journal.read().lines) - 1) };
   const git = await gitLeftBy(dead, GIT_AT_MOST_MS);
@@ -95,6 +97,25 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
     // By a journal of its own: the pages that are there are not ours yet for the one that goes on.
     new Journal(top, dead.wave, now).add({ kind: "question-closed", ...answer });
   }
+  // Whoever closes does not answer: the question is closed with nothing more to try (WV-13).
+  const before = close ? stateAfter(lines) : null;
+  // Over, its restore points are gone: what it left is dropped by hand, as its page says.
+  if (before && isOver(before) && !moving(before).closing) {
+    throw new Refusal("CG-B4", [
+      { found: `${dead.wave} is over`, type_this: "The line on its page drops what it left" },
+    ]);
+  }
+  const open = before && moving(before).question;
+  if (close && open && !open.closed)
+    new Journal(top, dead.wave, now).add({
+      ...{
+        kind: "question-closed",
+        question: open.opened.question,
+        option: "give-up",
+        words: null,
+        by: close,
+      },
+    });
   journal.forgetDefect();
   const set_up = keptSetUp(top);
   if (!set_up)
@@ -104,7 +125,10 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
         type_this: HOW_TO_DROP,
       },
     ]);
-  return { begun: { top, journal, held, set_up, last_sign: held.last_sign ?? null }, from: lastOf(lines) };
+  return {
+    begun: { top, journal, held, set_up, last_sign: held.last_sign ?? null, close },
+    from: lastOf(lines),
+  };
 }
 const GIT_AT_MOST_MS = 10_000;
 const notAnswered = (found: string) =>
@@ -151,7 +175,7 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   const held = { wave: created.id, ...myself() };
   if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
-  const begun = { top, journal, held, set_up: setUpOf(top, journal), last_sign: null };
+  const begun = { top, journal, held, set_up: setUpOf(top, journal), last_sign: null, close: null };
   // What a crash or a work that was dropped left there (CG-85).
   forgetRestore(top);
   keepSetUp(begun);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { answer, type Outcome, pause, start } from "../commands/index.ts";
+import { answer, close, type Outcome, pause, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
 import { awaited, ending, followed, paused, refused, status, stopped, willDo } from "../queries/index.ts";
 import { HELP } from "./help.ts";
@@ -30,7 +30,7 @@ program
     if (need === undefined && (run || title !== null))
       program.error("error: --run and --title go with a need", { exitCode: EXIT.refused });
     const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title } as const);
-    end(await start({ place: process.cwd(), asked, answer: null }, show, say));
+    end(await start({ place: process.cwd(), asked, answer: null, close: null }, show, say));
   });
 
 program
@@ -48,6 +48,13 @@ program
   .command("pause")
   .description("Stops the work at once, with all it started; `runizer start` goes on with it.")
   .action(async () => end(await pause(process.cwd())));
+
+program
+  .command("close")
+  .description(
+    "Closes the work: what is not finished is put aside in git, and the page says what is reached.",
+  )
+  .action(async () => end(await close(process.cwd(), show, say)));
 
 program
   .command("status")

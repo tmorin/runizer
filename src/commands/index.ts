@@ -76,7 +76,23 @@ export const answer = (
   show: (line: Line) => void,
   say: (text: string) => void,
 ): Promise<Outcome> =>
-  start({ place, asked: null, answer: { ...given, by: isTyped() ? "typed" : "passed-on" } }, show, say);
+  start({ place, asked: null, close: null, answer: { ...given, by: came() } }, show, say);
+const came = () => (isTyped() ? "typed" : "passed-on");
+
+/** Closes the work: what moves is stopped first, then what is not finished is put aside (CG-B4, WV-13). */
+export async function close(
+  place: string,
+  show: (line: Line) => void,
+  say: (text: string) => void,
+): Promise<Outcome> {
+  const work = workAt(place);
+  if (!work) return no("CG-B4", "Nothing to close in this folder", 'runizer start "<what you need>"');
+  if (works(work.top, work.held)) {
+    const paused = await pause(place);
+    if (paused.outcome === "refused") return paused;
+  }
+  return start({ place, asked: null, answer: null, close: came() }, show, say);
+}
 
 function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {
   if (how === "question") return { outcome: "question", state, lines };

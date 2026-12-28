@@ -7,6 +7,7 @@ import {
   beforeCode,
   beforePause,
   filesSaid,
+  type Given,
   type Held,
   LOCAL,
   listOfTexts,
@@ -52,11 +53,18 @@ export interface Begun {
   set_up: Map<string, string>;
   /** When the program before gave its last sign of life, if that tells whose a file is. */
   readonly last_sign: string | null;
+  /** The human closes the work: written when it goes on (CG-B4). */
+  readonly close: Given["close"];
 }
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */
 export const setUpOf = (top: string, { kept }: Journal): Begun["set_up"] =>
   imprint(top, [".runizer", ...SET_UP.files], [LOCAL, relative(top, kept), ...SET_UP.but]);
+
+export const setUpNames = ({ top, journal, set_up }: Begun): string[] => [
+  ...set_up.keys(),
+  ...setUpOf(top, journal).keys(),
+];
 
 /**
  * They would take effect at the next launch: whoever changed them, an agent, the tests or somebody else, nothing goes
@@ -258,7 +266,7 @@ export async function doCompare(
   const during = began ? (await between(top, restore, after)).map((one) => one.path) : [];
   const ours = [...during, ...(before?.files.map((one) => one.path) ?? [])];
   // Not a part of the change, and not put back either: the human may have given a right. They are named next (CG-24).
-  const set_up = [...begun.set_up.keys(), ...setUpOf(top, journal).keys()];
+  const set_up = setUpNames(begun);
   let changes = all.filter(
     ({ how, path }) =>
       !set_up.includes(path) &&
