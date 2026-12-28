@@ -154,3 +154,36 @@ test("CG-88 CG-89 after a cut, two starts, or an answer to nothing: what the hum
   assert.equal(project.read("README.md"), `The shop\n${MINE}`);
   assert.equal(project.status(), "M README.md");
 });
+
+test("CG-14 CG-89 a reader cut after it wrote, and a file of the work changed: what it wrote is put back all the same", (t) => {
+  const cut = { ...READ, files: { "junk.txt": "x" }, runs: ["sh", "-c", KILLS] };
+  const project = started(t, ASKED ?? {}, WROTE ?? {}, cut, READ ?? {});
+  add(project, "src/total.js");
+  start(project);
+  assert.match(start(project), /put back: junk\.txt[\s\S]*Done\.\nOne commit/);
+  assert.equal(project.status(), "");
+});
+
+test("CG-8B a file of the work that the human has git ignore during a stop is not in the commit", (t) => {
+  const project = started(
+    t,
+    ASKED ?? {},
+    { ...WROTE, files: { ...FILES, "src/key.js": "x" } },
+    NO_RIGHT,
+    READ ?? {},
+  );
+  project.write(".gitignore", "junit.xml\nsrc/key.js\n");
+  project.write("src/key.js", "a secret");
+  assert.match(start(project), /left alone: \.gitignore, src\/key\.js[\s\S]*Done\.\nOne commit/);
+  assert.doesNotMatch(inCommit(project), /key/);
+  assert.equal(project.read("src/key.js"), "a secret");
+});
+
+test("CG-90 something was still alive after a cut: no date tells whose a file is, and the next start knows it too", (t) => {
+  const cut = { ...READ, runs: ["sh", "-c", `(sleep 30) & ${KILLS}`] };
+  const project = started(t, ASKED ?? {}, WROTE ?? {}, cut, READ ?? {});
+  assert.equal(project.runizer("answer", "q-1", "a").status, 2);
+  assert.match(project.read(".runizer/local/lock"), /"last_sign":null/);
+  assert.match(start(project), /Done\./);
+  assert.equal(project.held(), null);
+});

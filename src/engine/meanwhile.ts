@@ -12,7 +12,7 @@ import {
 } from "../domain/index.ts";
 import { lastWritten } from "../files/index.ts";
 import { minutesAfter } from "../process/index.ts";
-import { between, changedSince, type Point, takePoint, withThose } from "../workspace/index.ts";
+import { between, changedSince, type Point, takePoint, unseenSince, withThose } from "../workspace/index.ts";
 import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpOf } from "./compare.ts";
 
 /** Before anything is put back: compared with the files at the stop or, after a cut, told by their dates. */
@@ -65,10 +65,13 @@ export async function sortOut(
     (path) => !setUpNames(begun).includes(path),
   );
   if (all.length === 0) return undefined;
-  const touched = run ? all.filter((path) => isNamed(top, path, [...ours, ...plannedFiles(results)])) : [];
-  const left = all.filter((path) => !touched.includes(path));
   const from = pointOf(work);
   const now = await takePoint(top, from ?? made?.after);
+  // In no commit, whoever wrote them (CG-8B).
+  const ignored = run?.began ? (await unseenSince(top, run.began.at, now)).ignored : [];
+  const planned = [...ours, ...plannedFiles(results)];
+  const touched = run ? all.filter((path) => isNamed(top, path, planned) && !ignored.includes(path)) : [];
+  const left = all.filter((path) => !touched.includes(path));
   // After a cut in the code, nobody can tell: what the plan names is taken for the work of the agent.
   const unsure = under_way && !stop;
   if (touched.length > 0 && !unsure && !goesOnWith(lines)) {
@@ -91,7 +94,9 @@ export async function sortOut(
   async function changedWith(after: Point) {
     const mine = [...ours, ...touched];
     const start = run?.began?.restore ?? after;
-    const files = (await between(top, start, after)).filter((one) => mine.includes(one.path));
+    const files = (await between(top, start, after)).filter(
+      ({ how, path }) => mine.includes(path) && !(how === "added" && ignored.includes(path)),
+    );
     return { files: firstOf(files, (one) => one.path), count: files.length, after };
   }
 }

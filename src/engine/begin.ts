@@ -27,6 +27,7 @@ import {
   Journal,
   lastSign,
   lockOf,
+  signOfLife,
   takeLock,
   takeOver,
   works,
@@ -71,11 +72,14 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
       },
     ]);
   // That of the program that worked, and not of one that ended before it went on.
-  const last_sign = dead.last_sign ?? lastSign(top);
-  const held = { wave: dead.wave, ...myself(), last_sign };
+  const last_sign = dead.last_sign === undefined ? lastSign(top) : dead.last_sign;
+  let held: Held = { wave: dead.wave, ...myself(), last_sign };
   if (!takeOver(top, dead, held)) throw justTaken();
   // What went on alone may have written since: then no date tells whose a file is.
-  const alive = killLeftBy(dead.wave);
+  if (killLeftBy(dead.wave)) {
+    held = { ...held, last_sign: null };
+    signOfLife(top, held);
+  }
   const lines = journal.takeUp();
   if (lines.length === 0) {
     freeLock(top);
@@ -100,7 +104,7 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
         type_this: HOW_TO_DROP,
       },
     ]);
-  return { begun: { top, journal, held, set_up, last_sign: alive ? null : last_sign }, from: lastOf(lines) };
+  return { begun: { top, journal, held, set_up, last_sign: held.last_sign ?? null }, from: lastOf(lines) };
 }
 const GIT_AT_MOST_MS = 10_000;
 const notAnswered = (found: string) =>

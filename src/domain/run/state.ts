@@ -158,13 +158,18 @@ function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
   const now = { ...run, changed: { ...run.changed, ...others.changed } };
   if (others.taken === null) return now;
   const { verification: said, "read-task": read, ...accepted } = run.accepted;
-  const reads = run.launch !== null && !mayChange(run.launch.started.activity);
+  const { launch } = run;
+  const reads = launch !== null && !mayChange(launch.started.activity);
+  // What a reader said is not of these files any more. What it wrote is put back first: another one goes on for it.
+  const reader = launch?.changed
+    ? { launch: null, refused: null }
+    : { launch: launch && { ...launch, cut: true } };
   return {
-    ...{ ...now, accepted, complete: null, checks: {}, before_cut: null },
+    ...{ ...now, accepted, complete: null, checks: {} },
     read: said ? [...run.read, said] : run.read,
     replaced: read ? [...run.replaced, read] : run.replaced,
     phase: run.phase === "closing" ? "verification" : run.phase,
-    ...(reads ? { launch: null, refused: null } : {}),
+    ...(reads ? reader : {}),
   };
 }
 

@@ -26,8 +26,9 @@ const held = z.strictObject({
   boot: z.string(),
   since: z.string(),
   space: z.string(),
-  /** That of the program before, until this one has gone on with its work (CG-90). */
-  last_sign: z.string().optional(),
+  /** That of the program before, until this one has gone on with its work (CG-90). `null`: it says nothing, as something
+   * was still alive after it. */
+  last_sign: z.string().nullable().optional(),
 });
 /** What the lock of a folder says (CG-06): the work, and the process that does it. */
 export type Held = z.infer<typeof held>;
