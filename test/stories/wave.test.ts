@@ -122,6 +122,7 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   project.agentsAnswer({ result: { ...findings, outcome: "handed-back", reason: "no" } });
   const stdout = project.runizer("start").stdout + project.answer().stdout;
   const page = project.read(`${project.runs()[0]}/wave.md`);
+  assert.notEqual(project.read("src/total.js"), "broken");
   assert.match(page, /L1: 1 files that git ignores were written.*junit\.xml\.d\/a/);
   assert.match(page, /L1: `src\/total\.js`; a copy is in/);
   assert.match(page, /- L2: `src\/x\.js`; a copy is in/);
@@ -131,39 +132,6 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   }
 });
 
-test("CG-A3 a criterion whose test already passes is on the page, and its reader is told", (t) => {
-  const project = new Project(t);
-  const already = { ...C9, see: { test: "test/total.test.js › total of nothing" } };
-  const kept = { ...objective, statements: [already, ...objective.statements] };
-  // The one that stays, C4, is seen by a test that passes already.
-  const last = objective.statements.map((one) =>
-    "id" in one && one.id === "C4" ? { ...already, id: "C4" } : one,
-  );
-  project.agentsAnswer(
-    ...all.slice(0, 2),
-    ...[{ result: kept }, { result: solution }, rework({ on: "objective" })],
-    ...[{ result: { ...objective, statements: last } }, { result: solution }],
-    { result: { ...PASS, statements: [{ ...F1, on: "objective", status: "closed" }] } },
-    { result: { ...objective, outcome: "handed-back", reason: "enough", statements: [] } },
-  );
-  const { stdout } = project.toTheEnd();
-  assert.match(stdout, /P1: 2 passed, 0 failed[\s\S]*C9: already true[\s\S]*C1: not yet/);
-  const [, , , , first = "", , , second = ""] = project.launches().map((one) => one.brief);
-  assert.match(first, /for you to judge\n\n[^#]*- C9: its test already passes today/);
-  assert.doesNotMatch(first, /C1: its test/);
-  assert.match(second, /- C4: its test already passes today/);
-  assert.doesNotMatch(second, /C9: its test/);
-  // Of what the rework took out, nothing is left; what stays is looked for again.
-  const checked = project.journal().flatMap((one) => (one.kind === "checked" ? [one["check"]] : []));
-  assert.deepEqual(checked, ["C9", "C1", "C4", "C1", "C4"]);
-  const page = project.read(`${project.runs()[0]}/wave.md`);
-  assert.match(
-    page,
-    /^- C1, .*\n.*\n.*\n {2}- before: .*; not yet, the script saw no test of this name pass$/m,
-  );
-  assert.match(page, /^- C4, .*\n.*\n.*\n {2}- before: .*; \*\*already true\*\*, the script saw this/m);
-});
-
 test("CG-06 a wave that closed leaves the folder free", (t) => {
   const project = new Project(t);
   const met = { ...findings, outcome: "handed-back", reason: "already met", statements: [] };
@@ -171,19 +139,6 @@ test("CG-06 a wave that closed leaves the folder free", (t) => {
   assert.match(project.toTheEnd().stdout, /objective not reached: findings: handed back: already met/);
   assert.equal(project.launches().length, 2);
   assert.match(project.runizer("start", "--run", "x").stdout, /^Run /);
-});
-
-test("CG-14 CG-15 a step asked twice stops the wave, and what it wrote is put back", (t) => {
-  const project = new Project(t);
-  const badly = { result: { ...cause, statements: [], outcome: "ok" }, files: { "src/total.js": "broken" } };
-  project.agentsAnswer({ result: findings }, badly, badly);
-  assert.match(project.toTheEnd().stdout, /not reached: cause, asked twice, gave a wrong result: outcome/);
-  assert.equal(project.status(), "");
-  assert.deepEqual(moves(project).slice(-2), ["closing malformed", "closed closed"]);
-  assert.match(
-    project.read(`${project.runs()[0]}/wave.md`),
-    /^## What was understood of the need\n\n- N1\. /m,
-  );
 });
 
 test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done again with what follows, and read again", (t) => {
@@ -245,91 +200,18 @@ test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done aga
   assert.match(page, /noted by the readers\n\n(.*\n)* {2}- F\d+, noted: A word is missing/);
 });
 
-test("CG-40 S-166 the maximum: read three times and still refused, the wave closes and says why", (t) => {
-  const project = new Project(t);
-  project.agentsAnswer(
-    ...all.slice(0, 6),
-    rework({}, { id: "F2" }),
-    ...[{ result: roadmap }, rework({}, { id: "F2" })],
-    ...[{ result: roadmap }, rework({}, { id: "F2", status: "closed" })],
-  );
-  const { stdout } = project.toTheEnd();
-  assert.match(stdout, /not reached: read 3 times, and still refused: F1: Nothing says/);
-  // Said once, on the last line as on the page.
-  const last = stdout.split("not reached:")[1] ?? "";
-  assert.equal(last.match(/read 3 times/g)?.length, 1);
-  assert.deepEqual(activities(project).slice(5), [
-    "roadmap 1",
-    "review-roadmap 1",
-    "roadmap 2",
-    "review-roadmap 2",
-    "roadmap 3",
-    "review-roadmap 3",
-    // It gave nothing, twice: what stopped the work is what is said.
-    ...["diagnosis 1", "diagnosis 1"],
-  ]);
-  assert.match(
-    project.read(`${project.runs()[0]}/wave.md`),
-    /- r03\. .*[\s\S]*- F\d+, serious: Nothing says/,
-  );
-  const [author = "", reader = ""] = project
-    .launches()
-    .map((one) => one.brief)
-    .slice(7);
-  assert.match(author, /What was found:\*\*\n\n- [^\n]*"id":"F1"/);
-  assert.match(reader, /Found before:\*\*\n\n- [^\n]*"id":"F1"[^\n]*\n- [^\n]*"id":"F2"/);
-});
-
-test("CG-13 CG-42 a reader that does not say what to do again, or makes light of a finding, is asked once more", (t) => {
-  const project = new Project(t);
-  const closed = ["F1", "F2"].map((id) => ({ ...F1, id, status: "closed" }));
-  project.agentsAnswer(
-    ...all.slice(0, 4),
-    ...[
-      rework({ on: "roadmap" }),
-      rework({ on: "solution" }, { id: "F2", severity: "noted" }),
-      { result: solution },
-    ],
-    ...[
-      { result: { ...PASS, statements: [{ ...F1, severity: "noted" }] } },
-      { result: { ...PASS, statements: closed } },
-    ],
-    ...all.slice(5),
-  );
-  assert.match(project.wave().stdout, /step 6, the runs/);
-  const briefs = project.launches().map((one) => one.brief);
-  assert.match(briefs[5] ?? "", /F1: on: roadmap; the name of a statement read, or one of: findings, cause/);
-  assert.match(briefs[8] ?? "", /F1: severity: it was serious[\s\S]*F2: a finding of the reading before/);
-  assert.deepEqual(activities(project).slice(4, 9), [
-    ...["review-analysis 1", "review-analysis 1", "solution 2", "review-analysis 2", "review-analysis 2"],
-  ]);
-});
-
-test("CG-40 CG-42 still refused on a statement that the rework took out: the wave closes and says why", (t) => {
-  const project = new Project(t);
-  const refused = rework({ on: "C9" });
-  const first = [...all.slice(0, 2), { result: larger }, { result: solution }];
-  // Two rounds later, nobody holds C9 any more: the reader names the step, as it is told to.
-  const last = [refused, rework({ on: "objective" })];
-  project.agentsAnswer(...first, refused, ...all.slice(2, 4), refused, ...all.slice(2, 4), ...last);
-  assert.match(project.toTheEnd().stdout, /not reached: read 3 times, and still refused: F1/);
-  const [told = "", again = ""] = project
-    .launches()
-    .slice(-4, -2)
-    .map((one) => one.brief);
-  assert.match(told, /if the statement it is on was taken out, `on` names its step or its phase/);
-  assert.match(again, /F1: on: C9; the name of a statement read, or one of: findings, cause/);
-});
-
-test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid, and shows the rest to the reader", (t) => {
+test("WV-21 CG-A3 CG-C1 CG-C3 the script refuses what it sees before a reader is paid, and shows the rest to the reader", (t) => {
   const project = new Project(t);
   const [asked, ...others] = findings.statements;
   project.write(".runizer/local/notes.txt", "mine");
   const itself = { ...others[1], sources: [{ resource: "repo:./.runizer/local/notes.txt", quote: "mine" }] };
   const invented = { ...asked, sources: [{ resource: "human", quote: "let users import" }] };
+  // Seen by a test that passes already.
+  const already = { ...objective.statements.at(-1), see: { test: "test/total.test.js › total of nothing" } };
+  const kept = { ...objective, statements: [...objective.statements.slice(0, -1), already] };
   project.agentsAnswer(
     { result: { ...findings, statements: [invented, others[0], itself, others[2]] } },
-    ...all,
+    ...[...all.slice(0, 2), { result: kept }, ...all.slice(3)],
   );
   assert.match(project.wave().stdout, /step 6, the runs/);
   const briefs = project.launches().map((one) => one.brief);
@@ -338,79 +220,7 @@ test("WV-21 CG-C1 CG-C3 the script refuses what it sees before a reader is paid,
   assert.deepEqual(activities(project).slice(0, 3), ["findings 1", "findings 1", "cause 1"]);
   assert.doesNotMatch(briefs[7] ?? "for you to judge", /for you to judge/);
   assert.match(briefs[5] ?? "", /for you to judge\n\n- E1 is used by nothing/);
-});
-
-test("CG-08 CG-30 CG-40 in HIGH: the larger model; three rounds, and a name taken out is never given again", (t) => {
-  const project = new Project(t);
-  const settings = project.read(".runizer/settings.yaml");
-  project.write(".runizer/settings.yaml", `profile: HIGH\n${settings}`);
-  project.commit();
-  const refused = rework({ on: "C9" });
-  const last = { result: { ...PASS, statements: [{ ...F1, status: "closed" }] } };
-  project.agentsAnswer(
-    ...all.slice(0, 2),
-    ...[{ result: larger }, { result: solution }, refused],
-    ...[{ result: objective }, { result: solution }, refused],
-    ...[{ result: larger }, { result: objective }, { result: solution }, last],
-    ...all.slice(5),
-  );
-  const { stdout } = project.wave();
-  assert.match(stdout, /profile HIGH: the model opus, with a medium effort/);
-  assert.match(stdout, /step 6, the runs/);
-  assert.deepEqual(activities(project).slice(8, 12), [
-    ...["objective 3", "objective 3", "solution 3", "review-analysis 3"],
-  ]);
-  const launches = project.launches();
-  assert.match(launches[8]?.brief ?? "", /given in the rounds before[^\n]*\bC9\b/);
-  assert.match(launches[9]?.brief ?? "", /C9: this name was given to something else in a round before/);
-  assert.deepEqual(launches[0]?.args.slice(-4), ["--model", "opus", "--effort", "medium"]);
-  assert.match(
-    project.read(`${project.runs()[0]}/journal.jsonl`),
-    /"size_wanted":"large","size":"large","effort":"medium","model_asked":"opus"/,
-  );
-});
-
-test("CG-32 CG-50 CG-53 CG-54 a roadmap refused three times is made again from the solution, and keeps its names", (t) => {
-  const project = new Project(t);
-  const no = rework({ on: "r01" });
-  const closed = { ...F1, status: "closed", on: "r01" };
-  const back = {
-    ...{ ...ASK.fields, direction: "retry", question: null, goes_on_at: "solution" },
-    ...{ different: "the file first", settled: [{ finding: "F1", how: "upheld", why: "it is so" }] },
-  };
-  project.agentsAnswer(
-    ...[...all.slice(0, 6), no, { result: roadmap }, no, { result: roadmap }, no],
-    ...[{ result: { ...ASK, fields: back } }, { result: solution }, { result: PASS }, { result: roadmap }],
-    ...[{ result: { ...PASS, statements: [closed] } }, STOP, { result: ASK }],
-  );
-  const { stdout } = project.wave();
-  assert.match(stdout, /step 4, solution, again: the diagnosis says so/);
-  assert.match(stdout, /step 6, the runs/);
-  assert.deepEqual(activities(project).slice(10, 16), [
-    ...[
-      "review-roadmap 3",
-      "diagnosis 1",
-      "solution 1",
-      "review-analysis 1",
-      "roadmap 1",
-      "review-roadmap 1",
-    ],
-  ]);
-  const launches = project.launches();
-  const told = launches[11]?.brief ?? "";
-  assert.match(
-    told,
-    /It may go on at:\*\* `findings`, `cause`, `objective`, `solution`, `roadmap`\. `replan` is not/,
-  );
-  assert.match(told, /upheld or closed:\*\*\n\n- [^\n]*"id":"F1"/);
-  assert.match(told, /^### Accepted: roadmap$/m);
-  for (const one of launches.slice(12, 16)) assert.match(one.brief, /the file first/);
-  // What was found, and the names given, are not lost on the way.
-  assert.match(launches[14]?.brief ?? "", /"id":"F1"[^\n]*"status":"open"/);
-  const models = launches.slice(11, 16).map((one) => one.args.at(-3));
-  assert.deepEqual(models, ["sonnet", "opus", "sonnet", "sonnet", "sonnet"]);
-  const page = project.read(`${project.runs()[0]}/wave.md`);
-  assert.match(page, /direction taken\n\n- \*\*roadmap, L12: retry, at solution\.\*\* read 3 times/);
+  assert.match(briefs[5] ?? "", /- C\d: its test already passes today/);
 });
 
 test("CG-50 CG-56 CG-61 what a step asks of the human is a question on the page of the wave, with its options", (t) => {

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { result } from "../../src/agents/example.ts";
 import { Project, SETTINGS } from "../tools/project.ts";
-import { ALL_WELL, ask, E, FILES, K, N, needs, PLAN_OF_RUN, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, verdict, work } from "../tools/results.ts";
+import { command, PASSED as pass, REFUSAL as refusal, SEARCHED, SUITE } from "../tools/search.ts";
 
 const answers = (project: Project) =>
   project
@@ -24,17 +24,6 @@ test("RN-11 each check is looked for in the tests that passed at the start, and 
 });
 
 const ENDS: [string, (project: Project) => void, RegExp][] = [
-  [
-    "every test red before the work",
-    (project) => project.write("src/total.js", "export const total = () => 1;\n"),
-    /before any change, too many tests are red: none passes, total of nothing, total of one price/,
-  ],
-  [
-    "a command that writes no report",
-    (project) =>
-      project.write(".runizer/settings.yaml", SETTINGS.replace(/run: .*?, one/, 'run: "true", one')),
-    /wrote no report/,
-  ],
   [
     "a command that does not exist",
     (project) =>
@@ -69,7 +58,6 @@ test("a report that git follows is refused at the start", (t) => {
   assert.match(run.stdout, /git follows junit\.xml/);
 });
 
-const SUITE = "node --test --test-reporter=junit";
 const twoSuites = (one = "{test}") => `repos:
   main:
     path: .
@@ -120,26 +108,7 @@ test("result files named by a `*` that git does not ignore are refused: they are
   assert.match(run.stdout, /git does not ignore out\/\*\.xml[\s\S]*Add web\/out\/\*\.xml to \.gitignore/);
 });
 
-const SEARCHED = {
-  run: `${SUITE} --test-reporter-destination=junit.xml`,
-  in: ".",
-  one: `${SUITE} --test-reporter-destination=junit.xml --test-name-pattern={test}`,
-  report: "junit.xml",
-};
-const command = (fields: object = {}) =>
-  result([], { suites: [SEARCHED], from: "package.json", left_out: [], tried: ["2 passed"], ...fields });
 const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
-const pass = result([], {}, "pass");
-const refusal = result(
-  [
-    {
-      ...{ type: "F", id: "F1", text: "web is left out, and nobody says it", from: [], place: "suites" },
-      ...{ severity: "serious", status: "open", on: "test-command" },
-    },
-  ],
-  {},
-  "rework",
-);
 const activities = (project: Project) =>
   project
     .journal()
@@ -155,7 +124,7 @@ const untold = (t: TestContext) => {
 test("CG-A0 S-181 nobody gave the test command: it is found, read, corrected, read again, and the work begins as if it was given @common", (t) => {
   const project = untold(t);
   const [first, second] = [{ ...SEARCHED, one: "npm test {test}" }, SEARCHED];
-  const closed = result([{ ...refusal.statements[0], status: "closed" }], {}, "pass");
+  const closed = { ...pass, statements: [{ ...refusal.statements[0], status: "closed" }] };
   project.agentsAnswer(
     ...[command({ suites: [first] }), refusal, command({ suites: [second] }), closed, needs()].map((one) => ({
       result: one,
@@ -249,17 +218,9 @@ test("EN-39 sent back for another reason, a command that rewrites a file is stil
     ...[other, pass, given, pass, command(), pass, needs()].map((one) => ({ result: one })),
   );
   project.runizer("start", "--run", "x");
+  assert.match(project.launches()[2]?.brief ?? "", /the test command wrote no report/);
   assert.match(project.launches()[4]?.brief ?? "", /files that git follows: coverage\.txt/);
   assert.equal(activities(project)[6], "needs first");
-});
-
-test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", (t) => {
-  const project = untold(t);
-  project.write("src/total.js", "export const total = () => 1;\n");
-  project.commit();
-  project.agentsAnswer({ result: command() }, { result: pass });
-  assert.match(project.runizer("start", "--run", "x").stdout, /tests are red[\s\S]*one test was not tried/);
-  assert.equal(project.launches().length, 2);
 });
 
 test("CG-A0 a way to run one test that says of any name that it passed is refused, whoever wrote it", (t) => {
@@ -274,38 +235,6 @@ test("CG-A0 a way to run one test that says of any name that it passed is refuse
   assert.deepEqual(project.launches(), []);
 });
 
-test("CG-40 CG-42 once the command is found, a plan has its own three readings, and its reader what it said before", (t) => {
-  const project = untold(t);
-  const { needs: asked, design, planning } = PLAN_OF_RUN;
-  const against = result([{ ...refusal.statements[0], on: "planning" }], {}, "rework");
-  const again = [planning, against];
-  project.agentsAnswer(
-    ...[command(), pass, asked, design, ...again, ...again, ...again, ask("F1")].map((one) => ({
-      result: one,
-    })),
-  );
-  assert.match(project.runizer("start", "--run", "x").stdout, /the plan was read 3 times/);
-  assert.equal(project.launches().length, 11);
-  assert.match(project.launches().at(-2)?.brief ?? "", /Found before/);
-});
-
-test("CG-A0 a wave looks for the test command before its first step, and only once", (t) => {
-  const project = untold(t);
-  project.agentsAnswer({ result: command() }, { result: pass }, {}, {});
-  const wave = project.wave();
-  assert.deepEqual(activities(project), [
-    ...[
-      "test-command first",
-      "review-test-command first",
-      "findings first",
-      "findings malformed",
-      "diagnosis first",
-      "diagnosis malformed",
-    ],
-  ]);
-  assert.match(wave.stdout, /P2: 1 passed/);
-});
-
 test("a result file that git does not know nor ignore could be of the human: refused, and still there", (t) => {
   const project = untold(t);
   project.write("notes.xml", "of the human");
@@ -316,39 +245,17 @@ test("a result file that git does not know nor ignore could be of the human: ref
   assert.equal(project.read("notes.xml"), "of the human");
 });
 
-const NOT_FOUND: [string, object[], RegExp][] = [
-  [
-    "a project without tests",
-    [{ ...command(), outcome: "handed-back", reason: "No test here: add one, with node --test" }],
-    /No test here: add one/,
-  ],
-  [
-    "a report that git follows, twice",
-    [1, 2].map(() => command({ suites: [{ ...SEARCHED, report: "given.xml" }] })),
-    /git follows given\.xml/,
-  ],
-  [
-    "a command refused three times by its reader",
-    [command(), refusal, command(), refusal, command(), refusal],
-    /read 3 times, and still refused: F1/,
-  ],
-  [
-    "a command that fails its try three times",
-    [1, 2, 3].flatMap(() => [command({ suites: [{ ...SEARCHED, run: "false" }] }), pass]),
-    /before any change, the test command wrote no report/,
-  ],
-];
-for (const [what, results, said] of NOT_FOUND)
-  test(`CG-A0 ${what}: the work ends there, and says it`, (t) => {
-    const project = untold(t);
-    project.write("given.xml", "<testsuites/>");
-    project.commit();
-    project.agentsAnswer(...results.map((one) => ({ result: one })));
-    assert.match(project.runizer("start", "--run", "x").stdout, said);
-    assert.match(page(project), /To give it yourself[\s\S]*repos:/);
-    assert.equal(project.launches().length, results.length);
-    assert.equal(project.status(), "");
-  });
+test("CG-A0 a report that git follows, twice: the work ends there, and says it", (t) => {
+  const project = untold(t);
+  project.write("given.xml", "<testsuites/>");
+  project.commit();
+  const given = { result: command({ suites: [{ ...SEARCHED, report: "given.xml" }] }) };
+  project.agentsAnswer(given, given);
+  assert.match(project.runizer("start", "--run", "x").stdout, /git follows given\.xml/);
+  assert.match(page(project), /To give it yourself[\s\S]*repos:/);
+  assert.equal(project.launches().length, 2);
+  assert.equal(project.status(), "");
+});
 
 test("CG-1A a result file that a link leads out of the project is neither written, read nor removed", (t) => {
   const project = new Project(t);

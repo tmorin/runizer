@@ -1,0 +1,273 @@
+// Plays a work in memory, from its first line to its end: the script decides and judges, as in the engine; what the agents, the
+// tests and the human do comes from the test. No process, no file.
+import assert from "node:assert/strict";
+import {
+  type Action,
+  type Activity,
+  answersIn,
+  decide,
+  decided,
+  isAsking,
+  isOver,
+  judge,
+  type Line,
+  type LineContent,
+  type LineOf,
+  moving,
+  newlyRed,
+  type Results,
+  type Run,
+  type State,
+  saidBy,
+  sampleOf,
+  stateAfter,
+  type TestsSeen,
+  whyNotGreen,
+} from "../../src/domain/index.ts";
+import { everyPage } from "../../src/engine/end.ts";
+import { resultsOf } from "../../src/engine/work.ts";
+import { awaited, ending, followed } from "../../src/report/index.ts";
+import type { Answer } from "./false-claude.ts";
+import { exampleOf } from "./lines.ts";
+
+const AT = "2026-12-27T10:00:00.000Z";
+export const lineAt = (n: number, one: LineContent) => ({ n, at: AT, ...one }) as Line;
+
+/** The actions whose lines depend on something else than the script. */
+type Outside = "launch" | "compare" | "judge" | "test" | "look-up" | "ask" | "put-back";
+type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
+export type World = (action: Of<Outside>, now: State, lines: readonly Line[]) => readonly LineContent[];
+
+export const PUT_BACK: LineContent = {
+  kind: "noted",
+  what: "put-back",
+  text: "put back",
+  kept: "refs/runizer/x",
+};
+
+/** Nothing of a run is committed unless its last reader, after its last change, had nothing against it. */
+function mustBeAccepted(run: Run): void {
+  const { complete, checks } = run;
+  assert.equal(run.accepted.verification?.result["outcome"], "pass");
+  assert.equal(complete?.problem, null);
+  for (const { id } of resultsOf(run).needs?.statements.K ?? [])
+    assert.ok(["yes", "already-true"].includes(checks[id] ?? ""), `${id}: ${checks[id]}`);
+}
+
+/** Plays from these lines, that it adds to, to the end. `most`: how many launches it may take, a question asked giving more. */
+export function play(lines: Line[], world: World, most: number): State {
+  for (;;) {
+    const state = stateAfter(lines);
+    assert.ok(state);
+    const action = decide(state, resultsOf);
+    if (!action) return state;
+    assert.ok(
+      state.launches <= most + 40 * state.questions,
+      `${state.launches} launches, ${state.questions} questions`,
+    );
+    const now = moving(state);
+    if (action.do === "commit" && now.what === "run") mustBeAccepted(now);
+    for (const one of linesOf(action, now, lines, world)) lines.push(lineAt(lines.length + 1, one));
+  }
+}
+
+function linesOf(action: Action, now: State, lines: readonly Line[], world: World): readonly LineContent[] {
+  switch (action.do) {
+    case "write":
+    case "branch":
+    case "commit":
+      return [action.line];
+    case "pause":
+      return [
+        { ...exampleOf("paused"), reason: action.reason, text: action.text },
+        { ...exampleOf("resumed"), after: "pause" },
+      ];
+    case "begin":
+      return [{ ...exampleOf("state"), run: action.run, commit: "c1", why: "its-turn" } as LineOf<"state">];
+    default:
+      return world(action, now, lines);
+  }
+}
+
+/** The project of the stories, as `Project` makes it. */
+const AT_START: Readonly<Record<string, string>> = {
+  "src/total.js": "export const total = (prices) => prices.reduce((sum, price) => sum + price, 0);\n",
+  "test/total.test.js": 'test("total of nothing")\ntest("total of one price")\n',
+};
+/** `red`: the tests that fail once its files are written. Nothing else is run: a test is a name in a file of tests. */
+export type Told = Answer & { readonly red?: readonly string[] };
+
+export interface Played {
+  readonly lines: readonly Line[];
+  /** All its pages, by their names. */
+  readonly pages: ReadonlyMap<string, string>;
+  /** What the human reads on the screen, down to the end. */
+  readonly said: string;
+  /** What each launch was given to start from. */
+  readonly launches: readonly {
+    readonly activity: Activity;
+    readonly attempt: number;
+    readonly now: State;
+    readonly results: Results;
+  }[];
+  /** `activity attempt`, one for each launch. */
+  readonly launched: readonly string[];
+  /** Why the script refused what a launch gave. */
+  readonly errors: readonly string[];
+}
+
+interface Game {
+  readonly what?: "run" | "wave";
+  readonly need?: string;
+  readonly profile?: "LOW" | "HIGH";
+  /** Nobody gave the test command: agents look for it. */
+  readonly untold?: boolean;
+  /** What is wrong in the first pass of a test command. */
+  readonly broken?: Partial<TestsSeen>;
+}
+/**
+ * The agents answer one launch after the other, as in a story: a launch without an answer gives no result.
+ */
+export function played(
+  { what = "run", need = "The total is wrong", profile = "LOW", untold, broken }: Game,
+  ...told: readonly Told[]
+): Played {
+  const example = exampleOf("created");
+  const { settings } = example;
+  const test = untold ? [] : settings.test;
+  const created: LineContent = { ...example, what, need, settings: { ...settings, profile, test } };
+  const lines: Line[] = [lineAt(1, created)];
+  const launches: Played["launches"][number][] = [];
+  const passes = new Map<string, ReturnType<typeof pass>>();
+  const asked: string[] = [];
+  let now_there = { files: new Map(Object.entries(AT_START)), red: [] as readonly string[] };
+  /** As the code of the run found it. */
+  let before = now_there;
+  let last: Told = {};
+
+  const names = () =>
+    [...now_there.files].flatMap(([path, text]) =>
+      path.startsWith("test/") ? [...text.matchAll(/^test\("([^"]+)"/gm)].map((one) => one[1] ?? "") : [],
+    );
+  const pass = () => ({
+    passed: names().filter((one) => !now_there.red.includes(one)),
+    failed: names().filter((one) => now_there.red.includes(one)),
+    words: "",
+  });
+
+  const world: World = (action, now, all) => {
+    switch (action.do) {
+      case "launch": {
+        const { launch, activity, attempt, why } = action;
+        launches.push({ activity, attempt, now, results: resultsOf(now) });
+        last = told[launches.length - 1] ?? {};
+        const may_change = activity === "task" || activity === "light-work";
+        if (may_change && now.what === "run" && !now.began) before = now_there;
+        if (may_change && last.files) {
+          const files = new Map(now_there.files);
+          for (const [path, text] of Object.entries(last.files))
+            if (text === null) files.delete(path);
+            else files.set(path, text);
+          now_there = { files, red: last.red ?? [] };
+        }
+        const ended = last.status ? "unavailable" : last.result === undefined ? "no-result" : "answered";
+        return [
+          { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
+          { ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
+        ];
+      }
+      case "compare": {
+        const code = now.launch?.started.may_change ?? false;
+        const [old, files] = [before.files, now_there.files];
+        const how = (path: string) => (!old.has(path) ? "added" : files.has(path) ? "changed" : "removed");
+        const changed = (code ? [...new Set([...files.keys(), ...old.keys()])] : [])
+          .filter((path) => files.get(path) !== old.get(path))
+          .map((path) => ({ path, how: how(path) }) as const);
+        return [
+          {
+            ...exampleOf("changed"),
+            launch: action.launch,
+            files: changed,
+            count: changed.length,
+            undone: false,
+            saved: null,
+          },
+        ];
+      }
+      case "judge": {
+        const { launch, activity } = action;
+        const answer = (question: string) => answersIn(all).find((one) => one.opened.question === question);
+        const said = judge(activity, last.result, resultsOf(now), {
+          need,
+          textOf: (path) => now_there.files.get(path),
+          answerOf: (question) => {
+            const one = answer(question);
+            return one && decided(one);
+          },
+          known: now.known,
+          closed: () => false,
+        });
+        const errors = "errors" in said ? said.errors : [];
+        const instead = "instead" in said ? { instead: said.instead } : {};
+        const judged = {
+          ...exampleOf("judged"),
+          launches: [launch],
+          passed: errors.length === 0,
+          errors,
+          ...instead,
+        };
+        return "returned" in said
+          ? [judged, { kind: "accepted", launch, activity, result: said.result }]
+          : [judged];
+      }
+      case "test": {
+        const { tests, scope, names: which } = action;
+        const seen = pass();
+        passes.set(tests, seen);
+        const first = scope === "complete" && !now.known;
+        const wrong = whyNotGreen({ ...{ exit: 0, reported: true }, ...seen, ...broken });
+        return [
+          { kind: "tests-started", tests, scope, names: [...which], restore: "x" },
+          {
+            ...{ ...exampleOf("tests-ended"), tests, passed: seen.passed.length, failed: seen.failed.length },
+            seen: which.filter((name) => seen.passed.includes(name)),
+            samples: scope === "complete" ? [sampleOf(seen.passed)] : [],
+            ...(first && !wrong ? { known: { red: [], unstable: [] } } : {}),
+            problem: scope !== "complete" ? null : now.known ? newlyRed(seen.failed, now.known) : wrong,
+          },
+        ];
+      }
+      case "look-up": {
+        const { check, tests } = action;
+        const answer = saidBy(passes.get(tests), check.name, now.state === "closing");
+        return [{ kind: "checked", check: check.id, answer, proof: `test: ${check.test}` }];
+      }
+      case "put-back":
+        now_there = before;
+        return [PUT_BACK];
+      case "ask": {
+        const { question } = action.line;
+        const line = { ...action.line, files: "x" };
+        const waits = [...all, lineAt(all.length + 1, line)];
+        const state = stateAfter(waits);
+        assert.ok(state && isAsking(moving(state)));
+        asked.push(awaited(state, waits));
+        const option = "give-up";
+        return [
+          line,
+          { kind: "question-closed", question, option, words: null, by: "typed" },
+          { ...exampleOf("resumed"), after: "answer" },
+        ];
+      }
+    }
+  };
+  const state = play(lines, world, 70);
+  assert.ok(isOver(state));
+  const shown = lines.flatMap((one) => followed(one) ?? []);
+  return {
+    ...{ lines, launches, pages: everyPage(lines, state, resultsOf) },
+    launched: launches.map((one) => `${one.activity} ${one.attempt}`),
+    said: [...shown, ...asked, ending(state, lines, null, "")].join("\n"),
+    errors: lines.flatMap((one) => (one.kind === "judged" ? one.errors : [])),
+  };
+}

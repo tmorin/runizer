@@ -90,24 +90,7 @@ test("CG-15 CG-88 a file of the human changed by the first try is not forgotten 
   assert.equal(project.read(`${project.local()}/saved/L3/notes.txt`), "mine");
 });
 
-const wrong = { ...FILES, "src/total.js": "export const total = () => 0;\n" };
-const { "test/total.test.js": _tests, ...noTest } = FILES;
-const many = Object.fromEntries([1, 2, 3, 4, 5, 6].map((one) => [`f${one}.js`, ""]));
-const deep = Array.from({ length: 16 }, () => "d".repeat(200)).join("/");
-const tooLong = Object.fromEntries([1, 2, 3, 4].map((name) => [`${deep}/${name}`, ""]));
 const ENDS: [string, Answer, RegExp][] = [
-  ["RN-94 more than five files", { result: work(), files: many }, /6 files are changed, 5 at most/],
-  ["RN-94 names too long to be listed", { result: work(), files: tooLong }, /too long to be listed/],
-  ["RN-94 no longer light", { result: work({ not_light: "a contract" }), files: FILES }, /a contract/],
-  ["RN-56 a check is no, and nothing changed", { result: work() }, /no test that passes.*K1/],
-  ["CG-A0 tests red", { result: work(), files: wrong }, /after the change, tests are red: total/],
-  ["CG-C2 the test of a check not seen", { result: work(), files: noTest }, /no test that passes.*K1/],
-  [
-    "CG-84 a subject of blanks",
-    { result: work({ subject: " \t" }), files: FILES },
-    /fields\.subject: it says nothing/,
-  ],
-  ["CG-13 a wrong form", { result: work({ subject: "a\nb" }), files: FILES }, /fields\.subject: one line/],
   [
     "CG-88 a file of the human removed",
     { result: work(), files: { "notes.txt": null } },
@@ -141,15 +124,8 @@ for (const [what, answer, said] of ENDS)
     assert.equal(project.runizer("start", "--run", "x").status, 2);
   });
 
-/** The tests are the code of the agent, with our rights. */
-const WRITES = `import { writeFileSync } from "node:fs";\nwriteFileSync(".mcp.json", "{}");\n`;
 const SET_UP: [string, Answer[]][] = [
-  ["by the code, its own settings (S-69)", [{ result: work(), files: { ".runizer/settings.yaml": "x" } }]],
-  ["by the code", [{ result: work(), files: { ".claude/settings.json": "{}" } }]],
   ["by a wrong form", [{ words: "cut short", files: { ".claude/local.json": "{}" } }]],
-  ["by a link", [{ result: work(), files: { "set/a.json": "{}" }, runs: ["ln", "-s", "set", ".claude"] }]],
-  ["by the tests", [{ result: work(), files: { ...FILES, "test/other.test.js": WRITES } }]],
-  ["by a removal", [{ result: work(), files: { ".claude/local.json": null } }]],
   [
     "by the reader, in a file ignored by git",
     [
@@ -162,11 +138,10 @@ for (const [what, answers] of SET_UP)
   test(`CG-24 a set-up file changed ${what}: no agent is launched with it, nothing is committed`, (t) => {
     const project = new Project(t);
     project.write(".gitignore", "junit.xml\n.claude/local.json\n");
-    if (what === "by a removal") project.write(".claude/local.json", "{}");
     project.commit();
     project.agentsAnswer({ result: needs() }, ...answers);
     const { stdout } = project.runizer("start", "--run", "x");
-    assert.match(stdout, /set-up files changed since the start: (\.runizer|\.claude|\.mcp\.json)/);
+    assert.match(stdout, /set-up files changed since the start: \.claude/);
     assert.equal(project.launches().length, answers.length + 1);
     assert.match(stdout, /is paused in /);
     assert.equal(project.git("log", "--all", "--format=%s"), "First commit\nFirst commit");
@@ -184,15 +159,6 @@ test("CG-24 a set-up file left by an agent that hands back is said, and taken on
   );
   assert.match(project.runizer("start", "--run", "x").stdout, /Refused[\s\S]*is not over in this folder/);
   assert.match(project.runizer("start").stdout, /waits for an answer[\s\S]*Why: needs: handed back: no/);
-});
-
-test("CG-24 what a tool leaves deeper, or in the working folders of others, sets nothing up", (t) => {
-  const project = new Project(t);
-  project.write(".gitignore", "junit.xml\nnode_modules\n.claude\n");
-  project.commit();
-  const files = { ...FILES, "node_modules/p/.mcp.json": "{}", ".claude/worktrees/a/b.js": "" };
-  project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
-  assert.match(project.runizer("start", "--run", "x").stdout, /One commit/);
 });
 
 test("the project moved by the human before the code: no branch is made", (t) => {

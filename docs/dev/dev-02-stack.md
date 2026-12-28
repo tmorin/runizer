@@ -65,5 +65,5 @@ src/agents/guides/  the guides, made from docs/spec/guides by a script, without 
                     before the tests and before the package is built; not in git
 test/<piece>/       tests of a piece, same folders as src/
 test/stories/       whole program, with the false harness
-test/tools/         false harness, simulated model
+test/tools/         false harness, simulated model, player of a work in memory
 ```

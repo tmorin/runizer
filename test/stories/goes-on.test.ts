@@ -4,7 +4,7 @@ import { cpSync, existsSync, readFileSync, renameSync, rmSync, utimesSync, write
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import { hook, page } from "../tools/ends.ts";
+import { hook, letItWrite, page, writesLate } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
 import { ROADMAP, run } from "../tools/wave.ts";
@@ -14,9 +14,9 @@ const KILLS = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lo
 const killed = (then = "true") => ["sh", "-c", `${KILLS}; ${then}`];
 const count = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind).length;
 
-test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, and another one finishes its work @common", (t) => {
+test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, and another one finishes its work @common", async (t) => {
   const project = new Project(t);
-  const runs = killed("(sleep 3; echo late > src/total.js) & sleep 30");
+  const runs = killed(`${writesLate("src/total.js")} & sleep 30`);
   project.agentsAnswer(
     { result: needs() },
     { files: { "src/total.js": "half" }, runs },
@@ -27,7 +27,6 @@ test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, a
   assert.equal(first.status, 4);
   assert.match(first.stdout, /stopped in code\. `runizer start`, without a need, goes on with it/);
 
-  const begun = Date.now();
   const second = project.runizer("start");
   assert.equal(second.status, 0, second.stdout + second.stderr);
   assert.match(second.stdout, /goes on\.\n[\s\S]*Done\.\nOne commit/);
@@ -36,7 +35,7 @@ test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, a
   assert.match(brief, /Another agent had begun this same work[\s\S]*- "src\/total\.js", changed/);
   assert.match(page(project), /Stopped once before the end, then gone on\. What L2 had used is not known\./);
   assert.equal(count(project, "resumed"), 1);
-  while (Date.now() - begun < 3500) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  await letItWrite(project);
   assert.equal(project.read("src/total.js"), FILES["src/total.js"]);
   assert.equal(project.held(), null);
 });
@@ -89,15 +88,14 @@ test("CG-06 two starts at once on a work that was cut: one goes on with it, and 
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
 });
 
-test("CG-16 EN-32 in a wave too, what a run that was cut left alive is ended", (t) => {
+test("CG-16 EN-32 in a wave too, what a run that was cut left alive is ended", async (t) => {
   const project = new Project(t);
   const [asked, wrote] = run("one");
-  const runs = killed("(sleep 3; echo late > src/one.js) & sleep 30");
+  const runs = killed(`${writesLate("src/one.js")} & sleep 30`);
   project.agentsAnswer(...ROADMAP, asked, { runs }, wrote, ...run("one").slice(2));
   assert.equal(project.wave().status, 4);
-  const begun = Date.now();
   project.runizer("start");
-  while (Date.now() - begun < 3500) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  await letItWrite(project);
   assert.equal(project.git("show", "HEAD:src/one.js"), wrote.files?.["src/one.js"]?.trim());
   assert.equal(project.read("src/one.js"), wrote.files?.["src/one.js"]);
 });

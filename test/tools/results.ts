@@ -72,6 +72,11 @@ export const verdict = (other: object = {}) => ({
   fields: { answers: [] },
   ...other,
 });
+/** What a reader of the change finds. */
+export const F = {
+  ...{ type: "F", id: "F1", text: "A negative price is wrong", from: [], place: "src/total.js:1" },
+  ...{ severity: "serious", status: "open" },
+};
 /** The three answers of a run that goes well. */
 export const ALL_WELL = [{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }];
 
@@ -90,6 +95,17 @@ export const PLAN_OF_RUN = {
   planning: PLAN_EXAMPLES.planning,
   "review-plan": { ...PLAN_EXAMPLES["review-plan"], outcome: "pass", statements: [] as object[] },
 };
+const [T1, T2] = PLAN_EXAMPLES.planning.statements;
+/** The same planning, its two tasks being a little different. */
+export const planned = (one: object, other: object = {}) => ({
+  result: {
+    ...PLAN_OF_RUN.planning,
+    statements: [
+      { ...T1, ...one },
+      { ...T2, ...other },
+    ],
+  },
+});
 
 export const NEED = "let users export their invoices";
 const { findings, cause, objective, solution, roadmap } = EXAMPLES;

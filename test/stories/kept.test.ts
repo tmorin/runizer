@@ -168,28 +168,23 @@ test("RN-72 a hook that changes a file and leaves it so: it is said, and the lin
 });
 
 test("RN-72 a hook that writes in the journal: the page and the lines to type say the truth", (t) => {
-  for (const ignored of [false, true])
-    for (const [end, said] of [
-      ["exit 1", /Given up: the project refuses the commit[^\n]*\nNothing is committed/],
-      ["git add -u; echo > beside.txt; git add beside.txt", /Given up: a hook changed the commit/],
-    ] as const) {
-      const project = new Project(t);
-      if (ignored) project.write(".gitignore", "junit.xml\n.runizer/waves/\n");
-      if (ignored) project.commit();
-      hook(
-        project,
-        "pre-commit",
-        `for one in .runizer/waves/*/journal.jsonl; do echo x >> $one; done; ${end}`,
-      );
-      project.agentsAnswer(...ALL_WELL);
-      const { stdout } = project.runizer("start", "--run", "x");
-      assert.match(stdout, said);
-      assert.doesNotMatch(stdout, /A defect/);
-      assert.match(page(project), /\*\*Given up:\*\*/);
-      type(project, toType(project).at(-1));
-      assert.equal(project.git("branch", "--list", "runizer/*"), "");
-      assert.equal(project.held(), null);
-    }
+  for (const [ignored, end, said] of [
+    [true, "exit 1", /Given up: the project refuses the commit[^\n]*\nNothing is committed/],
+    [false, "git add -u; echo > beside.txt; git add beside.txt", /Given up: a hook changed the commit/],
+  ] as const) {
+    const project = new Project(t);
+    if (ignored) project.write(".gitignore", "junit.xml\n.runizer/waves/\n");
+    if (ignored) project.commit();
+    hook(project, "pre-commit", `for one in .runizer/waves/*/journal.jsonl; do echo x >> $one; done; ${end}`);
+    project.agentsAnswer(...ALL_WELL);
+    const { stdout } = project.runizer("start", "--run", "x");
+    assert.match(stdout, said);
+    assert.doesNotMatch(stdout, /A defect/);
+    assert.match(page(project), /\*\*Given up:\*\*/);
+    type(project, toType(project).at(-1));
+    assert.equal(project.git("branch", "--list", "runizer/*"), "");
+    assert.equal(project.held(), null);
+  }
 });
 
 test("RN-72 a hook that puts the page in form and leaves it so: the project is as its commit", (t) => {

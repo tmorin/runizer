@@ -49,3 +49,40 @@ export const observed = (...answers: object[]): Answer => ({
   result: { ...EXAMPLES.observation, fields: { answers, to_try: ["Open the page, and choose Export"] } },
 });
 export const END: readonly Answer[] = [observed(), { result: PASS }];
+
+type Seen = Readonly<Record<string, object>>;
+/** The answers of the steps, some criteria being seen in another way, and the roadmap being another one. */
+export const steps = (see: Seen, other: object = roadmap): Answer[] =>
+  ROADMAP.map(({ result }) => {
+    if (result === roadmap) return { result: other };
+    if (result !== objective) return { result };
+    const statements = objective.statements.map((one) =>
+      "id" in one && see[String(one.id)] ? { ...one, see: see[String(one.id)] } : one,
+    );
+    return { result: { ...objective, statements } };
+  });
+/** C2, of the last run, is seen by reading. */
+export const C2_READ = { C2: { read: "src/three.js", why: "no test opens a page" } };
+/** The same criteria, all promised by one run: what the closing does is seen in half the time. */
+const from = ["C1", "C2", "C4"];
+const by_three = { test: testOf("three") };
+export const SHORT = steps(
+  { ...C2_READ, C1: by_three, C4: by_three },
+  { ...roadmap, statements: [{ ...roadmap.statements[0], from }] },
+);
+const fields = { run_form: "light", files: [] };
+export const ONLY: readonly [Answer, Answer, Answer] = [
+  { result: needs({ statements: [{ ...K, from, see: by_three }], fields }) },
+  run("three")[1],
+  run("three")[2],
+];
+
+/** r03 does not need r02; r04 does. */
+export const FOUR = ROADMAP.map(({ result }) => {
+  if (result !== roadmap) return { result };
+  const [r01, r02, r03] = roadmap.statements;
+  const after = (run: string) => [{ run, why: "its file" }];
+  const r04 = { ...r03, id: "r04", from: [], after: after("r02") };
+  return { result: { ...roadmap, statements: [r01, r02, { ...r03, after: after("r01") }, r04] } };
+});
+export const NO = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };

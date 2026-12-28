@@ -2,21 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import {
-  type Action,
   type Activity,
-  decide,
   isOver,
   judge,
   type Line,
-  type LineContent,
   type LineOf,
-  moving,
-  type Run,
   type State,
   stateAfter,
 } from "../../src/domain/index.ts";
 import { resultsOf } from "../../src/engine/work.ts";
 import { exampleOf } from "../tools/lines.ts";
+import { lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
 import { needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
 import { objective, PASS, ROADMAP, roadmap, run as runOf } from "../tools/wave.ts";
 
@@ -114,81 +110,70 @@ interface Game {
 }
 
 /** What the engine and the agents would write for this action. */
-function lineOf(action: Action, now: State, chance: () => number, { full, wrong }: Game): LineContent[] {
-  const is = (what: keyof Game["wrong"]) => chance() < wrong[what];
-  switch (action.do) {
-    case "write":
-      return [action.line];
-    case "pause":
-      return [
-        { ...exampleOf("paused"), reason: action.reason, text: action.text },
-        { ...exampleOf("resumed"), after: "pause" },
-      ];
-    case "ask": {
-      const { question, options } = action.line;
-      // Whoever answers "go on" for ever never ends: that is theirs.
-      const taken = now.questions < 2 && chance() < 0.5 ? options[0] : options.at(-1);
-      return [
-        { ...action.line, files: "x" },
-        { kind: "question-closed", question, option: taken?.id ?? "", words: null, by: "typed" },
-        { ...exampleOf("resumed"), after: "answer" },
-      ];
+const worldOf =
+  ({ full, wrong }: Game, chance: () => number): World =>
+  (action, now) => {
+    const is = (what: keyof Game["wrong"]) => chance() < wrong[what];
+    switch (action.do) {
+      case "ask": {
+        const { question, options } = action.line;
+        // Whoever answers "go on" for ever never ends: that is theirs.
+        const taken = now.questions < 2 && chance() < 0.5 ? options[0] : options.at(-1);
+        return [
+          { ...action.line, files: "x" },
+          { kind: "question-closed", question, option: taken?.id ?? "", words: null, by: "typed" },
+          { ...exampleOf("resumed"), after: "answer" },
+        ];
+      }
+      case "put-back":
+        return [PUT_BACK];
+      case "launch": {
+        const { launch, activity, attempt, why } = action;
+        const may_change = ["task", "light-work"].includes(activity);
+        const ended = is("harness") ? "unavailable" : is("form") ? "no-result" : "answered";
+        return [
+          { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
+          { ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
+        ];
+      }
+      case "compare": {
+        const code = now.launch?.started.may_change ?? false;
+        const files = Array.from({ length: is("files") ? 6 : 1 }, (_, index) => `src/${index}.js`);
+        const of = (all: readonly string[]) => all.map((path) => ({ path, how: "changed" as const }));
+        const seen = { files: of(code ? files : []), count: code ? files.length : 0 };
+        return [{ ...exampleOf("changed"), launch: action.launch, ...seen }];
+      }
+      case "judge": {
+        const { launch, activity } = action;
+        const passed = !is("form");
+        const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
+        if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
+        const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
+        if (activity === "diagnosis") mustBeRight(result, now);
+        // Cut between the two lines, it is judged again, and written once (EN-37).
+        const once = now.launch?.judged ? [] : [judged];
+        return passed ? [...once, { kind: "accepted", launch, activity, result }] : once;
+      }
+      case "test": {
+        const { tests, scope, names } = action;
+        const problem = now.known && scope === "complete" && is("red") ? "tests are red: a" : null;
+        const first = now.known ? {} : { known: { red: ["old"], unstable: [] } };
+        return [
+          { kind: "tests-started", tests, scope, names: [...names], restore: "x" },
+          {
+            ...exampleOf("tests-ended"),
+            ...{ tests, seen: names.filter(() => scope === "sample" || !is("check")), problem },
+            ...(scope === "complete" ? first : {}),
+          },
+        ];
+      }
+      case "look-up": {
+        const closing = now.state === "closing";
+        const answer = closing ? (is("check") ? "no" : "yes") : is("check") ? "already-true" : "not-yet";
+        return [{ kind: "checked", check: action.check.id, answer, proof: "test: x" }];
+      }
     }
-    case "branch":
-      return [action.line];
-    case "commit":
-      return [action.line];
-    case "begin":
-      return [{ ...exampleOf("state"), run: action.run, commit: "c1", why: "its-turn" } as LineOf<"state">];
-    case "put-back":
-      return [{ kind: "noted", what: "put-back", text: "put back" } as LineContent];
-    case "launch": {
-      const { launch, activity, attempt, why } = action;
-      const may_change = ["task", "light-work"].includes(activity);
-      const ended = is("harness") ? "unavailable" : is("form") ? "no-result" : "answered";
-      return [
-        { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
-        { ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
-      ];
-    }
-    case "compare": {
-      const code = now.launch?.started.may_change ?? false;
-      const files = Array.from({ length: is("files") ? 6 : 1 }, (_, index) => `src/${index}.js`);
-      const of = (all: readonly string[]) => all.map((path) => ({ path, how: "changed" as const }));
-      const seen = { files: of(code ? files : []), count: code ? files.length : 0 };
-      return [{ ...exampleOf("changed"), launch: action.launch, ...seen }];
-    }
-    case "judge": {
-      const { launch, activity } = action;
-      const passed = !is("form");
-      const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
-      if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
-      const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
-      if (activity === "diagnosis") mustBeRight(result, now);
-      // Cut between the two lines, it is judged again, and written once (EN-37).
-      const once = now.launch?.judged ? [] : [judged];
-      return passed ? [...once, { kind: "accepted", launch, activity, result }] : once;
-    }
-    case "test": {
-      const { tests, scope, names } = action;
-      const problem = now.known && scope === "complete" && is("red") ? "tests are red: a" : null;
-      const first = now.known ? {} : { known: { red: ["old"], unstable: [] } };
-      return [
-        { kind: "tests-started", tests, scope, names: [...names], restore: "x" },
-        {
-          ...exampleOf("tests-ended"),
-          ...{ tests, seen: names.filter(() => scope === "sample" || !is("check")), problem },
-          ...(scope === "complete" ? first : {}),
-        },
-      ];
-    }
-    case "look-up": {
-      const closing = now.state === "closing";
-      const answer = closing ? (is("check") ? "no" : "yes") : is("check") ? "already-true" : "not-yet";
-      return [{ kind: "checked", check: action.check.id, answer, proof: "test: x" }];
-    }
-  }
-}
+  };
 
 /** What chance says is what the script would accept. */
 function mustBeRight(result: object, now: State): void {
@@ -196,33 +181,10 @@ function mustBeRight(result: object, now: State): void {
   assert.ok("returned" in said, JSON.stringify(said));
 }
 
-/** Nothing of a run is committed unless its last reader, after its last change, had nothing against it. */
-function mustBeAccepted(run: Run): void {
-  const { complete, checks } = run;
-  assert.equal(run.accepted.verification?.result["outcome"], "pass");
-  assert.equal(complete?.problem, null);
-  for (const { id } of resultsOf(run).needs?.statements.K ?? [])
-    assert.ok(["yes", "already-true"].includes(checks[id] ?? ""), `${id}: ${checks[id]}`);
-}
-
 /** Plays the game from these lines, that it adds to, to its end. */
 function play(what: "run" | "wave", game: Game, chance: () => number, lines: Line[] = []): State {
-  const add = (one: LineContent) =>
-    lines.push({ n: lines.length + 1, at: "2026-12-27T10:00:00.000Z", ...one } as Line);
-  if (lines.length === 0) add({ ...exampleOf("created"), what });
-  for (;;) {
-    const state = stateAfter(lines);
-    assert.ok(state);
-    const action = decide(state, resultsOf);
-    if (!action) return state;
-    assert.ok(
-      state.launches <= (what === "run" ? 45 : 70) + 40 * state.questions,
-      `${state.launches} launches, ${state.questions} questions`,
-    );
-    const now = moving(state);
-    if (action.do === "commit" && now.what === "run") mustBeAccepted(now);
-    for (const one of lineOf(action, now, chance, game)) add(one);
-  }
+  if (lines.length === 0) lines.push(lineAt(1, { ...exampleOf("created"), what }));
+  return playIn(lines, worldOf(game, chance), what === "run" ? 45 : 70);
 }
 
 /** What a game has accepted, and the states that it went through: the same, whatever the stops. */
@@ -245,7 +207,7 @@ test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same 
     for (let at = 1; at < whole.length; at += 1) {
       const before = stateAfter(whole.slice(0, at));
       if (!before || isOver(before)) continue;
-      const after = { n: at + 1, at: "2026-12-27T10:00:00.000Z", ...exampleOf("resumed") } as Line;
+      const after = lineAt(at + 1, exampleOf("resumed"));
       const cut = [...whole.slice(0, at), after];
       play(what, game, never, cut);
       assert.deepEqual(gist(cut), gist(whole), `${what}, cut after line ${at}: ${whole[at - 1]?.kind}`);

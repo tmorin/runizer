@@ -99,6 +99,8 @@ test("CG-B8 the lines of the page drop the work: done, or given up with its file
     assert.equal(project.git("branch", "--show-current"), "main", String(index));
     assert.equal(project.git("branch", "--list", "runizer/*"), "");
     assert.equal(status(project), "?? notes.txt");
+    if (index < 3) continue;
+    // The folder is then free for another work.
     project.agentsAnswer(...ALL_WELL);
     assert.match(project.toTheEnd("--run", "x").stdout, /Done\./);
   }

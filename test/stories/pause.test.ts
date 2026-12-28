@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import { hook } from "../tools/ends.ts";
+import { hook, letItWrite, writesLate } from "../tools/ends.ts";
 import { PROGRAM, Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
 
@@ -16,7 +16,7 @@ const until = async (project: Project, kind: string, times = 1) => {
 test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `status` says it, `start` goes on @common", async (t) => {
   const project = new Project(t);
   project.write("deeper/notes.txt", "mine");
-  const runs = ["sh", "-c", "(sleep 12; echo late > src/total.js) & sleep 30"];
+  const runs = ["sh", "-c", `${writesLate("src/total.js")} & sleep 30`];
   project.agentsAnswer(
     { result: needs() },
     { files: { "src/total.js": "half" }, runs },
@@ -47,7 +47,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
   assert.equal(again.status, 2);
   assert.match(again.stdout, /CG-B4[\s\S]*does not move, stopped in code[\s\S]*runizer start, without/);
 
-  while (Date.now() - begun < 12_500) await wait(50);
+  await letItWrite(project);
   assert.equal(project.read("src/total.js"), "half");
   const second = project.runizer("start");
   assert.equal(second.status, 0, second.stdout);
@@ -57,7 +57,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
 
 test("CG-93 a commit under way ends first, and the work with it", async (t) => {
   const project = new Project(t);
-  hook(project, "pre-commit", "touch .git/begun; sleep 4");
+  hook(project, "pre-commit", "touch .git/begun; sleep 2");
   project.agentsAnswer(...ALL_WELL);
   const first = project.runizerLeft("start", "--run", NEED);
   while (!project.has(".git/begun")) await wait(20);

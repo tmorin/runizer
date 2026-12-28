@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { chmodSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import type { Project } from "./project.ts";
 
 export const page = (project: Project, name = "result") =>
@@ -15,4 +16,11 @@ export const type = (project: Project, line = "false") =>
 export const hook = (project: Project, name: string, text: string) => {
   project.write(`.git/hooks/${name}`, `#!/bin/sh\n${text}\n`);
   chmodSync(join(project.top, ".git/hooks", name), 0o755);
+};
+/** What an agent leaves alive: it writes in a file as soon as the test lets it, and not after a delay to wait for. */
+export const writesLate = (path: string) =>
+  `(while [ -d .git ] && [ ! -e .git/go ]; do sleep 0.05; done; echo late > ${path})`;
+export const letItWrite = async (project: Project) => {
+  project.write(".git/go", "");
+  await wait(500);
 };
