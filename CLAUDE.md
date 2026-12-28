@@ -20,8 +20,13 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 
 - `docs/CLAUDE.md` says which document holds what, and which one wins.
 - Node 24 or 26. When which tests run:
-  - `npm run check` (types, format, the common paths): after each change, about 2 minutes. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
-  - `npm run check:all` (every test): once before a batch of changes is pushed.
+  - `npm run check` (types, format, the common paths): after each change, about a minute. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
+  - `npm run check:all` (every test): once before a batch of changes is pushed. It fails past 6 minutes: then a test is made cheaper or removed, the limit is not raised.
+- A test is added only when it earns its time:
+  - it names the bug that it catches, and after a fix it fails without the fix;
+  - a decision of the script is tested in memory (`test/engine/`, `test/domain/`); a story runs programs only for what only a program shows: git, processes, files;
+  - one test for each branch: a variation of a branch already tested is not another test;
+  - a reader does not ask for the test of a case that cannot happen.
 - `spikes/llm-sim/` is a simulated model, for tests without tokens. Nothing of `spikes/` enters the product.
 - The artifact "Runizer in brief" is the file `docs/vision.html` itself: it is updated from it, never by hand.
 

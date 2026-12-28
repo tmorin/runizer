@@ -21,7 +21,7 @@
     "test": "npm run guides && node --test --test-concurrency=4 \"test/**/*.test.ts\"",
     "test:common": "npm run guides && node --test \"test/!(stories)/*.test.ts\" && node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "check": "npm run types && npm run lint && npm run test:common",
-    "check:all": "npm run types && npm run lint && npm test",
+    "check:all": "npm run types && npm run lint && timeout 360 npm test",
     "build": "npm run guides && rm -rf dist && tsc -p tsconfig.build.json"
   },
   "dependencies": {

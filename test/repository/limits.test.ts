@@ -340,5 +340,5 @@ test("DR-23 PR-18 the checks on GitHub run all, with no secret, no right to writ
     assert.ok(flow.includes(`- run: ${command}\n`));
   assert.match(flow, /^ +part: \[1, 2, 3, 4\]$/m);
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
-  assert.equal(scripts["check:all"], "npm run types && npm run lint && npm test");
+  assert.equal(scripts["check:all"], "npm run types && npm run lint && timeout 360 npm test");
 });
