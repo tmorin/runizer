@@ -23,6 +23,8 @@ interface Game {
   readonly ends: RegExp;
   /** What the human answers, one question after the other: the last one again if there are more. */
   readonly said?: readonly string[];
+  /** Typed once the work is paused, instead of `start`; again, if it was cut before it was written. */
+  readonly closed?: boolean;
   readonly prepare?: (project: Project) => void;
 }
 
@@ -48,7 +50,20 @@ const ASKS = [
   { ...HANDED_BACK, files: { "src/one.js": "x", "src/total.js": "x" } },
   { result: ASK },
 ];
+/** Writes its work, then lacks a right. */
+const LACKS = {
+  files: WORK?.files,
+  words: "I may not",
+  refused: [{ tool_name: "Bash", tool_input: { command: "make" } }],
+};
 const GAMES: Readonly<Record<string, Game>> = {
+  "a run that is closed once it is paused": {
+    form: ["--run"],
+    page: "result.md",
+    ends: /closed by the human/,
+    closed: true,
+    answers: [NEEDS, LACKS, LACKS, LACKS] as Answer[],
+  },
   "a small run": { form: ["--run"], page: "result.md", ends: /^\*\*Done/m, ...REWRITES },
   "a commit that a hook refuses": {
     form: ["--run"],
@@ -85,7 +100,7 @@ async function goesAway(project: Project) {
 async function played(
   project: Project,
   folder: string,
-  { form, said: options = ["give-up"] }: Game,
+  { form, said: options = ["give-up"], closed }: Game,
   at: readonly number[],
   away = false,
 ) {
@@ -93,12 +108,15 @@ async function played(
   rmSync(join(folder, "seen"), { force: true });
   let said = "";
   let asked = "";
+  let closing = false;
   for (let times = 1; times <= 8; times += 1) {
     if (times === 2 && away) await goesAway(project);
     const begun = project.runs().length > 0 || project.held() !== null;
-    const child = asked
+    const child: ReturnType<Project["runizerLeft"]> = asked
       ? project.runizerLeft("answer", asked, options[Number(asked.slice(2)) - 1] ?? "give-up")
-      : project.runizerLeft("start", ...(begun ? [] : [...form, NEED]));
+      : closing
+        ? project.runizerLeft("close")
+        : project.runizerLeft("start", ...(begun ? [] : [...form, NEED]));
     child.stdout.setEncoding("utf8").on("data", (part) => {
       said += part;
     });
@@ -112,7 +130,11 @@ async function played(
     const [exit] = await once(child, "close");
     asked = / waits for an answer, [\s\S]*^(q-\d+): /m.exec(last)?.[1] ?? "";
     if (asked) continue;
-    if (exit === 0 && / is paused /.test(last)) continue;
+    if (exit === 0 && / is paused /.test(last)) {
+      closing = closed === true;
+      continue;
+    }
+    closing = false;
     if (exit === 0) return { times, said };
     // Cut before the first line, or just after the last one: there is nothing to go on with.
     if (exit === 2 && /Nothing to go on with/.test(said) && project.runs().length > 0) return { times, said };
