@@ -65,7 +65,7 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
   [
     "HA-20 no result",
     { words: "All is done!" },
-    /needs, asked twice, gave no result; and no direction.*\n[\s\S]*program said:\n {2}All is done!/,
+    /needs, asked twice, gave no result \(whole in raw\/L\d+\/output\.jsonl\); and no direction.*\n[\s\S]*program said:\n {2}All is done!/,
   ],
   [
     "CG-B9 a right missing",

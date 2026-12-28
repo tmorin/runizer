@@ -181,12 +181,22 @@ export async function saveStaged(top: string, saved: string): Promise<void> {
   const list = async (...options: string[]) =>
     (await said(top, "diff", "--name-only", "-z", ...options)).split("\0").filter(Boolean);
   const staged = new Set(await list("--cached", "--diff-filter=d"));
-  for (const path of (await list()).filter((one) => staged.has(one))) {
+  const lost = (await list()).filter((one) => staged.has(one));
+  if (lost.length > 0) newFolder(top, saved);
+  for (const path of lost) {
     const args = ["cat-file", "blob", `:0:${path}`];
     const ended = await git(top, args);
     words(args, ended);
     writeAs("file", join(saved, path), ended.bytes, USUAL.file);
   }
+}
+
+/** Copies in `saved` what these files hold now, those behind a link left out; says how many. */
+export function saveAsNow(top: string, paths: readonly string[], saved: string): number {
+  const there = found(top, paths);
+  if (there.length > 0) newFolder(top, saved);
+  for (const { path } of there) copy(join(top, path), join(saved, path));
+  return there.length;
 }
 
 /** The names that a point holds. */

@@ -1,5 +1,5 @@
 // What somebody changed in the folder while the work was stopped: left alone, or taken in the work (CG-89, CG-90).
-import { join, relative } from "node:path";
+import { relative } from "node:path";
 import {
   filesAtStop,
   goesOnWith,
@@ -10,8 +10,15 @@ import {
   type Results,
   type State,
 } from "../domain/index.ts";
-import { copy, kindOf } from "../files/index.ts";
-import { between, changedSince, ignoredBy, type Point, takePoint, withThose } from "../workspace/index.ts";
+import {
+  between,
+  changedSince,
+  ignoredBy,
+  type Point,
+  saveAsNow,
+  takePoint,
+  withThose,
+} from "../workspace/index.ts";
 import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpNames } from "./compare.ts";
 
 /** What differs from the files at the stop. A cut left none: what differs then is undone (CG-89, CG-90). */
@@ -70,9 +77,7 @@ export async function sortOut(
   }
   // As they are taken: an agent may write over them (CG-8A).
   const copies = journal.copiesOf(`taken-${lines.at(-1)?.n}`);
-  const there = touched.filter((path) => kindOf(join(top, path)));
-  for (const path of there) copy(join(top, path), join(copies, path));
-  const copied = there.length > 0 ? `; a copy is in ${relative(top, copies)}` : "";
+  const copied = saveAsNow(top, touched, copies) > 0 ? `; a copy is in ${relative(top, copies)}` : "";
   const restore = from && (await withThose(top, from, now, writes ? left : all));
   return {
     restore,

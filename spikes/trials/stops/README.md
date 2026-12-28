@@ -73,4 +73,4 @@ Seen also:
 
 - The human gave words and no option: the assistant chose `a`, and said so.
 - The assistant took `start` with the need, not `--run`: a wave. The two prepared answers, written for a run, served the first step of the wave.
-- Once the trial's wrapper refused a launch, Runizer read it as an agent that gave no result, twice, and asked a question. Why the agent failed is in the raw output only, not in the question. To look at: a harness that refuses should pause the work (CG-92).
+- Once the trial's wrapper refused a launch, Runizer read it as an agent that gave no result, twice, and asked a question that did not say where to read why; it now names the file. That refusal came from the wrapper, not from Claude Code: a quota, a login or a busy server said by Claude Code still pauses (CG-92).

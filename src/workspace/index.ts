@@ -32,6 +32,7 @@ export {
   type Point,
   putBack,
   saveAsBefore,
+  saveAsNow,
   saveStaged,
   takePoint,
   withThose,

@@ -11,7 +11,15 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { changedSince, putBack, saveAsBefore, setAside, takePoint } from "../../src/workspace/index.ts";
+import {
+  changedSince,
+  putBack,
+  saveAsBefore,
+  saveAsNow,
+  saveStaged,
+  setAside,
+  takePoint,
+} from "../../src/workspace/index.ts";
 import { Project } from "../tools/project.ts";
 
 const HOW = { a: "added", c: "changed", r: "removed" } as const;
@@ -201,4 +209,21 @@ test("WV-51 what a run made goes in git: the files, the index and the branch of 
   // The name is taken by something else: nothing is lost, the caller keeps its copy.
   project.write("src/total.js", "changed again");
   assert.equal(await setAside(project.top, "refs/runizer/w/r02", paths, "why"), null);
+});
+
+test("CG-8A a link planted where the copies go, or above a file, leads no copy out of the project", async (t) => {
+  const project = new Project(t);
+  const outside = new Project(t);
+  const saved = join(project.top, ".runizer/local/saved");
+  project.write("README.md", "staged");
+  project.git("add", "README.md");
+  project.write("README.md", "on disk");
+  outside.write("x.txt", "of somebody else");
+  symlinkSync(outside.top, join(project.top, "away"));
+  assert.equal(saveAsNow(project.top, ["away/x.txt"], saved), 0);
+  project.write(".runizer/local/keep", "");
+  symlinkSync(join(outside.top, "new"), saved);
+  await assert.rejects(saveStaged(project.top, saved), /none can be kept/);
+  assert.throws(() => saveAsNow(project.top, ["README.md"], saved), /none can be kept/);
+  assert.ok(!existsSync(join(outside.top, "new")));
 });

@@ -255,7 +255,9 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
       : launch(state, activity, started.attempt, "malformed");
   const missing = rightMissing(ended);
   if (ended.ended === "no-result")
-    return missing ? halted(state, "right-missing", missing) : onceMore("no-result", "no result");
+    return missing
+      ? halted(state, "right-missing", missing)
+      : onceMore("no-result", `no result (whole in raw/${name}/output.jsonl)`);
   if (!judged) return { do: "judge", launch: name, activity };
   if (!judged.passed) return onceMore("malformed", `a wrong result: ${judged.errors.join("; ")}`);
   // A stop between this line and that of the result: it is judged again (EN-37).
