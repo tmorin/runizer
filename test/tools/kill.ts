@@ -1,5 +1,6 @@
 // Loaded before the working process (`--import`), and by nothing else: it kills it at the moment asked, as a crash would (DR-12).
-// STOPS names a folder: `asked.json` holds the moments, one for each process that starts: below zero, it is asked to pause there (CG-93); `seen` gets one mark for each moment.
+// STOPS names a folder. `asked.json` holds the moments still to come, each a pattern: the one that reaches the first is
+// killed there, or asked to pause when it begins with `pause ` (CG-93); `a then b` waits for `a`, then for `b`.
 import childProcess from "node:child_process";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -11,18 +12,21 @@ const READS =
 
 const folder = process.env["STOPS"];
 if (folder && /\/engine\/main\.[jt]s$/.test(process.argv[1] ?? "")) {
-  const { openSync, readFileSync, writeFileSync, writeSync } = fs;
-  const seen = openSync(join(folder, "seen"), "a");
-  const [asked = 0, ...left]: number[] = JSON.parse(readFileSync(join(folder, "asked.json"), "utf8"));
-  writeFileSync(join(folder, "asked.json"), JSON.stringify(left));
-  const at = Math.abs(asked);
-  const pauses = asked < 0;
-  let count = 0;
-  /** `half`: what may be done of it before the end. */
+  const { readFileSync, writeFileSync, writeSync } = fs;
+  const [asked = "", ...later]: string[] = JSON.parse(readFileSync(join(folder, "asked.json"), "utf8"));
+  const pauses = asked.startsWith("pause ");
+  const steps = asked
+    .replace(/^pause /, "")
+    .split(" then ")
+    .filter(Boolean)
+    .map((one) => new RegExp(one));
   const moment = (name: string, half?: () => unknown): void => {
-    count += 1;
-    writeSync(seen, `${name}\n`);
-    if (count !== at) return;
+    // A file written beside, before it takes its name: the same as before the whole.
+    if (/\.[0-9a-f]{8}$/.test(name)) return;
+    if (!steps[0]?.test(name)) return;
+    steps.shift();
+    if (steps.length > 0) return;
+    writeFileSync(join(folder, "asked.json"), JSON.stringify(later));
     if (pauses) {
       process.kill(process.pid, "SIGTERM");
       return;
@@ -31,31 +35,25 @@ if (folder && /\/engine\/main\.[jt]s$/.test(process.argv[1] ?? "")) {
     process.kill(process.pid, "SIGKILL");
     for (;;);
   };
-  type Changes =
-    "writeFileSync" | "renameSync" | "linkSync" | "rmSync" | "symlinkSync" | "copyFileSync" | "cpSync";
-  const all: readonly Changes[] = [
-    ...([
-      "writeFileSync",
-      "renameSync",
-      "linkSync",
-      "rmSync",
-      "symlinkSync",
-      "copyFileSync",
-      "cpSync",
-    ] as const),
-  ];
   const patched = fs as unknown as Record<string, (...args: unknown[]) => unknown>;
-  for (const name of all) {
+  const second = ["renameSync", "linkSync", "copyFileSync", "cpSync", "symlinkSync"];
+  for (const name of ["writeFileSync", "rmSync", ...second]) {
     const real = patched[name]?.bind(fs);
     patched[name] = (...args) => {
-      moment(name);
+      // A line of the journal is promised in `next.json` before it is written: the moment before the line is before that.
+      const text = String(args[1]);
+      const row = /^\{"length":\d+,"hash"/.test(text) ? JSON.parse(JSON.parse(text).row) : null;
+      const what = row
+        ? ["line", row.kind, row.of, row.to].filter(Boolean).join(" ")
+        : `${name} ${args[second.includes(name) ? 1 : 0]}`;
+      moment(what);
       return real?.(...args);
     };
   }
-  // A line of the journal: before it, then in its middle.
+  // A line of the journal, in its middle.
   patched["writeSync"] = (file, bytes) => {
-    moment("append");
-    moment("half a line", () => writeSync(file as number, (bytes as Buffer).subarray(0, 40)));
+    const kind = /"kind":"([^"]*)"/.exec(String(bytes).slice(0, 200))?.[1];
+    moment(`half ${kind}`, () => writeSync(file as number, (bytes as Buffer).subarray(0, 40)));
     return writeSync(file as number, bytes as Buffer);
   };
   // A program: before it, then once it has begun.

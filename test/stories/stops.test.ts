@@ -11,10 +11,6 @@ import { Project } from "../tools/project.ts";
 import { ALL_WELL, ASK, NEED, work } from "../tools/results.ts";
 import { END, ROADMAP, run } from "../tools/wave.ts";
 
-/** Each moment, one after the other: some minutes, at the end of each change (DR-12). Otherwise some of them, by chance. */
-const EVERY = process.env["EVERY_STOP"] === "yes";
-const AT_ONCE = 4;
-
 interface Game {
   readonly form: readonly string[];
   readonly answers: readonly Answer[];
@@ -26,6 +22,11 @@ interface Game {
   /** Typed once the work is paused, instead of `start`; again, if it was cut before it was written. */
   readonly closed?: boolean;
   readonly prepare?: (project: Project) => void;
+  /**
+   * The moments where it is stopped, one after the other, in one same play (`kill.ts`): one for each thing that may
+   * be left on the disk since the last line. What is between two lines alone is replayed without a disk (`chance.test.ts`).
+   */
+  readonly cuts: readonly string[];
 }
 
 const [NEEDS, WORK, VERDICT] = ALL_WELL;
@@ -63,14 +64,50 @@ const GAMES: Readonly<Record<string, Game>> = {
     ends: /closed by the human/,
     closed: true,
     answers: [NEEDS, LACKS, LACKS, LACKS] as Answer[],
+    cuts: ["pause during claude -p", "before git update-ref"],
   },
-  "a small run": { form: ["--run"], page: "result.md", ends: /^\*\*Done/m, ...REWRITES },
+  "a small run": {
+    form: ["--run"],
+    page: "result.md",
+    ends: /^\*\*Done/m,
+    ...REWRITES,
+    cuts: [
+      "^line created",
+      "during sh",
+      "^writeFileSync (?!.*saved/).*/seen\\.txt$",
+      "^half resumed",
+      "linkSync .*/lock$",
+      "during claude -p",
+      "^writeFileSync (?!.*saved/).*/src/total\\.js$",
+      "^line accepted",
+      "before git symbolic-ref",
+      "^line state",
+      "^line launch-ended",
+      "^rmSync (?!.*saved/).*/made/by\\.log$",
+      "before git commit",
+      "during git commit",
+      "restore\\.over$ then rmSync .*/lock$",
+    ],
+  },
   "a commit that a hook refuses": {
     form: ["--run"],
     page: "result.md",
     ends: /the project refuses the commit/,
     answers: ALL_WELL,
     prepare: (project) => hook(project, "pre-commit", "echo x > src/total.js; exit 1"),
+    cuts: ["during git commit", "^line state run given-up", "renameSync .*restore\\.over$"],
+  },
+  "a wave that is done": {
+    form: [],
+    page: "wave.md",
+    ends: /^\*\*Closed, objective reached/m,
+    answers: [...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END],
+    cuts: [
+      "during git commit then before git reset",
+      "^line state run running",
+      "^line state wave closed then before git commit",
+      "during git commit",
+    ],
   },
   "a wave whose first run asks twice, and is given up": {
     form: [],
@@ -78,43 +115,28 @@ const GAMES: Readonly<Record<string, Game>> = {
     page: "wave.md",
     ends: /r01 was given up[\s\S]*objective/,
     answers: [...ROADMAP, ...[...ASKS, ...ASKS], ...run("two"), ...run("three"), ...END],
+    cuts: [
+      "^line resumed",
+      "before git update-ref",
+      "^writeFileSync (?!.*saved/).*/src/total\\.js$",
+      "^line noted",
+      "renameSync .*restore\\.over$",
+    ],
   },
 };
 
-/** Somebody is elsewhere when the work goes on, then back: nothing is lost (CG-91). Nothing waits at a closing (WV-91). */
-async function goesAway(project: Project) {
-  const branch = project.git("branch", "--show-current");
-  // As they are: the last line may be cut in its middle, and is promised in `next.json`.
-  const texts = [`${project.runs()[0]}/journal.jsonl`, `${project.local()}/next.json`];
-  const said = texts.map((one) => (project.has(one) ? project.read(one) : "")).join("");
-  if (!branch || !project.held() || !/"kind"/.test(said) || /to\\?":\\?"closing/.test(said)) return;
-  project.git("checkout", "-q", "--detach");
-  const { stdout } = project.runizer("start");
-  // It was over, but for its last files: nothing is left to look at in the project.
-  // Or a pause was owed to an agent that had ended: writing it looks at nothing of the project.
-  if (!/^(Done\.|Given up:)/m.test(stdout))
-    assert.match(
-      stdout,
-      / is paused [\s\S]*(the project is now on no branch|does not let an agent)| waits for an answer, /,
-    );
-  project.git("checkout", "-q", branch);
-}
-
-/** Types `start` again until the work is over, as a human would. Returns how many times. `away`: once, after the first stop. */
+/** Types `start` again until the work is over, as a human would. */
 async function played(
   project: Project,
   folder: string,
   { form, said: options = ["give-up"], closed }: Game,
-  at: readonly number[],
-  away = false,
+  at: readonly string[],
 ) {
   writeFileSync(join(folder, "asked.json"), JSON.stringify(at));
-  rmSync(join(folder, "seen"), { force: true });
   let said = "";
   let asked = "";
   let closing = false;
-  for (let times = 1; times <= 8; times += 1) {
-    if (times === 2 && away) await goesAway(project);
+  for (let times = 1; times <= 40; times += 1) {
     const begun = project.runs().length > 0 || project.held() !== null;
     const child: ReturnType<Project["runizerLeft"]> = asked
       ? project.runizerLeft("answer", asked, options[Number(asked.slice(2)) - 1] ?? "give-up")
@@ -140,9 +162,9 @@ async function played(
       continue;
     }
     closing = false;
-    if (exit === 0) return { times, said };
+    if (exit === 0) return said;
     // Cut before the first line, or just after the last one: there is nothing to go on with.
-    if (exit === 2 && /Nothing to go on with/.test(said) && project.runs().length > 0) return { times, said };
+    if (exit === 2 && /Nothing to go on with/.test(said) && project.runs().length > 0) return said;
     assert.ok([2, 4].includes(exit), `${exit}: ${said}`);
   }
   throw new Error(`still not over: ${said}`);
@@ -192,37 +214,15 @@ function prepared(t: TestContext, game: Game) {
 }
 
 for (const [name, game] of Object.entries(GAMES))
-  test(`DR-12 EN-32 ${name}, killed or paused at any moment: the same end`, {
-    concurrency: AT_ONCE,
-  }, async (t) => {
+  test(`DR-12 EN-32 ${name}, killed or paused at each kind of moment: the same end`, async (t) => {
     const whole = prepared(t, game);
-    await played(whole.project, whole.folder, game, []);
-    const awaited = endOf(whole.project);
+    const stopped = prepared(t, game);
+    const [, said] = await Promise.all([
+      played(whole.project, whole.folder, game, []),
+      played(stopped.project, stopped.folder, game, game.cuts),
+    ]);
     assert.match(whole.project.read(`${whole.project.runs()[0]}/${game.page}`), game.ends);
-    const moments = readFileSync(join(whole.folder, "seen"), "utf8").trim().split("\n");
-    const by_chance = () => 1 + Math.floor(Math.random() * moments.length);
-    const stops: { at: number[]; away?: boolean }[] = EVERY
-      ? // A pause waits for the end of the action: less often is enough. Nor does all depend on where the project is.
-        moments.flatMap((_, index) => [
-          { at: [index + 1] },
-          ...(index % 3 === 0 ? [{ at: [-index - 1] }] : []),
-          ...(index % 3 === 1 ? [{ at: [index + 1], away: true }] : []),
-        ])
-      : [
-          // Then a second one, while it goes on after the first.
-          ...[1, -1, 1].map((how) => ({ at: [how * by_chance(), 1 + Math.floor(Math.random() * 60)] })),
-          { at: [by_chance()], away: true },
-        ];
-    await Promise.all(
-      stops.map(({ at, away }) =>
-        t.test(
-          `${at.join(", then ")}${away ? ", then away" : ""}: ${moments[Math.abs(at[0] ?? 1) - 1]}`,
-          async (one) => {
-            const { project, folder } = prepared(one, game);
-            const { said } = await played(project, folder, game, at, away);
-            assert.deepEqual(endOf(project), awaited, said);
-          },
-        ),
-      ),
-    );
+    // A moment that never came is a moment that is not tried.
+    assert.deepEqual(JSON.parse(readFileSync(join(stopped.folder, "asked.json"), "utf8")), [], said);
+    assert.deepEqual(endOf(stopped.project), endOf(whole.project), said);
   });

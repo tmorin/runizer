@@ -69,7 +69,7 @@ One change, one reading by a fresh agent, one commit (DR-20, DR-21). The program
 | 6 | **`close`.** The closing of the wave says what is reached; a run alone is given up. What was not finished is kept aside in git | CG-B4, WV-13 | SC-10, "stop everything" |
 | 7 | **The texts for an assistant:** pass the question on, never choose for the human; what to do after a stop | CG-BA | trial 2 |
 
-**The hardest is change 1,** and it holds the version: 2 to 6 are ways to stop, that all go on by it. The kills are a script with the false harness, played whole at the end of **each** change, as each one adds kinds of lines; a part of them, taken by chance, is in the ordinary checks.
+**The hardest is change 1,** and it holds the version: 2 to 6 are ways to stop, that all go on by it. The kills are a script with the false harness, one for each kind of thing left on the disk (DR-12); a change that adds one brings its cut.
 
 **Removed on the way:** the causes that close a wave and only have to be put right; those left of this list go with the questions (change 4); the start refused "until the lock is removed by hand", with its advice; the page that says "given up, and here is the question".
 

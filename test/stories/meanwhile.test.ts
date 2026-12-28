@@ -7,7 +7,6 @@ import {
   lstatSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   rmSync,
   symlinkSync,
   utimesSync,
@@ -314,34 +313,23 @@ test("CG-88 a `close` typed on another branch forgets nothing: what the human ch
 test("CG-88 cut between two actions: what the human changes then is compared all the same, and no test takes it for its own", (t) => {
   const stops = mkdtempSync(join(tmpdir(), "runizer-between-"));
   t.after(() => rmSync(stops, { recursive: true }));
-  const cut = (at: number) => {
-    const project = new Project(t);
-    project.write("README.md", "The shop\n");
-    project.commit();
-    project.agentsAnswer(ASKED ?? {}, WROTE ?? {}, READ ?? {});
-    writeFileSync(join(stops, "asked.json"), JSON.stringify([at]));
-    rmSync(join(stops, "seen"), { force: true });
-    project.env["STOPS"] = stops;
-    project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/kill.ts")}`;
-    project.runizer("start", "--run", NEED);
-    return project;
-  };
-  cut(0);
-  // Just after the code is accepted: neither a launch nor tests are under way. The moments before the last pass are tried.
-  const seen = readFileSync(join(stops, "seen"), "utf8").trim().split("\n");
-  let at = seen.lastIndexOf("before sh ");
-  let project = cut(at);
-  // As text: a line may be cut in its middle.
-  const between = () => {
-    const path = `${project.runs()[0]}/journal.jsonl`;
-    const last = (project.has(path) ? project.read(path) : "").split("\n").filter(Boolean).at(-1) ?? "";
-    return /"kind":"accepted".*"activity":"light-work".*\}$/.test(last);
-  };
-  while (!between() && at > 1) {
-    at -= 1;
-    project = cut(at);
-  }
-  assert.ok(between(), "no stop between the code and its tests");
+  const project = new Project(t);
+  project.write("README.md", "The shop\n");
+  project.commit();
+  project.agentsAnswer(ASKED ?? {}, WROTE ?? {}, READ ?? {});
+  // Just after the code is accepted: neither a launch nor tests are under way.
+  const at = "^line accepted then ^line accepted then ^line tests-started";
+  writeFileSync(join(stops, "asked.json"), JSON.stringify([at]));
+  project.env["STOPS"] = stops;
+  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/kill.ts")}`;
+  project.runizer("start", "--run", NEED);
+  assert.deepEqual(
+    project
+      .journal()
+      .slice(-2)
+      .map((one) => one["activity"] ?? one.kind),
+    ["light-work", "state"],
+  );
   const before = Date.now() / 1000 - 600;
   utimesSync(join(project.top, ".runizer/local/lock"), before, before);
   add(project, "README.md");

@@ -22,7 +22,6 @@
     "test:common": "npm run guides && node --test \"test/!(stories)/*.test.ts\" && node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "check": "npm run types && npm run lint && npm run test:common",
     "check:all": "npm run types && npm run lint && npm test",
-    "check:stops": "EVERY_STOP=yes node --test --test-timeout=7000000 test/stories/stops.test.ts test/stories/cross.test.ts",
     "build": "npm run guides && rm -rf dist && tsc -p tsconfig.build.json"
   },
   "dependencies": {

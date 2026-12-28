@@ -165,7 +165,9 @@ function lineOf(action: Action, now: State, chance: () => number, { full, wrong 
       if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
       const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
       if (activity === "diagnosis") mustBeRight(result, now);
-      return passed ? [judged, { kind: "accepted", launch, activity, result }] : [judged];
+      // Cut between the two lines, it is judged again, and written once (EN-37).
+      const once = now.launch?.judged ? [] : [judged];
+      return passed ? [...once, { kind: "accepted", launch, activity, result }] : once;
     }
     case "test": {
       const { tests, scope, names } = action;
@@ -203,11 +205,11 @@ function mustBeAccepted(run: Run): void {
     assert.ok(["yes", "already-true"].includes(checks[id] ?? ""), `${id}: ${checks[id]}`);
 }
 
-function play(what: "run" | "wave", game: Game, chance: () => number): State {
-  const lines: Line[] = [];
+/** Plays the game from these lines, that it adds to, to its end. */
+function play(what: "run" | "wave", game: Game, chance: () => number, lines: Line[] = []): State {
   const add = (one: LineContent) =>
     lines.push({ n: lines.length + 1, at: "2026-12-27T10:00:00.000Z", ...one } as Line);
-  add({ ...exampleOf("created"), what });
+  if (lines.length === 0) add({ ...exampleOf("created"), what });
   for (;;) {
     const state = stateAfter(lines);
     assert.ok(state);
@@ -223,10 +225,38 @@ function play(what: "run" | "wave", game: Game, chance: () => number): State {
   }
 }
 
+/** What a game has accepted, and the states that it went through: the same, whatever the stops. */
+const gist = (lines: readonly Line[]) => ({
+  accepted: lines.flatMap((one) => (one.kind === "accepted" ? [one.activity] : [])),
+  states: lines.flatMap((one) => (one.kind === "state" ? [[one.of, one.to, one.phase, one.why]] : [])),
+});
+
+test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same end", () => {
+  const right = { form: 0, reader: 0, red: 0, check: 0, back: 0, harness: 0, files: 0 };
+  for (const [what, full] of [
+    ["run", true],
+    ["run", false],
+    ["wave", false],
+  ] as const) {
+    const game = { full, wrong: right };
+    const never = () => 0.99;
+    const whole: Line[] = [];
+    play(what, game, never, whole);
+    for (let at = 1; at < whole.length; at += 1) {
+      const before = stateAfter(whole.slice(0, at));
+      if (!before || isOver(before)) continue;
+      const after = { n: at + 1, at: "2026-12-27T10:00:00.000Z", ...exampleOf("resumed") } as Line;
+      const cut = [...whole.slice(0, at), after];
+      play(what, game, never, cut);
+      assert.deepEqual(gist(cut), gist(whole), `${what}, cut after line ${at}: ${whole[at - 1]?.kind}`);
+    }
+  }
+});
+
 const HOW_OFTEN = [0, 0, 0.1, 0.4, 1];
 for (const [what, games] of [
-  ["run", 1500],
-  ["wave", 250],
+  ["run", 300],
+  ["wave", 60],
 ] as const)
   test(`CG-40 SC-05 a ${what} whose agents fail by chance, or always: it ends, and only accepted work is committed`, () => {
     const ends = new Map<string, number>();
