@@ -130,7 +130,7 @@ test("CG-07 FM-53 what an agent puts beside the journal is taken out, and stops 
   const runs = ["sh", "-c", "cd .runizer/waves/* && echo > wave.md && mkdir strange"];
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs }, { result: verdict() });
   const { stdout } = project.runizer("start", "--run", "x");
-  assert.match(stdout, /where strange, wave\.md was put, was changed by something else/);
+  assert.match(stdout, /where strange, wave\.md was put \(moved to [^)]*\), was changed by something else/);
   assert.deepEqual(readdirSync(join(project.top, project.runs()[0] ?? "")), ["journal.jsonl"]);
 });
 

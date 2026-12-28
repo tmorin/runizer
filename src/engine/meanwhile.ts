@@ -23,9 +23,14 @@ export async function changedMeanwhile({ top, journal, last_sign }: Begun, state
   // Elsewhere, the files are not those of this work.
   if (!from || (await movedSince(top, work))) return [];
   const names = (await changedSince(top, from)).map((one) => one.path);
-  // The program gives a sign each minute (CG-06): one minute more, and it was dead.
+  return stop ? names : writtenDead(top, last_sign, names);
+}
+
+/** Those written when the program was dead: the human's (CG-90). */
+export function writtenDead(top: string, last_sign: string | null, paths: readonly string[]): string[] {
+  // It gives a sign each minute (CG-06): one minute more, and it was dead.
   const dead = last_sign && minutesAfter(last_sign, 2);
-  return stop ? names : names.filter((path) => dead && lastWritten(join(top, path)) > dead);
+  return paths.filter((path) => dead && lastWritten(join(top, path)) > dead);
 }
 
 /** The first stop, if several follow each other. When the project was elsewhere, its files say nothing. */

@@ -1,4 +1,5 @@
 // Loaded before the working process (`--import`): a minute that it waits for lasts no time, and the clock says that it is over (CG-92).
+import { execSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
 const MINUTE = 60_000;
@@ -11,6 +12,8 @@ const soon = (act: () => void, ms = 0) => {
   const long = ms > MINUTE / 2 && ms <= MINUTE;
   return real(
     () => {
+      // What somebody does in the folder during the first wait.
+      if (long && gone === 0 && process.env["MEANWHILE"]) execSync(process.env["MEANWHILE"]);
       if (long) {
         gone += ms;
         appendFileSync(".git/minutes", "one\n");

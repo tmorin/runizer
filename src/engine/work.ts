@@ -94,7 +94,7 @@ import {
   workOf,
 } from "../domain/index.ts";
 import { isFolder, makeFolder, readInside } from "../files/index.ts";
-import { type Journal, LONGEST_LINE, signOfLife } from "../journal/index.ts";
+import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
@@ -115,6 +115,7 @@ import {
   branchOf,
   doCompare,
   doOthers,
+  forgetSign,
   keepOurs,
   keepSetUp,
   LONGEST_WORDS,
@@ -128,7 +129,17 @@ import {
   YOURS,
 } from "./compare.ts";
 import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./end.ts";
-import { changedMeanwhile, filesAtStop, sortOut } from "./meanwhile.ts";
+import { changedMeanwhile, sortOut } from "./meanwhile.ts";
+
+/** A stop between the branch and its line: it is made, and the project is on it. */
+async function branchMade(top: string, run: State): Promise<boolean> {
+  if (run.what !== "run" || !beforeCode(run)) return false;
+  const { branch, commit } = run.created.repositories.main;
+  const at = await position(top);
+  return at.branch === branch && at.commit === commit;
+}
+const awayFromIt = async (top: string, work: State) =>
+  (await branchMade(top, work)) ? null : movedSince(top, work);
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
@@ -144,7 +155,8 @@ export async function mend(begun: Begun): Promise<boolean> {
   // Cut while it was freeing the folder: all was done, and the restore points are gone.
   if (isOver(state) && !isFolder(join(top, RESTORE))) return true;
   // Staged for a commit that was not made, a page would pass for one that is in a commit.
-  await unstage(top);
+  // Elsewhere, what is staged is not of this work.
+  if (!(await awayFromIt(top, moving(state)))) await unstage(top);
   const pages = everyPage(lines, state, resultsOf);
   const paths = [...pages.keys()].map((name) => relative(top, join(journal.kept, name)));
   const changed = await kept(top);
@@ -161,9 +173,9 @@ export async function mend(begun: Begun): Promise<boolean> {
   // One that was closed, then stopped, has still to put back what it left.
   if (!now || (isOver(now) && !(moving(now).closing && isPaused(since)))) return true;
   const work_now = moving(now);
-  const away = await movedSince(top, work_now);
-  // The files at the stop are still to be compared, once the project is back.
-  if (!begun.close && away && filesAtStop(lines) && (await pausedAway(begun, work_now))) return false;
+  const away = await awayFromIt(top, work_now);
+  // The files are still to be compared, once the project is back: the last sign of the dead one stays until then.
+  if (!begun.close && away && (await pausedAway(begun, work_now))) return false;
   const others = away ? undefined : await sortOut(begun, work_now, paths_changed, resultsOf(work_now));
   if (others === null) return false;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
@@ -173,7 +185,7 @@ export async function mend(begun: Begun): Promise<boolean> {
   );
   const taken = asked ? setUpChanged(begun) : [];
   const answered = lines.at(-1)?.kind === "question-closed";
-  const after = answered ? "answer" : isPaused(lines) ? "pause" : "cut";
+  const after = answered ? "answer" : pausedBy(lines) ? "pause" : "cut";
   journal.add({
     ...{ kind: "resumed", after, saved },
     ...(begun.close ? { close: begun.close } : {}),
@@ -181,9 +193,7 @@ export async function mend(begun: Begun): Promise<boolean> {
     ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
   // From now on, its own signs count.
-  const { last_sign: _, ...held } = begun.held;
-  begun.held = held;
-  signOfLife(top, held);
+  forgetSign(begun);
   if (taken.length > 0) begun.set_up = setUpOf(top, journal);
   keepSetUp(begun);
   return true;
@@ -200,7 +210,7 @@ export async function work(begun: Begun): Promise<void> {
     if ((isPaused(lines) || isAsking(moving(state))) && (!isOver(state) || moving(state).closing)) return;
     if (pausedBy(lines)?.reason === "harness-unavailable") {
       await sleepUnlessPaused(TRY_AGAIN_MS);
-      journal.add({ kind: "resumed", after: "pause", saved: null });
+      if (!(await mend(begun))) return;
       continue;
     }
     const action = decide(state, resultsOf);
@@ -369,10 +379,8 @@ function rewrites({ accepted, sample, tried }: State, put_back: readonly string[
 /** Nobody may have moved since the start: the code would be made on something else than what was looked at. */
 async function doBranch(begun: Begun, run: Run, { line }: Of<"branch">) {
   const { top, journal } = begun;
-  const { origin, branch, commit } = run.created.repositories.main;
-  // A stop between the branch and its line: it is made, and the project is on it.
-  const at = await position(top);
-  const made = beforeCode(run) && at.branch === branch && at.commit === commit;
+  const { origin, branch } = run.created.repositories.main;
+  const made = await branchMade(top, run);
   if (!made && (await pausedAway(begun, run))) return;
   // The runs of a wave are on one branch, which the first of them has made; a run that goes back has its own already.
   if (!made && origin !== branch && beforeCode(run)) await onNewBranch(top, branch);

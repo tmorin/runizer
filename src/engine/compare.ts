@@ -23,7 +23,7 @@ import {
   TRIES_IN,
 } from "../domain/index.ts";
 import { imprint, read, removeFolder, removeWhole, write } from "../files/index.ts";
-import { type Journal, keepLock } from "../journal/index.ts";
+import { type Journal, keepLock, signOfLife } from "../journal/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
 import {
@@ -32,6 +32,7 @@ import {
   changedSince,
   endsWith,
   ignoredBy,
+  isMerging,
   look,
   namesFollowed,
   type Point,
@@ -117,9 +118,9 @@ export async function ask(begun: Begun, line: Ask): Promise<void> {
 export const LONGEST_WORDS = 1000;
 
 /** Somebody went to another branch or commit: the work waits until the project is back. Nothing blocks a closing (WV-91). */
-export async function pausedAway(begun: Begun, state: State): Promise<boolean> {
+export async function pausedAway(begun: Begun, state: State, note = ""): Promise<boolean> {
   const moved = state.state === "closing" ? null : await movedSince(begun.top, state);
-  if (moved !== null) await pause(begun, "project-moved", moved);
+  if (moved !== null) await pause(begun, "project-moved", `${moved}${note}`);
   return moved !== null;
 }
 
@@ -129,6 +130,10 @@ export async function aboutToMove(begun: Begun, point: Point, paths: readonly st
   const n = beforePause(journal.read().lines)?.n;
   write(halfDone(top), JSON.stringify({ wave: held.wave, n, ...(await position(top)), point, paths }));
 }
+
+/** A `close` that stops here is in no line: it says so (spec-07, section 4). */
+export const untaken = ({ close }: Begun) =>
+  close ? ". `close` was not done: type it again once this is put right" : "";
 
 /** The files that the last program was moving when it was cut are as before again. Returns where the copies are, if one was made. */
 export async function undoHalfDone(begun: Begun, state: State): Promise<string | null> {
@@ -140,13 +145,31 @@ export async function undoHalfDone(begun: Begun, state: State): Promise<string |
   const at = await position(top);
   if (at.branch !== branch || at.commit !== commit) {
     if (state.state !== "closing" && state.state !== "closed")
-      await pause(begun, "project-moved", awayFrom(at, branch, commit));
+      await pause(begun, "project-moved", `${awayFrom(at, branch, commit)}${untaken(begun)}`);
     return null;
   }
   const moved = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
   const copies = journal.copiesOf(`cut-${half.n}`);
   await putBack(top, point, moved, copies);
   return moved.some((one) => one.how !== "removed") ? relative(top, copies) : null;
+}
+/** These are not put back any more, whatever was being done with them. */
+export function spare(top: string, theirs: readonly string[]): void {
+  const half = readHalfDone(read(halfDone(top)) ?? "");
+  if (half)
+    write(
+      halfDone(top),
+      JSON.stringify({ ...half, paths: half.paths.filter((one) => !theirs.includes(one)) }),
+    );
+}
+export const beingMoved = (top: string): readonly string[] =>
+  readHalfDone(read(halfDone(top)) ?? "")?.paths ?? [];
+
+/** The dates count from now on: what was written before has been looked at. */
+export function forgetSign(begun: Begun): void {
+  const { last_sign: _, ...held } = begun.held;
+  begun.held = held;
+  signOfLife(begun.top, held);
 }
 const halfDone = (top: string) => join(top, RESTORE, "half-done.json");
 
@@ -223,6 +246,7 @@ async function movedTo(
   state: State,
   commit: string | null = state.created.repositories.main.commit,
 ): Promise<string | null> {
+  if (await isMerging(top)) return "a merge is under way in the project: commit it, or `git merge --abort`";
   const now = await position(top);
   const branch = branchOf(state);
   return now.branch === branch && now.commit !== null && now.commit === commit

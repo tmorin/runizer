@@ -20,10 +20,10 @@ import {
   hashOf,
   isNoFolder,
   kindOf,
+  moveAside,
   names,
   read,
   remove,
-  removeFolder,
   write,
 } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
@@ -158,14 +158,16 @@ export class Journal {
       ? []
       : allIn(this.kept).filter((name) => !ours.some((one) => one === name || one.startsWith(`${name}/`)));
     for (const link of links) remove(link);
-    for (const name of strange) removeFolder(join(this.kept, name));
+    const whole = strange.filter((name) => !strange.some((one) => name.startsWith(`${one}/`)));
+    const aside = whole.length > 0 ? this.copiesOf("put-there") : "";
+    for (const name of whole) moveAside(join(this.kept, name), join(aside, name));
     const texts = [
       [JOURNAL, held],
       ...[...this.#pages].map(([name, { now }]) => [name, now] as const),
     ] as const;
     const other = texts.filter(([name, text]) => !this.#holds(name, text));
     for (const [name, text] of other) write(join(this.kept, name), text);
-    if (strange.length > 0) return `${this.kept}, where ${strange.join(", ")} was put,`;
+    if (whole.length > 0) return `${this.kept}, where ${whole.join(", ")} was put (moved to ${aside}),`;
     if (moved) return this.#path;
     return other.length > 0 ? other.map(([name]) => join(this.kept, name)).join(", ") : null;
   }

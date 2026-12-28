@@ -28,9 +28,14 @@ export async function position(top: string): Promise<Position> {
   };
 }
 
+/** A merge that somebody has begun and not committed: no commit of ours can be made through it. */
+export const isMerging = async (top: string): Promise<boolean> =>
+  (await git(top, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).exit === 0;
+
 /** Nothing was staged at the start (CG-83): what is staged now goes back to the files only, where it stays. */
 export async function unstage(top: string): Promise<void> {
-  await said(top, "reset", "--quiet");
+  // With a path, a merge that the human has begun is not forgotten.
+  await said(top, "reset", "--quiet", "--", ".");
 }
 
 /** Makes the branch at the current commit, and goes on it: no file moves, no hook runs. Made by a program that was cut, it is there. */

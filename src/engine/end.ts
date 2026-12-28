@@ -26,6 +26,7 @@ import {
   commit,
   kept,
   madeSince,
+  type Point,
   position,
   putBack,
   setAside,
@@ -36,17 +37,25 @@ import {
 import {
   aboutToMove,
   type Begun,
+  beingMoved,
+  branchOf,
   CHANGES,
   forgetRestore,
+  forgetSign,
   keepSetUp,
   LONGEST_WORDS,
   movedSince,
+  namesIn,
   noLonger,
+  pause,
   pausedAway,
   setUpChanged,
   setUpOf,
+  spare,
   undoHalfDone,
+  untaken,
 } from "./compare.ts";
+import { writtenDead } from "./meanwhile.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -229,12 +238,26 @@ export async function endCommit(begun: Begun, state: State, resultsOf: ResultsOf
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
   const found = await madeSince(top, from, paths, { verified, mark });
   if (found) {
-    await afterCommit(begun, found.ours);
+    // What somebody staged on another branch is theirs.
+    const here = (await position(top)).branch === branchOf(work);
+    await afterCommit(begun, found.ours, here);
     if (work.what === "run") saidOfRun(begun, found.made);
     else saidOfWave(begun, found.made);
     return null;
   }
-  if (work.what === "run" && (await pausedAway(begun, work))) return null;
+  if (work.what === "run" && (await pausedAway(begun, work, untaken(begun)))) return null;
+  // What the human wrote after the program died is neither put back nor lost without a word (CG-89).
+  if (work.what === "run") {
+    const theirs = await theirsAtCommit(begun, verified, paths);
+    if (theirs.length > 0) {
+      spare(top, theirs);
+      const text = `files of this work were changed during the stop, just before its commit: ${namesIn(begun, theirs, "taken")}. Put them back as they were, then \`start\` makes the commit; left so, the work is given up, and they stay${untaken(begun)}`;
+      // Named: from now on, what is written after this pause is looked for.
+      forgetSign(begun);
+      await pause(begun, "files-changed", text);
+      return null;
+    }
+  }
   const saved = await undoHalfDone(begun, state);
   if (work.what === "run") await makeRun(begun, work, resultsOf);
   else await makeWave(begun, work);
@@ -264,14 +287,14 @@ async function commitWith(
   return made;
 }
 
-async function afterCommit(begun: Begun, ours: readonly string[]): Promise<void> {
+async function afterCommit(begun: Begun, ours: readonly string[], here = true): Promise<void> {
   const { top, journal } = begun;
   journal.takePages();
   // Those of the works before, which this commit held.
   for (const [path, now] of setUpOf(top, journal)) if (ours.includes(path)) begun.set_up.set(path, now);
   keepSetUp(begun);
   // A hook that stages files leaves them so, whatever the commit holds.
-  await unstage(top);
+  if (here) await unstage(top);
 }
 
 /** What changed since the code was written, and is not a part of it: by somebody else, or by the tests. */
@@ -320,4 +343,15 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (state && leavesNothing(state, lines)) freeLock(top);
+}
+
+/** Changed at the commit by the human: written after the death, or removed, which no program does there. */
+async function theirsAtCommit({ top, last_sign }: Begun, point: Point, paths: readonly string[]) {
+  const changed = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
+  const half = last_sign ? beingMoved(top) : [];
+  const gone = changed
+    .filter((one) => one.how === "removed" && half.includes(one.path))
+    .map((one) => one.path);
+  const there = changed.filter((one) => one.how !== "removed").map((one) => one.path);
+  return [...writtenDead(top, last_sign, there), ...gone];
 }
