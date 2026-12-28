@@ -20,6 +20,9 @@ export interface Position {
   readonly commit: string | null;
 }
 export async function position(top: string): Promise<Position> {
+  const both = await git(top, ["rev-parse", "-q", "HEAD^{commit}", "--symbolic-full-name", "HEAD"]);
+  const [hash = "", ref = ""] = both.out.trim().split("\n");
+  if (both.exit === 0) return { branch: /^refs\/heads\/(.+)$/.exec(ref)?.[1] ?? null, commit: hash };
   const branch = await git(top, ["symbolic-ref", "--short", "-q", "HEAD"]);
   const commit = await git(top, ["rev-parse", "-q", "--verify", "HEAD^{commit}"]);
   return {

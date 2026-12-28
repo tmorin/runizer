@@ -44,8 +44,9 @@ const MODE: Record<Kind, string> = { file: "100644", program: "100755", link: "1
  * `since`: files are ignored as they were at that point. Otherwise a change of `.gitignore` would make files come and go.
  */
 export async function takePoint(top: string, since: Point | null = null): Promise<Point> {
-  const now = await ignoresNow(top);
-  const listed = since === null ? await visible(top) : await visibleAsIn(top, since, now);
+  const seen = await visible(top);
+  const now = await ignoresNow(top, seen);
+  const listed = since === null ? seen : await visibleAsIn(top, since, now, seen);
   const files = found(top, listed);
   const rights = files.flatMap(({ path, kind }) => {
     const mine = kind === "link" ? USUAL.link : rightsOf(join(top, path));
@@ -60,9 +61,11 @@ export async function takePoint(top: string, since: Point | null = null): Promis
 
 async function tree(top: string, parts: readonly (readonly [string, string, string?])[]): Promise<string> {
   const lines: string[] = [];
-  for (const [name, object, what = "040000 tree"] of parts)
-    lines.push(`${what} ${(await inRoom(top, ["rev-parse", object])).trim()}\t${name}\n`);
-  return (await inRoom(top, ["mktree"], lines.join(""))).trim();
+  for (const [name, object, what = "040000 tree"] of parts) {
+    const hash = object.includes(":") ? (await always(top, ["rev-parse", object])).trim() : object;
+    lines.push(`${what} ${hash}\t${name}\n`);
+  }
+  return (await always(top, ["mktree"], lines.join(""))).trim();
 }
 
 /** `point`, but for these files, that are as in `now`. */
@@ -92,7 +95,7 @@ export async function withThose(
 }
 const keptRights = async (top: string, rights: Iterable<readonly [string, number]>): Promise<string> => {
   const text = [...rights].map(([path, mine]) => `${mine.toString(8)} ${path}\0`).join("");
-  return (await inRoom(top, ["hash-object", "-w", "--stdin"], text)).trim();
+  return (await always(top, ["hash-object", "-w", "--stdin"], text)).trim();
 };
 
 const list = async (top: string, ...options: string[]): Promise<string[]> =>
@@ -102,11 +105,8 @@ export const namesFollowed = (top: string) => list(top, "-c");
 const visible = (top: string) => list(top, "-c", "-o", "--exclude-standard");
 
 /** The files `.gitignore`, those that git ignores too; not those of a folder where git does not go. */
-async function ignoresNow(top: string): Promise<string> {
-  const all = [
-    ...(await visible(top)),
-    ...(await list(top, "-o", "-i", "--exclude-standard", "--directory")),
-  ];
+async function ignoresNow(top: string, seen: readonly string[]): Promise<string> {
+  const all = [...seen, ...(await list(top, "-o", "-i", "--exclude-standard", "--directory"))];
   const ignores = found(
     top,
     all.filter((path) => /(^|\/)\.gitignore$/.test(path)),
@@ -118,10 +118,14 @@ async function ignoresNow(top: string): Promise<string> {
 }
 
 /** What was ignored at that point is, and nothing else; what it holds stays seen, whatever git now says of it. */
-async function visibleAsIn(top: string, since: Point, now: string): Promise<string[]> {
+async function visibleAsIn(
+  top: string,
+  since: Point,
+  now: string,
+  seen: readonly string[],
+): Promise<string[]> {
   const before = await namesIn(top, since);
-  if ((await inRoom(top, ["rev-parse", `${since}:ignores`])).trim() === now)
-    return [...(await visible(top)), ...before];
+  if ((await always(top, ["rev-parse", `${since}:ignores`])).trim() === now) return [...seen, ...before];
   const others = await list(top, "-o");
   // The files `.gitignore` of then are written apart, in a folder that git takes for the project.
   const folder = join(top, LOCAL, "restore", "ignores");
@@ -145,7 +149,7 @@ async function visibleAsIn(top: string, since: Point, now: string): Promise<stri
 /** The names that a point holds. */
 export async function namesIn(top: string, point: Point, part = "files"): Promise<string[]> {
   const args = ["ls-tree", "-r", "-z", "--name-only", `${point}:${part}`];
-  return (await inRoom(top, args)).split("\0").filter((path) => path !== "");
+  return (await always(top, args)).split("\0").filter((path) => path !== "");
 }
 
 /** We may not read it. A link is kept as a link: what it leads to is not read. */
@@ -182,9 +186,11 @@ async function treeOf(top: string, files: readonly Found[]): Promise<string> {
     kept.set(path, words(alone.args, await git(top, alone.args, { ...apart, input: alone.input })).trim());
   }
   const index = files.map(({ path, kind }) => `${MODE[kind]} ${kept.get(path)}\t${path}\0`).join("");
-  await inRoom(top, ["read-tree", "--empty"]);
-  await inRoom(top, ["update-index", "-z", "--index-info"], index);
-  return (await inRoom(top, ["write-tree"])).trim();
+  return once(top, index, async () => {
+    await inRoom(top, ["read-tree", "--empty"]);
+    await inRoom(top, ["update-index", "-z", "--index-info"], index);
+    return (await inRoom(top, ["write-tree"])).trim();
+  });
 }
 
 /** What changed on disk since then. */
@@ -193,7 +199,7 @@ export const changedSince = async (top: string, point: Point): Promise<Change[]>
 
 export async function between(top: string, point: Point, now: Point): Promise<Change[]> {
   const args = ["diff-tree", "-r", "-z", "--no-renames", "--name-status", `${point}:files`, `${now}:files`];
-  const parts = (await inRoom(top, args)).split("\0");
+  const parts = (await always(top, args)).split("\0");
   const HOW: Record<string, Change["how"]> = { A: "added", D: "removed" };
   const changes: Change[] = [];
   for (let index = 0; index + 1 < parts.length; index += 2)
@@ -287,6 +293,17 @@ const kindIn = (top: string, path: string): Kind | null =>
   behindLink(top, path) ? null : kindOf(join(top, path));
 const behindLink = (top: string, path: string): boolean =>
   path.split("/").some((_, index, parts) => index > 0 && isLink(join(top, ...parts.slice(0, index))));
+
+/** Objects of git never change: what was asked once of them, by their names, is not asked again. */
+const answers = new Map<string, string>();
+async function once(top: string, asked: string, ask: () => Promise<string>): Promise<string> {
+  const key = `${top}\0${asked}`;
+  const known = answers.get(key) ?? (await ask());
+  answers.set(key, known);
+  return known;
+}
+const always = (top: string, args: readonly string[], input = ""): Promise<string> =>
+  once(top, [...args, input].join("\0"), () => inRoom(top, args, input));
 
 async function inRoom(top: string, args: readonly string[], input = ""): Promise<string> {
   return words(args, await git(top, args, { ...(await room(top)), input }));

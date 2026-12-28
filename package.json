@@ -18,7 +18,7 @@
     "guides": "node test/tools/guides.ts",
     "types": "npm run guides && tsc",
     "lint": "biome ci --colors=off .",
-    "test": "npm run guides && node --test \"test/**/*.test.ts\"",
+    "test": "npm run guides && node --test --test-concurrency=4 \"test/**/*.test.ts\"",
     "test:common": "npm run guides && node --test \"test/!(stories)/*.test.ts\" && node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "check": "npm run types && npm run lint && npm run test:common",
     "check:all": "npm run types && npm run lint && npm test",

@@ -18,7 +18,7 @@ import type { Answer } from "./false-claude.ts";
 import { NEED } from "./results.ts";
 
 export const PROGRAM = resolve("src/cli/main.ts");
-const RUN = "node --test --test-reporter=junit --test-reporter-destination=junit.xml";
+const RUN = "node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=junit.xml";
 export const SETTINGS = `repos:
   main:
     path: .
@@ -60,6 +60,7 @@ export class Project {
       PATH: [resolve("test/tools/harness"), dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter),
       HOME: home,
       GIT_CONFIG_NOSYSTEM: "1",
+      NODE_COMPILE_CACHE: join(tmpdir(), "runizer-compiled"),
     };
     this.git("init", "-q", "-b", "main");
     this.git("config", "user.name", "A Tester");
