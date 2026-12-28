@@ -20,11 +20,11 @@ import {
   hashOf,
   isNoFolder,
   kindOf,
-  moveAside,
+  makePrivate,
+  moveAway,
   names,
   read,
   remove,
-  removeFolder,
   write,
 } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
@@ -152,7 +152,8 @@ export class Journal {
     const held = this.#held;
     if (held === undefined) return null;
     // Behind a link, all would be read and written elsewhere.
-    const links = [dirname(this.kept), this.kept, ...this.#folders()].filter(isNoFolder);
+    const above = [dirname(dirname(this.kept)), dirname(this.kept)];
+    const links = [...above, this.kept, ...this.#folders()].filter(isNoFolder);
     const moved = links.length > 0;
     const ours = [JOURNAL, ...this.#pages.keys()];
     const strange = moved
@@ -173,20 +174,16 @@ export class Journal {
     return other.length > 0 ? other.map(([name]) => join(this.kept, name)).join(", ") : null;
   }
 
-  /** Out of the folder of the wave, with a copy if one can be made: of a pipe, none can. */
+  /** Out of the folder of the wave, to where the copies are: moved, so that nothing is lost. */
   #aside(whole: readonly string[]): string {
-    // A link on the way would write the copies outside the project.
+    // A link on the way would take them outside the project.
+    const local = join(this.#top, LOCAL);
     const saved = join(this.folder, "saved");
-    for (const link of [join(this.#top, LOCAL), dirname(this.folder), this.folder, saved].filter(isNoFolder))
-      remove(link);
+    for (const link of [local, dirname(this.folder), this.folder, saved].filter(isNoFolder)) remove(link);
+    makePrivate(local);
     const place = this.copiesOf("put-there");
     if (isNoFolder(place)) remove(place);
-    for (const name of whole)
-      try {
-        moveAside(join(this.kept, name), join(place, name));
-      } catch {
-        removeFolder(join(this.kept, name));
-      }
+    for (const name of whole) moveAway(join(this.kept, name), join(place, name));
     return place;
   }
 

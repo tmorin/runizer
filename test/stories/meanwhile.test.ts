@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -365,6 +366,7 @@ test("EN-38 what cannot be copied, or a link where the copies go, does not keep 
   start(project);
   assert.deepEqual(readdirSync(away), []);
   assert.ok(!project.has(`${project.runs()[0]}/pipe`));
+  assert.ok(lstatSync(join(project.top, project.local(), "saved/put-there/pipe")).isFIFO());
   assert.equal(project.read(`${project.local()}/saved/put-there/mine.md`), "mine");
   assert.match(start(project), /Done\./);
 });

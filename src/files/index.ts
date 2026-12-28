@@ -195,6 +195,12 @@ export function removeWhole(folder: string): void {
   removeFolder(away);
 }
 
+/** As it is, whatever it is, a pipe too: nothing is read, and nothing deleted. */
+export function moveAway(from: string, to: string): void {
+  makeFolder(dirname(to));
+  renameSync(from, to);
+}
+
 /** What a folder still holds joins the copies; the place is free. */
 export function moveAside(folder: string, to: string): void {
   makeFolder(dirname(to));
