@@ -1,6 +1,17 @@
 // The human works in the folder while the work is stopped (SC-07): nothing of theirs is lost, nor committed unseen.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type TestContext, test } from "node:test";
 import { page } from "../tools/ends.ts";
@@ -342,4 +353,18 @@ test("CG-91 a merge that the human has begun on the branch of the work stops it,
   project.git("merge", "-q", "--no-ff", "--no-commit", "side");
   assert.match(start(project), /a merge is under way/);
   assert.equal(project.git("rev-parse", "MERGE_HEAD"), project.git("rev-parse", "side"));
+});
+
+test("EN-38 what cannot be copied, or a link where the copies go, does not keep the journal from being restored", (t) => {
+  const project = started(t, ASKED ?? {}, NO_RIGHT, WROTE ?? {}, READ ?? {});
+  const away = mkdtempSync(join(tmpdir(), "runizer-away-"));
+  t.after(() => rmSync(away, { recursive: true }));
+  execFileSync("mkfifo", [join(project.top, project.runs()[0] ?? "", "pipe")]);
+  project.write(`${project.runs()[0]}/mine.md`, "mine");
+  symlinkSync(away, join(project.top, project.local(), "saved"));
+  start(project);
+  assert.deepEqual(readdirSync(away), []);
+  assert.ok(!project.has(`${project.runs()[0]}/pipe`));
+  assert.equal(project.read(`${project.local()}/saved/put-there/mine.md`), "mine");
+  assert.match(start(project), /Done\./);
 });

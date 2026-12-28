@@ -24,6 +24,7 @@ import {
   names,
   read,
   remove,
+  removeFolder,
   write,
 } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
@@ -159,17 +160,34 @@ export class Journal {
       : allIn(this.kept).filter((name) => !ours.some((one) => one === name || one.startsWith(`${name}/`)));
     for (const link of links) remove(link);
     const whole = strange.filter((name) => !strange.some((one) => name.startsWith(`${one}/`)));
-    const aside = whole.length > 0 ? this.copiesOf("put-there") : "";
-    for (const name of whole) moveAside(join(this.kept, name), join(aside, name));
     const texts = [
       [JOURNAL, held],
       ...[...this.#pages].map(([name, { now }]) => [name, now] as const),
     ] as const;
     const other = texts.filter(([name, text]) => !this.#holds(name, text));
     for (const [name, text] of other) write(join(this.kept, name), text);
+    // After the journal is as it was: whatever a copy meets, it is restored already.
+    const aside = whole.length > 0 ? this.#aside(whole) : "";
     if (whole.length > 0) return `${this.kept}, where ${whole.join(", ")} was put (moved to ${aside}),`;
     if (moved) return this.#path;
     return other.length > 0 ? other.map(([name]) => join(this.kept, name)).join(", ") : null;
+  }
+
+  /** Out of the folder of the wave, with a copy if one can be made: of a pipe, none can. */
+  #aside(whole: readonly string[]): string {
+    // A link on the way would write the copies outside the project.
+    const saved = join(this.folder, "saved");
+    for (const link of [join(this.#top, LOCAL), dirname(this.folder), this.folder, saved].filter(isNoFolder))
+      remove(link);
+    const place = this.copiesOf("put-there");
+    if (isNoFolder(place)) remove(place);
+    for (const name of whole)
+      try {
+        moveAside(join(this.kept, name), join(place, name));
+      } catch {
+        removeFolder(join(this.kept, name));
+      }
+    return place;
   }
 
   /** Where the pages are, each after the one that holds it: `runs`, then `runs/r01`. */
