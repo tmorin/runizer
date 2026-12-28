@@ -27,7 +27,7 @@ const moves = (project: Project) =>
     .filter((one) => one.kind === "state")
     .map(({ to, step, why }) => [to, step, why].filter(Boolean).join(" "));
 
-test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two readers, and its page shows three runs", (t) => {
+test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two readers, and its page shows three runs @common", (t) => {
   const project = new Project(t);
   project.write("notes.txt", "mine");
   project.agentsAnswer(...all, STOP, { result: ASK });

@@ -14,7 +14,7 @@ const KILLS = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lo
 const killed = (then = "true") => ["sh", "-c", `${KILLS}; ${then}`];
 const count = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind).length;
 
-test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, and another one finishes its work", (t) => {
+test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, and another one finishes its work @common", (t) => {
   const project = new Project(t);
   const runs = killed("(sleep 3; echo late > src/total.js) & sleep 30");
   project.agentsAnswer(

@@ -152,7 +152,7 @@ const untold = (t: TestContext) => {
   return project;
 };
 
-test("CG-A0 S-181 nobody gave the test command: it is found, read, corrected, read again, and the work begins as if it was given", (t) => {
+test("CG-A0 S-181 nobody gave the test command: it is found, read, corrected, read again, and the work begins as if it was given @common", (t) => {
   const project = untold(t);
   const [first, second] = [{ ...SEARCHED, one: "npm test {test}" }, SEARCHED];
   const closed = result([{ ...refusal.statements[0], status: "closed" }], {}, "pass");

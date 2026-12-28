@@ -32,7 +32,7 @@ function leftNothing(project: Project) {
   assert.equal(project.held(), null);
 }
 
-test("SC-10 CG-B4 WV-51 a run alone that is closed leaves the folder as before it, what it made is kept aside", (t) => {
+test("SC-10 CG-B4 WV-51 a run alone that is closed leaves the folder as before it, what it made is kept aside @common", (t) => {
   const project = started(t, ASKED ?? {}, HALF);
   const { stdout, status } = project.runizer("close");
   assert.equal(status, 0);

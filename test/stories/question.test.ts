@@ -13,7 +13,7 @@ const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) =>
 };
 const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
 
-test("SC-05 CG-64 a question stops the run; its answer is a source for the agents, and is on the page", (t) => {
+test("SC-05 CG-64 a question stops the run; its answer is a source for the agents, and is on the page @common", (t) => {
   const project = asking(t, ...ALL_WELL);
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   for (const command of ["status", "start"])

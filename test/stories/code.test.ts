@@ -223,7 +223,7 @@ test("FM-31 a branch `runizer` forbids `runizer/<run>`: refused at the start, no
   assert.deepEqual(project.runs(), []);
 });
 
-test("CG-88 a file that the human makes during the run is theirs too", (t) => {
+test("CG-88 a file that the human makes during the run is theirs too @common", (t) => {
   const project = new Project(t);
   const settings = project.read(".runizer/settings.yaml");
   project.write(".runizer/settings.yaml", settings.replace(/one: "/, 'one: "echo mine > late.txt; '));

@@ -19,7 +19,10 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 ## Before a change
 
 - `docs/CLAUDE.md` says which document holds what, and which one wins.
-- `npm run check` (types, format, tests) needs Node 24 or 26.
+- Node 24 or 26. When which tests run:
+  - `npm run check` (types, format, the common paths): after each change, about 2 minutes. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
+  - `npm run check:all` (every test): once before a batch of changes is pushed.
+  - `npm run check:stops` (a kill at every moment): at the end of a version, hours long.
 - `spikes/llm-sim/` is a simulated model, for tests without tokens. Nothing of `spikes/` enters the product.
 - The artifact "Runizer in brief" is the file `docs/vision.html` itself: it is updated from it, never by hand.
 

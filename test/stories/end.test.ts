@@ -6,7 +6,7 @@ import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
 
-test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else", (t) => {
+test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else @common", (t) => {
   const project = new Project(t);
   project.write("notes.txt", "mine");
   project.write("staged.txt", "mine too");

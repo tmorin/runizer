@@ -29,7 +29,7 @@ const launched = (project: Project) =>
 const FIRST = ["needs 1", "design 1", "planning 1", "review-plan 1"];
 const CODE = ["task 1", "task 1", "verification 1"];
 
-test("RN-02 RN-40 a run that is not light is planned, read, then done task by task, with one commit", (t) => {
+test("RN-02 RN-40 a run that is not light is planned, read, then done task by task, with one commit @common", (t) => {
   const { project, said } = start(t, ...all, ...code);
   assert.match(said, /Done\.\nOne commit, on the branch /);
   assert.deepEqual(launched(project), [...FIRST, ...CODE]);
@@ -92,7 +92,7 @@ const found = (...findings: object[]) => ({
   },
 });
 
-test("RN-42 CG-32 a task whose check is not true is done once more, on its files, and knows why", (t) => {
+test("RN-42 CG-32 a task whose check is not true is done once more, on its files, and knows why @common", (t) => {
   const { project, said } = start(t, ...all, { result: task({ did: "nothing yet" }) }, ...code);
   assert.match(said, /K1: no[\s\S]*T1: refused, done again[\s\S]*Done\.\nOne commit/);
   assert.match(page(project), /^- T1: \*\*refused\*\* by the script, and done again: K1 not true$/m);

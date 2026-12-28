@@ -13,7 +13,7 @@ const until = async (project: Project, kind: string, times = 1) => {
   while (project.journal().filter((one) => one.kind === kind).length < times) await wait(20);
 };
 
-test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `status` says it, `start` goes on", async (t) => {
+test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `status` says it, `start` goes on @common", async (t) => {
   const project = new Project(t);
   project.write("deeper/notes.txt", "mine");
   const runs = ["sh", "-c", "(sleep 12; echo late > src/total.js) & sleep 30"];
