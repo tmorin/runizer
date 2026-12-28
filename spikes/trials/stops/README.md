@@ -24,3 +24,19 @@ After each one: `runizer start`, and nothing else.
 - something of the work is said to be of somebody else, or the reverse.
 
 **If the run is light,** or a cut could not be made, it is said, and nothing is played again without the agreement of the operator. Stopped at 16 launches or 4 $; a launch that was cut has no known price: 0.40 $ is counted for it.
+
+### Result (played once)
+
+**The agent that went on did not begin again.** It looked at what had changed, found the work complete, kept it, and finished. One commit; no accepted work was asked again; nothing was said to be of somebody else; after each cut, `status` said where the work had stopped and what to type.
+
+| Cut | Made | What was seen |
+| --- | --- | --- |
+| 1, in a task | yes | the program alone was killed: its agent went on writing until the next `start` ended it. The agent that went on added nothing to the files |
+| 2, in the reading | **no**: it lasted 26 s, less than the 30 s awaited | not tried |
+| 3, in a pass of tests | yes, in the check of the task, not in the pass of all the tests | the pass was made again |
+
+7 launches, 1.23 $ known, and one launch cut whose price is unknown (1.63 $ counted). A fresh agent compared the files.
+
+**One thing to know.** To see its tests fail, the agent that went on broke lines of the code and put them back. A cut during those seconds would leave broken code; the tests run after it would say so, but this trial did not try it.
+
+**What it changes:** nothing. What an agent is told of a work begun is enough here: one trial, on a small project.
