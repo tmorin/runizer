@@ -60,12 +60,19 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
 }
 
 /** After a stop, the launch and the pass without an end were cut: they are done again. */
-export function goneOn<S extends Common & Tested>(state: S): S {
-  const { launch, tests } = state;
+export function goneOn<S extends Common & Tested>(state: S, { others }: LineOf<"resumed">): S {
+  const { launch, tests, before_cut } = state;
+  const from = (restore: string) => others?.restore ?? restore;
+  const cut = tests && !tests.ended;
+  const before = cut ? tests.started.restore : before_cut;
   return {
     ...state,
-    launch: launch && !launch.ended ? { ...launch, cut: true } : launch,
-    ...(tests && !tests.ended ? { tests: null, before_cut: tests.started.restore } : {}),
+    launch: launch && {
+      ...{ ...launch, cut: launch.cut || !launch.ended },
+      started: { ...launch.started, restore: from(launch.started.restore) },
+    },
+    tests: cut ? null : tests,
+    before_cut: before === null ? null : from(before),
   };
 }
 

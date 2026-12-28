@@ -147,6 +147,7 @@ const state = z.strictObject({
 });
 
 /** What a line of the working process may hold, without `n` nor `at`. */
+const changes = z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) }));
 const contents = [
   z.strictObject({
     kind: z.literal("created"),
@@ -209,7 +210,7 @@ const contents = [
     launch: launchName,
     count,
     /** The first ones; `count` says how many there are. */
-    files: z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) })),
+    files: changes,
     /** Those that held work of the human, not committed, when a launch that may write began (CG-88). */
     yours: z.array(z.string()),
     /** Files that git ignores, written meanwhile: no copy, not in the commit. The first ones, then how many. */
@@ -286,7 +287,14 @@ const contents = [
   z.strictObject({
     kind: z.literal("paused"),
     /** Asked, or something is to be put right (CG-91). */
-    reason: z.enum(["asked", "right-missing", "project-moved", "set-up-changed", "harness-unavailable"]),
+    reason: z.enum([
+      "asked",
+      "right-missing",
+      "project-moved",
+      "set-up-changed",
+      "files-changed",
+      "harness-unavailable",
+    ]),
     /** What is to be put right. */
     text: z.string(),
     files: z.string(),
@@ -330,6 +338,18 @@ const contents = [
     saved: z.string().nullable(),
     /** The set-up files taken as the human left them (CG-24). */
     taken: z.string().optional(),
+    /** What somebody else changed meanwhile (CG-89). */
+    others: z
+      .strictObject({
+        /** The names of those that the work touches, and that are its own from now on; of those left alone. */
+        taken: z.string().nullable(),
+        left: z.string().nullable(),
+        /** As if they had been there before what was cut: it is not charged with them. */
+        restore: z.string().nullable(),
+        /** What the code changed, with them. */
+        changed: z.strictObject({ files: changes, count, after: z.string() }).nullable(),
+      })
+      .optional(),
   }),
   z.strictObject({
     kind: z.literal("noted"),

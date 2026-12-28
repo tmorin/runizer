@@ -28,7 +28,7 @@ import {
 } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
-export { freeLock, keepLock, lockOf, signOfLife, takeLock, takeOver, works } from "./lock.ts";
+export { freeLock, keepLock, lastSign, lockOf, signOfLife, takeLock, takeOver, works } from "./lock.ts";
 
 const JOURNAL = "journal.jsonl";
 

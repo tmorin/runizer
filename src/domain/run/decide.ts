@@ -203,8 +203,7 @@ function afterFiles({ changed, full }: Run): Action | null {
     return givenUp("not-light", `the work is not light after all: ${most}`);
   }
   // What follows reads the names: none may be missing.
-  if (changed.files.length < changed.count)
-    return givenUp("too-many-files", "the names of the files changed are too long to be listed");
+  if (changed.files.length < changed.count) return tooLong;
   const { yours, saved } = changed;
   if (yours.length === 0) return null;
   const kept = `as they were in ${saved}`;
@@ -217,6 +216,7 @@ function afterFiles({ changed, full }: Run): Action | null {
 /** All the tests on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
 function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const { complete, checks, before, changed } = run;
+  if (changed && changed.files.length < changed.count) return tooLong;
   const { planning } = results;
   const own = planning?.statements.T.filter((one) => !("length" in one.check)) ?? [];
   const asked = [...checksByTest(needs), ...own.flatMap((one) => checksOfTask(one, needs))];
@@ -307,3 +307,4 @@ const begins = (from: "not-started" | "running", phase: Phase, why: string): Lin
 /** The run stops there: a fresh agent, then the human, says what comes next (CG-50, CG-60). */
 const givenUp = (why: string, subject: string): LoopAction =>
   write({ kind: "state", of: "run", from: "running", to: "given-up", why, subject });
+const tooLong = givenUp("too-many-files", "the names of the files changed are too long to be listed");

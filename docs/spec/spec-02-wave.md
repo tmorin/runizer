@@ -182,7 +182,7 @@ estimated.
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch (and a second one in the project when it changed another repository, CG-8I), and the push, if any, follows each run |
-| WV-81 | S | A push refused because someone else pushed on the branch of the wave is a foreign change of its files: the wave pauses and asks (CG-89). A push that fails for another reason changes nothing: it is tried again after the next run and at the closing, then shown |
+| WV-81 | S | A push refused because someone else pushed on the branch of the wave is a foreign change of its files: the wave is paused (CG-89). A push that fails for another reason changes nothing: it is tried again after the next run and at the closing, then shown |
 | WV-82 | S | **[later]** With `exit: pull-request` and `branch: wave`, it is opened at the closing. Its text is the page of the wave |
 | WV-83 | S | **[later]** With `branch: run`, a run starts from the origin, or from the branch of the run it depends on. If it depends on several, the script joins their branches in a new one, from which the run starts; its pull request targets the origin and names those that must be merged before |
 

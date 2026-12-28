@@ -110,6 +110,7 @@ export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
   beforePause,
+  goesOnWith,
   isPaused,
   leavesNothing,
   linesOf,
@@ -121,6 +122,7 @@ export {
   stateAfter,
   stepOf,
   stopsHere,
+  stopsIn,
   type Wave,
 } from "./wave/state.ts";
 export { judgeStep, type Step } from "./wave/steps.ts";

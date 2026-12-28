@@ -8,6 +8,8 @@ import { homedir } from "node:os";
 /** The time, in UTC (FM-02). */
 export const now = (): string => new Date().toISOString();
 export const minutesAgo = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
+export const minutesAfter = (time: string, minutes: number): string =>
+  new Date(Date.parse(time) + minutes * 60_000).toISOString();
 /** As long as this program lives, which it does not make longer. */
 export const everyMinute = (act: () => void): void => void setInterval(act, 60_000).unref();
 
@@ -184,18 +186,19 @@ export async function gitLeftBy({ pid, since }: Living, most_ms: number): Promis
     await sleep(50);
   }
 }
-/** What the launches and the tests of this work left, once its process is dead (CG-16). */
-export const killLeftBy = (work: string): void => killMarked(`${work}/`, false);
+/** What the launches and the tests of this work left, once its process is dead (CG-16). Says if there was anything. */
+export const killLeftBy = (work: string): boolean => killMarked(`${work}/`, false);
 
 /** By the mark, not by the group: a program may leave its group (CG-16). Again while some are born meanwhile; not for ever:
  * the system may hold one that it does not let go. */
-function killMarked(mark: string, whole = true): void {
+function killMarked(mark: string, whole = true): boolean {
   const marked = `${MARK}=${mark}${whole ? "\0" : ""}`;
   for (let round = 0; round < 50; round += 1) {
     const left = bearers(marked);
-    if (left.length === 0) return;
+    if (left.length === 0) return round > 0;
     for (const pid of left) orGone(() => process.kill(Number(pid), "SIGKILL"));
   }
+  return true;
 }
 /** Each variable keeps the zero that ends it. */
 const environmentOf = (pid: string): string[] =>

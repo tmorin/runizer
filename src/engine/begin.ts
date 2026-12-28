@@ -21,7 +21,16 @@ import {
   whyNotAnswered,
 } from "../domain/index.ts";
 import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
-import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
+import {
+  freeLock,
+  HOW_TO_DROP,
+  Journal,
+  lastSign,
+  lockOf,
+  takeLock,
+  takeOver,
+  works,
+} from "../journal/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
@@ -61,9 +70,12 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
         type_this: `Let it end, or end it (kill ${git.join(" ")}), then start again`,
       },
     ]);
-  const held = { wave: dead.wave, ...myself() };
+  // That of the program that worked, and not of one that ended before it went on.
+  const last_sign = dead.last_sign ?? lastSign(top);
+  const held = { wave: dead.wave, ...myself(), last_sign };
   if (!takeOver(top, dead, held)) throw justTaken();
-  killLeftBy(dead.wave);
+  // What went on alone may have written since: then no date tells whose a file is.
+  const alive = killLeftBy(dead.wave);
   const lines = journal.takeUp();
   if (lines.length === 0) {
     freeLock(top);
@@ -88,7 +100,7 @@ async function goOn(place: string, answer: Given["answer"]): ReturnType<typeof b
         type_this: HOW_TO_DROP,
       },
     ]);
-  return { begun: { top, journal, held, set_up }, from: lastOf(lines) };
+  return { begun: { top, journal, held, set_up, last_sign: alive ? null : last_sign }, from: lastOf(lines) };
 }
 const GIT_AT_MOST_MS = 10_000;
 const notAnswered = (found: string) =>
@@ -135,7 +147,7 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   const held = { wave: created.id, ...myself() };
   if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
-  const begun = { top, journal, held, set_up: setUpOf(top, journal) };
+  const begun = { top, journal, held, set_up: setUpOf(top, journal), last_sign: null };
   // What a crash or a work that was dropped left there (CG-85).
   forgetRestore(top);
   keepSetUp(begun);

@@ -71,7 +71,7 @@ flowchart LR
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then the loop stops (CG-15) |
 | 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
-| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, a question is open (CG-8A, CG-89) |
+| 8 | human, project | their editor | their own changes | nobody | a file changed by the human is never lost; if it touches the work, a pause names it, and the next `start` takes it in (CG-8A, CG-89) |
 
 **An agent never talks with Runizer while it works.** It receives its work, returns a result, and ends: it asks nothing on the way, and drives nothing; it may only read the state (CG-96).
 

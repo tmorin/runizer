@@ -49,12 +49,11 @@ export async function takePoint(top: string, since: Point | null = null): Promis
   const files = found(top, listed);
   const rights = files.flatMap(({ path, kind }) => {
     const mine = kind === "link" ? USUAL.link : rightsOf(join(top, path));
-    return mine === USUAL[kind] ? [] : [`${mine.toString(8)} ${path}\0`];
+    return mine === USUAL[kind] ? [] : [[path, mine] as const];
   });
-  const kept = await inRoom(top, ["hash-object", "-w", "--stdin"], rights.join(""));
   return tree(top, [
     ["files", await treeOf(top, files)],
-    ["rights", kept.trim(), "100644 blob"],
+    ["rights", await keptRights(top, rights), "100644 blob"],
     ["ignores", since === null ? now : `${since}:ignores`],
   ]);
 }
@@ -65,6 +64,36 @@ async function tree(top: string, parts: readonly (readonly [string, string, stri
     lines.push(`${what} ${(await inRoom(top, ["rev-parse", object])).trim()}\t${name}\n`);
   return (await inRoom(top, ["mktree"], lines.join(""))).trim();
 }
+
+/** `point`, but for these files, that are as in `now`. */
+export async function withThose(
+  top: string,
+  point: Point,
+  now: Point,
+  paths: readonly string[],
+): Promise<Point> {
+  if (paths.length === 0) return point;
+  const each = await entriesIn(top, `${now}:files`);
+  const gone = paths.map((path) => `0 ${"0".repeat(now.length)}\t${path}\0`);
+  const there = paths.flatMap((path) => {
+    const { kind, hash } = each.get(path) ?? {};
+    return kind && hash ? [`${MODE[kind]} ${hash}\t${path}\0`] : [];
+  });
+  await inRoom(top, ["read-tree", `${point}:files`]);
+  await inRoom(top, ["update-index", "-z", "--replace", "--index-info"], [...gone, ...there].join(""));
+  const files = (await inRoom(top, ["write-tree"])).trim();
+  const rights = new Map([...(await rightsIn(top, point))].filter(([path]) => !paths.includes(path)));
+  for (const [path, mine] of await rightsIn(top, now)) if (paths.includes(path)) rights.set(path, mine);
+  return tree(top, [
+    ["files", files],
+    ["rights", await keptRights(top, rights), "100644 blob"],
+    ["ignores", `${point}:ignores`],
+  ]);
+}
+const keptRights = async (top: string, rights: Iterable<readonly [string, number]>): Promise<string> => {
+  const text = [...rights].map(([path, mine]) => `${mine.toString(8)} ${path}\0`).join("");
+  return (await inRoom(top, ["hash-object", "-w", "--stdin"], text)).trim();
+};
 
 const list = async (top: string, ...options: string[]): Promise<string[]> =>
   (await said(top, "ls-files", "-z", ...options)).split("\0").filter((path) => path !== "");
@@ -223,6 +252,16 @@ function newFolder(top: string, saved: string): void {
     throw new Error(`${saved} was there before the copies: none can be kept`);
 }
 
+async function entriesIn(top: string, from: string): Promise<Map<string, { kind: Kind; hash: string }>> {
+  const entries = new Map<string, { kind: Kind; hash: string }>();
+  for (const entry of (await inRoom(top, ["ls-tree", "-r", "-z", from])).split("\0")) {
+    const [, mode = "", hash = "", path = ""] = entry.match(/^(\d+) blob ([0-9a-f]+)\t([\s\S]*)$/) ?? [];
+    const kind = KINDS.find((one) => MODE[one] === mode);
+    if (kind) entries.set(path, { kind, hash });
+  }
+  return entries;
+}
+
 async function bringOut(
   top: string,
   from: string,
@@ -231,12 +270,7 @@ async function bringOut(
   rights: ReadonlyMap<string, number> = new Map(),
 ): Promise<void> {
   if (paths.length === 0) return;
-  const kept = new Map<string, { kind: Kind; hash: string }>();
-  for (const entry of (await inRoom(top, ["ls-tree", "-r", "-z", from])).split("\0")) {
-    const [, mode = "", hash = "", path = ""] = entry.match(/^(\d+) blob ([0-9a-f]+)\t([\s\S]*)$/) ?? [];
-    const kind = KINDS.find((one) => MODE[one] === mode);
-    if (kind) kept.set(path, { kind, hash });
-  }
+  const kept = await entriesIn(top, from);
   for (const path of paths) {
     const { kind, hash } = kept.get(path) ?? {};
     if (!kind || !hash) throw new Error(`${path} is not in the restore point ${from}`);

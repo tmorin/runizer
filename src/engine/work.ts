@@ -79,6 +79,7 @@ import {
   sampleOf,
   stateAfter,
   stepStuck,
+  stopsIn,
   type TestsSeen,
   TRIES_IN,
   together,
@@ -92,8 +93,8 @@ import {
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
-import { isFolder, makeFolder, readInside, write } from "../files/index.ts";
-import { type Journal, LONGEST_LINE } from "../journal/index.ts";
+import { isFolder, makeFolder, readInside } from "../files/index.ts";
+import { type Journal, LONGEST_LINE, signOfLife } from "../journal/index.ts";
 import { isPauseAsked, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
@@ -118,6 +119,7 @@ import {
   keepSetUp,
   LONGEST_WORDS,
   movedSince,
+  namesIn,
   noLonger,
   pause,
   pausedAway,
@@ -126,6 +128,7 @@ import {
   YOURS,
 } from "./compare.ts";
 import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./end.ts";
+import { changedMeanwhile, filesAtStop, sortOut } from "./meanwhile.ts";
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
@@ -149,34 +152,39 @@ export async function mend(begun: Begun): Promise<boolean> {
     pages,
     [...pages.keys()].filter((_, index) => !changed.includes(paths[index] ?? "")),
   );
+  const paths_changed = isOver(state) ? [] : await changedMeanwhile(begun, state);
   const saved = await endCommit(begun, state, resultsOf);
   // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
   const since = journal.read().lines;
   const now = stateAfter(since);
   if (isPaused(since) && since.length > lines.length) return false;
   if (!now || isOver(now)) return true;
+  const work_now = moving(now);
+  const away = await movedSince(top, work_now);
+  // The files at the stop are still to be compared, once the project is back.
+  if (away && filesAtStop(lines) && (await pausedAway(begun, work_now))) return false;
+  const others = away ? undefined : await sortOut(begun, work_now, paths_changed, resultsOf(work_now));
+  if (others === null) return false;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
   // line first: cut before they are kept, the next start names them again.
-  const asked = ["set-up-changed", "right-missing"].includes(pausedBy(lines)?.reason ?? "");
+  const asked = stopsIn(lines).some(
+    (one) => one.kind === "paused" && ["set-up-changed", "right-missing"].includes(one.reason),
+  );
   const taken = asked ? setUpChanged(begun) : [];
   const answered = lines.at(-1)?.kind === "question-closed";
   const after = answered ? "answer" : isPaused(lines) ? "pause" : "cut";
   journal.add({
     ...{ kind: "resumed", after, saved },
-    ...(taken.length > 0 ? { taken: namesIn(begun, taken) } : {}),
+    ...(others ? { others } : {}),
+    ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
+  // From now on, its own signs count.
+  const { last_sign: _, ...held } = begun.held;
+  begun.held = held;
+  signOfLife(top, held);
   if (taken.length > 0) begun.set_up = setUpOf(top, journal);
   keepSetUp(begun);
   return true;
-}
-
-/** Some of them, and where all are: none takes effect without a name (CG-24). */
-function namesIn({ top, journal }: Begun, paths: readonly string[]): string {
-  const names = paths.slice(0, 10).join(", ").slice(0, 500);
-  const all = join(journal.folder, "set-up-changed.txt");
-  write(all, `${paths.join("\n")}\n`);
-  const more = paths.length > 10 || paths.join(", ").length > 500;
-  return more ? `${names} (${paths.length} in all, listed in ${relative(top, all)})` : names;
 }
 
 export async function work(begun: Begun): Promise<void> {
@@ -202,7 +210,7 @@ export async function work(begun: Begun): Promise<void> {
     const said = closing && now.what === "wave" && now.unseen !== null;
     const wrong = action.do === "compare" || said ? [] : setUpChanged(begun);
     if (wrong.length > 0) {
-      const text = `set-up files changed since the start: ${namesIn(begun, wrong)}. If it was not you, put them back and remove those that are new: the next start takes them as they are`;
+      const text = `set-up files changed since the start: ${namesIn(begun, wrong, "set-up-changed")}. If it was not you, put them back and remove those that are new: the next start takes them as they are`;
       // Both at once: a right missing may just have been given.
       const both = action.do === "pause" && action.reason === "right-missing" ? action : null;
       const why = both ? `${text}; ${both.text}` : text;

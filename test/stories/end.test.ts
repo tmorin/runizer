@@ -118,9 +118,9 @@ test("RN-71 everything was already true: verified, no commit, done", (t) => {
   assert.equal(project.git("branch", "--show-current"), "main");
 });
 
-test("CG-8B what changes after it was verified is not committed; what others change is left alone", (t) => {
+test("EN-39 CG-8B what the tests change in the work is put back; what others change is left alone", (t) => {
   for (const [path, said] of [
-    ["src/total.js", /changed after they were verified: src\/total\.js/],
+    ["src/total.js", /changed by the tests, and put back: src\/total\.js[\s\S]*Done\./],
     ["other.txt", /left alone: other\.txt[\s\S]*Done\./],
   ] as const) {
     const project = new Project(t);

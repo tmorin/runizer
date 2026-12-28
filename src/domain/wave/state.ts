@@ -133,6 +133,18 @@ export function isPaused(lines: readonly Line[]): boolean {
   const by = pausedBy(lines);
   return by !== null && by.reason !== "harness-unavailable";
 }
+/** The stops at the end of the journal: nothing was done since the first of them. */
+export function stopsIn(lines: readonly Line[]) {
+  const stops = lines.map((one) =>
+    one.kind === "paused" || one.kind === "question-opened" || one.kind === "question-closed" ? one : null,
+  );
+  return stops.slice(stops.lastIndexOf(null) + 1).flatMap((one) => one ?? []);
+}
+/** Whoever goes on after one of these takes the files of the work as they are (CG-89). */
+export const goesOnWith = (lines: readonly Line[]): boolean =>
+  stopsIn(lines).some(
+    (one) => one.kind === "question-closed" || (one.kind === "paused" && one.reason === "files-changed"),
+  );
 /** The last thing that was done, whatever stopped the work since. */
 export const beforePause = (lines: readonly Line[]): Line | undefined =>
   lines.findLast((one) => one.kind !== "paused");
@@ -235,7 +247,7 @@ function evolveWave(wave: Wave, line: Line): Wave {
     case "paused":
       return evolvePaused(wave, line);
     case "resumed":
-      return goneOn(wave);
+      return goneOn(wave, line);
     case "checked":
       if (
         wave.launch ||

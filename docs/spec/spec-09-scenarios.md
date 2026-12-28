@@ -150,8 +150,8 @@ The wave is on its own branch, in the folder of the human, who goes on editing.
 
 | What the human does | Expected | Rules |
 | --- | --- | --- |
-| changes `README.md`, which no run plans | shown; never in a commit of Runizer | CG-88 |
-| changes `src/tax.js`, planned by the run under way, between two launches | a question of kind `know`: keep it and take it in, or remove it. The answer "keep": the results of tests made before no longer count | CG-89, CG-8B |
+| changes `README.md`, which no run plans | shown at the next `start`, or on the page; never in a commit of Runizer | CG-88 |
+| changes `src/tax.js`, planned by the run under way, while it is stopped | `start` pauses, and names it: the human puts it back, or types `start` again, which takes it in. The results of tests made before no longer count | CG-89, CG-8B |
 | changes a planned file while an agent works on it | cannot be told apart: it is in the work, and read by the verification | CG-8A |
 | edits `docs/knowledge/domain/refund.md` | kept as it is, never committed; the item is doubtful, still given, marked so, and listed on the final page with the command that confirms it | KN-52, KN-53, KN-38, CG-88 |
 | needs an urgent fix, elsewhere | another worktree, on the origin; once merged, the wave takes it in before its next run | CG-06, WV-47 |

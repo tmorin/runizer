@@ -117,7 +117,7 @@ export function evolve(run: Run, line: Line): Run {
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
-      return goneOn(run);
+      return takenIn(goneOn(run, line), line);
     case "noted":
       return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;
     case "checked":
@@ -150,6 +150,22 @@ function withFiles(before: Run, run: Run, line: Line): Run {
   if (code && line.kind === "accepted")
     return { ...run, complete: null, checks: {}, task: run.task && { ...run.task, failed: [] } };
   return run;
+}
+
+/** Somebody else changed its files, and they are its own now: what was said of them does not hold any more (CG-8B). */
+function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
+  if (!others?.changed || !run.changed) return run;
+  const now = { ...run, changed: { ...run.changed, ...others.changed } };
+  if (others.taken === null) return now;
+  const { verification: said, "read-task": read, ...accepted } = run.accepted;
+  const reads = run.launch !== null && !mayChange(run.launch.started.activity);
+  return {
+    ...{ ...now, accepted, complete: null, checks: {}, before_cut: null },
+    read: said ? [...run.read, said] : run.read,
+    replaced: read ? [...run.replaced, read] : run.replaced,
+    phase: run.phase === "closing" ? "verification" : run.phase,
+    ...(reads ? { launch: null, refused: null } : {}),
+  };
 }
 
 function checked(run: Run, { check, answer }: LineOf<"checked">): Run {

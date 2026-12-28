@@ -183,6 +183,11 @@ function testsRun(lines: readonly Line[], { created, departure, complete }: Run)
   ];
 }
 
+/** What somebody else changed during a stop (CG-89). */
+export const duringStop = ({ others }: LineOf<"resumed">): string[] => [
+  ...(others?.taken ? [`changed during the stop, and taken in the work: ${others.taken}`] : []),
+  ...(others?.left ? [`changed during the stop, and left alone: ${others.left}`] : []),
+];
 /** What happened during the work, beside it: the human must know what is left. */
 export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: string[] } {
   const writers = lines.flatMap((one) =>
@@ -199,6 +204,8 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
+    if (one.kind === "resumed")
+      return duringStop(one).map((text) => `- ${text.charAt(0).toUpperCase()}${told(text.slice(1))}`);
     if (one.kind === "changed")
       return [
         ...(one.taken_out

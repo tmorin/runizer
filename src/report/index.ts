@@ -22,7 +22,7 @@ import {
   suitesIn,
   WAVES,
 } from "../domain/index.ts";
-import { afterwards, inAll, stateOf, tokensSaid, total } from "./page.ts";
+import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
 import { notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
@@ -89,7 +89,11 @@ function sayContent(line: LineContent): string | null {
     case "question-closed":
       return `${line.question} is answered: ${line.option}${line.words ? `. ${shown(line.words)}` : ""}`;
     case "resumed":
-      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}`;
+      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${duringStop(
+        line,
+      )
+        .map((one) => `\n  ${shown(one)}`)
+        .join("")}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
@@ -220,7 +224,8 @@ export function paused(state: State, lines: readonly Line[], last: string): stri
 
 /** What is awaited of the human, whole: they may have closed the conversation since (CG-60, CG-91). */
 export function awaited(state: State, lines: readonly Line[]): string {
-  const { question } = moving(state);
+  const now = moving(state);
+  const { question } = now;
   if (!question) throw new Error("nothing is asked");
   const { opened } = question;
   const before = answersHere(lines, opened);
@@ -233,6 +238,9 @@ export function awaited(state: State, lines: readonly Line[]): string {
       ({ id, option, follows }) => `  ${id.padEnd(7)}  ${shown(option)}: ${shown(follows)}`,
     ),
     `Advised: ${shown(opened.advice)}`,
+    ...(now.what === "run" && now.began
+      ? ["What you change meanwhile in the files of this work is taken in with your answer."]
+      : []),
     ...(before > 0 ? [`Answered already at this same place: ${before}.`] : []),
     "",
     "The answer is the human's alone. It may hold words of theirs, that the agents will read:",

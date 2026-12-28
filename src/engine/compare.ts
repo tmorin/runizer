@@ -39,15 +39,18 @@ import {
   takePoint,
   unseenSince,
   unstage,
+  withThose,
 } from "../workspace/index.ts";
 
 export interface Begun {
   /** The top of the project. */
   readonly top: string;
   readonly journal: Journal;
-  readonly held: Held;
+  held: Held;
   /** The files that set up Runizer and the harnesses, as they were at the start. */
   set_up: Map<string, string>;
+  /** When the program before gave its last sign of life, if that tells whose a file is. */
+  readonly last_sign: string | null;
 }
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */
@@ -83,11 +86,16 @@ export function keepOurs(begun: Begun): void {
 }
 
 /** The work stops at this line, and goes on at the next start (CG-91, CG-93). */
-export async function pause(begun: Begun, reason: Pause["reason"], text: string): Promise<void> {
+export async function pause(
+  begun: Begun,
+  reason: Pause["reason"],
+  text: string,
+  files?: Point,
+): Promise<void> {
   keepOurs(begun);
   begun.journal.add({
     ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS) },
-    files: await takePoint(begun.top),
+    files: files ?? (await takePoint(begun.top)),
   });
 }
 /** The human is asked; what they do meanwhile in the folder is compared with its state now (CG-89). */
@@ -145,7 +153,7 @@ export function firstOf<T>(all: readonly T[], path: (one: T) => string): T[] {
 type Compare = Extract<Action, { do: "compare" }>;
 
 /**
- * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows
+ * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows, or that the work made,
  * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left. Returns what is put back.
  */
 export async function doOthers(
@@ -153,15 +161,14 @@ export async function doOthers(
   state: State,
   { tests, before }: { tests: string; before: Point },
 ): Promise<string[]> {
-  const changed = state.what === "run" ? state.changed : null;
-  const ours = changed?.files.map((one) => one.path) ?? [];
   // Somebody went elsewhere: these files are not those of before. The next step sees it, and stops.
   if (await movedSince(top, state)) return [];
   // First: an ignored file that was staged by force would pass for a file of the project.
   await unstage(top);
-  const since = (await changedSince(top, before)).filter((one) => !ours.includes(one.path));
+  const since = await changedSince(top, before);
   if (since.length === 0) return [];
-  const followed = new Set(await namesFollowed(top));
+  const ours = (state.what === "run" && state.changed?.files) || [];
+  const kept = new Set([...(await namesFollowed(top)), ...ours.map((one) => one.path)]);
   const say = async (changes: Change[], put_back: boolean) => {
     if (changes.length === 0) return;
     const copies = journal.copiesOf(put_back ? `${tests}-written` : tests);
@@ -173,10 +180,10 @@ export async function doOthers(
       ...{ put_back, saved: changes.some((one) => one.how !== nothing) ? relative(top, copies) : null },
     });
   };
-  const theirs = since.filter((one) => followed.has(one.path));
+  const theirs = since.filter((one) => kept.has(one.path));
   await say(theirs, true);
   await say(
-    since.filter((one) => !followed.has(one.path)),
+    since.filter((one) => !kept.has(one.path)),
     false,
   );
   return theirs.map((one) => one.path);
@@ -267,11 +274,19 @@ export async function doCompare(
         ...(filesSaid(journal.raw(name)) ?? changes.map((one) => one.path)),
       ]);
   const of_tests = writtenByTests(journal);
+  // Written by somebody else since the code began, and left alone until this launch.
+  const named = before?.files.map((one) => one.path) ?? [];
+  const came = began
+    ? (await between(top, began.restore, restore))
+        .map((one) => one.path)
+        .filter((path) => !named.includes(path) && !of_tests.includes(path))
+    : [];
   const yours = changes.filter(
     (one) =>
-      one.how !== "added" &&
-      mine.includes(one.path) &&
-      !(unnamed.includes(one) && of_tests.includes(one.path)),
+      came.includes(one.path) ||
+      (one.how !== "added" &&
+        mine.includes(one.path) &&
+        !(unnamed.includes(one) && of_tests.includes(one.path))),
   );
   const copies = journal.copiesOf(name);
   const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
@@ -289,7 +304,16 @@ export async function doCompare(
     changes = changes.filter((one) => !out.includes(one));
   }
   if (undo) await putBack(top, restore, changes, copies);
-  else if (yours.length > 0) await saveAsBefore(top, began?.restore ?? restore, yours, copies);
+  else if (yours.length > 0) {
+    const held = await withThose(top, began?.restore ?? restore, restore, came);
+    const names = yours.map((one) => one.path);
+    await saveAsBefore(
+      top,
+      held,
+      (await between(top, held, after)).filter((one) => names.includes(one.path)),
+      copies,
+    );
+  }
   const copied = undo
     ? changes.some((one) => one.how !== "removed")
     : yours.length > 0 || out.some((one) => one.how !== "removed");
@@ -333,11 +357,21 @@ export async function doCompare(
  * what it hid.
  */
 function namedByNobody(top: string, changes: readonly Change[], named: readonly string[]): Change[] {
-  const names = named.map((one) => relative(top, resolve(top, one)));
-  return changes.filter(
-    ({ path }) =>
-      basename(path) !== ".gitignore" && !names.some((one) => path === one || path.startsWith(`${one}/`)),
-  );
+  return changes.filter(({ path }) => basename(path) !== ".gitignore" && !isNamed(top, path, named));
+}
+/** By its name, or that of a folder above it. */
+export const isNamed = (top: string, path: string, named: readonly string[]): boolean =>
+  named
+    .map((one) => relative(top, resolve(top, one)))
+    .some((one) => path === one || path.startsWith(`${one}/`));
+
+/** Some of them, and where all are: none is taken without a name (CG-24, CG-89). */
+export function namesIn({ top, journal }: Begun, paths: readonly string[], file: string): string {
+  const names = paths.slice(0, 10).join(", ").slice(0, 500);
+  if (paths.length <= 10 && names === paths.join(", ")) return names;
+  const all = join(journal.folder, `${file}.txt`);
+  write(all, `${paths.join("\n")}\n`);
+  return `${names} (${paths.length} in all, listed in ${relative(top, all)})`;
 }
 
 /** What the tests write, an agent that runs them writes again: a report, a cache. Nobody made it. */

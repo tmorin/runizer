@@ -21,4 +21,5 @@ export {
   putBack,
   saveAsBefore,
   takePoint,
+  withThose,
 } from "./point.ts";
