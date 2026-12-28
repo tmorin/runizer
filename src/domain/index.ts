@@ -56,12 +56,10 @@ export { type Direction, directionOf, type WhereStuck, whereStuck } from "./run/
 export {
   type Answered,
   type Given,
-  type HalfDone,
   type Held,
   type Promised,
   readAnswered,
   readGiven,
-  readHalfDone,
   readHeld,
   readPromised,
   readSetUp,
@@ -109,9 +107,10 @@ export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
-  beforePause,
+  filesAtStop,
   goesOnWith,
   isPaused,
+  lastFiles,
   leavesNothing,
   linesOf,
   missing,

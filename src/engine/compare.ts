@@ -5,40 +5,44 @@ import {
   type Action,
   type Ask,
   beforeCode,
-  beforePause,
   filesSaid,
   type Given,
   type Held,
+  type Line,
   LOCAL,
+  lastFiles,
   listOfTexts,
+  moving,
   type Pause,
   passedIn,
   plannedFiles,
   RESTORE,
   type Results,
   type Run,
-  readHalfDone,
   readSetUp,
   type State,
+  stateAfter,
   TRIES_IN,
 } from "../domain/index.ts";
-import { imprint, read, removeFolder, removeWhole, write } from "../files/index.ts";
-import { type Journal, keepLock, signOfLife } from "../journal/index.ts";
+import { allIn, imprint, isFolder, read, removeFolder, removeWhole, write } from "../files/index.ts";
+import { type Journal, keepLock } from "../journal/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
 import {
   between,
   type Change,
   changedSince,
-  endsWith,
   ignoredBy,
+  indexLock,
   isMerging,
   look,
+  markedCommit,
   namesFollowed,
   type Point,
   position,
   putBack,
   saveAsBefore,
+  saveStaged,
   takePoint,
   unseenSince,
   unstage,
@@ -49,11 +53,9 @@ export interface Begun {
   /** The top of the project. */
   readonly top: string;
   readonly journal: Journal;
-  held: Held;
+  readonly held: Held;
   /** The files that set up Runizer and the harnesses, as they were at the start. */
   set_up: Map<string, string>;
-  /** When the program before gave its last sign of life, if that tells whose a file is. */
-  readonly last_sign: string | null;
   /** The human closes the work: written when it goes on (CG-B4). */
   readonly close: Given["close"];
 }
@@ -95,17 +97,33 @@ export function keepOurs(begun: Begun): void {
   keepLock(begun.top, begun.held);
 }
 
-/** The work stops at this line, and goes on at the next start (CG-91, CG-93). */
+/** What a stop cut and that is put back: where the copies are, and the names (CG-90). */
+export interface Undone {
+  readonly saved?: string;
+  readonly undone?: string;
+}
+
+/**
+ * The work stops at this line, and goes on at the next start (CG-91, CG-93). While the project is elsewhere, it holds
+ * no state of the files.
+ */
 export async function pause(
   begun: Begun,
   reason: Pause["reason"],
   text: string,
   files?: Point,
+  undone: Undone = {},
 ): Promise<void> {
   keepOurs(begun);
+  const state = stateAfter(begun.journal.read().lines);
+  const work = state && moving(state);
+  const away = work && (await awayFromIt(begun.top, work)) !== null;
+  // One that ended and is not compared keeps its work: what differs from this, once back, is named (CG-89).
+  const { ended, changed, cut } = work?.launch ?? {};
+  const held = files ?? (away && !(ended && !changed && !cut) ? undefined : await takePoint(begun.top));
   begun.journal.add({
-    ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS) },
-    files: files ?? (await takePoint(begun.top)),
+    ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS), ...undone },
+    ...(held ? { files: held } : {}),
   });
 }
 /** The human is asked; what they do meanwhile in the folder is compared with its state now (CG-89). */
@@ -117,6 +135,13 @@ export async function ask(begun: Begun, line: Ask): Promise<void> {
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;
 
+/** A repository inside the project, a file that cannot be read: what would be done there could not be undone. */
+const outOfReach = ({ out_of_reach }: Awaited<ReturnType<typeof look>>): string | null =>
+  out_of_reach.length > 0
+    ? `nothing here can be seen nor put back, take it away: ${out_of_reach.join(", ")}`
+    : null;
+export const unreachable = async (top: string): Promise<string | null> => outOfReach(await look(top));
+
 /** Somebody went to another branch or commit: the work waits until the project is back. Nothing blocks a closing (WV-91). */
 export async function pausedAway(begun: Begun, state: State, note = ""): Promise<boolean> {
   const moved = state.state === "closing" ? null : await movedSince(begun.top, state);
@@ -124,54 +149,48 @@ export async function pausedAway(begun: Begun, state: State, note = ""): Promise
   return moved !== null;
 }
 
-/** Files are about to be moved: a stop in the middle, and they are as they were at `point` again (EN-37). */
-export async function aboutToMove(begun: Begun, point: Point, paths: readonly string[]): Promise<void> {
-  const { top, journal, held } = begun;
-  const n = beforePause(journal.read().lines)?.n;
-  write(halfDone(top), JSON.stringify({ wave: held.wave, n, ...(await position(top)), point, paths }));
+/** Where the copies of what is undone go: the same for each try at one cut, another one after any line. */
+export const cutName = (lines: readonly Line[]): string => `cut-${lines.at(-1)?.n}`;
+
+/** The index is reset, what only it holds being copied first. A lock left behind keeps git out of it. */
+export async function unstageKept({ top, journal }: Begun, name: string): Promise<void> {
+  if (await indexLock(top)) return;
+  await saveStaged(top, journal.copiesOf(name));
+  await unstage(top);
+}
+
+/**
+ * What has no line of its end never happened (CG-90): the files go back to the last state that a line of the journal
+ * holds, what differed being copied first. The set-up files are left as they are, and seen as changed (CG-24): the
+ * one that was cut may have written over what is kept of them in `local/`.
+ */
+export async function goBack(begun: Begun): Promise<Undone> {
+  const { top, journal } = begun;
+  const { lines } = journal.read();
+  const point = lastFiles(lines);
+  if (!point) return {};
+  const name = cutName(lines);
+  await unstageKept(begun, name);
+  const all = await changedSince(top, point);
+  const set_up = setUpNames(begun);
+  const changes = all.filter((one) => !set_up.includes(one.path));
+  for (const { path } of all.filter((one) => set_up.includes(one.path)))
+    begun.set_up.set(path, "not as the journal holds it");
+  keepSetUp(begun);
+  if (changes.length > 0) await putBack(top, point, changes, journal.copiesOf(name));
+  // Those of a first try at this, that a stop cut too.
+  const folders = journal.copies(name);
+  const copied = folders.flatMap((folder) => allIn(folder).filter((one) => !isFolder(join(folder, one))));
+  const paths = [...new Set([...changes.map((one) => one.path), ...copied])];
+  return {
+    ...(folders.length > 0 ? { saved: folders.map((one) => relative(top, one)).join(", ") } : {}),
+    ...(paths.length > 0 ? { undone: namesIn(begun, paths, "undone") } : {}),
+  };
 }
 
 /** A `close` that stops here is in no line: it says so (spec-07, section 4). */
 export const untaken = ({ close }: Begun) =>
   close ? ". `close` was not done: type it again once this is put right" : "";
-
-/** The files that the last program was moving when it was cut are as before again. Returns where the copies are, if one was made. */
-export async function undoHalfDone(begun: Begun, state: State): Promise<string | null> {
-  const { top, journal, held } = begun;
-  const half = readHalfDone(read(halfDone(top)) ?? "");
-  if (half?.wave !== held.wave || half.n !== beforePause(journal.read().lines)?.n) return null;
-  const { point, paths, branch, commit } = half;
-  // Somebody went elsewhere since: these files are not those of before (CG-14).
-  const at = await position(top);
-  if (at.branch !== branch || at.commit !== commit) {
-    if (state.state !== "closing" && state.state !== "closed")
-      await pause(begun, "project-moved", `${awayFrom(at, branch, commit)}${untaken(begun)}`);
-    return null;
-  }
-  const moved = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
-  const copies = journal.copiesOf(`cut-${half.n}`);
-  await putBack(top, point, moved, copies);
-  return moved.some((one) => one.how !== "removed") ? relative(top, copies) : null;
-}
-/** These are not put back any more, whatever was being done with them. */
-export function spare(top: string, theirs: readonly string[]): void {
-  const half = readHalfDone(read(halfDone(top)) ?? "");
-  if (half)
-    write(
-      halfDone(top),
-      JSON.stringify({ ...half, paths: half.paths.filter((one) => !theirs.includes(one)) }),
-    );
-}
-export const beingMoved = (top: string): readonly string[] =>
-  readHalfDone(read(halfDone(top)) ?? "")?.paths ?? [];
-
-/** The dates count from now on: what was written before has been looked at. */
-export function forgetSign(begun: Begun): void {
-  const { last_sign: _, ...held } = begun.held;
-  begun.held = held;
-  signOfLife(begun.top, held);
-}
-const halfDone = (top: string) => join(top, RESTORE, "half-done.json");
 
 /** What a line of the journal can hold of a long list of files (FM-51); the first one is always there. */
 export function firstOf<T>(all: readonly T[], path: (one: T) => string): T[] {
@@ -228,6 +247,16 @@ export function branchOf(state: State): string {
   return last ? branchOf(last) : origin;
 }
 
+/** A stop between the branch and its line: it is made, and the project is on it (EN-35). */
+export async function branchMade(top: string, run: State): Promise<boolean> {
+  if (run.what !== "run" || !beforeCode(run)) return false;
+  const { branch, commit } = run.created.repositories.main;
+  const at = await position(top);
+  return at.branch === branch && at.commit === commit;
+}
+export const awayFromIt = async (top: string, work: State) =>
+  (await branchMade(top, work)) ? null : movedSince(top, work);
+
 /** Where the project went, if it is not where this work, or the last run of this wave, left it. */
 export async function movedSince(top: string, work: State): Promise<string | null> {
   const last = work.what === "wave" ? work.runs.at(-1) : undefined;
@@ -235,9 +264,7 @@ export async function movedSince(top: string, work: State): Promise<string | nul
   if (!last?.committed) return movedTo(top, last ?? work);
   // Seen once, when the closing began: the same mark may be on another commit since.
   if (work.what === "wave" && work.closes_at) return movedTo(top, last, work.closes_at);
-  const { commit } = await position(top);
-  const there = await endsWith(top, markOf(last.created, "run"));
-  return movedTo(top, last, there ? commit : null);
+  return movedTo(top, last, await markedCommit(top, markOf(last.created, "run")));
 }
 
 /** Where the project went, if it is not any more where this work is. `commit`: another one than that of its start. */
@@ -324,14 +351,6 @@ export async function doCompare(
   );
   const copies = journal.copiesOf(name);
   const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
-  // Seen once more after a stop, it is seen whole.
-  const toMove = undo ? changes : out;
-  if (toMove.length > 0)
-    await aboutToMove(
-      begun,
-      after,
-      toMove.map((one) => one.path),
-    );
   if (out.length > 0) {
     await putBack(top, began?.restore ?? restore, out, copies);
     after = await takePoint(top, restore);
@@ -356,7 +375,6 @@ export async function doCompare(
   const shown = seen?.shown.slice(0, 20).join(", ");
   const now = await look(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
-  const inside = now.out_of_reach.join(", ");
   // The line holds the first ones only.
   journal.keepRaw(name, changes, CHANGES);
   journal.add({
@@ -368,7 +386,8 @@ export async function doCompare(
       yours: firstOf(yours, (one) => one.path).map((one) => one.path),
       ignored: firstOf(ignored, (path) => path).slice(0, 20),
       ignored_count: ignored.length,
-      after: undo ? restore : after,
+      // Elsewhere, the folder holds the files of another branch.
+      after: undo || moved ? restore : after,
       undone: undo && changes.length > 0,
       ...(out.length > 0 ? { taken_out: firstOf(out, (one) => one.path).map((one) => one.path) } : {}),
     },
@@ -378,11 +397,10 @@ export async function doCompare(
       moved ??
       (now.local_not_ours
         ? ".runizer/waves or .runizer/local is not a folder of ours any more"
-        : inside
-          ? `nothing here can be seen nor put back, take it away: ${inside}`
-          : shown
+        : (outOfReach(now) ??
+          (shown
             ? `git ignored these files before, does not any more, and they were written: ${shown}. Whose they are cannot be told: take them away, or have git ignore them again`
-            : null),
+            : null))),
   });
 }
 

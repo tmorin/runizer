@@ -146,6 +146,49 @@ async function visibleAsIn(
   return [...(await namesFollowed(top)), ...others.filter((path) => !ignored.has(`./${path}`)), ...before];
 }
 
+/** A point of which the objects are gone is of no use. */
+export const isKept = (top: string, point: Point): Promise<boolean> =>
+  namesIn(top, point).then(
+    () => true,
+    () => false,
+  );
+
+/** `<mode> <hash>` of these files at that point, as a commit would hold them: with the filters of git. */
+export async function committedAs(
+  top: string,
+  point: Point,
+  paths: readonly string[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  if (paths.length === 0) return found;
+  const kept = await entriesIn(top, `${point}:files`);
+  const there = paths.filter((path) => kept.has(path));
+  const folder = join(top, LOCAL, "restore", "filtered");
+  removeFolder(folder);
+  makeFolder(folder);
+  await bringOut(top, `${point}:files`, there, folder);
+  for (const path of there) {
+    const { kind = "file", hash = "" } = kept.get(path) ?? {};
+    const as =
+      kind === "link" ? hash : await said(top, "hash-object", `--path=${path}`, "--", join(folder, path));
+    found.set(path, `${MODE[kind]} ${as.trim()}`);
+  }
+  return found;
+}
+
+/** What is staged, and is not what the disk holds, is copied in `saved`: a reset of the index would lose it (CG-90). */
+export async function saveStaged(top: string, saved: string): Promise<void> {
+  const list = async (...options: string[]) =>
+    (await said(top, "diff", "--name-only", "-z", ...options)).split("\0").filter(Boolean);
+  const staged = new Set(await list("--cached", "--diff-filter=d"));
+  for (const path of (await list()).filter((one) => staged.has(one))) {
+    const args = ["cat-file", "blob", `:0:${path}`];
+    const ended = await git(top, args);
+    words(args, ended);
+    writeAs("file", join(saved, path), ended.bytes, USUAL.file);
+  }
+}
+
 /** The names that a point holds. */
 export async function namesIn(top: string, point: Point, part = "files"): Promise<string[]> {
   const args = ["ls-tree", "-r", "-z", "--name-only", `${point}:${part}`];

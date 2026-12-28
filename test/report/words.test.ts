@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { statusOf } from "../../src/report/index.ts";
 import { seconds, told } from "../../src/report/words.ts";
+import { exampleOf } from "../tools/lines.ts";
 
 test("CG-70 a time is read at a glance", () => {
   assert.deepEqual([0, 9_940, 10_400, 119_400, 119_600, 1_687_000].map(seconds), [
@@ -22,4 +24,10 @@ test("a text from elsewhere stays a text on a page, and what it marks as code st
     ["`a\n# b`", "`a # b`"],
   ];
   for (const [text, expected] of each) assert.equal(told(text), expected);
+});
+
+test("CG-91 a wave of which only the first line is written is said to be at its start", () => {
+  const line = { n: 1, at: "2026-12-24T10:00:00.000Z", ...exampleOf("created"), what: "wave" as const };
+  const said = statusOf({ id: line.id, lines: [line], works: false, defect: null, words: "" });
+  assert.match(said, / stopped at its start\./);
 });

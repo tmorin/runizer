@@ -83,17 +83,13 @@ function sayContent(line: LineContent): string | null {
     case "noted":
       return shown(line.text);
     case "paused":
-      return line.reason === "asked" ? "paused, as asked" : `paused: ${shown(line.text)}${waits(line)}`;
+      return `${line.reason === "asked" ? "paused, as asked" : `paused: ${shown(line.text)}${waits(line)}`}${under(duringStop(line))}`;
     case "question-opened":
       return `${line.question}, for the human: ${shown(line.asks)}`;
     case "question-closed":
       return `${line.question} is answered: ${line.option}${line.words ? `. ${shown(line.words)}` : ""}`;
     case "resumed":
-      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.saved ? `; what was half done is put back, and a copy is in ${line.saved}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${duringStop(
-        line,
-      )
-        .map((one) => `\n  ${shown(one)}`)
-        .join("")}`;
+      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${under(duringStop(line))}`;
     case "statement-written":
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
@@ -114,6 +110,7 @@ function sayContent(line: LineContent): string | null {
       return null;
   }
 }
+const under = (rows: readonly string[]): string => rows.map((one) => `\n  ${shown(one)}`).join("");
 const waits = ({ reason }: LineOf<"paused">): string =>
   reason === "harness-unavailable" ? "; it is tried again every 30 minutes" : "";
 /** Said before any of them is run: it is so outside the rights that the harness gives to its agents. */
@@ -253,8 +250,8 @@ function placeOf(state: State): string {
   if (state.what === "wave" && state.state === "closing") return "in its closing";
   const run = state.what === "wave" ? state.runs.at(-1) : state;
   if (!run)
-    return state.what === "wave"
-      ? `at the step ${state.step}, ${STEPS[(state.step ?? 1) - 1]}`
+    return state.what === "wave" && state.step > 0
+      ? `at the step ${state.step}, ${STEPS[state.step - 1]}`
       : "at its start";
   const at = run.committed ? "around its commit" : run.phase ? `in ${run.phase}` : "at its start";
   return `${at}${run.within ? ` of ${run.within.run}` : ""}`;

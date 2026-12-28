@@ -19,7 +19,7 @@ export interface Launch {
   readonly started: Line & LineOf<"launch-started">;
   /** When this work began: at the first launch, if this one does it once more or goes on with it. */
   readonly since: string;
-  /** Found without its end after a stop: another one goes on with its work (CG-90). */
+  /** Found without its end after a stop: another one does it again (CG-90). */
   readonly cut: boolean;
   readonly ended: LineOf<"launch-ended"> | null;
   readonly changed: LineOf<"changed"> | null;
@@ -100,7 +100,9 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
         throw impossible(state, line);
       return { ...state, launch: { ...launch, changed: line } };
     case "judged":
-      if (launch?.ended?.ended !== "answered" || launch.judged) throw impossible(state, line);
+      // Judged again after a stop, what was passed may not pass any more: the files that it quotes changed.
+      if (launch?.ended?.ended !== "answered" || (launch.judged && !(launch.judged.passed && !line.passed)))
+        throw impossible(state, line);
       return { ...state, launch: { ...launch, judged: line } };
     case "accepted":
       if (!mine(line.launch) || !launch?.judged?.passed) throw impossible(state, line);

@@ -105,6 +105,7 @@ If no question is asked in trial 2, it is not a success: the trial was not playe
 | An agent says nothing for hours | `pause`, then `start`, by hand; by itself in 0.5 |
 | The rights of a file, changed by the human during a stop, its content unchanged | git does not keep them: what puts the file back gives it those of the restore point. Accepted |
 | A change left alone when more than 100 files were made; or a `close` typed elsewhere after a pause, then an edit | the next pass of tests or look may put it back: the content stays in git or in the copies, and the page says it was put back. Known, not repaired in 0.4 |
+| The commit is found after a cut, and a version staged just before differed from the disk | it is copied to `saved/`, and not named. Known |
 | An assistant answers alone all the same | the page says that the answer was passed on, and not typed. A convention, as today (S-45) |
 
 ## 6. The version is finished when

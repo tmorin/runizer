@@ -1,6 +1,7 @@
 // What somebody changed in the folder while the work was stopped: left alone, or taken in the work (CG-89, CG-90).
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import {
+  filesAtStop,
   goesOnWith,
   type LineOf,
   mayChange,
@@ -8,42 +9,23 @@ import {
   plannedFiles,
   type Results,
   type State,
-  stopsIn,
 } from "../domain/index.ts";
-import { lastWritten } from "../files/index.ts";
-import { minutesAfter } from "../process/index.ts";
+import { copy, kindOf } from "../files/index.ts";
 import { between, changedSince, ignoredBy, type Point, takePoint, withThose } from "../workspace/index.ts";
 import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpNames } from "./compare.ts";
 
-/** Before anything is put back: compared with the files at the stop or, after a cut, told by their dates. */
-export async function changedMeanwhile({ top, journal, last_sign }: Begun, state: State): Promise<string[]> {
-  const work = moving(state);
+/** What differs from the files at the stop. A cut left none: what differs then is undone (CG-89, CG-90). */
+export async function changedMeanwhile({ top, journal }: Begun, state: State): Promise<string[]> {
   const stop = filesAtStop(journal.read().lines);
-  const from = stop ?? pointOf(work);
   // Elsewhere, the files are not those of this work.
-  if (!from || (await movedSince(top, work))) return [];
-  const names = (await changedSince(top, from)).map((one) => one.path);
-  return stop ? names : writtenDead(top, last_sign, names);
+  if (!stop || (await movedSince(top, moving(state)))) return [];
+  return (await changedSince(top, stop)).map((one) => one.path);
 }
 
-/** Those written when the program was dead: the human's (CG-90). */
-export function writtenDead(top: string, last_sign: string | null, paths: readonly string[]): string[] {
-  // It gives a sign each minute (CG-06): one minute more, and it was dead.
-  const dead = last_sign && minutesAfter(last_sign, 2);
-  return paths.filter((path) => dead && lastWritten(join(top, path)) > dead);
-}
-
-/** The first stop, if several follow each other. When the project was elsewhere, its files say nothing. */
-export function filesAtStop(lines: Parameters<typeof stopsIn>[0]): Point | null {
-  const [first] = stopsIn(lines);
-  if (!first || first.kind === "question-closed") return null;
-  return first.kind === "paused" && first.reason === "project-moved" ? null : first.files;
-}
 /** What the files are compared with: the point of the launch or of the tests under way; between two, what the code left. */
 const pointOf = (work: State): Point | null =>
   work.launch?.started.restore ??
   work.tests?.started.restore ??
-  work.before_cut ??
   (work.what === "run" ? (work.changed?.after ?? null) : null);
 
 type Others = NonNullable<LineOf<"resumed">["others"]>;
@@ -56,6 +38,7 @@ export async function sortOut(
   work: State,
   paths: readonly string[],
   results: Results,
+  stop: Point,
 ): Promise<Others | undefined | null> {
   const { top, journal } = begun;
   const { lines } = journal.read();
@@ -65,8 +48,7 @@ export async function sortOut(
   // What a launch that writes did is not compared yet.
   const under_way = writes && !launch.changed;
   const made = under_way ? null : (run?.changed ?? null);
-  const stop = filesAtStop(lines);
-  const begunBy = under_way && stop ? await between(top, launch.started.restore, stop) : [];
+  const begunBy = under_way ? await between(top, launch.started.restore, stop) : [];
   const ours = [...(run?.changed?.files ?? []), ...begunBy].map((one) => one.path);
   const since = made ? (await changedSince(top, made.after)).map((one) => one.path) : [];
   // In no commit, whoever wrote them (CG-89).
@@ -80,14 +62,17 @@ export async function sortOut(
   const planned = [...ours, ...plannedFiles(results)];
   const touched = run ? all.filter((path) => isNamed(top, path, planned) && !hidden.has(path)) : [];
   const left = all.filter((path) => !touched.includes(path));
-  // After a cut in the code, nobody can tell: what the plan names is taken for the work of the agent.
-  const unsure = under_way && !stop;
-  if (touched.length > 0 && !unsure && !goesOnWith(lines) && !begun.close) {
+  if (touched.length > 0 && !goesOnWith(lines) && !begun.close) {
     const text = `files of this work were changed during the stop: ${namesIn(begun, touched, "taken")}. Put back what is not for it: the next start takes them in as they are, and all is tested and read again`;
     // As before all that somebody else changed: the next start must see it too.
-    await pause(begun, "files-changed", text, stop ?? (from ? await withThose(top, now, from, all) : now));
+    await pause(begun, "files-changed", text, stop);
     return null;
   }
+  // As they are taken: an agent may write over them (CG-8A).
+  const copies = journal.copiesOf(`taken-${lines.at(-1)?.n}`);
+  const there = touched.filter((path) => kindOf(join(top, path)));
+  for (const path of there) copy(join(top, path), join(copies, path));
+  const copied = there.length > 0 ? `; a copy is in ${relative(top, copies)}` : "";
   const restore = from && (await withThose(top, from, now, writes ? left : all));
   return {
     restore,
@@ -95,7 +80,7 @@ export async function sortOut(
       run && made?.files.length === made?.count && made
         ? await changedWith(await withThose(top, made.after, now, all))
         : null,
-    taken: touched.length > 0 ? namesIn(begun, touched, "taken") : null,
+    taken: touched.length > 0 ? `${namesIn(begun, touched, "taken")}${copied}` : null,
     left: left.length > 0 ? namesIn(begun, left, "left") : null,
   };
 

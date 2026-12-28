@@ -65,7 +65,7 @@ test("WV-13 closing a wave: the run under way is given up and put aside, no othe
   assert.equal(project.held(), null);
 });
 
-test("SC-10 CG-93 `close` on a work that moves stops its agent, and puts aside what it wrote, never looked at", async (t) => {
+test("SC-10 CG-93 `close` on a work that moves stops its agent, and what it cut is undone, with a copy", async (t) => {
   const project = new Project(t);
   project.agentsAnswer(ASKED ?? {}, {
     files: { "src/total.js": "toFixed, half written" },
@@ -80,7 +80,8 @@ test("SC-10 CG-93 `close` on a work that moves stops its agent, and puts aside w
   first.kill();
   assert.match(stdout, /closed by the human/);
   assert.equal(project.status(), "");
-  assert.match(project.git("show", `${aside(project)}:src/total.js`), /half written/);
+  const [, saved] = /a copy is in (\S+)/.exec(page(project)) ?? [];
+  assert.match(project.read(`${saved}/src/total.js`), /half written/);
   assert.equal(project.held(), null);
 });
 

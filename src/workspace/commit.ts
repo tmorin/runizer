@@ -1,8 +1,10 @@
 // The commit of a run: these files, and no other, whatever is staged (RN-72).
 
+import { join } from "node:path";
+import { read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, words } from "./git.ts";
-import { changedSince, isOurs, type Point } from "./point.ts";
+import { changedSince, committedAs, isOurs, type Point } from "./point.ts";
 
 export type Committed =
   /** These files are not those that were verified any more: nothing is committed. */
@@ -90,8 +92,9 @@ const touchedBy = async (top: string, commit: string): Promise<string[]> =>
     .filter(Boolean);
 
 /**
- * After a stop, the commit of this mark is looked for since `from` (CG-84, EN-35): nothing if it was not made. It is looked at as after
- * any commit, unless others were made on it.
+ * After a stop, the commit of this mark is looked for since `from` (CG-84, EN-35): nothing if it was not made. The
+ * commit itself is compared with what was verified, unless others were made on it: the folder is not looked at, and
+ * nothing is checked out.
  */
 export async function madeSince(
   top: string,
@@ -105,11 +108,20 @@ export async function madeSince(
     const all = await git(top, ["log", "--format=%H%n%(trailers)", `${from}..HEAD`]);
     return all.out.split("\n").includes(mark) ? { made: { commit: now }, ours: [] } : null;
   }
-  const ours = (await touchedBy(top, now)).filter(isOurs);
-  const all = [...paths, ...ours];
-  // From the disk, that is compared with what was verified: a hook may have left its own version in the index.
-  const wanted = await staged(top, all);
-  return { made: await seen(top, now, all, { verified, apart: ours, mark }, wanted), ours };
+  const touched = await touchedBy(top, now);
+  const ours = touched.filter(isOurs);
+  const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
+  const wanted = await committedAs(top, verified, paths);
+  const other = [
+    ...paths.filter((path) => made.get(path) !== wanted.get(path)),
+    ...touched.filter((path) => !paths.includes(path) && !ours.includes(path)),
+  ];
+  // Lines may have been added since; the pages may be in the form of the project.
+  for (const path of ours.filter((one) => one.endsWith(".jsonl"))) {
+    const held = await git(top, ["cat-file", "blob", `HEAD:${path}`]);
+    if (held.exit === 0 && !read(join(top, path))?.startsWith(held.out)) other.push(path);
+  }
+  return { made: other.length > 0 ? { commit: now, other } : { commit: now }, ours };
 }
 
 /** Whether the last commit is the one of this mark (CG-84). */

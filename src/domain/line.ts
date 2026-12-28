@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 11;
+export const JOURNAL_FORM = 12;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -175,6 +175,8 @@ const contents = [
         foreign_count: count,
       }),
     }),
+    /** The state of all the files: a cut goes back to the last one that a line holds (FM-52). */
+    files: z.string(),
   }),
   state,
   z.strictObject({
@@ -184,7 +186,7 @@ const contents = [
     task: taskName.optional(),
     work: z.enum(WORKS).optional(),
     /** `malformed`: once more, after no result or a wrong form (CG-15). `rework`: refused by its reader.
-     * `returned`: by the verification of the whole (RN-55). `cut`: the one before was, and its work goes on (CG-90). */
+     * `returned`: by the verification of the whole (RN-55). `cut`: the one before was, and is done again (CG-90). */
     why: z.enum(["first", "malformed", "rework", "returned", "cut"]),
     attempt: z.int().positive(),
     /** What the activity needs, then what the profile gives (CG-31). */
@@ -265,6 +267,8 @@ const contents = [
     fixed: z.array(z.string()).optional(),
     /** Why this pass proves nothing. */
     problem: z.string().nullable(),
+    /** The state of all the files after it, what it wrote put back. */
+    files: z.string(),
   }),
   z.strictObject({
     kind: z.literal("checked"),
@@ -297,7 +301,11 @@ const contents = [
     ]),
     /** What is to be put right. */
     text: z.string(),
-    files: z.string(),
+    /** Absent while the project is elsewhere: those files are not of this work (CG-90). */
+    files: z.string().optional(),
+    /** What it cut is undone: where the copies are, and which files (CG-93). */
+    saved: z.string().optional(),
+    undone: z.string().optional(),
   }),
   /** The work stops until the human answers (CG-60). */
   z.strictObject({
@@ -334,8 +342,11 @@ const contents = [
   z.strictObject({
     kind: z.literal("resumed"),
     after: z.enum(["cut", "pause", "answer"]),
-    /** Files were being moved, and are as before again: where the copies of what they held are. */
+    /** What a cut left is undone (CG-90): where the copies are, and which files. */
     saved: z.string().nullable(),
+    undone: z.string().optional(),
+    /** The state of all the files then; absent while the project is elsewhere. */
+    files: z.string().optional(),
     /** The human closes the work, typed or passed on (CG-B4). */
     close: z.enum(["typed", "passed-on"]).optional(),
     /** The set-up files taken as the human left them (CG-24). */
@@ -367,6 +378,8 @@ const contents = [
     text: z.string(),
     /** Where the work of a run given up is: its reference in git, or a folder if it is not there (WV-51). */
     kept: z.string().optional(),
+    /** After the put back: the state of all the files. */
+    files: z.string().optional(),
   }),
 ] as const;
 

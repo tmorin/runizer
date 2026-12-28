@@ -38,6 +38,7 @@ import {
   doubts,
   everyOne,
   failedIn,
+  filesAtStop,
   givenTo,
   halted,
   isAsking,
@@ -111,11 +112,14 @@ import {
 import { wrongReports } from "./begin.ts";
 import {
   ask,
+  awayFromIt,
   type Begun,
+  branchMade,
   branchOf,
+  cutName,
   doCompare,
   doOthers,
-  forgetSign,
+  goBack,
   keepOurs,
   keepSetUp,
   LONGEST_WORDS,
@@ -126,24 +130,18 @@ import {
   pausedAway,
   setUpChanged,
   setUpOf,
+  type Undone,
+  unreachable,
+  unstageKept,
+  untaken,
   YOURS,
 } from "./compare.ts";
-import { doBegin, doCommit, doPutBack, endCommit, everyPage, finish } from "./end.ts";
+import { commitAgain, doBegin, doCommit, doPutBack, everyPage, findCommit, finish } from "./end.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
-/** A stop between the branch and its line: it is made, and the project is on it. */
-async function branchMade(top: string, run: State): Promise<boolean> {
-  if (run.what !== "run" || !beforeCode(run)) return false;
-  const { branch, commit } = run.created.repositories.main;
-  const at = await position(top);
-  return at.branch === branch && at.commit === commit;
-}
-const awayFromIt = async (top: string, work: State) =>
-  (await branchMade(top, work)) ? null : movedSince(top, work);
-
 /**
- * After a stop (spec-07, section 4): a commit is looked for in git, the files that were being moved are as before again, the pages are
- * ours; then the work goes on. Returns false if it stops there again.
+ * After a stop (spec-07, section 4): a commit is looked for in git; after a cut, the files go back to the last state
+ * that the journal holds; after a line of stop, what the human changed is sorted out. Returns false if it stops there again.
  */
 export async function mend(begun: Begun): Promise<boolean> {
   const { top, journal } = begun;
@@ -156,7 +154,9 @@ export async function mend(begun: Begun): Promise<boolean> {
   if (isOver(state) && !isFolder(join(top, RESTORE))) return true;
   // Staged for a commit that was not made, a page would pass for one that is in a commit.
   // Elsewhere, what is staged is not of this work.
-  if (!(await awayFromIt(top, moving(state)))) await unstage(top);
+  const stop = filesAtStop(lines);
+  if (!(await awayFromIt(top, moving(state))))
+    await (stop ? unstage(top) : unstageKept(begun, cutName(lines)));
   const pages = everyPage(lines, state, resultsOf);
   const paths = [...pages.keys()].map((name) => relative(top, join(journal.kept, name)));
   const changed = await kept(top);
@@ -165,18 +165,36 @@ export async function mend(begun: Begun): Promise<boolean> {
     [...pages.keys()].filter((_, index) => !changed.includes(paths[index] ?? "")),
   );
   const paths_changed = isOver(state) ? [] : await changedMeanwhile(begun, state);
-  const saved = await endCommit(begun, state, resultsOf);
-  // Once it is over, its commit holds all of it: nothing is written any more (CG-03).
+  const commit = await findCommit(begun, state);
+  const to_make = commit && !commit.found ? commit.work : null;
   const since = journal.read().lines;
   const now = stateAfter(since);
-  if (isPaused(since) && since.length > lines.length) return false;
-  // One that was closed, then stopped, has still to put back what it left.
-  if (!now || (isOver(now) && !(moving(now).closing && isPaused(since)))) return true;
-  const work_now = moving(now);
+  // Once it is over, its commit holds all of it: nothing is written any more (CG-03). One that was closed, then
+  // stopped, has still to put back what it left.
+  if (!to_make && now && isOver(now) && !decide(now, resultsOf) && !(moving(now).closing && isPaused(since)))
+    return true;
+  if (!now) return true;
+  const work_now = to_make ?? moving(now);
   const away = await awayFromIt(top, work_now);
-  // The files are still to be compared, once the project is back: the last sign of the dead one stays until then.
-  if (!begun.close && away && (await pausedAway(begun, work_now))) return false;
-  const others = away ? undefined : await sortOut(begun, work_now, paths_changed, resultsOf(work_now));
+  // A closing blocks nothing: its commit says why it is not made (WV-91).
+  if (away && to_make?.what !== "wave" && (to_make || !begun.close))
+    if (await pausedAway(begun, work_now, to_make ? untaken(begun) : "")) return false;
+  // A commit that is found holds the files: none is put back (EN-35).
+  const cut: Undone = stop || away || commit?.found ? {} : await goBack(begun);
+  const resumed = async (after: "cut" | "pause" | "answer", said: object) =>
+    journal.add({
+      ...{ kind: "resumed", after, saved: null, ...cut, ...said },
+      ...(away ? {} : { files: await takePoint(top) }),
+    });
+  if (to_make) {
+    // The commit holds the journal: the line comes before it.
+    if (cut.undone) await resumed("cut", {});
+    await commitAgain(begun, to_make, resultsOf);
+    return true;
+  }
+  // After a cut, nothing of the human is left to sort out: it was undone.
+  const others =
+    stop && !away ? await sortOut(begun, work_now, paths_changed, resultsOf(work_now), stop) : undefined;
   if (others === null) return false;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
   // line first: cut before they are kept, the next start names them again.
@@ -185,18 +203,32 @@ export async function mend(begun: Begun): Promise<boolean> {
   );
   const taken = asked ? setUpChanged(begun) : [];
   const answered = lines.at(-1)?.kind === "question-closed";
-  const after = answered ? "answer" : pausedBy(lines) ? "pause" : "cut";
-  journal.add({
-    ...{ kind: "resumed", after, saved },
+  await resumed(answered ? "answer" : pausedBy(lines) ? "pause" : "cut", {
     ...(begun.close ? { close: begun.close } : {}),
     ...(others ? { others } : {}),
     ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
-  // From now on, its own signs count. Not while the project is elsewhere: nothing was compared (a `close` goes this far).
-  if (!away) forgetSign(begun);
   if (taken.length > 0) begun.set_up = setUpOf(top, journal);
   keepSetUp(begun);
   return true;
+}
+
+/** `pause` does to what it cuts what a cut does, before its line; what had ended is compared first (CG-93). */
+export async function pauseAsked(begun: Begun): Promise<void> {
+  const { top, journal } = begun;
+  const state = stateAfter(journal.read().lines);
+  if (!state) throw new Error("the journal is empty");
+  const { launch, tests } = moving(state);
+  let undone: Undone = {};
+  if (!(await awayFromIt(top, moving(state)))) {
+    if (launch && !launch.cut && launch.ended && !launch.changed) {
+      const action = decide(state, resultsOf);
+      if (action?.do === "compare") await act(begun, moving(state), action);
+      if (isPaused(journal.read().lines)) return;
+    } else if ((launch && !launch.cut && !launch.ended) || (tests && !tests.ended))
+      undone = await goBack(begun);
+  }
+  await pause(begun, "asked", "asked", undefined, undone);
 }
 
 export async function work(begun: Begun): Promise<void> {
@@ -231,7 +263,11 @@ export async function work(begun: Begun): Promise<void> {
     }
     // The criteria are those of the project as the last run left it (WV-90); and nobody works elsewhere.
     const looks = ["test", "launch"].includes(action.do) || (closing && action.do === "look-up");
-    const moved = looks ? await movedSince(begun.top, now) : null;
+    // Before an agent is paid for work that could not be undone.
+    const moved = looks
+      ? ((await movedSince(begun.top, now)) ??
+        (action.do === "launch" && !closing ? await unreachable(begun.top) : null))
+      : null;
     if (moved) {
       await act(begun, now, halted(now, "project-moved", moved));
       continue;
@@ -304,10 +340,8 @@ type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
 async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"test">) {
   const { top, journal } = begun;
-  // Compared with what the code left, or before the code with what is there now. A pass that was cut may have written half a file.
-  const from = state.before_cut;
-  if (from) await doOthers(begun, state, { tests: `${tests}-cut`, before: from });
-  const before = (state.what === "run" && state.changed?.after) || (await takePoint(top, from));
+  // As they are now: a cut goes back there, and what the tests write is seen from there.
+  const before = await takePoint(top, state.what === "run" ? state.changed?.after : null);
   journal.add({ kind: "tests-started", tests, scope, names: [...names], restore: before });
   const elapsed = stopwatch();
   const ran: (TestsSeen & { readonly known?: Known })[] = [];
@@ -350,7 +384,13 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     (whys[at] ?? newly)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(known) ?? rewrites(state, put_back);
   journal.leaveWords((suites[at] ?? (newly ? bad : undefined))?.words ?? "");
   journal.add({
-    ...{ kind: "tests-ended", tests, duration_ms, exit: bad ? bad.exit : 0 },
+    ...{
+      kind: "tests-ended",
+      tests,
+      duration_ms,
+      exit: bad ? bad.exit : 0,
+      files: await takePoint(top, before),
+    },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(scope === "complete"
@@ -405,7 +445,7 @@ async function doLaunch(
   const restore = same ?? (await takePoint(top));
   // One that was cut gave nothing to correct: what it was itself told is said again.
   const once = again?.cut ? state.refused : again;
-  const begunBy = again?.cut && mayChange(activity) ? await changedSince(top, restore) : null;
+  const begunBy = again?.cut && mayChange(activity) ? await changedSince(top, restore) : [];
   if (mayChange(activity)) {
     const yours = began ? journal.raw(began.launch, YOURS) : await uncommitted(top);
     journal.keepRaw(name, yours, YOURS);
@@ -428,7 +468,8 @@ async function doLaunch(
       ...(run || state.state === "analysing"
         ? turnedBy(state, activity, results, answersIn(journal.read().lines))
         : []),
-      ...(begunBy ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
+      // What a cut wrote is undone: only what was compared is there.
+      ...(begunBy.length > 0 ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: once && {
@@ -697,8 +738,11 @@ function roundOf(activity: Activity, results: Results): Input[] {
 /** What no task may name (RN-30). */
 const CLOSED = ["docs/knowledge", ".runizer", ...SET_UP.files];
 
-async function doJudge(
-  { top, journal }: Begun,
+export async function doJudge(
+  {
+    top,
+    journal,
+  }: { readonly top: string; readonly journal: Pick<Journal, "raw" | "read" | "clean" | "add"> },
   state: State,
   before: Results,
   { launch: name, activity }: Of<"judge">,
@@ -718,8 +762,8 @@ async function doJudge(
   const bytes = Buffer.byteLength(JSON.stringify(journal.raw(name)));
   if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);
   const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
-  // Said already, if a stop came between the two lines.
-  if (!state.launch?.judged)
+  // Said already, if a stop came between the two lines: but what was passed, and does not pass any more, is said.
+  if (!state.launch?.judged || errors.length > 0)
     journal.add({
       kind: "judged",
       launches: [name],

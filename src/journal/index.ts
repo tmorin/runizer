@@ -29,7 +29,7 @@ import {
 } from "../files/index.ts";
 import { withoutPlaces } from "./places.ts";
 
-export { freeLock, keepLock, lastSign, lockOf, signOfLife, takeLock, takeOver, works } from "./lock.ts";
+export { freeLock, keepLock, lockOf, signOfLife, takeLock, takeOver, works } from "./lock.ts";
 
 const JOURNAL = "journal.jsonl";
 
@@ -236,10 +236,17 @@ export class Journal {
 
   /** A new folder for copies: a stop may have left one half full. */
   copiesOf(name: string): string {
-    for (let number = 1; ; number += 1) {
-      const place = join(this.folder, "saved", number === 1 ? name : `${name}-again-${number}`);
-      if (names(place).length === 0) return place;
-    }
+    return this.#copies(name, this.copies(name).length + 1);
+  }
+  /** Those of this name that hold something. */
+  copies(name: string): string[] {
+    const full: string[] = [];
+    while (names(this.#copies(name, full.length + 1)).length > 0)
+      full.push(this.#copies(name, full.length + 1));
+    return full;
+  }
+  #copies(name: string, number: number): string {
+    return join(this.folder, "saved", number === 1 ? name : `${name}-again-${number}`);
   }
 
   /** The message of a working process that failed: nobody sees it otherwise (EN-34). */

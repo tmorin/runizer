@@ -4,15 +4,18 @@ import { HARNESSES_KNOWN, harnessesInstalled } from "../agents/index.ts";
 import {
   type Asked,
   acceptStart,
+  filesAtStop,
   type Given,
   type Held,
   isOver,
   type Line,
   LOCAL,
+  lastFiles,
   leavesNothing,
   moving,
   notOurs,
   type Problem,
+  RESTORE,
   Refusal,
   type Seen,
   type Suite,
@@ -21,21 +24,20 @@ import {
   whyNotAnswered,
 } from "../domain/index.ts";
 import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
-import {
-  freeLock,
-  HOW_TO_DROP,
-  Journal,
-  lastSign,
-  lockOf,
-  signOfLife,
-  takeLock,
-  takeOver,
-  works,
-} from "../journal/index.ts";
+import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
-import { branchTaken, follows, hideLocal, ignores, look } from "../workspace/index.ts";
+import {
+  branchTaken,
+  follows,
+  hideLocal,
+  ignores,
+  indexLock,
+  isKept,
+  look,
+  takePoint,
+} from "../workspace/index.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
@@ -73,15 +75,14 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
         type_this: `Let it end, or end it (kill ${git.join(" ")}), then start again`,
       },
     ]);
-  // That of the program that worked, and not of one that ended before it went on.
-  const last_sign = dead.last_sign === undefined ? lastSign(top) : dead.last_sign;
-  let held: Held = { wave: dead.wave, ...myself(), last_sign };
+  const lock = await indexLock(top);
+  if (lock)
+    throw new Refusal("CG-06", [
+      { found: `${lock} is there, left by a git that was ended`, type_this: `rm ${lock}, then start again` },
+    ]);
+  const held: Held = { wave: dead.wave, ...myself() };
   if (!takeOver(top, dead, held)) throw justTaken();
-  // What went on alone may have written since: then no date tells whose a file is.
-  if (killLeftBy(top, dead.wave)) {
-    held = { ...held, last_sign: null };
-    signOfLife(top, held);
-  }
+  killLeftBy(top, dead.wave);
   const lines = journal.takeUp();
   if (lines.length === 0) {
     freeLock(top);
@@ -89,6 +90,7 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
       { found: "The last start was cut before it began", type_this: 'runizer start "<what you need>"' },
     ]);
   }
+  await mustHold(top, lines);
   // Before anything else is looked at: no stop loses it (CG-64).
   if (answer) {
     const state = stateAfter(lines);
@@ -125,10 +127,19 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
         type_this: HOW_TO_DROP,
       },
     ]);
-  return {
-    begun: { top, journal, held, set_up, last_sign: held.last_sign ?? null, close },
-    from: lastOf(lines),
-  };
+  return { begun: { top, journal, held, set_up, close }, from: lastOf(lines) };
+}
+
+/** After a cut, the files go back to a state: if it cannot be read, nothing is moved (CG-90). */
+async function mustHold(top: string, lines: readonly Line[]): Promise<void> {
+  const state = stateAfter(lines);
+  const point = lastFiles(lines);
+  // Over, and its restore points are gone: nothing is left to do.
+  if (!state || !point || filesAtStop(lines) || (isOver(state) && !isFolder(join(top, RESTORE)))) return;
+  if (!(await isKept(top, point)))
+    throw new Refusal("CG-90", [
+      { found: `The files as the journal holds them cannot be read in ${RESTORE}`, type_this: HOW_TO_DROP },
+    ]);
 }
 const GIT_AT_MOST_MS = 10_000;
 const notAnswered = (found: string) =>
@@ -175,11 +186,11 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   const held = { wave: created.id, ...myself() };
   if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
-  const begun = { top, journal, held, set_up: setUpOf(top, journal), last_sign: null, close: null };
+  const begun = { top, journal, held, set_up: setUpOf(top, journal), close: null };
   // What a crash or a work that was dropped left there (CG-85).
   forgetRestore(top);
   keepSetUp(begun);
-  journal.add(created);
+  journal.add({ ...created, files: await takePoint(top) });
   if (project.submodules)
     journal.add({
       kind: "noted",

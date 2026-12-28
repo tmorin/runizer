@@ -1,6 +1,7 @@
 // The branch of a run. Nothing is fetched, and nothing is pushed.
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { LOCAL } from "../domain/index.ts";
+import { kindOf } from "../files/index.ts";
 import { git, said } from "./git.ts";
 
 /** The name is taken, or a branch stands where its folder must be: `runizer` forbids `runizer/x` (FM-31). */
@@ -84,4 +85,16 @@ export async function setAside(
     last = ended.out.trim();
   }
   return ref;
+}
+
+/** A lock of git that is still there once no git works was left by one that was ended: git changes nothing under it. */
+export async function indexLock(top: string): Promise<string | null> {
+  const path = (await said(top, "rev-parse", "--git-path", "index.lock")).trim();
+  return kindOf(resolve(top, path)) ? path : null;
+}
+
+/** The commit of this mark (CG-84), wherever the branch is now. */
+export async function markedCommit(top: string, mark: string): Promise<string | null> {
+  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`);
+  return found.trim() || null;
 }

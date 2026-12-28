@@ -145,9 +145,35 @@ export const goesOnWith = (lines: readonly Line[]): boolean =>
   stopsIn(lines).some(
     (one) => one.kind === "question-closed" || (one.kind === "paused" && one.reason === "files-changed"),
   );
-/** The last thing that was done, whatever stopped the work since. */
-export const beforePause = (lines: readonly Line[]): Line | undefined =>
-  lines.findLast((one) => one.kind !== "paused");
+/** The files of the first stop, if several follow each other: `null` after a cut (CG-90). */
+export const filesAtStop = (lines: readonly Line[]): string | null =>
+  stopsIn(lines).flatMap((one) => ("files" in one && one.files ? [one.files] : []))[0] ?? null;
+
+/** The state of the files that a line holds (FM-52). */
+function filesIn(line: Line): string | null {
+  switch (line.kind) {
+    case "launch-started":
+      // One that does it once more, or goes on, is compared with the first one: that state is older than the last.
+      return line.why === "malformed" || line.why === "cut" ? null : line.restore;
+    case "changed":
+      return line.after;
+    case "tests-started":
+      return line.restore;
+    case "created":
+    case "tests-ended":
+    case "paused":
+    case "question-opened":
+    case "resumed":
+    case "noted":
+      return line.files ?? null;
+    default:
+      return null;
+  }
+}
+/** Where a cut goes back to: the last state that a line of the journal holds. */
+export const lastFiles = (lines: readonly Line[]): string | null =>
+  lines.map(filesIn).findLast((one) => one !== null) ?? null;
+
 /**
  * How many times the work went on at the place where it is, in the same launch or the same tests (CG-91): one that
  * lacked a right is begun again there. The program that waited for the harness was not stopped, and an answer is counted apart.

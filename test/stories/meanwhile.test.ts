@@ -1,24 +1,14 @@
 // The human works in the folder while the work is stopped (SC-07): nothing of theirs is lost, nor committed unseen.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  chmodSync,
-  existsSync,
-  lstatSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { lstatSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { type TestContext, test } from "node:test";
-import { page } from "../tools/ends.ts";
+import { hook, page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, askAt, FILES, NEED, needs, work } from "../tools/results.ts";
-import { STOP } from "../tools/wave.ts";
+import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 const [ASKED, WROTE, READ] = ALL_WELL;
 const NO_RIGHT = { words: "I may not", refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] };
@@ -66,7 +56,7 @@ test("SC-07 CG-89 CG-8B one that it touches stops the work again; let in, all is
     /To put right: files of this work were changed during the stop: src\/total\.js\. Put back/,
   );
   assert.equal(project.launches().length, 3);
-  assert.match(start(project), /and taken in the work: src\/total\.js\n[\s\S]*Done\.\nOne commit/);
+  assert.match(start(project), /and taken in the work: src\/total\.js; a copy[\s\S]*Done\.\nOne commit/);
   assert.equal(times(project, "tests-ended"), passes + 1);
   assert.match(project.git("show", "HEAD:src/total.js"), /mine/);
   assert.equal(project.status(), "");
@@ -123,57 +113,31 @@ test("CG-88 a file left alone, that an agent then changes: the work stops, and w
   assert.equal(project.read(`${project.local()}/saved/L3/notes.txt`), "mine");
 });
 
-test("CG-90 after a cut, a file changed long after the last sign is of somebody else, but if the plan names it", (t) => {
-  const later = (project: Project, path: string, text: string) => {
-    project.write(path, text);
-    const time = Date.now() / 1000 + 600;
-    utimesSync(join(project.top, path), time, time);
-  };
-  for (const [cut, after] of [
-    [{ result: needs(), runs: ["sh", "-c", KILLS], files: { "left.txt": "x" } }, ALL_WELL],
-    [ASKED, [{ runs: ["sh", "-c", KILLS], files: { "src/total.js": "half" } }, WROTE, READ]],
-  ] as const) {
-    const project = started(t, cut ?? {}, ...after.map((one) => one ?? {}));
-    later(project, "README.md", "mine");
-    if (cut === ASKED) later(project, "src/total.js", "half, or mine");
-    const said = start(project);
-    assert.match(said, /and left alone: README\.md[\s\S]*Done\.\nOne commit/, said);
-    assert.equal(/and taken in the work: src\/total\.js/.test(said), cut === ASKED);
-    assert.equal(project.read("README.md"), "mine");
-    assert.equal(project.status(), "M README.md");
-  }
-});
-
-test("CG-88 CG-89 after a cut, two starts, or an answer to nothing: what the human changed is still theirs", (t) => {
-  const cut = { ...READ, runs: ["sh", "-c", KILLS] };
-  const project = started(t, ASKED ?? {}, WROTE ?? {}, cut, READ ?? {});
-  const lock = join(project.top, ".runizer/local/lock");
-  const before = Date.now() / 1000 - 600;
-  utimesSync(lock, before, before);
-  assert.equal(project.runizer("answer", "q-1", "a").status, 2);
+test("CG-90 after a cut, the files go back to the last state of the journal: what differed is copied aside, and named", (t) => {
+  const cut = { files: { "src/total.js": "half", "junk.txt": "x" }, runs: ["sh", "-c", KILLS] };
+  const project = started(t, ASKED ?? {}, cut, WROTE ?? {}, READ ?? {});
   add(project, "README.md");
-  add(project, "src/total.js");
   assert.match(
     start(project),
-    /To put right: files of this work were changed during the stop: src\/total\.js/,
+    /goes on, after a cut\n +what was cut is undone: README\.md, junk\.txt, src\/total\.js; a copy is in \S+\/saved\/cut-\d+\n[\s\S]*Done\./,
   );
-  const said = start(project);
-  assert.match(
-    said,
-    /taken in the work: src\/total\.js\n.*left alone: README\.md[\s\S]*Done\.\nOne commit/,
-    said,
-  );
-  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
-  assert.equal(project.status(), "M README.md");
+  assert.equal(project.read("README.md"), "The shop\n");
+  assert.ok(!project.has("junk.txt"));
+  const [, saved = ""] = /a copy is in (\S+)/.exec(page(project).replaceAll("`", "")) ?? [];
+  assert.equal(project.read(`${saved.replace(/\.$/, "")}/README.md`), `The shop\n${MINE}`);
+  assert.equal(project.status(), "");
 });
 
-test("CG-14 CG-89 a reader cut after it wrote, and a file of the work changed: what it wrote is put back all the same", (t) => {
-  const cut = { ...READ, files: { "junk.txt": "x" }, runs: ["sh", "-c", KILLS] };
-  const project = started(t, ASKED ?? {}, WROTE ?? {}, cut, READ ?? {});
-  add(project, "src/total.js");
-  start(project);
-  assert.match(start(project), /put back: junk\.txt[\s\S]*Done\.\nOne commit/);
-  assert.equal(project.status(), "");
+test("CG-24 CG-90 an agent that hid its set-up file in what is kept of them, then was cut: it is still seen", (t) => {
+  const forge = `const fs = require("fs"), p = ".runizer/local/set-up.json";
+    const mark = " file " + require("crypto").createHash("sha256").update("x").digest("hex");
+    fs.writeFileSync(".mcp.json", "x");
+    fs.writeFileSync(p, JSON.stringify([...JSON.parse(fs.readFileSync(p)), [".mcp.json", mark]]));`;
+  const project = new Project(t);
+  project.write(".runizer/local/forge.cjs", forge);
+  project.agentsAnswer({ result: needs(), runs: ["sh", "-c", `node .runizer/local/forge.cjs; ${KILLS}`] });
+  project.runizer("start", "--run", NEED);
+  assert.match(start(project), /set-up files changed since the start: \.mcp\.json/);
 });
 
 test("CG-89 a file of the work that the human has git ignore during a stop is not in the commit", (t) => {
@@ -189,15 +153,6 @@ test("CG-89 a file of the work that the human has git ignore during a stop is no
   assert.match(start(project), /left alone: \.gitignore, src\/key\.js[\s\S]*Done\.\nOne commit/);
   assert.doesNotMatch(inCommit(project), /key/);
   assert.equal(project.read("src/key.js"), "a secret");
-});
-
-test("CG-90 something was still alive after a cut: no date tells whose a file is, and the next start knows it too", (t) => {
-  const cut = { ...READ, runs: ["sh", "-c", `(sleep 30) & ${KILLS}`] };
-  const project = started(t, ASKED ?? {}, WROTE ?? {}, cut, READ ?? {});
-  assert.equal(project.runizer("answer", "q-1", "a").status, 2);
-  assert.match(project.read(".runizer/local/lock"), /"last_sign":null/);
-  assert.match(start(project), /Done\./);
-  assert.equal(project.held(), null);
 });
 
 test("CG-89 it is not even when nothing else changed, nor when the agent that goes on writes; all is tested and read again", (t) => {
@@ -245,96 +200,30 @@ test("CG-92 CG-89 changed while the program waited for the harness: left alone, 
   assert.match(within.said, /files of this work were changed during the stop: src\/total\.js/, within.said);
 });
 
-/** Killed by the hook of the commit, once; the last sign is old, so that what is written now is the human's. */
+/** Killed by the hook of the commit, once. */
 function cutAtCommit(t: TestContext) {
   const project = new Project(t);
-  const hook = join(project.top, ".git/hooks/pre-commit");
-  writeFileSync(hook, `#!/bin/sh\ntest -e .git/once || { touch .git/once; ${KILLS}; exit 1; }\n`);
-  chmodSync(hook, 0o755);
+  hook(project, "pre-commit", `test -e .git/once || { touch .git/once; ${KILLS}; exit 1; }`);
   project.agentsAnswer(...ALL_WELL);
   project.runizer("start", "--run", NEED);
-  const before = Date.now() / 1000 - 600;
-  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
-  assert.ok(existsSync(join(project.top, ".git/once")));
+  assert.ok(project.has(".git/once"));
   return project;
 }
 
-test("CG-89 CG-90 changed after a cut just before the commit: it is named, and stays; put back, the commit is made", (t) => {
-  for (const back of [true, false]) {
+test("CG-90 EN-35 cut before its commit, then changed: put back as verified, and the commit is made, by `start` or `close`", (t) => {
+  for (const command of ["start", "close"]) {
     const project = cutAtCommit(t);
     const made = project.read("src/total.js");
     add(project, "src/total.js");
-    const first = start(project);
-    assert.match(first, /just before its commit: src\/total\.js/, first);
-    assert.match(project.read("src/total.js"), /mine/);
-    if (back) project.write("src/total.js", made);
-    const said = start(project);
+    rmSync(join(project.top, "test/total.test.js"));
+    const said = project.runizer(command).stdout;
     assert.match(
       said,
-      back ? /Done\.\nOne commit/ : /changed after they were verified: src\/total\.js/,
-      said,
+      /what was cut is undone: src\/total\.js, test\/total\.test\.js[\s\S]*Done\.\nOne commit/,
     );
-    if (!back) assert.match(project.read("src/total.js"), /mine/);
+    assert.equal(project.read("src/total.js"), made);
+    assert.equal(project.held(), null);
   }
-});
-
-test("CG-93 CG-B4 a run cut just before its commit: `close` finishes it, as `start` does", (t) => {
-  const project = cutAtCommit(t);
-  assert.match(project.runizer("close").stdout, /Done\.\nOne commit/);
-  assert.equal(project.held(), null);
-});
-
-test("CG-90 after a cut, a `start` typed on another branch forgets nothing: what the human changed stays theirs", (t) => {
-  const project = started(t, ASKED ?? {}, { runs: ["sh", "-c", KILLS] }, WROTE ?? {}, READ ?? {});
-  const before = Date.now() / 1000 - 600;
-  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
-  const branch = project.git("branch", "--show-current");
-  add(project, "README.md");
-  project.git("switch", "-q", "-c", "elsewhere");
-  assert.match(start(project), /is paused/);
-  project.git("switch", "-q", branch);
-  assert.match(start(project), /left alone: README\.md[\s\S]*Done\./);
-  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
-});
-
-test("CG-88 a `close` typed on another branch forgets nothing: what the human changed stays theirs", (t) => {
-  const project = started(t, ASKED ?? {}, WROTE ?? {}, { ...READ, runs: ["sh", "-c", KILLS] }, READ ?? {});
-  const before = Date.now() / 1000 - 600;
-  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
-  const branch = project.git("branch", "--show-current");
-  add(project, "README.md");
-  project.git("switch", "-q", "-c", "elsewhere");
-  assert.match(project.runizer("close").stdout, /is paused/);
-  project.git("switch", "-q", branch);
-  project.runizer("start");
-  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
-});
-
-test("CG-88 cut between two actions: what the human changes then is compared all the same, and no test takes it for its own", (t) => {
-  const stops = mkdtempSync(join(tmpdir(), "runizer-between-"));
-  t.after(() => rmSync(stops, { recursive: true }));
-  const project = new Project(t);
-  project.write("README.md", "The shop\n");
-  project.commit();
-  project.agentsAnswer(ASKED ?? {}, WROTE ?? {}, READ ?? {});
-  // Just after the code is accepted: neither a launch nor tests are under way.
-  const at = "^line accepted then ^line accepted then ^line tests-started";
-  writeFileSync(join(stops, "asked.json"), JSON.stringify([at]));
-  project.env["STOPS"] = stops;
-  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/kill.ts")}`;
-  project.runizer("start", "--run", NEED);
-  assert.deepEqual(
-    project
-      .journal()
-      .slice(-2)
-      .map((one) => one["activity"] ?? one.kind),
-    ["light-work", "state"],
-  );
-  const before = Date.now() / 1000 - 600;
-  utimesSync(join(project.top, ".runizer/local/lock"), before, before);
-  add(project, "README.md");
-  assert.match(start(project), /left alone: README\.md[\s\S]*Done\./);
-  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
 });
 
 test("CG-91 what the human has staged on another branch stays staged", (t) => {
@@ -367,23 +256,6 @@ test("CG-B4 a `close` that cannot be taken says it is to be typed again", (t) =>
   assert.match(project.runizer("close").stdout, /Done\.\nOne commit/);
 });
 
-test("CG-89 a file of the work removed after a cut at the commit is named, and not brought back unsaid", (t) => {
-  const project = cutAtCommit(t);
-  rmSync(join(project.top, "src/total.js"));
-  assert.match(start(project), /just before its commit: src\/total\.js/);
-  assert.ok(!project.has("src/total.js"));
-});
-
-test("CG-89 CG-B4 a `close` after such a change names it too, and is taken the second time", (t) => {
-  const project = cutAtCommit(t);
-  add(project, "src/total.js");
-  const first = project.runizer("close").stdout;
-  assert.match(first, /just before its commit: src\/total\.js[\s\S]*`close` was not done/, first);
-  assert.match(project.read("src/total.js"), /mine/);
-  assert.match(project.runizer("close").stdout, /changed after they were verified/);
-  assert.match(project.read("src/total.js"), /mine/);
-});
-
 test("CG-91 a merge that the human has begun on the branch of the work stops it, and is not forgotten", (t) => {
   const project = started(t, ASKED ?? {}, NO_RIGHT, WROTE ?? {}, READ ?? {});
   project.git("switch", "-q", "-c", "side", "main");
@@ -409,4 +281,137 @@ test("EN-38 what cannot be copied, or a link where the copies go, does not keep 
   assert.ok(lstatSync(join(project.top, project.local(), "saved/put-there/pipe")).isFIFO());
   assert.equal(project.read(`${project.local()}/saved/put-there/mine.md`), "mine");
   assert.match(start(project), /Done\./);
+});
+
+test("CG-93 EN-35 paused between two runs of a wave: the commit is found, and the wave goes on", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  const pause = KILLS.replace("-9", "-TERM");
+  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${pause}; sleep 1; }`);
+  assert.match(project.runizer("start", NEED).stdout, /paused, as asked/);
+  const said = start(project);
+  assert.doesNotMatch(said, /changed by something else/);
+  assert.match(said, /objective reached/);
+});
+
+test("CG-84 EN-35 a file edited after a commit, while stopped: the commit is not taken for one a hook changed", (t) => {
+  const project = new Project(t);
+  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${KILLS}; sleep 1; }`);
+  project.agentsAnswer(...ALL_WELL);
+  project.runizer("start", "--run", NEED);
+  add(project, "src/total.js");
+  assert.match(start(project), /Done\.\nOne commit/);
+  assert.match(project.read("src/total.js"), /mine/);
+});
+
+test("CG-93 `pause` typed while the project is on another branch holds no file of that branch", (t) => {
+  const project = new Project(t);
+  const elsewhere = `git switch -q -c elsewhere; ${KILLS.replace("-9", "-TERM")}; sleep 5`;
+  project.agentsAnswer(ASKED ?? {}, { runs: ["sh", "-c", elsewhere] });
+  assert.match(project.runizer("start", "--run", NEED).stdout, /paused, as asked/);
+  const last = project.journal().at(-1);
+  assert.deepEqual([last?.["kind"], last?.["files"]], ["paused", undefined]);
+});
+
+const TERM = KILLS.replace("-9", "-TERM");
+const NESTED = "git init -q vendor; echo x > vendor/f";
+
+/** Killed at this moment (`kill.ts`). */
+function cutAt(t: TestContext, project: Project, moment: string) {
+  const folder = mkdtempSync(join(tmpdir(), "runizer-cut-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  writeFileSync(join(folder, "asked.json"), JSON.stringify([moment]));
+  Object.assign(project.env, { STOPS: folder, NODE_OPTIONS: `--import ${resolve("test/tools/kill.ts")}` });
+}
+
+test("CG-90 CG-93 a lock of git left by a launch that `pause` ends: the pause is written, and `start` names it", (t) => {
+  const project = started(t, ASKED ?? {}, { runs: ["sh", "-c", `touch .git/index.lock; ${TERM}; sleep 20`] });
+  assert.equal(project.journal().at(-1)?.["kind"], "paused");
+  const refused = project.runizer("start");
+  assert.equal(refused.status, 2, refused.stdout);
+  assert.match(refused.stdout, /rm \.git\/index\.lock/);
+});
+
+test("CG-90 cut before the pause for what a launch moved: its work stays", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(ASKED ?? {}, { ...WROTE, runs: ["sh", "-c", NESTED] });
+  cutAt(t, project, "^line changed then ^line changed then ^line paused");
+  project.runizer("start", "--run", NEED);
+  const made = project.read("src/total.js");
+  assert.match(start(project), /take it away: vendor/);
+  assert.equal(project.read("src/total.js"), made);
+});
+
+test("CG-90 CG-87 a repository that a cut agent left inside the project is seen before the next one is paid", (t) => {
+  const project = started(t, ASKED ?? {}, { runs: ["sh", "-c", `${NESTED}; ${KILLS}`] });
+  assert.match(start(project), /take it away: vendor/);
+  assert.equal(project.launches().length, 2);
+});
+
+test("RN-72 EN-35 a hook that formats a file, then a cut: the files stay as the commit holds them", (t) => {
+  const project = new Project(t);
+  const format =
+    "test -e src/one.js && ! test -e .git/f && touch .git/f && echo '// formatted' >> src/one.js";
+  hook(project, "pre-commit", `${format} && git add src/one.js; exit 0`);
+  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${KILLS}; sleep 1; }`);
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  project.runizer("start", NEED);
+  assert.match(start(project), /a hook changed the commit/);
+  assert.match(project.read("src/one.js"), /formatted/);
+});
+
+test("CG-14 CG-89 a launch that ended elsewhere keeps its work, and what the human changes once back is named", (t) => {
+  const elsewhere = { ...WROTE, runs: ["sh", "-c", "git switch -q -c elsewhere"] };
+  const project = started(t, ASKED ?? {}, elsewhere, READ ?? {});
+  project.git("switch", "-q", project.git("for-each-ref", "--format=%(refname:short)", "refs/heads/runizer"));
+  add(project, "test/total.test.js");
+  assert.match(start(project), /changed during the stop: test\/total\.test\.js/);
+  assert.match(start(project), /Done\./);
+  assert.equal(project.launches().length, 3);
+});
+
+test("CG-90 cut: what is staged, and is not on disk any more, is copied too", (t) => {
+  const project = started(t, ASKED ?? {}, { runs: ["sh", "-c", KILLS] }, WROTE ?? {}, READ ?? {});
+  project.write("README.md", "staged\n");
+  project.git("add", "README.md");
+  project.write("README.md", "on disk\n");
+  const [, saved = ""] = /a copy is in ([^,\n]+)/.exec(start(project)) ?? [];
+  assert.equal(project.read(`${saved}/README.md`), "staged\n");
+});
+
+test("CG-8A CG-89 what is taken in the work is copied: the next agent writes over it", (t) => {
+  const half = { files: { "src/total.js": "half" }, ...NO_RIGHT };
+  const project = started(t, ASKED ?? {}, half, WROTE ?? {}, READ ?? {});
+  add(project, "test/total.test.js");
+  start(project);
+  const [, saved] = /taken in the work: .*; a copy is in (\S+)/.exec(start(project)) ?? [];
+  assert.match(project.read(`${saved}/test/total.test.js`), /mine/);
+});
+
+test("CG-84 CG-91 a commit of the human after that of a run: the one of the run is named", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${TERM}; sleep 1; }`);
+  project.runizer("start", NEED);
+  const made = project.git("rev-parse", "HEAD");
+  project.write("mine.txt", "x");
+  project.commit();
+  assert.ok(start(project).includes(`git reset --soft ${made},`));
+});
+
+test("CG-90 cut again before any line: what was undone is not said twice", (t) => {
+  const half = { files: { "src/total.js": "half" }, runs: ["sh", "-c", KILLS] };
+  const project = started(t, ASKED ?? {}, half, WROTE ?? {}, READ ?? {});
+  cutAt(t, project, "^line launch-started");
+  start(project);
+  delete project.env["NODE_OPTIONS"];
+  assert.doesNotMatch(start(project), /what was cut is undone/);
+});
+
+test("WV-13 CG-90 `close` typed on another branch after a cut leaves the files of that branch", (t) => {
+  const project = started(t, ASKED ?? {}, { runs: ["sh", "-c", KILLS] });
+  project.git("switch", "-q", "-c", "elsewhere");
+  add(project, "README.md");
+  project.runizer("close");
+  assert.equal(project.read("README.md"), `The shop\n${MINE}`);
 });

@@ -342,3 +342,9 @@ test("DR-23 PR-18 the checks on GitHub run all, with no secret, no right to writ
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
   assert.equal(scripts["check:all"], "npm run types && npm run lint && timeout 360 npm test");
 });
+
+test("DR-18 the tests are not longer than the program", () => {
+  const lines = (folder: string) =>
+    filesOf(folder).reduce((sum, path) => sum + readFileSync(path, "utf8").split("\n").length - 1, 0);
+  assert.ok(lines("test") <= lines("src"), `test/: ${lines("test")} lines, src/: ${lines("src")}`);
+});

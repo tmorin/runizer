@@ -5,6 +5,7 @@ import {
   nameOf,
   newlyRed,
   sampleOf,
+  stateAfter,
   type TestsSeen,
   together,
   tooMany,
@@ -13,6 +14,7 @@ import {
   whyNotGreen,
   whyNotSeen,
 } from "../../src/domain/index.ts";
+import { exampleOf } from "../tools/lines.ts";
 
 const green: TestsSeen = { exit: 0, passed: ["a"], failed: [], reported: true, words: "said" };
 
@@ -80,4 +82,25 @@ test("CG-A7 no list from a second pass that cannot be believed, nor from too man
   const names = (many: number) => Array.from({ length: many }, (_, index) => `t${index}`);
   assert.equal(tooMany({ red: names(999), unstable: ["x"] }), null);
   assert.match(tooMany({ red: names(1000), unstable: ["x"] }) ?? "", /red: 1000, and 1 unstable.*: t0, t1/);
+});
+
+test("CG-90 FM-52 a launch that ended and was not compared is done again after a cut, not after a pause", () => {
+  for (const after of ["cut", "pause"] as const) {
+    const lines = [
+      exampleOf("created"),
+      {
+        kind: "state",
+        of: "run",
+        from: "not-started",
+        to: "running",
+        phase: "needs",
+        why: "launch-accepted",
+      },
+      exampleOf("launch-started"),
+      exampleOf("launch-ended"),
+      { ...exampleOf("resumed"), after },
+    ] as const;
+    const state = stateAfter(lines.map((line, n) => ({ n: n + 1, at: "2026-12-24T10:00:00.000Z", ...line })));
+    assert.equal(state?.launch?.cut, after === "cut");
+  }
 });

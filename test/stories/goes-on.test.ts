@@ -31,8 +31,10 @@ test("CG-90 CG-72 EN-32 an agent cut in its code: what it left alive is ended, a
   assert.equal(second.status, 0, second.stdout + second.stderr);
   assert.match(second.stdout, /goes on\.\n[\s\S]*Done\.\nOne commit/);
   assert.doesNotMatch(second.stdout, /needs: an agent works/);
-  const brief = project.launches()[2]?.brief ?? "";
-  assert.match(brief, /Another agent had begun this same work[\s\S]*- "src\/total\.js", changed/);
+  // What it had written is undone: nothing is begun for the next one (CG-90).
+  assert.doesNotMatch(project.launches()[2]?.brief ?? "", /Another agent had begun this same work/);
+  const [, saved] = /a copy is in (\S+)/.exec(second.stdout) ?? [];
+  assert.equal(project.read(`${saved}/src/total.js`), "half");
   assert.match(page(project), /Stopped once before the end, then gone on\. What L2 had used is not known\./);
   assert.equal(count(project, "resumed"), 1);
   await letItWrite(project);
@@ -200,11 +202,15 @@ test("EN-38 a journal changed while the work was stopped is refused, and nothing
 test("EN-34 after a defect, `start` tries again once its cause is gone", (t) => {
   const project = new Project(t);
   const runs = ["sh", "-c", "cd .runizer/local; mv restore away; echo x > restore"];
-  project.agentsAnswer({ result: needs(), runs }, ...ALL_WELL.slice(1));
+  // What no line accepted is asked again.
+  project.agentsAnswer({ result: needs(), runs }, ...ALL_WELL);
   const first = project.runizer("start", "--run", NEED);
   assert.equal(first.status, 1);
   assert.match(first.stdout, /A defect of Runizer:/);
-  assert.equal(project.runizer("start").status, 1);
+  // The state that a cut goes back to is there: nothing is moved.
+  const unread = project.runizer("start");
+  assert.equal(unread.status, 2);
+  assert.match(unread.stdout, /CG-90[\s\S]*cannot be read[\s\S]*To drop the work/);
   const place = join(project.top, ".runizer/local");
   rmSync(join(place, "restore"));
   renameSync(join(place, "away"), join(place, "restore"));

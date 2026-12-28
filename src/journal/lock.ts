@@ -18,7 +18,6 @@ export function lockOf(top: string): Held | null {
 /** Is somebody at work here? Seen from another container, it is dead after five minutes without a sign (CG-06). */
 export const works = (top: string, held: Held): boolean => signs(placeOf(top), held);
 const signs = (place: string, held: Held): boolean => isAlive(held) ?? lastWritten(place) > minutesAgo(5);
-export const lastSign = (top: string): string => lastWritten(placeOf(top));
 /** The sign of life, each minute; not on a lock that somebody took away. */
 export function signOfLife(top: string, held: Held): void {
   if (isOf(top, held)) write(placeOf(top), JSON.stringify(held));

@@ -8,8 +8,6 @@ import { homedir } from "node:os";
 /** The time, in UTC (FM-02). */
 export const now = (): string => new Date().toISOString();
 export const minutesAgo = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
-export const minutesAfter = (time: string, minutes: number): string =>
-  new Date(Date.parse(time) + minutes * 60_000).toISOString();
 /** As long as this program lives, which it does not make longer. */
 export const everyMinute = (act: () => void): void => void setInterval(act, 60_000).unref();
 

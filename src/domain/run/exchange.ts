@@ -28,9 +28,6 @@ const held = z.strictObject({
   boot: z.string(),
   since: z.string(),
   space: z.string(),
-  /** That of the program before, until this one has gone on with its work (CG-90). `null`: it says nothing, as something
-   * was still alive after it. */
-  last_sign: z.string().nullable().optional(),
 });
 /** What the lock of a folder says (CG-06): the work, and the process that does it. */
 export type Held = z.infer<typeof held>;
@@ -41,19 +38,6 @@ const promised = z.strictObject({ length: z.int(), hash: z.string(), row: z.stri
 export type Promised = z.infer<typeof promised>;
 export const readPromised = (text: string): Promised | undefined =>
   promised.safeParse(fromJsonOrNothing(text)).data;
-
-const half = z.strictObject({
-  wave: z.string(),
-  n: z.int(),
-  branch: z.string().nullable(),
-  commit: z.string().nullable(),
-  point: z.string(),
-  paths: z.array(z.string()),
-});
-/** Files that are about to be moved, after the line `n` of this work, where the project is then, and the restore point that holds them (EN-37). */
-export type HalfDone = z.infer<typeof half>;
-export const readHalfDone = (text: string): HalfDone | undefined =>
-  half.safeParse(fromJsonOrNothing(text)).data;
 
 const set_up = z.array(z.tuple([z.string(), z.string()]));
 /** The set-up files as they were taken, each with the mark of what it holds (CG-24). */

@@ -1,6 +1,16 @@
 // Git, and the files of the project.
-export { branchTaken, isMerging, onNewBranch, type Position, position, setAside, unstage } from "./branch.ts";
-export { type Committed, commit, endsWith, madeSince } from "./commit.ts";
+export {
+  branchTaken,
+  indexLock,
+  isMerging,
+  markedCommit,
+  onNewBranch,
+  type Position,
+  position,
+  setAside,
+  unstage,
+} from "./branch.ts";
+export { type Committed, commit, madeSince } from "./commit.ts";
 export {
   files,
   follows,
@@ -17,10 +27,12 @@ export {
   between,
   type Change,
   changedSince,
+  isKept,
   namesFollowed,
   type Point,
   putBack,
   saveAsBefore,
+  saveStaged,
   takePoint,
   withThose,
 } from "./point.ts";

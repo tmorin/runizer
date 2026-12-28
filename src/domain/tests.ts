@@ -10,8 +10,6 @@ export interface Tested {
   /** How many passes of tests there were. */
   readonly passes: number;
   readonly tests: { readonly started: LineOf<"tests-started">; readonly ended: TestsEnded | null } | null;
-  /** The files as they were before the pass that a stop has cut: the next one starts from them (EN-37). */
-  readonly before_cut: string | null;
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
   readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
@@ -26,7 +24,6 @@ export type Known = NonNullable<LineOf<"tests-ended">["known"]>;
 export const UNTESTED: Tested = {
   passes: 0,
   tests: null,
-  before_cut: null,
   complete: null,
   sample: null,
   known: null,
@@ -46,7 +43,7 @@ export const isOfTests = (line: Line): line is TestsLine => TEST_KINDS.some((kin
 export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine): S {
   if (line.kind === "tests-started") {
     if (state.tests || state.launch || line.tests !== `P${state.passes + 1}`) throw impossible(state, line);
-    return { ...state, passes: state.passes + 1, tests: { started: line, ended: null }, before_cut: null };
+    return { ...state, passes: state.passes + 1, tests: { started: line, ended: null } };
   }
   if (state.tests?.started.tests !== line.tests || state.tests.ended) throw impossible(state, line);
   const { scope, names } = state.tests.started;
@@ -59,20 +56,19 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   return { ...state, tests: { ...state.tests, ended: line } };
 }
 
-/** After a stop, the launch and the pass without an end were cut: they are done again. */
-export function goneOn<S extends Common & Tested>(state: S, { others }: LineOf<"resumed">): S {
-  const { launch, tests, before_cut } = state;
-  const from = (restore: string) => others?.restore ?? restore;
-  const cut = tests && !tests.ended;
-  const before = cut ? tests.started.restore : before_cut;
+/**
+ * After a stop, the launch and the pass without an end were cut, and are done again (CG-90). After a cut, a launch is
+ * done again if it was not compared either, ended or not (FM-52).
+ */
+export function goneOn<S extends Common & Tested>(state: S, { after, others }: LineOf<"resumed">): S {
+  const { launch, tests } = state;
   return {
     ...state,
     launch: launch && {
-      ...{ ...launch, cut: launch.cut || !launch.ended },
-      started: { ...launch.started, restore: from(launch.started.restore) },
+      ...{ ...launch, cut: launch.cut || (!launch.changed && (!launch.ended || after === "cut")) },
+      started: { ...launch.started, restore: others?.restore ?? launch.started.restore },
     },
-    tests: cut ? null : tests,
-    before_cut: before === null ? null : from(before),
+    tests: tests && !tests.ended ? null : tests,
   };
 }
 

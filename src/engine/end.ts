@@ -1,7 +1,6 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
 import { join, relative } from "node:path";
 import {
-  beforePause,
   type Line,
   type LineContent,
   type LineOf,
@@ -26,7 +25,6 @@ import {
   commit,
   kept,
   madeSince,
-  type Point,
   position,
   putBack,
   setAside,
@@ -35,27 +33,18 @@ import {
   unstage,
 } from "../workspace/index.ts";
 import {
-  aboutToMove,
   type Begun,
-  beingMoved,
   branchOf,
   CHANGES,
   forgetRestore,
-  forgetSign,
   keepSetUp,
   LONGEST_WORDS,
   movedSince,
-  namesIn,
   noLonger,
-  pause,
   pausedAway,
   setUpChanged,
   setUpOf,
-  spare,
-  undoHalfDone,
-  untaken,
 } from "./compare.ts";
-import { writtenDead } from "./meanwhile.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -87,7 +76,6 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const files = first.length < count ? await allChanged() : first;
   const copies = journal.copiesOf(run);
   const paths = files.map((one) => one.path);
-  await aboutToMove(begun, await takePoint(top), paths);
   const about = `What ${run} made, not verified\n\n${last.reason ?? last.stuck?.reason ?? ""}\n`;
   // What the project itself refused, for a secret perhaps, does not enter git by another door.
   const allowed = paths.length > 0 && last.why !== "commit-refused";
@@ -105,7 +93,8 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const who = last.within?.run ?? "the run";
   const what = files.length > 0 ? `What ${who} left is put back` : `${who} left nothing`;
   const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
-  journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}) });
+  const now = await takePoint(top);
+  journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}), files: now });
 
   /**
    * The journal holds the first ones only. The whole list is beside it, where an agent may have written since: it takes
@@ -222,47 +211,37 @@ function saidOfWave({ journal }: Begun, made: Committed): void {
 }
 
 /**
- * After a stop just before the commit, or during it (EN-35): it is looked for in git, and made if it is not there, from the files as they
- * were before it. Returns where the copies are of what was half done, then or in any other action.
+ * After a stop just before a commit, or during it, it is looked for in git before anything else (EN-35). Nothing if no
+ * commit was to be made; otherwise the work, and whether it was found: if not, it is still to be made.
  */
-export async function endCommit(begun: Begun, state: State, resultsOf: ResultsOf): Promise<string | null> {
+export async function findCommit(
+  begun: Begun,
+  state: State,
+): Promise<{ readonly work: State; readonly found: boolean } | null> {
   const { top, journal } = begun;
-  const last = beforePause(journal.read().lines);
+  const { lines } = journal.read();
+  // Whatever stopped the work since, and however it went on.
+  const last = lines.findLast((one) => one.kind !== "paused" && one.kind !== "resumed");
   const work = state.what === "wave" && state.state !== "closed" ? state.runs.at(-1) : state;
   const ended = last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
-  if (!ended || !work || !makesCommit(work)) return undoHalfDone(begun, state);
+  if (!ended || !work || !makesCommit(work)) return null;
   const { commit: start } = work.created.repositories.main;
   const from = work.what === "run" ? start : (work.closes_at ?? start);
   const paths = work.what === "run" ? (work.changed?.files ?? []).map((one) => one.path) : [];
-  const verified = (work.what === "run" && work.changed?.after) || (await takePoint(top));
+  // A closing has no file to compare with.
+  const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
   const found = await madeSince(top, from, paths, { verified, mark });
-  if (found) {
-    // What somebody staged on another branch is theirs.
-    const here = (await position(top)).branch === branchOf(work);
-    await afterCommit(begun, found.ours, here);
-    if (work.what === "run") saidOfRun(begun, found.made);
-    else saidOfWave(begun, found.made);
-    return null;
-  }
-  if (work.what === "run" && (await pausedAway(begun, work, untaken(begun)))) return null;
-  // What the human wrote after the program died is neither put back nor lost without a word (CG-89).
-  if (work.what === "run") {
-    const theirs = await theirsAtCommit(begun, verified, paths);
-    if (theirs.length > 0) {
-      spare(top, theirs);
-      const text = `files of this work were changed during the stop, just before its commit: ${namesIn(begun, theirs, "taken")}. Put them back as they were, then \`start\` makes the commit; left so, the work is given up, and they stay${untaken(begun)}`;
-      // Named: from now on, what is written after this pause is looked for.
-      forgetSign(begun);
-      await pause(begun, "files-changed", text);
-      return null;
-    }
-  }
-  const saved = await undoHalfDone(begun, state);
-  if (work.what === "run") await makeRun(begun, work, resultsOf);
-  else await makeWave(begun, work);
-  return saved;
+  if (!found) return { work, found: false };
+  // What somebody staged on another branch is theirs.
+  await afterCommit(begun, found.ours, (await position(top)).branch === branchOf(work));
+  if (work.what === "run") saidOfRun(begun, found.made);
+  else saidOfWave(begun, found.made);
+  return { work, found: true };
 }
+
+export const commitAgain = (begun: Begun, work: State, resultsOf: ResultsOf): Promise<void> =>
+  work.what === "run" ? makeRun(begun, work, resultsOf) : makeWave(begun, work);
 
 /** What is kept of this work, and of those before that made no commit: but for what somebody changed there (CG-24). */
 async function toKeep(begun: Begun): Promise<string[]> {
@@ -277,7 +256,6 @@ async function commitWith(
 ) {
   const { top, journal } = begun;
   const ours = await toKeep(begun);
-  await aboutToMove(begun, how.verified, paths);
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });
@@ -343,15 +321,4 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (state && leavesNothing(state, lines)) freeLock(top);
-}
-
-/** Changed at the commit by the human: written after the death, or removed, which no program does there. */
-async function theirsAtCommit({ top, last_sign }: Begun, point: Point, paths: readonly string[]) {
-  const changed = (await changedSince(top, point)).filter((one) => paths.includes(one.path));
-  const half = last_sign ? beingMoved(top) : [];
-  const gone = changed
-    .filter((one) => one.how === "removed" && half.includes(one.path))
-    .map((one) => one.path);
-  const there = changed.filter((one) => one.how !== "removed").map((one) => one.path);
-  return [...writtenDead(top, last_sign, there), ...gone];
 }

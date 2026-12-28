@@ -40,7 +40,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
   assert.ok(Date.now() - begun < 6000);
   const [exit] = await once(first, "close");
   assert.equal(exit, 0);
-  assert.match(said, /paused, as asked\n.* is paused in code/);
+  assert.match(said, /paused, as asked\n[\s\S]* is paused in code/);
   assert.match(project.runizer("status").stdout, / is paused in code\..*\nIn all: /);
 
   const again = project.runizer("pause");
@@ -48,7 +48,9 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
   assert.match(again.stdout, /CG-B4[\s\S]*does not move, stopped in code[\s\S]*runizer start, without/);
 
   await letItWrite(project);
-  assert.equal(project.read("src/total.js"), "half");
+  // What it cut is undone before its line (CG-93), and a copy is kept.
+  assert.doesNotMatch(project.read("src/total.js"), /half|late/);
+  assert.match(said, /what was cut is undone: src\/total\.js; a copy is in /);
   const second = project.runizer("start");
   assert.equal(second.status, 0, second.stdout);
   assert.match(second.stdout, /goes on, after a pause\n[\s\S]*Done\.\nOne commit/);

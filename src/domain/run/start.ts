@@ -48,7 +48,12 @@ export interface Asked {
 }
 
 /** `today` and `chance` are given: this piece knows neither the clock nor chance (DR-02). */
-export function acceptStart(asked: Asked, seen: Seen, today: string, chance: string): LineOf<"created"> {
+export function acceptStart(
+  asked: Asked,
+  seen: Seen,
+  today: string,
+  chance: string,
+): Omit<LineOf<"created">, "files"> {
   const problems: Problem[] = [];
   const problem = (found: string, type_this?: string) =>
     problems.push(type_this === undefined ? { found } : { found, type_this });
