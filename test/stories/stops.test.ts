@@ -91,8 +91,12 @@ async function goesAway(project: Project) {
   project.git("checkout", "-q", "--detach");
   const { stdout } = project.runizer("start");
   // It was over, but for its last files: nothing is left to look at in the project.
+  // Or a pause was owed to an agent that had ended: writing it looks at nothing of the project.
   if (!/^(Done\.|Given up:)/m.test(stdout))
-    assert.match(stdout, / is paused [\s\S]*the project is now on no branch| waits for an answer, /);
+    assert.match(
+      stdout,
+      / is paused [\s\S]*(the project is now on no branch|does not let an agent)| waits for an answer, /,
+    );
   project.git("checkout", "-q", branch);
 }
 
@@ -131,7 +135,8 @@ async function played(
     asked = / waits for an answer, [\s\S]*^(q-\d+): /m.exec(last)?.[1] ?? "";
     if (asked) continue;
     if (exit === 0 && / is paused /.test(last)) {
-      closing = closed === true;
+      // Closed once it has stopped by itself: a pause of the game is gone on with, as any other.
+      closing = closed === true && !/paused, as asked/.test(last);
       continue;
     }
     closing = false;
