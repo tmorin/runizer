@@ -14,7 +14,16 @@ test("runizer --version gives the version of the package", () => {
 test("CG-BA the help says to an assistant which form to take, to leave it in the background, and what to pass on", () => {
   const { status, stdout } = runizer("--help");
   assert.equal(status, 0);
-  for (const words of [/start --run/, /in the background/, /start it twice/, /tests found/, /Lines to paste/])
+  for (const words of [
+    /start --run/,
+    /in the background/,
+    /start it twice/,
+    /tests found/,
+    /Never answer for them/,
+    /only when they say so/,
+    /same place: 3/,
+    /Lines to paste/,
+  ])
     assert.match(stdout, words);
   assert.ok(stdout.split("\n").every((line) => line.length <= 100));
 });

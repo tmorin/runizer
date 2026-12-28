@@ -52,7 +52,7 @@ So this version does not promise a night alone yet, as the roadmap says today: i
 | to 0.7 (4) | CG-62, WV-45, WV-52, WV-53 |
 | to 1.1, with the waves without commits (1) | RN-A5 |
 
-**EN-33 and EN-51** (a pause after three stops at the same place; no "go on" offered twice) become two figures: `start` and `status` count the stops and the answers at the same place, and `--help` tells an assistant not to go on a third time without the human.
+**EN-33 and EN-51** (a pause after three stops at the same place; no "go on" offered twice) become two figures: `start` and `status` count the stops and the answers at the same place, and `--help` tells an assistant not to go on after a pause without the human, nor a third time after a cut.
 
 ## 3. The changes, in order
 
