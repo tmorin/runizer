@@ -278,6 +278,8 @@ const contents = [
     known: z.strictObject({ red: z.array(z.string()), unstable: z.array(z.string()) }).optional(),
     /** Of a later one: those that were red, and pass. */
     fixed: z.array(z.string()).optional(),
+    /** Of a complete pass (CG-AH). */
+    slowest: z.array(z.strictObject({ name: z.string(), duration_ms: count })).optional(),
     /** Why this pass proves nothing. */
     problem: z.string().nullable(),
     /** The state of all the files after it, what it wrote put back. */

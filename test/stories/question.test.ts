@@ -1,11 +1,10 @@
 // What only the human can say: the work stops, their answer sends it on (SC-05).
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { type TestContext, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, ASK, askAt, E, needs, STEPS_OF_WAVE, task, verdict } from "../tools/results.ts";
-import { setTell, told } from "../tools/told.ts";
+import { hasTold, setTell, told } from "../tools/told.ts";
 import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) => {
@@ -170,7 +169,7 @@ test("CG-6A CG-6B CG-6C CG-64 told of a question and of the end; the answer type
   setTell(project, "cat >> told; sleep 30");
   project.agentsAnswer(STOP, { result: ASK }, ...ALL_WELL);
   project.runizerLeft("start", "--run", "x");
-  while (!existsSync(`${project.env["HOME"]}/told`)) await wait(20);
+  while (!hasTold(project)) await wait(20);
   assert.equal(told(project)[0]?.answer_with, "runizer answer q-1 <a|b|give-up>");
   setTell(project, "cat >> told; exit 3");
   assert.match(project.answer("a").stdout, /Done\./);

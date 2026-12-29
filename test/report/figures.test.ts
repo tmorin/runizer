@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Line, LineOf } from "../../src/domain/index.ts";
 import { figures } from "../../src/report/page.ts";
-import { timeSaid } from "../../src/report/suites.ts";
+import { slowestSaid, timeSaid } from "../../src/report/suites.ts";
 
 const known = { input: 1000, output: 2500, cache_read: 0, cache_write: 0 };
 const ended = (n: number, tokens: LineOf<"launch-ended">["figures"]["tokens"]): Line => ({
@@ -46,4 +46,16 @@ test("CG-AH the time of all the tests, first and last; none for a first pass loo
     timeSaid([...pass("P1", 41000, 12), ...other, ...pass("P3", 30000, 6)]),
     "All the tests: about 20 s before, 30 s now; 1 name more.",
   );
+});
+
+test("CG-AH the slowest tests are those of the last good complete pass, on a wave of the one it keeps", () => {
+  const pass = (tests: string, name: string, problem: string | null = null) =>
+    [
+      { kind: "tests-started", tests, scope: "complete" },
+      { kind: "tests-ended", tests, problem, slowest: [{ name, duration_ms: 12000 }] },
+    ] as Line[];
+  const lines = [...pass("P1", "kept"), ...pass("P2", "last"), ...pass("P3", "broken", "red")];
+  assert.equal(slowestSaid(lines), "Slowest tests: `last`, 12 s.");
+  assert.equal(slowestSaid(lines, undefined, "P1"), "Slowest tests: `kept`, 12 s.");
+  assert.equal(slowestSaid([{ kind: "tests-ended", tests: "P1", problem: null } as Line]), null);
 });

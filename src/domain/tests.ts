@@ -168,6 +168,8 @@ export interface TestsSeen {
   readonly exit: number | null;
   readonly passed: readonly string[];
   readonly failed: readonly string[];
+  /** The durations that the report gives (CG-AH). */
+  readonly slowest?: readonly Timed[];
   /** The report was written. */
   readonly reported: boolean;
   /** It did not end: said in words, with its command. */
@@ -178,11 +180,27 @@ export interface TestsSeen {
 
 /** What several files, or several suites, say of the tests: a name that is red in one of them did not pass, and is there as
  * many times as it is red. */
-export function together(all: readonly Pick<TestsSeen, "passed" | "failed">[]) {
+export function together(all: readonly Pick<TestsSeen, "passed" | "failed" | "slowest">[]) {
   const failed = all.flatMap((one) => one.failed);
   const red = new Set(failed);
   const passed = new Set(all.flatMap((one) => one.passed));
-  return { passed: [...passed].filter((name) => !red.has(name)), failed };
+  const slowest = slowestOf(all.flatMap((one) => one.slowest ?? []));
+  return {
+    passed: [...passed].filter((name) => !red.has(name)),
+    failed,
+    ...(slowest.length > 0 ? { slowest } : {}),
+  };
+}
+
+type Timed = NonNullable<LineOf<"tests-ended">["slowest"]>[number];
+/** A few, that a human can act on: each name once, with its longest, and cut short, as it goes in the journal and on the page. */
+function slowestOf(all: readonly Timed[]): Timed[] {
+  const found = new Map<string, number>();
+  for (const { name, duration_ms } of all.toSorted((one, other) => other.duration_ms - one.duration_ms)) {
+    if (!found.has(name)) found.set(name, duration_ms);
+    if (found.size === 3) break;
+  }
+  return [...found].map(([name, duration_ms]) => ({ name: name.slice(0, 200), duration_ms }));
 }
 
 /** `see.test` is "<file> › <name>": the runner knows the name (spec-06, section 8). */

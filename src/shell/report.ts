@@ -1,13 +1,20 @@
-// A result file of tests, in the form JUnit XML: the names, and nothing else.
+// A result file of tests, in the form JUnit XML: the names, their durations, and nothing else.
 
 /** A name is passed only if all the tests that have it passed; it is among the failed ones as many times as it failed. One left aside is neither passed nor failed. */
-export function readReport(text: string): { passed: string[]; failed: string[] } {
+export function readReport(text: string) {
   const passed = new Set<string>();
   const failed: string[] = [];
   const aside = new Set<string>();
+  const slowest: { name: string; duration_ms: number }[] = [];
   const plain = text.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   for (const [, attributes = "", alone, inside = ""] of plain.matchAll(CASE)) {
     const name = decoded(attributes.match(/(?:^|\s)name\s*=\s*("[^"]*"|'[^']*')/)?.[1]?.slice(1, -1) ?? "");
+    // In seconds; none, or not a number: nothing is said of it.
+    // Some runners write thousands with a comma.
+    const time = attributes.match(/\stime\s*=\s*["']([^"']*)["']/)?.[1];
+    const duration_ms = Math.round(Number(time?.replaceAll(",", "")) * 1000);
+    if (name !== "" && Number.isSafeInteger(duration_ms) && duration_ms > 0)
+      slowest.push({ name, duration_ms });
     if (alone !== "/" && /<(failure|error)[\s/>]/.test(inside)) failed.push(name);
     // GoogleTest says so of a test that it was told to leave.
     else if (
@@ -20,6 +27,7 @@ export function readReport(text: string): { passed: string[]; failed: string[] }
   return {
     passed: [...passed].filter((name) => name !== "" && !failed.includes(name) && !aside.has(name)),
     failed,
+    ...(slowest.length > 0 ? { slowest } : {}),
   };
 }
 /** One `testcase`: what it says of itself, closed at once or not, what it holds. */

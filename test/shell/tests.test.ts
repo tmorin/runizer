@@ -29,6 +29,7 @@ test("CG-A0 a report: the names that passed, those that failed, none left aside"
   assert.deepEqual(readReport(report), {
     passed: ['total & <two> "decimals" éé', "single", "\ufffd", "written"],
     failed: ["red", "broken", "twice"],
+    slowest: [{ name: 'total & <two> "decimals" éé', duration_ms: 100 }],
   });
   assert.deepEqual(readReport("not a report"), { passed: [], failed: [] });
 });
@@ -112,4 +113,13 @@ test("CG-AG a command that has emptied its environment is stopped too", async (t
   const ended = await runTests(top, { run, one: run, in: ".", report: "j.xml" }, null, "bare/P1", 300);
   assert.ok(performance.now() - from < 2000);
   assert.match(ended.stopped ?? "", /it did not end: exec env/);
+});
+
+test("a result file says how long each test took; one that says nothing of it has no duration", () => {
+  const report =
+    '<testcase name="slow" time="1.5"/><testcase name="mute"/><testcase name="old" time="1,000.5"/>';
+  assert.deepEqual(readReport(report).slowest, [
+    { name: "slow", duration_ms: 1500 },
+    { name: "old", duration_ms: 1000500 },
+  ]);
 });

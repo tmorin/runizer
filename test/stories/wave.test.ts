@@ -75,7 +75,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.deepEqual(
     [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]),
     [
-      ...["What was asked", "What must be true at the end"],
+      ...["What was asked", "What must be true at the end", "Time of the tests"],
       ...["Why it was so when the work began", "The way chosen", "The runs, in order"],
       "Around the change, asked by nobody",
       "Refused on the way, and noted by the readers",

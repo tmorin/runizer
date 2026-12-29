@@ -32,7 +32,7 @@ import {
 } from "../domain/index.ts";
 import { documentsOf, warnings } from "./documents.ts";
 import { isTrue, readingsIn } from "./readings.ts";
-import { alreadySo, searchOf, timeSaid } from "./suites.ts";
+import { alreadySo, searchOf, slowestSaid, timeSaid } from "./suites.ts";
 import { code, seconds, section, shown, told } from "./words.ts";
 
 /** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
@@ -182,9 +182,11 @@ function testsRun(lines: readonly Line[], run: Run): string[] {
   const said = ({ passed, failed }: LineOf<"tests-ended">) => `${passed} passed, ${failed} failed`;
   const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
   const time = timeSaid(lines, run);
+  const slowest = slowestSaid(lines, run);
   return [
     `Before the change: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
     ...(time ? ["", time] : []),
+    ...(slowest ? ["", slowest] : []),
     ...(complete?.fixed?.length
       ? ["", `Red before, and green now: ${complete.fixed.map(code).join(", ")}.`]
       : []),

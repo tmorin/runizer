@@ -116,3 +116,14 @@ test("CG-90 FM-52 a launch that ended and was not compared is done again after a
     assert.equal(state?.launch?.cut, after === "cut");
   }
 });
+
+test("of several suites, the three slowest names are kept, each once with its longest", () => {
+  const timed = (name: string, duration_ms: number) => ({ name, duration_ms });
+  const suite = (...slowest: ReturnType<typeof timed>[]) => ({ passed: [], failed: [], slowest });
+  const { slowest } = together([
+    suite(timed("a", 1), timed("b", 5)),
+    suite(timed("a", 9), timed("c", 3), timed("d", 2)),
+  ]);
+  assert.deepEqual(slowest, [timed("a", 9), timed("b", 5), timed("c", 3)]);
+  assert.equal(together([suite(timed("n".repeat(999), 1))]).slowest?.[0]?.name.length, 200);
+});

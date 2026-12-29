@@ -409,7 +409,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `replaces` or `exception` when it stands for another one; until 0.6, only a task (RN-55) | the chain, the tasks |
-| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
+| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; of a complete pass, its three slowest tests (CG-AH); the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7, with the cause of the stop, and the state of the files; the option, the words added, `by`: `typed` or `passed-on` | what waits |

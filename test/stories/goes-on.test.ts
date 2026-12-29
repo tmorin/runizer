@@ -7,7 +7,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { hook, letItWrite, page, writesLate } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
-import { setTell, told } from "../tools/told.ts";
+import { hasTold, setTell, told } from "../tools/told.ts";
 import { ROADMAP, run } from "../tools/wave.ts";
 
 /** Kills the working process, as a crash would, and goes on alone. */
@@ -255,6 +255,6 @@ test("CG-64 CG-6C `start` typed while the command tells of a pause waits, and is
   const refused = [{ tool_name: "Bash", tool_input: { command: "make" } }];
   project.agentsAnswer({ words: "I may not", refused }, ...ALL_WELL);
   project.runizerLeft("start", "--run", NEED);
-  while (!existsSync(`${project.env["HOME"]}/told`)) await wait(20);
+  while (!hasTold(project)) await wait(20);
   assert.match(project.runizer("start").stdout, /Done\./);
 });
