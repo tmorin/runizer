@@ -34,6 +34,7 @@ import { seconds, shown } from "./words.ts";
 export { messageOf } from "./message.ts";
 export { closingMessage, commitMessage, markOf, pagesOf } from "./page.ts";
 export { readingsIn } from "./readings.ts";
+export { timeSaid } from "./suites.ts";
 export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */

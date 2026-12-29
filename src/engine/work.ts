@@ -100,7 +100,7 @@ import {
 import { isFolder, makeFolder, readInside } from "../files/index.ts";
 import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
-import { readingsIn } from "../report/index.ts";
+import { readingsIn, timeSaid } from "../report/index.ts";
 import { runTests } from "../shell/index.ts";
 import {
   between,
@@ -472,6 +472,7 @@ async function doLaunch(
       ...(run
         ? await inputsOf(begun, run, activity, results)
         : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
+      ...(activity === "verification" && run ? timeInput(journal.read().lines, run) : []),
       // At the closing of a wave, only the project says what is there.
       ...(run || state.state === "analysing"
         ? turnedBy(state, activity, results, answersIn(journal.read().lines))
@@ -523,6 +524,11 @@ async function doLaunch(
       .map(({ to, what }) => ({ to, what: shortOf(to, journal.clean(what)) })),
   });
 }
+
+const timeInput = (lines: readonly Line[], run: Run): Input[] => {
+  const text = timeSaid(lines, run);
+  return text ? [{ title: "Time of the tests", text }] : [];
+};
 
 /** A command may hold a key, and a path outside the project says too much: `raw/` has them whole (FM-09). */
 function shortOf(to: string, what: string): string {

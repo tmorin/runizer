@@ -14,7 +14,7 @@ For a light work, first the design in two sentences and the subject of the commi
 
 ## Produce
 
-1. **Test first:** write the test with the exact name given, see it fail for the right reason, make it pass, then **refactor** what you wrote, and only that. A **characterization test** expects what the code gives today, even wrong: break the code for a moment to see it fail.
+1. **Test first:** write the test with the exact name given, see it fail for the right reason, make it pass, then **refactor** what you wrote, and only that. A **characterization test** expects what the code gives today, even wrong: break the code for a moment to see it fail. Before writing a test, look for one to extend, by a case or a parameter that the result file names apart; the names already there stay, with their inputs and expected results. Write a new one only if none fits, at the lowest level that shows the behaviour. Beyond the tests named, add one only for a branch that can happen and that no test sees yet. The project's own rules on tests win.
 2. Write as the neighbours are written. Look first whether the project has it already.
 3. A file outside the plan is touched only if the task is impossible without it, and is said.
 4. Correct every document that your change makes false or incomplete: search the documents for the names of the files changed. Except the knowledge (`docs/knowledge/`): the retrospective corrects it.
@@ -26,7 +26,8 @@ For a light work, first the design in two sentences and the subject of the commi
 | Question | Serious when |
 | --- | --- |
 | Does the code do what the check asks, in the edges too? | one input gives a wrong result: name it |
-| Does each test fail if the code is wrong? Was one made weaker, skipped, removed? | no; always |
+| Does each test fail if the code is wrong? Was one made weaker, skipped, removed, but one added by this run whose proof another keeps? | no; always |
+| Could a test added be a case of one that exists, or does it repeat one? Is it slower than its proof needs? | a cheaper way proves the same, and you saw the time by running both; otherwise noted. The project's own rules on tests win |
 | For a test changed: was it the code or the test that was wrong? | the test now accepts the defect |
 | Does the change hold what nobody asked for, or what the project already has? | it changes a behaviour; the same rule is written twice |
 | Can a failure pass in silence, data be lost, a right be got round? | always |

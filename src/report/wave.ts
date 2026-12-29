@@ -21,7 +21,7 @@ import {
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
 import { afterwards, directionsOf, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
 import { readingsIn } from "./readings.ts";
-import { alreadySo, searchOf } from "./suites.ts";
+import { alreadySo, searchOf, timeSaid } from "./suites.ts";
 import { code, section, told } from "./words.ts";
 
 /** A run that has begun, with what its agents returned. */
@@ -90,6 +90,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       C.map((one) => criterion(one, all, wave, made, lines)),
     ),
     ...section("Not proven by a test, in the runs done", notProven(made)),
+    ...section("Time of the tests", [timeSaid(lines) ?? []].flat()),
     ...section(
       "To try by hand",
       (all.observation?.fields.to_try ?? []).map((one) => `- ${told(one)}`),

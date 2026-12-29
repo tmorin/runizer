@@ -1,6 +1,15 @@
 // What the human is told of the test command that they did not give (CG-A0).
-import { isOver, isTried, type LineOf, type Results, type State } from "../domain/index.ts";
-import { code, section, shown, told } from "./words.ts";
+import {
+  isOver,
+  isTried,
+  type Line,
+  type LineOf,
+  linesOf,
+  type Results,
+  type Run,
+  type State,
+} from "../domain/index.ts";
+import { code, seconds, section, shown, told } from "./words.ts";
 
 /** How to give it, when the search found nothing that works. */
 export function toSettle(work: State): string[] {
@@ -40,6 +49,35 @@ export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =
         `\n    ${what} (${names.length}): ${shown(names.slice(0, 10).join(", "))}${names.length > 10 ? "…" : ""}`,
     )
     .join("");
+
+/** All the tests, from the start of the work, or of this run, to the last good complete pass (CG-AH). */
+export function timeSaid(lines: readonly Line[], run?: Run): string | null {
+  const complete = lines.flatMap((one) =>
+    one.kind === "tests-started" && one.scope === "complete" ? [one.tests] : [],
+  );
+  const own = run && linesOf(lines, run);
+  const good = lines.flatMap((one) =>
+    one.kind === "tests-ended" &&
+    one.problem === null &&
+    complete.includes(one.tests) &&
+    (!own || one.tests === run.departure || own.includes(one))
+      ? [one]
+      : [],
+  );
+  // A pass that sets the list is the first of a test command: two commands are not compared.
+  const [first, last] = [good.findLast((one) => one.known) ?? good[0], good.at(-1)];
+  if (!first || !last || first === last) return null;
+  // Its duration is that of two runs, for the suites that had red tests (CG-A7).
+  const twice = (first.known?.red.length ?? 0) + (first.known?.unstable.length ?? 0) > 0;
+  const time = twice
+    ? `${seconds(last.duration_ms)} now`
+    : `about ${seconds(first.duration_ms)} before, ${seconds(last.duration_ms)} now`;
+  const more = last.passed + last.failed - first.passed - first.failed;
+  const count = more < 0 ? -more : more;
+  const many = count === 1 ? "name" : "names";
+  const names = more === 0 ? "as many names" : `${count} ${many} ${more > 0 ? "more" : "fewer"}`;
+  return `All the tests: ${time}; ${names}.`;
+}
 
 /** On the page: where it comes from, and what no test of it will ever see. */
 export function searchOf(work: State, results: Results): string[] {

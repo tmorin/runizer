@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Line, LineOf } from "../../src/domain/index.ts";
 import { figures } from "../../src/report/page.ts";
+import { timeSaid } from "../../src/report/suites.ts";
 
 const known = { input: 1000, output: 2500, cache_read: 0, cache_write: 0 };
 const ended = (n: number, tokens: LineOf<"launch-ended">["figures"]["tokens"]): Line => ({
@@ -20,4 +21,29 @@ test("CG-72 what the harness does not give is unknown, in the total too; a real 
   assert.equal(last({}), "In all: 2.0 s; unknown tokens read, unknown written.");
   const tests = { kind: "tests-ended", tests: "P1", duration_ms: 1000, passed: 1, failed: 0 } as Line;
   assert.equal(figures([tests]).at(-1), "In all: 1.0 s.");
+});
+
+test("CG-AH the time of all the tests, first and last; none for a first pass looked at twice", () => {
+  const pass = (tests: string, duration_ms: number, passed: number, red: string[] = []) => [
+    { kind: "tests-started", tests, scope: "complete" } as Line,
+    {
+      ...{ kind: "tests-ended", tests, duration_ms, passed, failed: red.length, problem: null },
+      ...(tests === "P1" ? { known: { red, unstable: [] } } : {}),
+    } as unknown as Line,
+  ];
+  assert.equal(timeSaid(pass("P1", 41000, 12)), null);
+  assert.equal(
+    timeSaid([...pass("P1", 41000, 12), ...pass("P2", 63000, 18)]),
+    "All the tests: about 41 s before, 63 s now; 6 names more.",
+  );
+  assert.equal(
+    timeSaid([...pass("P1", 80000, 11, ["old"]), ...pass("P2", 41000, 11)]),
+    "All the tests: 41 s now; 1 name fewer.",
+  );
+  // Another test command sets its list again: what the old one took is not compared with it.
+  const other = pass("P2", 20000, 5).map((one) => ({ ...one, known: { red: [], unstable: [] } }) as Line);
+  assert.equal(
+    timeSaid([...pass("P1", 41000, 12), ...other, ...pass("P3", 30000, 6)]),
+    "All the tests: about 20 s before, 30 s now; 1 name more.",
+  );
 });
