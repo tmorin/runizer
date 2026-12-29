@@ -255,7 +255,13 @@ async function toKeep(begun: Begun): Promise<string[]> {
 /** The test command found by this work, and tried, goes in a commit that is made anyway (KN-27). */
 async function keptTest(begun: Begun) {
   const item = itemOfWork(begun);
-  if (!item || setUpChanged(begun).includes(TEST_ITEM)) return { paths: [], undo: () => Promise.resolve() };
+  // One that differs and is not committed, or that git does not follow, is the human's: written over, it would be lost.
+  const theirs =
+    item?.old !== undefined &&
+    item.old !== item.text &&
+    (!(await follows(begun.top, TEST_ITEM)) || (await isUncommitted(begun.top, TEST_ITEM)));
+  if (!item || theirs || setUpChanged(begun).includes(TEST_ITEM))
+    return { paths: [], undo: () => Promise.resolve() };
   if (item.old !== item.text) write(item.path, item.text);
   holdItem(begun);
   return {

@@ -89,3 +89,18 @@ test("CG-16 CG-91 silent once, launched again; twice at the same place, a pause;
   const last = run.launches[5]?.now;
   assert.equal(last?.what === "run" && last.changed, null);
 });
+
+test("CG-16 CG-92 a wait for the harness does not start the count of silences again", () => {
+  const quiet = { silent: true };
+  const run = played({}, quiet, { status: 529 }, quiet, ...LIGHT);
+  const reasons = run.lines.flatMap((one) => (one.kind === "paused" ? [one.reason] : []));
+  assert.deepEqual(reasons, ["harness-unavailable", "agent-silent"]);
+});
+
+test("CG-91 CG-75 a limit raised is not counted as an answer at the same place", () => {
+  const [needed, written, read] = LIGHT as [Told, Told, Told];
+  const quiet = { silent: true, cost: 2 };
+  const run = played({ limit: 2, raised: ["3 $", "9 $"] }, needed, quiet, written, read);
+  assert.equal(questions(run).length, 2);
+  assert.doesNotMatch(run.said, /same place/);
+});

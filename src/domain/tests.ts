@@ -67,7 +67,8 @@ export function goneOn<S extends Common & Tested>(state: S, { after, others }: L
     launch: launch && {
       ...{
         ...launch,
-        silences: 0,
+        // The retry for a harness is Runizer's own, not a `start` (CG-16).
+        silences: launch.ended?.ended === "unavailable" ? launch.silences : 0,
         cut: launch.cut || (!launch.changed && (!launch.ended || after === "cut")),
       },
       started: { ...launch.started, restore: others?.restore ?? launch.started.restore },

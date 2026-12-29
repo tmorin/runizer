@@ -224,10 +224,17 @@ const found = () => [{ result: command() }, { result: pass }, ...ALL_WELL];
 
 test("KN-27 CG-1A an item that git does not follow, forged by an agent perhaps, is not run", (t) => {
   const project = untold(t);
+  // Ignored by git: not followed, and not seen as uncommitted either.
+  project.write(".gitignore", "junit.xml\ndocs/knowledge/\n");
+  project.commit();
   project.write(ITEM, itemWith("touch forged; true"));
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /tests {7}not known: looked for first/);
   assert.equal(project.has("forged"), false);
+  // Theirs and not committed: the command found is not written over it.
+  project.agentsAnswer(...found());
+  assert.match(project.toTheEnd("--run", "x").stdout, /Done\./);
+  assert.equal(project.read(ITEM), itemWith("touch forged; true"));
 });
 
 test("KN-27 EN-35 killed during the commit, the item written is ours: it goes in the commit", (t) => {

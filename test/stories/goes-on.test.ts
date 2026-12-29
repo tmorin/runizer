@@ -248,3 +248,13 @@ test("CG-6A a run given up with files left is told once, however often it is sta
   project.runizer("start");
   assert.equal(told(project).filter((one) => one.reason === "ended").length, 1);
 });
+
+test("CG-64 CG-6C `start` typed while the command tells of a pause waits, and is taken", async (t) => {
+  const project = new Project(t);
+  setTell(project, "cat >> told; sleep 2");
+  const refused = [{ tool_name: "Bash", tool_input: { command: "make" } }];
+  project.agentsAnswer({ words: "I may not", refused }, ...ALL_WELL);
+  project.runizerLeft("start", "--run", NEED);
+  while (!existsSync(`${project.env["HOME"]}/told`)) await wait(20);
+  assert.match(project.runizer("start").stdout, /Done\./);
+});

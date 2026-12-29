@@ -122,6 +122,7 @@ export function answersIn(lines: readonly Line[]): Question[] {
   });
 }
 
-/** How many questions had an answer at the place of this one (CG-91). */
+/** How many questions had an answer at the place of this one (CG-91): a limit raised is none. */
 export const answersHere = (lines: readonly Line[], { run, phase }: Opened): number =>
-  answersIn(lines).filter(({ opened }) => opened.run === run && opened.phase === phase).length;
+  answersIn(lines).filter((one) => !isOfLimit(one) && one.opened.run === run && one.opened.phase === phase)
+    .length;

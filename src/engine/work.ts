@@ -281,7 +281,7 @@ export async function work(begun: Begun): Promise<void> {
   // Already over and freed once: its end was told then.
   const ending = isFolder(join(begun.top, RESTORE));
   finish(begun, resultsOf);
-  if (ending) await tell(begun, true);
+  if (ending) await tell(begun, "ended");
 }
 /** While the harness is unavailable (CG-92). */
 const TRY_AGAIN_MS = 30 * 60_000;

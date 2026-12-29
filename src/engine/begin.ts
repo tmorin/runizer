@@ -65,9 +65,10 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
       },
     ]);
   const journal = new Journal(top, dead.wave, now);
-  // With its question open, the one that works only tells the human: it is waited for (CG-64).
+  // With its question open, paused, or after a defect, the one that works only tells the human: it is waited for (CG-64).
   const elapsed = stopwatch();
-  while (answer && asksIn(journal) && works(top, dead) && elapsed() < TELLING_AT_MOST_MS) await sleep(50);
+  const telling = () => (answer ? asksIn(journal) : journal.defect !== undefined || pausedIn(journal));
+  while (works(top, dead) && telling() && elapsed() < TELLING_AT_MOST_MS) await sleep(50);
   if (works(top, dead) && answer) throw notAnswered(`${dead.wave} works, and asks nothing`);
   if (works(top, dead) && close)
     throw new Refusal("CG-B4", [{ found: `${dead.wave} works`, type_this: "runizer close, again" }]);
@@ -154,6 +155,11 @@ const TELLING_AT_MOST_MS = 15_000;
 function asksIn(journal: Journal): boolean {
   const state = stateAfter(journal.read().lines);
   return state !== null && isAsking(moving(state));
+}
+/** Not for a harness: the program then stays, asleep (CG-92). */
+function pausedIn(journal: Journal): boolean {
+  const last = journal.read().lines.at(-1);
+  return last?.kind === "paused" && last.reason !== "harness-unavailable";
 }
 const notAnswered = (found: string) =>
   new Refusal("CG-64", [{ found, type_this: "runizer status, to see what is awaited" }]);

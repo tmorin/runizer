@@ -6,6 +6,7 @@ import { z } from "zod";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
+import { setTell, told } from "../tools/told.ts";
 import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 test("CG-07 CG-70 S-173 the commit holds the journal, whole: its launches, their figures, its end, no place of the machine", (t) => {
@@ -40,12 +41,14 @@ test("CG-07 a project that ignores `.runizer/waves/` keeps nothing in its commit
 test("CG-02 FM-53 an agent that writes in the journal stops the work, and the journal is put back", (t) => {
   const project = new Project(t);
   const forge = "for one in .runizer/waves/*/journal.jsonl; do echo '{}' >> $one; done; sleep 0.5";
+  setTell(project, "cat >> told");
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs: ["sh", "-c", forge] });
   const run = project.runizer("start", "--run", "x");
   assert.equal(run.status, 1);
   assert.match(run.stdout, /A defect of Runizer:[\s\S]*journal\.jsonl was changed by something else/);
   assert.ok(!project.read(`${project.runs()[0]}/journal.jsonl`).includes("{}\n"));
   assert.notEqual(project.held(), null);
+  assert.equal(told(project)[0]?.reason, "defect");
 });
 
 test("CG-07 CG-24 a hook that formats the pages of a work before does not stop this one", (t) => {

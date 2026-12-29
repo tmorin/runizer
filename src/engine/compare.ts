@@ -161,9 +161,9 @@ export async function pause(
 }
 
 /** The human is told of the last line, if they have set how (CG-6A). A failure changes nothing: it is noted (CG-6C). */
-export async function tell({ top, journal }: Begun, ended = false): Promise<void> {
+export async function tell({ top, journal }: Begun, how?: "ended" | "defect"): Promise<void> {
   try {
-    const message = messageOf(journal.read().lines, top, ended);
+    const message = messageOf(journal.read().lines, top, how);
     const command = message && tellCommand();
     if (command) await runTell(command, JSON.stringify(message), launchMark(top, message.wave, "tell"));
   } catch (error) {

@@ -3,7 +3,7 @@ import { type Answered, Refusal, readGiven } from "../domain/index.ts";
 import { signOfLife } from "../journal/index.ts";
 import { answerOnce, endWith, everyMinute, PauseAsked, pauseWhenAsked, readInput } from "../process/index.ts";
 import { begin } from "./begin.ts";
-import { keepOurs } from "./compare.ts";
+import { keepOurs, tell } from "./compare.ts";
 import { mend, pauseAsked, work } from "./work.ts";
 
 const answer = (what: Answered) => answerOnce(JSON.stringify(what));
@@ -32,6 +32,7 @@ async function main(): Promise<void> {
   } catch (error) {
     begun.journal.leaveDefect(words(error));
     keepOurs(begun);
+    await tell(begun, "defect");
     endWith(1);
   }
 }

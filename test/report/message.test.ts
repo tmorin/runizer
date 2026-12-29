@@ -10,7 +10,7 @@ const told = (...after: LineContent[]) =>
   messageOf(
     [exampleOf("created"), ...after].map((one, at) => lineAt(at + 1, one)),
     "/work",
-    after.at(-1)?.kind === "resumed",
+    after.at(-1)?.kind === "resumed" ? "ended" : undefined,
   )?.reason ?? null;
 
 test("CG-6A a harness wait is told once, and no pause nor close of the human", () => {
@@ -23,4 +23,5 @@ test("CG-6A a harness wait is told once, and no pause nor close of the human", (
   const launched = [exampleOf("state"), exampleOf("launch-started"), answered];
   assert.equal(told(away, exampleOf("resumed"), ...launched, away), "paused");
   assert.equal(told({ ...exampleOf("resumed"), close: "typed" }), null);
+  assert.equal(messageOf([lineAt(1, exampleOf("created"))], "/work", "defect")?.reason, "defect");
 });
