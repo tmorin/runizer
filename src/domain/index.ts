@@ -99,6 +99,7 @@ export {
   SILENT_MS,
   saidBy,
   sampleOf,
+  shortNames,
   type TestsSeen,
   together,
   tooMany,

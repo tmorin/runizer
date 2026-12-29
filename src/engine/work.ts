@@ -82,6 +82,7 @@ import {
   type Statements,
   saidBy,
   sampleOf,
+  shortNames,
   stateAfter,
   stepStuck,
   stopsIn,
@@ -409,7 +410,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(scope === "complete"
       ? {
-          slowest: seen.slowest,
+          slowest: shortNames(seen.slowest),
           samples: suites.map((one, index) =>
             sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
           ),

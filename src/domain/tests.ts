@@ -193,15 +193,22 @@ export function together(all: readonly Pick<TestsSeen, "passed" | "failed" | "sl
 }
 
 type Timed = NonNullable<LineOf<"tests-ended">["slowest"]>[number];
-/** A few, that a human can act on: each name once, with its longest, and cut short, as it goes in the journal and on the page. */
+/** A few, that a human can act on: each name once, with its longest. */
 function slowestOf(all: readonly Timed[]): Timed[] {
   const found = new Map<string, number>();
   for (const { name, duration_ms } of all.toSorted((one, other) => other.duration_ms - one.duration_ms)) {
     if (!found.has(name)) found.set(name, duration_ms);
     if (found.size === 3) break;
   }
-  return [...found].map(([name, duration_ms]) => ({ name: name.slice(0, 200), duration_ms }));
+  return [...found].map(([name, duration_ms]) => ({ name, duration_ms }));
 }
+
+/** Cut as they go in the journal, only once its places are hidden: a path cut in two is no longer seen. By whole characters. */
+export const shortNames = (slowest: readonly Timed[] | undefined): Timed[] | undefined =>
+  slowest?.map(({ name, duration_ms }) => ({
+    name: [...name].slice(0, 200).join("").toWellFormed(),
+    duration_ms,
+  }));
 
 /** `see.test` is "<file> › <name>": the runner knows the name (spec-06, section 8). */
 export function nameOf(test: string): string {

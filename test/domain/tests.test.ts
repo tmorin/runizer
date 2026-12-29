@@ -9,6 +9,7 @@ import {
   newlyRed,
   SILENT_MS,
   sampleOf,
+  shortNames,
   stateAfter,
   type TestsSeen,
   together,
@@ -125,5 +126,6 @@ test("of several suites, the three slowest names are kept, each once with its lo
     suite(timed("a", 9), timed("c", 3), timed("d", 2)),
   ]);
   assert.deepEqual(slowest, [timed("a", 9), timed("b", 5), timed("c", 3)]);
-  assert.equal(together([suite(timed("n".repeat(999), 1))]).slowest?.[0]?.name.length, 200);
+  // A character of two halves at the cut stays whole: a half would not be read back from the journal.
+  assert.equal(shortNames([timed(`${"n".repeat(199)}😀tail`, 1)])?.[0]?.name, `${"n".repeat(199)}😀`);
 });
