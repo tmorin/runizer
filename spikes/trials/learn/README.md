@@ -25,3 +25,23 @@ The trials of version 0.5 (plan: `docs/dev/version-0.5.md`, section 4). Each one
 - whether the new tests start with `shop: `: then the harness gives `CLAUDE.md` to the agents by itself.
 
 **Stopped** at 14 launches or 5 $; a launch that was cut has no known price: 0.40 $ is counted for it.
+
+### Result (2026-12-29): nothing missed, on one small pair
+
+9 launches, 1.30 $ counted, a cut one at 0.40 $. Two of them paid for a set-up of ours that was not finished.
+
+| Looked at | Seen |
+| --- | --- |
+| The work stopped by `pause` | it ended with one commit; the assistant asked who had paused before going on |
+| What was undone | the two tests that the cut agent had written were written again, the same, for 12 s of work |
+| What the second work read again | 15 files; most are needed to edit or to check them. About a fifth of its cost, by estimate |
+| Done wrong for want of a line | nothing |
+| The command of the tests | not looked for: it was in the settings |
+| `CLAUDE.md` | the harness gives it to the agents: the first new tests start with `shop: `, with no test to copy from |
+
+**For changes 5 and 6:** neither is needed on this evidence. It is weak: one pair, a small and well written shop, one model, easy needs.
+
+**Seen also:**
+
+- In a folder that the harness does not trust, its rights are ignored. Runizer says it, but after a launch is paid.
+- The merge of the first work, made by us, did not reach `main`: the second work began on the branch of the first. It saw the same code.
