@@ -38,7 +38,7 @@ flowchart TB
 ```
 
 - **The harness appears twice,** with two roles: the one where the human talks, and the ones Runizer launches. They may be the same product; they share nothing.
-- **The assistant is a user, not a part.** It may pass on an ordinary answer or a "no", and ask `pause` and `close` (S-101). To allow an action that cannot be undone, loosen a protection or raise a limit, the human types the CLI command (S-45, CG-67).
+- **The assistant is a user, not a part.** It may pass on an ordinary answer or a "no", and ask `pause` and `close` (S-101). To allow an action that cannot be undone or loosen a protection, the human types the CLI command (S-45, CG-67).
 - **Runizer never talks to a model** and never sees a login: the harness does (PR-17). It opens no connection to the network; git may, to read the origin (WV-47) or to push when the settings ask (CG-82).
 
 ## 2. What runs, what is stored

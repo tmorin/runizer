@@ -43,10 +43,10 @@ Runizer was just installed. The project has a clean folder, on `main`, and a fil
 | 5 | Needs: demands, facts, cause, checks. The script looks for the checks in the tests that passed: "not yet". One file, no contract: light | RN-11, RN-14, RN-92 |
 | 6 | Second call: the change and its test. The script sees the test pass by its name | RN-90, RN-42, CG-A0 |
 | 7 | The verification passes; then the origin is taken in, and nothing had moved | RN-50 to RN-54, RN-A3 |
-| 8 | The retrospective finds nothing more to keep; the script writes the test command in knowledge | RN-62, KN-27 |
+| 8 | The script writes the test command in knowledge | KN-27 |
 | 9 | One commit on the branch of the run. `start` ends; the page gives the time, the tokens, and the lines to keep the work or to drop it | RN-70, CG-CB, CG-B8 |
 
-**The human saw** two messages: what will be done, and the end. No question. **Launches:** 6.
+**The human saw** two messages: what will be done, and the end. No question. **Launches:** 5.
 
 **Variant:** the human approves each request of their harness by hand. The first launch that must run the tests is refused: the human is asked at once, with the line to record. They record it, answer "go on", and the run goes on (CG-B9, RN-A4). **Another:** they write `test` in the settings before: 4 launches (CG-A0). **Another:** the project has no test: the work ends after one launch, with what to add (CG-AI).
 
@@ -136,13 +136,13 @@ A wave of five runs, started at 6 p.m.
 | 6.30 p.m. | the human closes the conversation: `start` dies, the work goes on | CG-B2 |
 | 9 p.m. | the quota is reached: paused, with the words of the harness; the launch cut is no failure | CG-92, CG-46 |
 | 11 p.m. | it tries every 30 minutes; the quota is back, and the work goes on by itself | CG-92 |
-| 2.10 a.m. | an agent does nothing for 30 minutes: stopped with all it started, and another goes on with its work | CG-16 |
+| 2.10 a.m. | an agent does nothing for 30 minutes: stopped with all it started, what it wrote put back, and another does it again | CG-16 |
 | 3 a.m. | power cut, just after the commit of r03 but before its line | |
 | 8 a.m. | new conversation: "where are we?" `status`: r03, nothing works any more. "Go on": `start` | CG-B2 |
 | | the commit of r03 is found in git, and not made again: r03 is `done`, r04 starts | EN-35, CG-84 |
 | 10 a.m. | the closing: `reached`, the same as without the night | EN-32 |
 
-**Variants:** The power is cut in the middle of a task: what its agent had written is put back, with a copy, and a new one does the task (EN-37, CG-90). `limits.cost` was given and is reached: a question `limit`; raising it is typed by the human (CG-75, CG-67). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: `start` says so, and the assistant asks before a fourth (CG-91). The login was lost: paused, `status` gives the words of the harness (CG-92).
+**Variants:** The power is cut in the middle of a task: what its agent had written is put back, with a copy, and a new one does the task (EN-37, CG-90). `limits.cost` was given and is reached: a question `limit`; one answer, that the assistant may pass on, makes it go on (CG-75). Runizer was updated in the morning: it goes on if it knows the form of the journal, otherwise it names the version that does (CG-90). The third stop in a row on the same launch: `start` says so, and the assistant asks before a fourth (CG-91). The login was lost: paused, `status` gives the words of the harness (CG-92).
 
 ## SC-07 The human works in the same folder
 

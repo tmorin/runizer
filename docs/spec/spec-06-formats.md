@@ -49,7 +49,6 @@ repos:
 commit_trailer: "Refs: ABC-1"
 limits:
   cost: 20
-  duration: 8h
   off_limits: [infra/prod/]
 actions:
   allow:
@@ -85,7 +84,6 @@ models:
 | `.prepare.run` | the command that makes a copy ready | found |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
 | `limits.cost` | US dollars | none |
-| `limits.duration` | a duration, waiting left out | none |
 | `limits.off_limits` | paths; a folder ends with `/` | none |
 | `actions.allow` | list of `run` and `target`, both exact | none |
 | `actions.never` | list of `run` or `target` | none |
@@ -129,7 +127,7 @@ Seen in `src/export.js`, function `toCsv`.
 What `measures --json` gives (CG-76), computed from the journals of `.runizer/waves/` each time, kept nowhere (S-173). One object per line.
 
 ```jsonl
-{"kind":"launch","at":"2026-12-22T10:05:00.000Z","launch":"L17","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"task","task":"T2","why":"rework","attempt":2,"runner":"laptop","harness":"claude-code","harness_version":"2.1.357","runizer":"0.3.1","profile":"LOW","run_form":"full","work":"hard","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"partial":false,"duration_ms":182000,"knowledge":["operational/integration-tests-need-redis"],"knowledge_bytes":2100,"skills_listed":6,"lane":null,"inputs_bytes":14000,"refusals":0,"ended":"answered"}
+{"kind":"launch","at":"2026-12-22T10:05:00.000Z","launch":"L17","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"task","task":"T2","why":"rework","attempt":2,"runner":"laptop","harness":"claude-code","harness_version":"2.1.357","runizer":"0.3.1","profile":"LOW","run_form":"full","work":"hard","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"cost_usd":0.21,"partial":false,"duration_ms":182000,"knowledge":["operational/integration-tests-need-redis"],"knowledge_bytes":2100,"skills_listed":6,"lane":null,"inputs_bytes":14000,"refusals":0,"ended":"answered"}
 {"kind":"launch","at":"2026-12-22T10:09:00.000Z","launch":"L18","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"tests","scope":"partial","why":"first","runner":"laptop","runizer":"0.3.1","tests":212,"red":0,"unstable":1,"not_run":0,"duration_ms":41000,"ended":"answered"}
 {"kind":"verdict","at":"2026-12-22T10:10:00.000Z","launches":["L17"],"by":"L18","passed":true,"serious":0,"noted":0,"open":0}
 {"kind":"state","at":"2026-12-22T10:10:01.000Z","of":"task","name":"20261222-export-csv-91bd-r02/T2","from":"running","to":"passed","why":"check-passed"}
@@ -150,7 +148,7 @@ What `measures --json` gives (CG-76), computed from the journals of `.runizer/wa
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-20 | S | On the change of state of a run to an end state, the line also holds `work`, `tasks` and `files_changed`. A light run has neither `work` nor `tasks`. The time stopped is computed from the lines `question-opened`, `paused` and `resumed`; after a cut, it is not known |
-| FM-21 | S | The cost is not written: it is computed when shown (CG-70) |
+| FM-21 | S | `cost_usd` is the figure of the harness (CG-70), absent when it gives none; a sum that lacks one is said as such |
 
 ## 5. Knowledge
 
@@ -169,6 +167,21 @@ sources:
   - {resource: "command:make test-integration", x-runizer-exit: 1, x-runizer-output: "connection refused", x-runizer-in: ., x-runizer-harmless: true}
 ---
 Start Redis before the integration tests; without it they hang instead of failing.
+```
+
+The command of the tests (KN-27) is the item `operational/test-command`; `x-runizer-test` holds what `.test` does (section 2), and `x-runizer-prepare` what `.prepare` does:
+
+```markdown
+---
+type: Fact
+title: How the tests are run
+description: Read before running the tests.
+generated: {by: runizer/0.5.0, at: 2026-12-29T10:00:00.000Z}
+sources:
+  - {resource: "repo:.github/workflows/ci.yml", x-runizer-quote: "npm test"}
+x-runizer-test:
+  - {run: npm test, in: ., one: "npm test -- --test-name-pattern={test}", report: build/junit.xml}
+---
 ```
 
 **A source** has the same keys in the results of agents and in knowledge, where those that OKF does not know begin with `x-runizer-`:
@@ -263,7 +276,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 `reason` is `question`, `paused` or `ended`.
 
-**`status`,** read by humans and assistants, always in this order: where it is; what is awaited, with the line to type; what moves; how many times it was stopped at this place (CG-91); time and tokens. What was chosen without the human is on the page.
+**`status`,** read by humans and assistants, always in this order: where it is; what is awaited, with the line to type; what moves; how many times it was stopped at this place (CG-91); time, tokens and cost, with the launches of unknown cost (CG-75). What was chosen without the human is on the page.
 
 ## 8. Results of the agents
 
@@ -410,7 +423,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `message-failed`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
+| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

@@ -65,7 +65,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | `light-work` | light run, second call | the needs, and what their checks say today | design and planning in short; the change | as `task` | a real choice appears (RN-93), or the case of RN-94 | the script, then `verification` |
 | `repair` | two works that do not fit: origin taken in (WV-48, RN-A3) | both sides, the results of the runs concerned, the failure | the change; for each side, the intention and how it is kept | removes no side to make the conflict go | the two intentions cannot both hold | the script, then `review-repair` |
 | `retrospective` | run | what the script gives (spec-03 §7) | spec-03 §7 | rationalises, completes, then adds (KN-30); what is not knowledge (KN-26); nothing is a valid answer | — | `review-knowledge`, if there is an operation |
-| `observation` | every closing that launches agents (WV-14) | the criteria without a command, if any, the project as it is | `yes`, `no` or `cannot tell` for each, with the place; what to try by hand | does not read what the runs said of themselves | — | `review-observation` |
+| `observation` | every closing that launches agents | the criteria without a command, if any, the project as it is | `yes`, `no` or `cannot tell` for each, with the place; what to try by hand | does not read what the runs said of themselves | — | `review-observation` |
 | `knowledge` | closing | all the knowledge, the proposals of the runs | operations (spec-04 §4) | as `retrospective`, for the whole | — | `review-knowledge` |
 
 | Id | Who | Requirement |

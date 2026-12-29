@@ -66,7 +66,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
 | 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say; by MCP it answers at once (CG-94). Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
-| 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection, to a higher limit (CG-67) | the human, about a second | typed again |
+| 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection (CG-67) | the human, about a second | typed again |
 | 4 | Runizer, human | a page in the browser | waves, runs, tasks, rounds, questions; each criterion with its state, its run and its proof (S-110). Reads only | nobody | started again; nothing is lost |
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then the loop stops (CG-15) |

@@ -43,7 +43,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | Rights without any set-up | refuses to write and to run | allows almost everything |
 | Tool refused | seen; the agent goes on | seen; if the human had to be asked, the launch ends there |
 | Reading elsewhere | `--add-dir` | `external_directory` |
-| Quota, busy server | said | **nothing is said**: 30 minutes without a step while no tool moves is `unavailable` there, not an interruption (CG-16) |
+| Quota, busy server | said | **nothing is said**: 30 minutes without a step while no tool moves is `unavailable` there, not a silent agent (CG-16) |
 | Stop | TERM ends all | TERM leaves processes: the mark is needed |
 | Models by size | `haiku`, `sonnet`, `opus` | none |
 | Set-up files (CG-24), at the top of the project, where a launch is made | `.claude/` without `.claude/worktrees/`, `.mcp.json` | `opencode.json`, `opencode.jsonc`, `.opencode/` |

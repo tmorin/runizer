@@ -64,12 +64,11 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 
 | What | How long | Then |
 | --- | --- | --- |
-| Launch of an agent without a step | 30 minutes (CG-16) | stopped, an interruption |
+| Launch of an agent without a step | 30 minutes | stopped, as cut; the second time, paused (CG-16) |
 | Tests | CG-AG | CG-AG |
 | Between asking a process to stop and killing it | 10 seconds | killed, with all that bears its mark |
 | Command that tells the human | 10 seconds (CG-6C) | stopped |
 | Harness unavailable | 30 minutes (CG-92) | tried again |
-| `limits.duration` | as set, waiting left out | paused, reason `limit` |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

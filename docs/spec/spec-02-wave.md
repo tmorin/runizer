@@ -46,7 +46,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
-| `closing` | a finished run is at fault, a run may still be added, and the closing was asked neither by the human nor because of a limit | `supervising` | WV-66 |
+| `closing` | a finished run is at fault, a run may still be added, and the closing was not asked by the human | `supervising` | WV-66 |
 | `closing` | the review of the observation asks for a rework | the same | it is made again, and read again, up to the maximum (AG-23) |
 | `closing` | page written, commit made | `closed` | |
 | any but `closed` | the human closes the wave | `closing` | WV-13 |
@@ -59,7 +59,6 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | WV-10 | S | Any event not in this table is refused, and changes nothing |
 | WV-12 | S | A wave never closes because the human did not answer |
 | WV-13 | S | When the human closes the wave: what moves is stopped (CG-93); the unfinished work of each run is set aside (WV-51); the runs not finished are given up; the question open is closed; then the closing |
-| WV-14 | S | If the wave closes because a limit was reached, the closing launches no agent: a criterion that needs reading is "not observed", and the decisions and rules proposed are filed as needs. No complete pass of the tests is made; the page says so |
 
 ## 3. Steps 1 to 4: understand and choose
 
@@ -95,7 +94,6 @@ estimated.
 | WV-31 | S | Every criterion is declared by at least one run, which cites nothing else. A run that declares none says what it is for. A roadmap may hold a single run |
 | WV-32 | S | A run with something that cannot be undone, or named sensitive, is not `light`. A full run says why, a light one has no reason not to be |
 | WV-33 | V | Do the runs together lead to the objective? With several repositories, does each run leave the others working, in the order planned? Does each have a result that can be checked alone? Does one hold several subjects? Are the dependencies and the lanes real? Is a light run really light? Do two runs deliver the same thing? |
-| WV-34 | S | If a limit was given and the estimate goes beyond, escalates before the first run |
 | WV-38 | A | Plans a run to build tests only when several runs need the same means of checking (S-43) |
 
 ## 5. Step 6: supervision
@@ -233,9 +231,9 @@ added, removed; needs found, as they were when they were said; the facts that al
 | A contract changed between two repositories | three runs: the service accepts both forms, the client changes, the old form goes; each verified in its repository |
 | Crash between the commit in the other repository and the one of knowledge | the second is made on resuming |
 | The second repository has changes not committed | the start is refused, naming it |
-| Limit of cost reached | paused, one question; "close" gives a page without launching an agent |
+| Limit of cost reached | one question; "give up" closes the wave (CG-75) |
 
-Identifiers no longer used: WV-11, WV-35; since S-158 to S-160, WV-22 (in CG-61), WV-36, WV-37 (in CG-A8), WV-67 (in WV-62), WV-68 (in WV-66), WV-93 (in WV-91).
+Identifiers no longer used: WV-11, WV-35; WV-14 and WV-34 (S-188); since S-158 to S-160, WV-22 (in CG-61), WV-36, WV-37 (in CG-A8), WV-67 (in WV-62), WV-68 (in WV-66), WV-93 (in WV-91).
 
 ## 8. Chosen here
 
@@ -246,7 +244,7 @@ Not settled before, open to correction:
 - A choice against a decision confirmed by the human is escalated (WV-26).
 - A run added takes all the failures known, and goes before every run not finished (WV-66).
 - A failed merge of the origin calls no diagnosis (WV-49).
-- Nothing blocks a closing (WV-91), and a closing at a limit launches no agent (WV-14).
+- Nothing blocks a closing (WV-91).
 - A sensitive run is never light (WV-32).
 - A run in parallel that no longer fits counts as a return from the verification (WV-72).
 - At most 3 at the same time when the project only says yes (WV-75); a setting `prepare`, and one after the other if a copy cannot be made ready (WV-76). Accepted (S-60, S-61).
