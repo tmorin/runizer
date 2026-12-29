@@ -116,7 +116,7 @@ test("CG-42 CG-54 a finding that the diagnosis closes goes to the next reader, w
   assert.match(pageOf(repaired), /verification: a finding upheld asks for other work/);
 });
 
-test("CG-53 CG-56 two directions in all, and a question is on the page, for the human", () => {
+test("CG-53 CG-56 CG-60 two directions in all, and a question is on the page, for the human", () => {
   const no = { result: { ...needs(), outcome: "handed-back", reason: "nothing says how", statements: [] } };
   const asks = played({}, no, { result: ASK });
   assert.match(

@@ -13,7 +13,7 @@ const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) =>
 };
 const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
 
-test("SC-05 CG-64 a question stops the run; its answer is a source for the agents, and is on the page @common", (t) => {
+test("SC-05 CG-63 CG-64 a question stops the run; its answer is a source for the agents, and is on the page @common", (t) => {
   const project = asking(t, ...ALL_WELL);
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   for (const command of ["status", "start"])
@@ -86,13 +86,15 @@ test("CG-91 the same place stops the work again after an answer: the next questi
   assert.match(project.launches().at(-1)?.brief ?? "", /How many decimals\?[\s\S]*two: as today/);
 });
 
-test("SC-05 a question of a step of a wave: its answer goes to the step it names, and the steps go on", (t) => {
+test("SC-05 WV-12 a question of a step of a wave: its answer goes to the step it names, and the steps go on", (t) => {
   const { findings, cause } = STEPS_OF_WAVE;
   const no = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };
   const project = new Project(t);
   const ask = { result: askAt("findings") };
   project.agentsAnswer({ result: findings }, { result: no }, ask, { result: findings }, { result: no }, ask);
   project.wave();
+  // Unanswered, another start leaves the wave open.
+  assert.match(project.runizer("start").stdout, /waits for an answer/);
   const { stdout } = project.answer("b", "three, since the law of May");
   assert.match(stdout, /step 1, findings[\s\S]*step 2, cause[\s\S]*q-2: How many decimals\?/);
   for (const at of [3, 4]) assert.match(project.launches()[at]?.brief ?? "", /three, since the law of May/);

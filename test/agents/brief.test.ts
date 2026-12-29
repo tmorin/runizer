@@ -73,9 +73,14 @@ test("GD-01 a validator receives neither the template nor the way to produce, bu
   assert.match(brief, /Would each check say no to a bad work\?/);
 });
 
-test("GD-02 PR-16 no id of a requirement, no harness, no link in a brief", () => {
+test("CG-19 GD-02 PR-16 a brief forbids going around a refusal; no id of a requirement, no harness, no link", () => {
   for (const activity of ALL) {
     const brief = briefOf(job(activity));
+    assert.match(
+      brief,
+      /never reach its effect in another way\. Say in your result what is missing/,
+      activity,
+    );
     assert.doesNotMatch(brief, /\b[A-Z]{2}-[0-9][0-9A-Z]\b|spec-0|\]\(/, activity);
     assert.doesNotMatch(brief, /claude|anthropic|opencode|sonnet|opus/i, activity);
   }

@@ -85,8 +85,8 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-05 | **Tests that prove** (finished, `ana/ana-20261227-wp-04.md`) | tests red at the start or unstable; tests that never end | a red, an unstable and an endless test are each named |
 | WP-04 | **Another way** (finished, the same report) | diagnosis: `retry`, a check corrected, `ask`; two directions at most, the large model after the first `retry` (CG-32); chance plays the rules of the engine. Before the code, each way back of the tables of states goes through the diagnosis, or says why not: two were forgotten by S-158 (S-168) | SC-05, up to its third step and without its split |
 | | **0.4 Stop and wait** | | |
-| WP-02 | **Stop, and go on** | one way to stop and one to go on: the lock, the work begun, the restore points, a program that dies, `pause`, `status`, what only has to be put right, a harness unavailable | killed at each kind of moment, it ends in the same way (DR-12); SC-06 |
-| WP-11 | **It waits** | questions, one at a time, `answer`, `close`, files changed by the human meanwhile | SC-07, SC-10, SC-11 |
+| WP-02 | **Stop, and go on** (finished, `ana/ana-20261229-wp-02.md`) | one way to stop and one to go on: the lock, the work begun, the restore points, a program that dies, `pause`, `status`, what only has to be put right, a harness unavailable | killed at each kind of moment, it ends in the same way (DR-12); SC-06 |
+| WP-11 | **It waits** (finished, `ana/ana-20261229-wp-02.md`) | questions, one at a time, `answer`, `close`, files changed by the human meanwhile | SC-07, SC-10, SC-11 |
 | | **0.5 Learn and last** | | |
 | WP-08 | **What is learnt** | commands written by an agent, for the facts and the checks: judged harmless, then run by the script; items read, added, corrected, confirmed, removed; retrospective; the whole at the closing; documents become false | SC-12; the next run receives what this one learnt |
 | WP-13 | **It lasts for hours** | limits given; pause before the end of the quota (S-82; its threshold is chosen here); a silent agent (CG-16), the simulated model written again to play the facts of `spec-08` (HA-02); the message to the human, the answers that must be typed | a real wave of a whole night |
@@ -128,8 +128,8 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | --- | --- |
 | 0.2 | CG-A0, CG-AI |
 | 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, RN-34, AG-13, AG-21, FM-56 |
-| 0.4 | CG-19, CG-60, CG-61, CG-63, CG-64, CG-89, CG-90 to CG-93, CG-B4, CG-B9, WV-12, WV-13, RN-A4, AG-25, EN-32, EN-34, EN-35, EN-37, EN-38 |
-| 0.5 | CG-16, CG-67, CG-6A to CG-6C, CG-1A, RN-12, CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-26 |
+| 0.4 | CG-19, CG-60, CG-61, CG-63, CG-64, CG-89, CG-90 to CG-93, CG-B4, CG-B9, WV-12, WV-13, RN-A4, EN-32, EN-34, EN-35, EN-37, EN-38 |
+| 0.5 | CG-16, CG-67, CG-6A to CG-6C, CG-1A, RN-12, CG-68, CG-75, WV-14, WV-26, WV-34, WV-94, RN-04, RN-60 to RN-65, KN-01 to KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-27, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-25, AG-26 |
 | 0.6 | CG-65, CG-6F to CG-6H, WV-44, RN-35, RN-36, RN-45, RN-46, EN-36, CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-47 to WV-49, WV-60, WV-62 to WV-66, WV-81, RN-03, RN-80 to RN-86, RN-A3, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, AG-30 to AG-35, AG-37, AG-38, FM-55 |
 | 0.7 | CG-62, WV-45, WV-52, WV-53, CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
 | 0.8 | HA-21 |

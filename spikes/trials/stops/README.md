@@ -1,6 +1,6 @@
 # When a work is cut
 
-The trials of version 0.4 (plan: `docs/dev/version-0.4.md`, section 4). Each one is written here before its first launch.
+The trials of version 0.4 (report: `docs/ana/ana-20261229-wp-02.md`). Each one is written here before its first launch.
 
 ## Trial 1: does a real agent go on with a work cut, or begin it again?
 
