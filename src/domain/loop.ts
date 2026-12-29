@@ -248,26 +248,28 @@ export function evolvePaused<S extends Common>(state: S, { reason }: LineOf<"pau
   return again && launch ? { ...state, launch: { ...launch, cut: true } } : state;
 }
 
+/** All that it wrote is put back: it had to change nothing (CG-14), or was stopped as silent (CG-16). */
+const undoes = ({ started, ended }: Launch): boolean => !started.may_change || ended?.ended === "stopped";
+
 /** Closed while a launch had no end: what it wrote is looked at first, as of any other (CG-14, WV-13). */
 export function lookedAt({ closing, launch }: Common): LoopAction | null {
   if (!closing || !launch || launch.changed) return null;
-  const { launch: name, restore, may_change } = launch.started;
-  return { do: "compare", launch: name, since: launch.since, restore, undo: !may_change };
+  const { launch: name, restore } = launch.started;
+  return { do: "compare", launch: name, since: launch.since, restore, undo: undoes(launch) };
 }
 
 /** A wrong form is asked once more (CG-15). Another failure stops the work, and says why. */
 export function afterLaunch(state: Common, launched: Launch): LoopAction {
   const { started, since, cut, ended, changed, judged } = launched;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
-  const { launch: name, activity, restore, may_change } = started;
+  const { launch: name, activity, restore } = started;
   if (cut)
     return launched.silences > 1
       ? halted(state, "agent-silent", `${activity}: an agent completed no step, twice (see raw/${name}/)`)
       : launch(state, activity, started.attempt, "cut");
   if (!ended) throw new Error(`${name} has no end, and the work did not stop`);
   // Whatever the launch says of itself, the files are looked at first.
-  const undo = !may_change || ended.ended === "stopped";
-  if (!changed) return { do: "compare", launch: name, since, restore, undo };
+  if (!changed) return { do: "compare", launch: name, since, restore, undo: undoes(launched) };
   if (changed.moved) return halted(state, "project-moved", `${activity}: ${changed.moved}`);
   if (ended.ended === "unavailable")
     return halted(state, "harness-unavailable", "the harness is unavailable");

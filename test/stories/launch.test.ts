@@ -59,16 +59,17 @@ test("AG-21 handed back: the run ends, and says why", (t) => {
 
 const soon = `--import ${resolve("test/tools/soon.ts")}`;
 
-test("CG-16 one that switched branch, then said nothing: once back, what it wrote is put back", (t) => {
-  const project = new Project(t);
-  const runs = ["sh", "-c", "git checkout -qb other; sleep 60"];
-  project.agentsAnswer({ result: needs() }, { files: { "half.js": "" }, runs });
-  project.env["NODE_OPTIONS"] = soon;
-  project.runizer("start", "--run", "x");
-  project.git("checkout", "-q", "@{-1}");
-  project.runizer("start");
-  assert.ok(!project.has("half.js"));
-});
+for (const goes of ["start", "close"])
+  test(`CG-16 one that switched branch, then said nothing: once back, \`${goes}\` puts back what it wrote`, (t) => {
+    const project = new Project(t);
+    const runs = ["sh", "-c", "git checkout -qb other; sleep 60"];
+    project.agentsAnswer({ result: needs() }, { files: { "half.js": "" }, runs });
+    project.env["NODE_OPTIONS"] = soon;
+    project.runizer("start", "--run", "x");
+    project.git("checkout", "-q", "@{-1}");
+    project.runizer(goes);
+    assert.ok(!project.has("half.js"));
+  });
 
 test("CG-16 HA-20 a result given by one that does not end is an answer", (t) => {
   const project = new Project(t);
