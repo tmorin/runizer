@@ -25,7 +25,7 @@ exit 0
   project.write("message", "a commit\n\nRunizer: x run");
   const made = await commit(project.top, ["src/total.js", "src/*.txt"], {
     ...{ verified: await takePoint(project.top), apart: [] },
-    ...{ message: join(project.top, "message"), mark: "Runizer: x run" },
+    ...{ message: join(project.top, "message"), mark: "Runizer: x run", keeps: () => true },
   });
   assert.deepEqual(made, { commit: (await position(project.top)).commit });
   const { LC_ALL } = process.env;
@@ -39,8 +39,19 @@ test("KN-27 EN-35 the item of the test command in a commit found after a stop is
   project.write("docs/knowledge/operational/test-command.md", "kept");
   project.git("add", "-A");
   project.git("commit", "-qm", "a closing\n\nRunizer: x closing");
-  const found = await madeSince(project.top, from, [], { verified: "", mark: "Runizer: x closing" });
-  assert.deepEqual(found?.made, { commit: (await position(project.top)).commit });
+  const since = (item: string) =>
+    madeSince(project.top, from, [], {
+      verified: "",
+      mark: "Runizer: x closing",
+      keeps: (one) => one === item,
+    });
+  const { commit } = await position(project.top);
+  assert.deepEqual((await since("kept"))?.made, { commit });
+  // Its command is not the one that was tried: a hook wrote it.
+  assert.deepEqual((await since("tried"))?.made, {
+    commit,
+    other: ["docs/knowledge/operational/test-command.md"],
+  });
 });
 
 test("somebody else holds the index for a moment: git is asked again", async (t) => {

@@ -3,7 +3,7 @@ import { afterReading } from "../document.ts";
 import { shortly } from "../form.ts";
 import { type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
-import { chosen } from "../question.ts";
+import { atLimit, chosen } from "../question.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import {
   askedBy,
@@ -26,7 +26,12 @@ import { awaited, missing, moves, moving, reviewOf, type State, stepOf, type Wav
 /** The next action, or nothing: all is over. `resultsOf` gives those accepted so far, by a run or by the wave itself. */
 export function decide(state: State, resultsOf: (one: State) => Results): Action | null {
   const now = moving(state);
-  return now.what === "run" ? decideRun(now, resultsOf(now)) : decideWave(now, resultsOf(now));
+  const action = now.what === "run" ? decideRun(now, resultsOf(now)) : decideWave(now, resultsOf(now));
+  // Nothing blocks a closing (CG-75).
+  if (action?.do !== "launch" || now.state === "closing") return action;
+  const at = now.stuck?.phase ?? (now.what === "run" ? now.phase : stepOf(now));
+  if (!at || at === "closing" || at === "diagnosis") throw new Error("an agent is launched from nowhere");
+  return atLimit(now, at) ?? action;
 }
 
 /** What stops it in its steps is looked at by a fresh agent, then asked to the human (CG-50, WV-12). */

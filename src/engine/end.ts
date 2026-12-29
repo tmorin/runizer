@@ -1,6 +1,7 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
 import { join, relative } from "node:path";
 import {
+  endedWell,
   type Line,
   type LineContent,
   type LineOf,
@@ -42,6 +43,7 @@ import {
   forgetRestore,
   itemOfWork,
   keepSetUp,
+  keepsTried,
   LONGEST_WORDS,
   movedSince,
   noLonger,
@@ -224,18 +226,15 @@ export async function findCommit(
 ): Promise<{ readonly work: State; readonly found: boolean } | null> {
   const { top, journal } = begun;
   const { lines } = journal.read();
-  // Whatever stopped the work since, and however it went on.
-  const last = lines.findLast((one) => one.kind !== "paused" && one.kind !== "resumed");
   const work = state.what === "wave" && state.state !== "closed" ? state.runs.at(-1) : state;
-  const ended = last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
-  if (!ended || !work || !makesCommit(work)) return null;
+  if (!endedWell(lines) || !work || !makesCommit(work)) return null;
   const { commit: start } = work.created.repositories.main;
   const from = work.what === "run" ? start : (work.closes_at ?? start);
   const paths = work.what === "run" ? (work.changed?.files ?? []).map((one) => one.path) : [];
   // A closing has no file to compare with.
   const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
-  const found = await madeSince(top, from, paths, { verified, mark });
+  const found = await madeSince(top, from, paths, { verified, mark, keeps: keepsTried(begun) });
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
   await afterCommit(begun, found.ours, (await position(top)).branch === branchOf(work));
@@ -288,7 +287,8 @@ async function commitWith(
   const ours = [...(await toKeep(begun)), ...item.paths];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
-  const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });
+  const keeps = keepsTried(begun);
+  const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file, keeps });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
   if ("commit" in made) await afterCommit(begun, ours);
   else await item.undo();

@@ -26,7 +26,8 @@ export async function commit(
     apart,
     message,
     mark,
-  }: { verified: Point; apart: readonly string[]; message: string; mark: string },
+    keeps,
+  }: { verified: Point; apart: readonly string[]; message: string; mark: string; keeps: Keeps },
 ): Promise<Committed> {
   const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
   const wanted = await staged(top, paths);
@@ -49,7 +50,7 @@ export async function commit(
     await unstage(top, named);
     return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
   }
-  return seen(top, now, paths, { verified, apart, mark }, wanted);
+  return seen(top, now, paths, { verified, apart, mark, keeps }, wanted);
 }
 
 /** As they are on disk. New files must be known to git before it can commit them alone. */
@@ -64,7 +65,7 @@ async function seen(
   top: string,
   now: string,
   paths: readonly string[],
-  { verified, apart, mark }: { verified: Point; apart: readonly string[]; mark: string },
+  { verified, apart, mark, keeps }: { verified: Point; apart: readonly string[]; mark: string; keeps: Keeps },
   wanted: ReadonlyMap<string, string>,
 ): Promise<Extract<Committed, { commit: string }>> {
   const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
@@ -78,6 +79,8 @@ async function seen(
       (path) => made.get(path) !== wanted.get(path) && !(apart.includes(path) && path.endsWith(".md")),
     ),
     ...touched.filter((path) => !paths.includes(path)),
+    // As any page, the item may be put in form; its command is run by the next work, and is the one tried (KN-27).
+    ...(paths.includes(TEST_ITEM) && !(await holdsTried(top, keeps)) ? [TEST_ITEM] : []),
     ...((await endsWith(top, mark)) ? [] : ["the last line of its message"]),
   ];
   // A hook may have changed our files and left them so: they are here as the commit holds them.
@@ -101,7 +104,7 @@ export async function madeSince(
   top: string,
   from: string,
   paths: readonly string[],
-  { verified, mark }: { verified: Point; mark: string },
+  { verified, mark, keeps }: { verified: Point; mark: string; keeps: Keeps },
 ): Promise<{ made: Extract<Committed, { commit: string }>; ours: string[] } | null> {
   const { commit: now } = await position(top);
   if (now === null || now === from) return null;
@@ -116,6 +119,7 @@ export async function madeSince(
   const other = [
     ...paths.filter((path) => made.get(path) !== wanted.get(path)),
     ...touched.filter((path) => !paths.includes(path) && !ours.includes(path)),
+    ...(touched.includes(TEST_ITEM) && !(await holdsTried(top, keeps)) ? [TEST_ITEM] : []),
   ];
   // Lines may have been added since; the pages may be in the form of the project.
   for (const path of ours.filter((one) => one.endsWith(".jsonl"))) {
@@ -123,6 +127,13 @@ export async function madeSince(
     if (held.exit === 0 && !read(join(top, path))?.startsWith(held.out)) other.push(path);
   }
   return { made: other.length > 0 ? { commit: now, other } : { commit: now }, ours };
+}
+
+/** Whether this item of knowledge keeps what was tried. */
+type Keeps = (item: string) => boolean;
+async function holdsTried(top: string, keeps: Keeps): Promise<boolean> {
+  const held = await git(top, ["cat-file", "blob", `HEAD:${TEST_ITEM}`]);
+  return held.exit === 0 && keeps(held.out);
 }
 
 /** Whether the last commit is the one of this mark (CG-84). */

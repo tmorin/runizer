@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 12;
+export const JOURNAL_FORM = 13;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -36,6 +36,8 @@ export const settingsRead = z.strictObject({
   /** Empty: nobody gave it, and it is looked for first (CG-A0). */
   test: z.array(suite),
   commit_trailer: z.string().nullable(),
+  /** The limit of cost, in dollars (CG-75). */
+  cost: z.number().positive().nullable(),
   /** By harness, then by size: what replaces the model of the adapter (CG-33). */
   models: z.record(z.string(), z.partialRecord(size, z.string())),
 });
@@ -207,7 +209,11 @@ const contents = [
     kind: z.literal("launch-ended"),
     launch: launchName,
     ended: z.enum(["answered", "no-result", "unavailable"]),
-    figures: z.strictObject({ duration_ms: count, tokens: z.record(z.string(), tokens) }),
+    /** `cost_usd`: that of the harness, absent when it gives none (FM-21). */
+    figures: z.strictObject({
+      ...{ duration_ms: count, tokens: z.record(z.string(), tokens) },
+      cost_usd: z.number().nonnegative().optional(),
+    }),
     tools_refused: z.array(z.strictObject({ to: z.enum(["write", "run", "other"]), what: z.string() })),
   }),
   /** What moved in the project during a launch, whoever did it (CG-8A). */

@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 12,
+    form: 13,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -16,6 +16,7 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
       instruction: null,
       test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "build/junit.xml" }],
       commit_trailer: null,
+      cost: null,
       models: {},
     },
     harness: "claude-code",

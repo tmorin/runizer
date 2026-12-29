@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { settle } from "../../src/settings/index.ts";
 
 const TEST = 'test: {run: npm test, one: "npm test -- {test}", report: j.xml}';
-const TOP = "form, harness, profile, instruction, models, repos, commit_trailer";
+const TOP = "form, harness, profile, instruction, limits, models, repos, commit_trailer";
 const IN_REPOSITORY = "path, test";
 const IN_TEST = "run, in, one, report";
 const project = (more = "") => `repos:\n  main:\n    path: .\n    ${TEST}\n${more}`;
@@ -22,6 +22,7 @@ test("CG-20 what is absent has its default", () => {
       instruction: null,
       test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" }],
       commit_trailer: null,
+      cost: null,
       models: {},
     },
   });
@@ -82,12 +83,21 @@ const REFUSED: [string, string | undefined, RegExp][] = [
 for (const [what, text, expected] of REFUSED)
   test(`${what} is refused`, () => assert.match(problems(text), expected));
 
+test("CG-75 a limit of cost is a number of dollars above 0, and no other limit is known", () => {
+  const read = settle(project("limits: {cost: 2.5}\n"));
+  assert.equal("settings" in read && read.settings.cost, 2.5);
+  assert.match(problems(project("limits: {cost: 0}\n")), /limits\.cost/);
+  assert.match(
+    problems(project("limits: {off_limits: [a]}\n")),
+    /limits\.off_limits is unknown \| Allowed here: cost/,
+  );
+});
+
 test("CG-27 a key that is not used is unknown, at its usual value too", () => {
   const unknown = (text: string, key: string, allowed: string) =>
     assert.equal(problems(text), `.runizer/settings.yaml: ${key} is unknown | Allowed here: ${allowed}`);
   const top = {
     parallel: "{runs: false}",
-    limits: "{cost: 20}",
     actions: "{never: [{target: x}]}",
     tools: "[a]",
     index_line: "false",
@@ -126,6 +136,7 @@ test("spec-06 each key that is used is read", () => {
       instruction: "be brief",
       test: [{ run: "npm test", in: "sub", one: "npm test -- {test}", report: "j.xml" }],
       commit_trailer: "Run: x",
+      cost: null,
       models: { "claude-code": { medium: "sonnet" } },
     },
   });

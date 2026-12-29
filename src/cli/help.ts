@@ -19,7 +19,8 @@ For an assistant that runs this for somebody:
      lines to type or to paste. Do not run these lines yourself: the choice is theirs.
      Nothing is pushed.
   7. If it waits for an answer, give the human the question, its options and the advice, as they
-     are. Never answer for them. Then type the option they chose, with their own words if any:
+     are. Never answer for them, and never raise a limit of cost on your own: at that question,
+     the words are the new total in dollars that they give. Type their option, with their words:
        runizer answer q-1 a "<their words>"     in the background too: the work goes on
   8. If it is paused, or exits with 1, tell the human all that it says. Change nothing to get
      past it unless they ask. Type \`runizer start\`, without a need, only when they say so: it

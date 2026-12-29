@@ -24,12 +24,16 @@ program
   .argument("[need]", "what you need, in your own words")
   .option("--run", "one change, in one run, without a roadmap")
   .option("--title <title>", "a short name for this work")
-  .action(async (need: string | undefined, options: { run?: true; title?: string }) => {
+  .option("--cost <dollars>", "a limit of cost, or a tighter one than that of the settings")
+  .action(async (need: string | undefined, options: { run?: true; title?: string; cost?: string }) => {
     const { run } = options;
     const title = options.title ?? null;
-    if (need === undefined && (run || title !== null))
-      program.error("error: --run and --title go with a need", { exitCode: EXIT.refused });
-    const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title } as const);
+    const cost = options.cost === undefined ? null : Number(options.cost);
+    if (need === undefined && (run || title !== null || cost !== null))
+      program.error("error: --run, --title and --cost go with a need", { exitCode: EXIT.refused });
+    if (cost !== null && !(cost > 0 && Number.isFinite(cost)))
+      program.error("error: --cost is a number of dollars above 0", { exitCode: EXIT.refused });
+    const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title, cost } as const);
     end(await start({ place: process.cwd(), asked, answer: null, close: null }, show, say));
   });
 

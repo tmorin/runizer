@@ -25,8 +25,11 @@ function itemOf(top: string) {
 }
 
 /** The suites that it keeps; none if it cannot be used, and they are then looked for. */
-export function rememberedTest(top: string): Suite[] {
-  const kept = headerOf(itemOf(top)?.old ?? "")["x-runizer-test"];
+export const rememberedTest = (top: string): Suite[] => suitesOf(itemOf(top)?.old ?? "");
+
+/** Those that this text of an item keeps. */
+export function suitesOf(text: string): Suite[] {
+  const kept = headerOf(text)["x-runizer-test"];
   const suites = (Array.isArray(kept) ? kept : []).map((one) => suiteForm.strip().safeParse(one));
   return suites.every((one) => one.success) ? suites.flatMap((one) => one.data ?? []) : [];
 }

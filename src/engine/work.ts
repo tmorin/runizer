@@ -44,6 +44,7 @@ import {
   isAsking,
   isDelicate,
   isInVain,
+  isOfLimit,
   isOver,
   isPaused,
   isReadAlone,
@@ -505,7 +506,10 @@ async function doLaunch(
   journal.leaveWords(launched.ended === "answered" && launched.refused.length === 0 ? "" : launched.words);
   journal.add({
     ...{ kind: "launch-ended", launch: name, ended: launched.ended },
-    figures: { duration_ms: elapsed(), tokens: { ...launched.tokens } },
+    figures: {
+      ...{ duration_ms: elapsed(), tokens: { ...launched.tokens } },
+      ...(launched.cost_usd === undefined ? {} : { cost_usd: launched.cost_usd }),
+    },
     tools_refused: launched.refused
       .slice(0, 20)
       .map(({ to, what }) => ({ to, what: shortOf(to, journal.clean(what)) })),
@@ -662,6 +666,8 @@ function turnedBy(
   // Of another run or step. One given up is told with what it left.
   const elsewhere = answers.filter(
     (one) =>
+      // A new total is no direction (CG-75).
+      !isOfLimit(one) &&
       chosen(one).goes_on_at &&
       !directions.some(({ asked }) => asked?.opened.question === one.opened.question),
   );

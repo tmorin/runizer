@@ -1,0 +1,80 @@
+// The limit of cost (CG-75), played in memory: what is asked, when, and what each answer does.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dollars } from "../../src/domain/index.ts";
+import { inAll } from "../../src/report/page.ts";
+import { played, type Told } from "../tools/player.ts";
+import { NEED, needs, verdict, work } from "../tools/results.ts";
+import { ROADMAP } from "../tools/wave.ts";
+
+const LIGHT: Told[] = [
+  { result: needs(), cost: 2 },
+  {
+    result: work(),
+    files: { "src/total.js": "", "test/total.test.js": 'test("total has two decimals")\n' },
+    cost: 2,
+  },
+  { result: verdict() },
+];
+const questions = ({ lines }: ReturnType<typeof played>) =>
+  lines.flatMap((one) => (one.kind === "question-opened" ? [one.why] : []));
+
+test("CG-75 reached, a question before the next launch; a new total, and that launch is made @common", () => {
+  const run = played({ limit: 2, raised: ["5 $"] }, ...LIGHT);
+  assert.deepEqual(questions(run), ["2.00 $ spent, the limit is 2.00 $"]);
+  assert.deepEqual(run.launched, ["needs 1", "light-work 1", "verification 1"]);
+  // The last one has no price: it adds nothing, and is said.
+  assert.match(
+    run.pages.get("result.md") ?? "",
+    /Cost: 4\.00 \$, unknown for 1 launches more\. Limit: 2\.00 \$; raised to 5\.00 \$ by q-1, typed/,
+  );
+});
+
+test("CG-75 FM-21 a launch without a known cost adds nothing, and the question says that the limit is a floor", () => {
+  const [first, ...others] = LIGHT as [Told, Told, Told];
+  const run = played({ limit: 2 }, { result: needs() }, { ...first }, ...others);
+  assert.deepEqual(questions(run), [
+    "2.00 $ spent, the limit is 2.00 $; the cost of 1 launches is unknown: more may be spent",
+  ]);
+});
+
+test("CG-75 given up, a run alone launches nothing more", () => {
+  const run = played({ limit: 2 }, ...LIGHT);
+  assert.deepEqual(run.launched, ["needs 1"]);
+  assert.match(run.said, /closed by the human/);
+});
+
+test("CG-75 WV-13 given up in a run of a wave, the wave is closed, and its closing is not asked about", () => {
+  const steps = ROADMAP.map((one, at) => (at === ROADMAP.length - 1 ? { ...one, cost: 5 } : one));
+  const run = played({ what: "wave", need: NEED, limit: 5 }, ...steps);
+  assert.equal(questions(run).length, 1);
+  assert.match(run.said, /closed by the human/);
+  assert.equal(run.launched.length, ROADMAP.length);
+  assert.match(run.pages.get("wave.md") ?? "", /Limit: 5\.00 \$\./);
+});
+
+test("CG-75 a sum of floats that reaches the limit is seen as reached", () => {
+  const [first, second, last] = LIGHT as [Told, Told, Told];
+  const run = played({ limit: 0.8 }, { ...first, cost: 0.1 }, { ...second, cost: 0.7 }, last);
+  assert.deepEqual(questions(run), ["0.80 $ spent, the limit is 0.80 $"]);
+});
+
+test("CG-75 an amount is shown with the decimals that it has", () => {
+  assert.deepEqual([0.001, 2.004, 30].map(dollars), ["0.001 $", "2.004 $", "30.00 $"]);
+});
+
+test("CG-75 the question of a limit asks for the new total, not for words that agents read", () => {
+  const { said } = played({ limit: 2 }, ...LIGHT);
+  assert.match(said, /runizer answer q-1 <go-on\|give-up> "<new total, e\.g\. 30>"/);
+  assert.doesNotMatch(said, /that the agents will read/);
+});
+
+test("CG-75 FM-21 a launch without an end has an unknown cost, but for the one that moves now", () => {
+  const { lines } = played({ limit: 9 }, ...LIGHT);
+  const dead = lines.slice(
+    0,
+    lines.findIndex((one) => one.kind === "launch-ended"),
+  );
+  assert.match(inAll(dead), /unknown for 1 launches/);
+  assert.doesNotMatch(inAll(dead, true), /unknown for/);
+});

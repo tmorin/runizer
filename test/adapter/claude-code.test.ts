@@ -15,6 +15,12 @@ test("HA-20 only a result is an answer, whatever is said of it", () => {
   assert.equal(readEvents('{"type":"result","structured_out', "").ended, "no-result");
 });
 
+test("CG-70 FM-21 the cost is the figure of the harness, and unknown is not zero", () => {
+  const cost = (total_cost_usd?: unknown) =>
+    readEvents(events({ structured_output: RESULT, total_cost_usd }), "").cost_usd;
+  assert.deepEqual([cost(0.25), cost(), cost("?")], [0.25, undefined, undefined]);
+});
+
 test("CG-92 a server that refuses or is busy: unavailable, with the words of the harness", () => {
   for (const status of [401, 403, 404, 429, 500, 529]) {
     const read = readEvents(events({ is_error: true, api_error_status: status, result: "Please wait" }), "");

@@ -31,6 +31,8 @@ export interface Launched {
   readonly words: string;
   /** Tokens by model; a model or a kind that is not said is unknown (CG-72). */
   readonly tokens: Readonly<Record<string, Tokens>>;
+  /** In dollars, as the harness gives it (CG-70); absent if it does not. */
+  readonly cost_usd?: number;
   /** What the harness did not let the agent do. */
   readonly refused: readonly Refused[];
   /** All that came out, as it came. */

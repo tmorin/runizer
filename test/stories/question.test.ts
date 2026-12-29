@@ -55,6 +55,18 @@ test("CG-23 CG-64 the words of an answer are quoted as a source, and a quote tha
   );
 });
 
+test("CG-75 the cost of each launch is recorded, a limit stops the run, and a new total makes it go on", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer(...ALL_WELL);
+  assert.match(project.runizer("start", "--run", "--cost", "0.01", "x").stdout, /q-1: The limit of cost/);
+  assert.match(project.answer("go-on", "0.01").stdout, /CG-64[\s\S]*above what is spent, 0\.01 \$/);
+  assert.match(project.answer("go-on", "1").stdout, /Done\./);
+  assert.match(
+    page(project),
+    /Cost: 0\.03 \$\. Limit: 0\.01 \$; raised to 1\.00 \$ by q-1, passed on by an assistant\./,
+  );
+});
+
 test("CG-64 what does not answer the question is refused, and it still waits", (t) => {
   const project = asking(t, ...ALL_WELL);
   const before = project.journal().length;

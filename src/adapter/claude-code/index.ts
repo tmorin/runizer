@@ -66,6 +66,7 @@ const last = z.looseObject({
   api_error_status: z.number().nullish(),
   result: z.string().optional(),
   structured_output: z.unknown().optional(),
+  total_cost_usd: z.number().nonnegative().optional().catch(undefined),
   modelUsage: z
     .record(
       z.string(),
@@ -115,6 +116,7 @@ export function readEvents(out: string, err: string): Omit<Launched, "raw"> {
         },
       ]),
     ),
+    ...(end?.total_cost_usd === undefined ? {} : { cost_usd: end.total_cost_usd }),
     refused: (end?.permission_denials ?? []).map(({ tool_name, tool_input }) => ({
       to: KIND_OF_TOOL[tool_name] ?? "other",
       what: `${tool_name} ${tool_input?.["command"] ?? tool_input?.["file_path"] ?? ""}`.trim(),

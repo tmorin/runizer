@@ -25,6 +25,7 @@ const file = z.strictObject({
   profile: z.enum(["LOW", "HIGH"]).optional(),
   /** It goes in every brief. */
   instruction: text.max(5000).optional(),
+  limits: z.strictObject({ cost: z.number().positive().optional() }).optional(),
   models: z.record(z.string(), z.partialRecord(z.enum(SIZES), model)).optional(),
   repos: z.record(z.string().regex(/^[A-Za-z0-9-]+$/), repository).optional(),
   commit_trailer: z
@@ -63,6 +64,7 @@ export function settle(content: string | undefined): Settled {
       instruction: read.data.instruction ?? null,
       test,
       commit_trailer: read.data.commit_trailer ?? null,
+      cost: read.data.limits?.cost ?? null,
       models: read.data.models ?? {},
     },
   };

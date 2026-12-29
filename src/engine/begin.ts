@@ -96,7 +96,8 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
   // Before anything else is looked at: no stop loses it (CG-64).
   if (answer) {
     const state = stateAfter(lines);
-    const wrong = whyNotAnswered(state && moving(state).question, answer);
+    const at = state && moving(state);
+    const wrong = whyNotAnswered(at?.question ?? null, answer, at?.spent ?? 0);
     if (wrong) throw notAnswered(wrong);
     // By a journal of its own: the pages that are there are not ours yet for the one that goes on.
     new Journal(top, dead.wave, now).add({ kind: "question-closed", ...answer });

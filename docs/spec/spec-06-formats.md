@@ -83,7 +83,7 @@ models:
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
 | `.prepare.run` | the command that makes a copy ready | found |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
-| `limits.cost` | US dollars | none |
+| `limits.cost` | US dollars, above 0 | none |
 | `limits.off_limits` | paths; a folder ends with `/` | none |
 | `actions.allow` | list of `run` and `target`, both exact | none |
 | `actions.never` | list of `run` or `target` | none |
@@ -404,7 +404,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
 | `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave that closes after its runs: `commit`, where they left the project. For a wave `closed`: its `result`. For a run of a wave that begins: its name in the roadmap, `run`, and `commit`, where it starts; until 0.7, when runs go side by side, the lines that follow are of this run, down to its end | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
-| `launch-ended` | how, figures, tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
+| `launch-ended` | how, figures (duration, tokens by model, `cost_usd` as FM-21 says), tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `taken_out`, what nobody named and was put back (RN-51); `saved`, where the copies are (CG-8A); `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
 | `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |

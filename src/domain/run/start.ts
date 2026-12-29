@@ -46,6 +46,7 @@ export interface Asked {
   readonly what: LineOf<"created">["what"];
   readonly need: string;
   readonly title: string | null;
+  readonly cost: number | null;
 }
 
 /** `today` and `chance` are given: this piece knows neither the clock nor chance (DR-02). */
@@ -102,6 +103,9 @@ export function acceptStart(
       `models: the harness ${unknown.join(", ")} is not known`,
       `Known here: ${seen.known_harnesses.join(", ")}`,
     );
+  const limit = seen.settings?.cost ?? null;
+  if (asked.cost !== null && limit !== null && asked.cost > limit)
+    problem(`--cost ${asked.cost}: the settings set ${limit}, and a start may only make a limit tighter`);
   const harness = seen.settings_problems.length > 0 ? undefined : chosen(seen, problem);
 
   if (problems.length > 0 || !seen.settings || !harness || seen.branch === null || seen.commit === null)
@@ -116,7 +120,7 @@ export function acceptStart(
     id,
     title,
     need: asked.need,
-    settings: seen.settings,
+    settings: { ...seen.settings, cost: asked.cost ?? limit },
     ...(seen.test_remembered ? { test_remembered: true as const } : {}),
     harness: harness.name,
     harness_version: harness.version,

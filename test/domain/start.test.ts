@@ -24,6 +24,7 @@ const good: Seen = {
     instruction: null,
     test: [{ run: "npm test", in: ".", one: "npm test {test}", report: "junit.xml" }],
     commit_trailer: null,
+    cost: null,
     models: {},
   },
   settings_problems: [],
@@ -31,8 +32,12 @@ const good: Seen = {
   known_harnesses: ["claude-code", "other"],
   under_way: null,
 };
-const start = (seen: Partial<Seen>, need = "Fix the total", title: string | null = null) =>
-  acceptStart({ what: "run", need, title }, { ...good, ...seen }, TODAY, "91bd");
+const start = (
+  seen: Partial<Seen>,
+  need = "Fix the total",
+  title: string | null = null,
+  cost = null as number | null,
+) => acceptStart({ what: "run", need, title, cost }, { ...good, ...seen }, TODAY, "91bd");
 const named = (harness: string) => (good.settings ? { settings: { ...good.settings, harness } } : {});
 
 test("WV-02 a start with all it needs gives the first line of the journal", () => {
@@ -48,6 +53,13 @@ test("WV-02 a start with all it needs gives the first line of the journal", () =
     foreign: ["notes.txt"],
     foreign_count: 1,
   });
+});
+
+test("CG-22 CG-75 a start may set a limit of cost, or tighten that of the settings, never loosen it", () => {
+  const set = good.settings ? { settings: { ...good.settings, cost: 5 } } : {};
+  const limit = (seen: Partial<Seen>, cost: number | null) => start(seen, "x", null, cost).settings.cost;
+  assert.deepEqual([limit({}, 3), limit(set, 3), limit(set, null)], [3, 3, 5]);
+  assert.throws(() => limit(set, 6), /may only make a limit tighter/);
 });
 
 const REFUSED: [string, Partial<Seen>, RegExp][] = [

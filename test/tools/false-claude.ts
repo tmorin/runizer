@@ -85,6 +85,7 @@ async function launch(folder: string): Promise<void> {
         costUSD: 0.01,
       },
     },
+    total_cost_usd: 0.01,
     permission_denials: answer.refused ?? [],
   });
   process.exitCode = answer.status ? 1 : 0;

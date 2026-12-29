@@ -95,7 +95,7 @@ const AT_START: Readonly<Record<string, string>> = {
   "test/total.test.js": 'test("total of nothing")\ntest("total of one price")\n',
 };
 /** `red`: the tests that fail once its files are written. Nothing else is run: a test is a name in a file of tests. */
-export type Told = Answer & { readonly red?: readonly string[] };
+export type Told = Answer & { readonly red?: readonly string[]; readonly cost?: number };
 
 export interface Played {
   readonly lines: readonly Line[];
@@ -124,22 +124,31 @@ interface Game {
   readonly untold?: boolean;
   /** What is wrong in the first pass of a test command. */
   readonly broken?: Partial<TestsSeen>;
+  /** A limit of cost, and the new totals given when it is reached; then it is given up. */
+  readonly limit?: number;
+  readonly raised?: readonly string[];
 }
 /**
  * The agents answer one launch after the other, as in a story: a launch without an answer gives no result.
  */
 export function played(
-  { what = "run", need = "The total is wrong", profile = "LOW", untold, broken }: Game,
+  { what = "run", need = "The total is wrong", profile = "LOW", untold, broken, limit, raised = [] }: Game,
   ...told: readonly Told[]
 ): Played {
   const example = exampleOf("created");
   const { settings } = example;
   const test = untold ? [] : settings.test;
-  const created: LineContent = { ...example, what, need, settings: { ...settings, profile, test } };
+  const created: LineContent = {
+    ...example,
+    what,
+    need,
+    settings: { ...settings, profile, test, cost: limit ?? null },
+  };
   const lines: Line[] = [lineAt(1, created)];
   const launches: Played["launches"][number][] = [];
   const passes = new Map<string, ReturnType<typeof pass>>();
   const asked: string[] = [];
+  const totals = [...raised];
   let now_there = { files: new Map(Object.entries(AT_START)), red: [] as readonly string[] };
   /** As the code of the run found it. */
   let before = now_there;
@@ -173,7 +182,14 @@ export function played(
         const ended = last.status ? "unavailable" : last.result === undefined ? "no-result" : "answered";
         return [
           { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
-          { ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
+          {
+            ...{ ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
+            figures: {
+              duration_ms: 0,
+              tokens: {},
+              ...(last.cost === undefined ? {} : { cost_usd: last.cost }),
+            },
+          },
         ];
       }
       case "compare": {
@@ -252,10 +268,11 @@ export function played(
         const state = stateAfter(waits);
         assert.ok(state && isAsking(moving(state)));
         asked.push(awaited(state, waits));
-        const option = "give-up";
+        const words = action.line.cause === "limit" ? (totals.shift() ?? null) : null;
+        const option = words === null ? "give-up" : "go-on";
         return [
           line,
-          { kind: "question-closed", question, option, words: null, by: "typed" },
+          { kind: "question-closed", question, option, words, by: "typed" },
           { ...exampleOf("resumed"), after: "answer" },
         ];
       }

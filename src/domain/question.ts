@@ -1,7 +1,7 @@
 // What only the human can say (spec-01, section 8): one question at a time stops the work, and the answer sends it on.
 import type { Line, LineOf } from "./line.ts";
 import { LONGEST_NEED } from "./line.ts";
-import { type Common, impossible, isOver } from "./loop.ts";
+import { type Common, impossible, isOver, type LoopAction } from "./loop.ts";
 
 export interface Question {
   readonly opened: LineOf<"question-opened">;
@@ -20,6 +20,13 @@ const giveUp = (run: string | undefined): Opened["options"][number] => ({
 });
 
 type Opened = LineOf<"question-opened">;
+/** The cause of the question that a limit of cost opens: it stops nothing of the work itself (CG-75). */
+const LIMIT = "limit";
+export const isOfLimit = ({ opened }: Question): boolean => opened.cause === LIMIT;
+export const givesUpAtLimit = (asked: Question | null, line: Line): boolean =>
+  asked !== null && isOfLimit(asked) && line.kind === "question-closed" && line.option === "give-up";
+/** Two decimals, and those that it has beyond. */
+export const dollars = (amount: number): string => `${amount.toFixed(6).replace(/0{1,4}$/, "")} $`;
 /** The engine adds the state of the files. */
 export type Ask = Omit<Opened, "files">;
 export const asks = (
@@ -35,32 +42,63 @@ export const asks = (
   },
 });
 
+/** Asked before a launch: once what the harness has priced reaches the limit, the human says (CG-75). */
+export function atLimit(state: Common, phase: Opened["phase"]): LoopAction | null {
+  const { limit, spent, launches, priced } = state;
+  if (limit === null || spent < limit) return null;
+  const unknown = launches - priced;
+  const floor = unknown > 0 ? `; the cost of ${unknown} launches is unknown: more may be spent` : "";
+  return asks(state, {
+    ...{ phase, cause: LIMIT, why: `${dollars(spent)} spent, the limit is ${dollars(limit)}${floor}` },
+    asks: "The limit of cost is reached. Does the work go on?",
+    options: [
+      {
+        ...{ id: "go-on", option: "go on", goes_on_at: phase },
+        follows: `the words are the new total in dollars, above ${dollars(spent)}: the work goes on where it is`,
+      },
+    ],
+    advice: "the new total is for the human to give: an assistant never raises it on its own",
+  });
+}
+
 /** What stopped the work is kept: it goes on from there, or ends there. */
 export function evolveQuestion<S extends Common>(state: S, line: Line): S {
   const { question, questions } = state;
   if (line.kind === "question-opened") {
     if (question || isOver(state) || line.question !== `q-${questions + 1}`) throw impossible(state, line);
+    const opened = { opened: line, closed: null };
+    if (line.cause === LIMIT) return { ...state, questions: questions + 1, question: opened };
     const stuck = state.stuck ?? { phase: line.phase, why: line.cause, reason: line.why };
     return {
-      ...{ ...state, questions: questions + 1, question: { opened: line, closed: null }, stuck },
+      ...{ ...state, questions: questions + 1, question: opened, stuck },
       ...{ launch: null, refused: null },
     };
   }
   if (line.kind !== "question-closed" || !question || question.closed) throw impossible(state, line);
-  if (whyNotAnswered(question, line) !== null) throw impossible(state, line);
-  return { ...state, question: { ...question, closed: line } };
+  if (whyNotAnswered(question, line, state.spent) !== null) throw impossible(state, line);
+  if (!isOfLimit(question)) return { ...state, question: { ...question, closed: line } };
+  // Given up, it closes as `close` does; otherwise the work has not moved, and has a new total.
+  return givesUpAtLimit(question, line)
+    ? { ...state, question: null, closing: true }
+    : { ...state, question: null, limit: amountIn(line.words) };
 }
 
 type Answer = Pick<LineOf<"question-closed">, "question" | "option" | "words">;
+/** `30`, `30 $` or `$30`. */
+export const amountIn = (words: string | null): number => Number(words?.replace("$", ""));
 /** Why these words answer nothing that is asked now (CG-64). */
-export function whyNotAnswered(asked: Question | null, { question, option, words }: Answer): string | null {
+export function whyNotAnswered(asked: Question | null, answer: Answer, spent: number): string | null {
+  const { question, option, words } = answer;
   if (!asked || asked.closed) return "No question is open";
   const { opened } = asked;
   if (opened.question !== question) return `${question} is not open: ${opened.question} is`;
   if ((words?.length ?? 0) > LONGEST_NEED)
     return `These words are longer than ${LONGEST_NEED} characters: name a file`;
   const ids = opened.options.map((one) => one.id);
-  return ids.includes(option) ? null : `${option} is not an option of ${question}: ${ids.join(", ")}`;
+  if (!ids.includes(option)) return `${option} is not an option of ${question}: ${ids.join(", ")}`;
+  const amount = amountIn(words);
+  if (!isOfLimit(asked) || option !== "go-on" || (Number.isFinite(amount) && amount > spent)) return null;
+  return `The new total, in dollars, is above what is spent, ${dollars(spent)}: found ${words ?? "nothing"}`;
 }
 
 /** The option that was taken. */

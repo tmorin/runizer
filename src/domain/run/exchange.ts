@@ -7,7 +7,11 @@ import { work_id } from "../line.ts";
 const given = z.strictObject({
   place: z.string(),
   asked: z
-    .strictObject({ what: z.enum(["run", "wave"]), need: z.string(), title: z.string().nullable() })
+    .strictObject({
+      ...{ what: z.enum(["run", "wave"]), need: z.string(), title: z.string().nullable() },
+      /** A limit of cost tighter than that of the settings (CG-22). */
+      cost: z.number().positive().nullable(),
+    })
     .nullable(),
   /** `close`, and how it came (CG-B4). */
   close: z.enum(["typed", "passed-on"]).nullable(),

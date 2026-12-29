@@ -1,7 +1,11 @@
 // How a run ended (RN-70), with its other pages, the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
+  amountIn,
+  answersIn,
   beforeCode,
   directionOf,
+  dollars,
+  isOfLimit,
   isOver,
   type Line,
   type LineOf,
@@ -20,6 +24,7 @@ import {
   type Run,
   type State,
   type Statement,
+  stateAfter,
   WAVES,
   type Wave,
   type Work,
@@ -413,7 +418,7 @@ function tokensOf({ figures }: LineOf<"launch-ended">) {
     given: total(each.map((one) => one.output)),
   };
 }
-export function inAll(lines: readonly Line[]): string {
+export function inAll(lines: readonly Line[], moving = false): string {
   const spent: Spent = { ms: 0, read: [], written: [] };
   for (const line of lines) {
     if (line.kind === "tests-ended") spent.ms += line.duration_ms;
@@ -422,7 +427,30 @@ export function inAll(lines: readonly Line[]): string {
     spent.read.push(tokensOf(line).got);
     spent.written.push(tokensOf(line).given);
   }
-  return `In all: ${spentSaid(spent)}.${cutIn(lines)}`;
+  return `In all: ${spentSaid(spent)}.${cutIn(lines)}${costIn(lines, moving)}`;
+}
+/**
+ * Unknown is never zero: a sum that lacks one is said as such (FM-21). The limit, and who raised it (CG-75). Nothing
+ * of a run of a wave alone: its wave says it. `moving`: a launch has no end yet, and is not one of unknown cost.
+ */
+function costIn(lines: readonly Line[], moving: boolean): string {
+  const state = lines[0]?.kind === "created" ? stateAfter(lines) : null;
+  if (!state) return "";
+  const { spent, limit, launches, priced, created } = state;
+  const unknown = launches - priced - (moving ? 1 : 0);
+  const lacks = `unknown for ${unknown} launches`;
+  const sum = priced === 0 ? lacks : `${dollars(spent)}${unknown > 0 ? `, ${lacks} more` : ""}`;
+  const said = priced + unknown > 0 ? ` Cost: ${sum}.` : "";
+  const first = created.settings.cost;
+  if (first === null || limit === null) return said;
+  const raised = answersIn(lines).flatMap((one) => {
+    if (!isOfLimit(one) || one.closed?.option !== "go-on") return [];
+    const who = one.closed.by === "typed" ? "typed in a terminal" : "passed on by an assistant";
+    return [`${dollars(amountIn(one.closed.words))} by ${one.opened.question}, ${who}`];
+  });
+  const over = spent > limit ? `, passed by ${dollars(spent - limit)}` : "";
+  const to = raised.length > 0 ? `; raised to ${raised.join(", then to ")}` : "";
+  return `${said} Limit: ${dollars(first)}${to}${over}.`;
 }
 /** What a stop has cut has no figure: it is said, and not counted as nothing (CG-72). */
 function cutIn(lines: readonly Line[]): string {

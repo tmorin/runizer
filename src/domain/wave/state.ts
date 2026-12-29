@@ -11,7 +11,7 @@ import {
   newly,
   searchedBy,
 } from "../loop.ts";
-import { evolveQuestion, isAsking } from "../question.ts";
+import { evolveQuestion, givesUpAtLimit, isAsking } from "../question.ts";
 import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
@@ -123,6 +123,12 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
   );
 }
 
+/** The work, or a run, ended well, whatever stopped it since: its commit is to make, or is made (CG-84). */
+export function endedWell(lines: readonly Line[]): boolean {
+  const last = lines.findLast((one) => one.kind !== "paused" && one.kind !== "resumed");
+  return last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
+}
+
 /** Why it is paused, if it is: its last line says it. */
 export function pausedBy(lines: readonly Line[]): (Line & LineOf<"paused">) | null {
   const last = lines.at(-1);
@@ -194,6 +200,7 @@ const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done"
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
   const { created, accepted, replaced, runs, launches, questions, passes, sample, lasted_ms } = wave;
+  const { limit, spent, priced } = wave;
   // What the last pass showed on the files as they are.
   const from = lastDone(wave) ?? wave;
   const { complete } = from;
@@ -212,6 +219,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   };
   const run: Run = {
     ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
+    ...{ limit, spent, priced },
     ...{
       launches,
       questions,
@@ -229,12 +237,14 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
 function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
-  const { launches, questions, passes, lasted_ms } = run;
-  return { ...wave, launches, questions, passes, lasted_ms, runs: [...wave.runs.slice(0, -1), run] };
+  const { launches, questions, passes, lasted_ms, limit, spent, priced } = run;
+  const counted = { launches, questions, passes, lasted_ms, limit, spent, priced };
+  return { ...wave, ...counted, runs: [...wave.runs.slice(0, -1), run] };
 }
 
 function evolveWave(before: Wave, line: Line): Wave {
-  const wave = line.kind === "resumed" && line.close ? { ...before, closing: true } : before;
+  const closes = (line.kind === "resumed" && line.close) || givesUpAtLimit(moving(before).question, line);
+  const wave = closes ? { ...before, closing: true } : before;
   if (wave.state === "supervising") {
     if (begins(line)) return begun(wave, line);
     const last = wave.runs.at(-1);

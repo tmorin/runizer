@@ -35,6 +35,7 @@ const job = (activity: Job["activity"], within = false): Job => ({
     instruction: "Write in French",
     test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" }],
     commit_trailer: null,
+    cost: null,
     models: {},
   },
   from: "`main`",

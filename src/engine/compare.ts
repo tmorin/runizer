@@ -5,6 +5,7 @@ import {
   type Action,
   type Ask,
   beforeCode,
+  endedWell,
   filesSaid,
   type Given,
   type Held,
@@ -28,7 +29,7 @@ import {
 } from "../domain/index.ts";
 import { allIn, imprint, isFolder, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
-import { testItem } from "../knowledge/index.ts";
+import { suitesOf, testItem } from "../knowledge/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
 import {
@@ -97,8 +98,14 @@ export function itemOfWork({ top, journal }: Pick<Begun, "top" | "journal">) {
 }
 
 function isItemWritten(begun: Pick<Begun, "top" | "journal">): boolean {
-  const item = itemOfWork(begun);
+  const item = endedWell(begun.journal.read().lines) ? itemOfWork(begun) : null;
   return item !== null && item.old === item.text;
+}
+
+/** Whether an item, as a commit holds it, keeps the commands that this work tried: a hook may have written others. */
+export function keepsTried(begun: Pick<Begun, "top" | "journal">): (item: string) => boolean {
+  const tried = JSON.stringify(suitesOf(itemOfWork(begun)?.text ?? ""));
+  return (item) => JSON.stringify(suitesOf(item)) === tried;
 }
 
 const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");

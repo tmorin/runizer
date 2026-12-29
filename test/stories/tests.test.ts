@@ -241,6 +241,13 @@ test("KN-27 EN-35 killed during the commit, the item written is ours: it goes in
   assert.equal(project.status(), "");
 });
 
+test("KN-27 RN-72 a hook that rewrites the command kept in the item is said", (t) => {
+  const project = untold(t);
+  hook(project, "pre-commit", `sed -i 's/run: node/run: true; node/' ${ITEM}; git add ${ITEM}`);
+  project.agentsAnswer(...found());
+  assert.match(project.toTheEnd("--run", "x").stdout, /a hook changed [^\n]*test-command\.md/);
+});
+
 test("KN-27 CG-83 a refused commit leaves no item behind, and nothing is paused for it", (t) => {
   const project = untold(t);
   hook(project, "pre-commit", "exit 1");

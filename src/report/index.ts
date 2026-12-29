@@ -1,8 +1,10 @@
 // From facts to words. This piece touches nothing.
 import {
   answersHere,
+  dollars,
   howToGoOn,
   isAsking,
+  isOfLimit,
   isOver,
   isPaused,
   type Line,
@@ -59,7 +61,7 @@ export function willDo({
     ]),
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
     ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
-    "  cost        no limit",
+    `  cost        ${settings.cost === null ? "no limit" : `${dollars(settings.cost)}, then a question`}`,
     ...(main.foreign_count > 0 ? [`  left alone  ${leftAlone(main)} (unknown to git)`] : []),
   ].join("\n");
 }
@@ -243,8 +245,10 @@ export function awaited(state: State, lines: readonly Line[]): string {
       : []),
     ...(before > 0 ? [`Answered already at this same place: ${before}.`] : []),
     "",
-    "The answer is the human's alone. It may hold words of theirs, that the agents will read:",
-    `    runizer answer ${opened.question} <${opened.options.map((one) => one.id).join("|")}> "<words>"`,
+    isOfLimit(question)
+      ? "The answer is the human's alone, and the new total with it:"
+      : "The answer is the human's alone. It may hold words of theirs, that the agents will read:",
+    `    runizer answer ${opened.question} <${opened.options.map((one) => one.id).join("|")}> "<${isOfLimit(question) ? "new total, e.g. 30" : "words"}>"`,
   ].join("\n");
 }
 
@@ -304,10 +308,11 @@ export function statusOf(
       : tests && !tests.ended
         ? `the tests (${tests.started.tests})`
         : null;
+  const flies = Boolean(launch && !launch.ended && !launch.cut);
   return [
     `${id} works, ${placeOf(state)}. To follow it: runizer start. To stop it: runizer pause.`,
     ...(moves ? [`Moving: ${moves}.`] : []),
-    inAll(lines),
+    inAll(lines, flies),
   ].join("\n");
 }
 /** The stop where it is now, and those before at the same place (CG-91). */

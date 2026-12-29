@@ -100,7 +100,10 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
   assert.match(page, /^- O1, set aside\. .*\n(.*\n)*- O2, \*\*chosen\*\*\. ./m);
   assert.match(page, /^- X1\. another need, put aside$/m);
   assert.match(page, /^\*\*Closed, objective not reached:\*\* r01 was given up/m);
-  assert.match(page, /tokens read, [\d,]+ written\. Stopped once before the end, then gone on\.$/m);
+  assert.match(
+    page,
+    /tokens read, [\d,]+ written\. Stopped once before the end, then gone on\. Cost: [\d.]+ \$\.$/m,
+  );
   assert.deepEqual([project.git("rev-parse", "HEAD"), project.status(), project.git("branch")], before);
   assert.equal(project.held(), null);
 });

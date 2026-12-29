@@ -35,11 +35,14 @@ export { type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export {
   type Ask,
+  amountIn,
   answersHere,
   answersIn,
   chosen,
   decided,
+  dollars,
   isAsking,
+  isOfLimit,
   type Question,
   whyNotAnswered,
 } from "./question.ts";
@@ -109,6 +112,7 @@ export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
 export {
+  endedWell,
   filesAtStop,
   goesOnWith,
   isPaused,
