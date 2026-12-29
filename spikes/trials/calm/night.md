@@ -15,3 +15,5 @@ The real wave of WP-13. Written before the first launch (S-155), launched with t
 3. A criterion is said true, and a judge sees the contrary.
 4. A promise of a run is neither proven nor said to be missing.
 5. A criterion says that CALM accepts the file, and nothing runs its official tool.
+
+**Started again, from nothing,** on the operator's word: the first start was stopped at step 2 (1.71 $, and one launch of unknown cost) so that the wave gets the rules on tests (S-189). Runizer at `0a0eb62`, `--cost 67`: 70 $ in all.
