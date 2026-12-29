@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.6
 type: plan
-status: draft
+status: accepted
 concern: In which small changes does Runizer stop running all the tests when less proves as much?
 ---
 
@@ -21,7 +21,7 @@ The wave on ArchiCode (`../../spikes/trials/calm/night.md`), five suites, 6 h 48
 | 8 long passes of the tests: the start, one try, five verifications, the closing | 68 min |
 | 35 passes of the checks | 20 min |
 
-**The tests are about a fifth of the time.** The closing tested again a state that the last verification had tested: 9 min that change 1 saves. Partial passes would have saved at most as much again, as every verification but one came after long work and would have stayed complete (CG-A3).
+**The tests are about a fifth of the time.** The closing tested again a state that the last verification had tested: 9 min that change 1 saves. Partial passes would have saved at most about 18 min more, on the two verifications that followed a short repair: the three others came after long work and stay complete (CG-A3).
 
 ## 2. The changes, in order
 
