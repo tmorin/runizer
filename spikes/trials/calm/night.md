@@ -19,3 +19,5 @@ The real wave of WP-13. Written before the first launch (S-155), launched with t
 **Started again, from nothing,** on the operator's word: the first start was stopped at step 2 (1.71 $, and one launch of unknown cost) so that the wave gets the rules on tests (S-189). Runizer at `0a0eb62`, `--cost 67`: 70 $ in all.
 
 **Started a third time, with all the suites,** on the operator's word: the settings of the trial gave the JavaScript unit tests only. Now five: the Rust kernel (`cargo nextest`, installed, with its report configured in the copy), the JavaScript unit and timing tests, the Java unit and integration tests; each with its command for one test, checked by hand before: 6,184 tests green. The Java options that this machine adds are removed, or 16 integration tests are red. `--cost 66`. The browser tests are left out.
+
+**The third start ended before any agent:** the suite of the timing tests has one test, whose name no command may be given, and Runizer closed the work with an empty message. Corrected (CG-AE), started a fourth time with the same copy and settings, Runizer at `c0fea88`.
