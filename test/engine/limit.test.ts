@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dollars } from "../../src/domain/index.ts";
+import { messageOf } from "../../src/report/index.ts";
 import { inAll } from "../../src/report/page.ts";
 import { played, type Told } from "../tools/player.ts";
 import { NEED, needs, verdict, work } from "../tools/results.ts";
@@ -103,4 +104,12 @@ test("CG-91 CG-75 a limit raised is not counted as an answer at the same place",
   const run = played({ limit: 2, raised: ["3 $", "9 $"] }, needed, quiet, written, read);
   assert.equal(questions(run).length, 2);
   assert.doesNotMatch(run.said, /same place/);
+});
+
+test("CG-6B at the limit, the message says the sums and that a new total is typed", () => {
+  const { lines } = played({ limit: 2 }, ...LIGHT);
+  const asked = lines.slice(0, lines.findIndex((one) => one.kind === "question-opened") + 1);
+  const said = messageOf(asked, "/work");
+  assert.match(`${said?.text}`, /2\.00 \$ spent/);
+  assert.match(`${said && "answer_with" in said && said.answer_with}`, /new total/);
 });

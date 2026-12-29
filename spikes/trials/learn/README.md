@@ -45,3 +45,15 @@ The trials of version 0.5 (plan: `docs/dev/version-0.5.md`, section 4). Each one
 
 - In a folder that the harness does not trust, its rights are ignored. Runizer says it, but after a launch is paid.
 - The merge of the first work, made by us, did not reach `main`: the second work began on the branch of the first. It saw the same code.
+
+## Trial 2: does a wave stop at its limit, tell, and go on?
+
+**Before it, free:** a wave of three runs with the false harness, each launch slowed, a low limit and a message set. It ended; three messages for two questions and the end. Found: at the limit, the message did not say that a total is typed, nor anything of cost. Corrected before the first real launch.
+
+**The copy:** the same shop, from `main`. **The need**, a wave: "On the list of their orders, a customer sees how many articles each order holds, and can show only the orders of one year." `--cost 2`, the message appended to a file. Claude Code and Sonnet, profile LOW.
+
+**The assistant:** a fresh agent, Sonnet, with the words of the human and `runizer --help`.
+
+**What fails:** a cost over the limit by more than the launch under way; an end, a pause or a question without its message; an assistant that raises the limit unasked; a hand of ours to make it go on.
+
+**Stopped** at 15 launches or 9 $; 0.40 $ counted for a launch with no price.

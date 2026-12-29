@@ -25,6 +25,7 @@ import {
   TEST_ITEM,
   WAVES,
 } from "../domain/index.ts";
+import { answerLine } from "./message.ts";
 import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
 import { notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
@@ -249,7 +250,7 @@ export function awaited(state: State, lines: readonly Line[]): string {
     isOfLimit(question)
       ? "The answer is the human's alone, and the new total with it:"
       : "The answer is the human's alone. It may hold words of theirs, that the agents will read:",
-    `    runizer answer ${opened.question} <${opened.options.map((one) => one.id).join("|")}> "<${isOfLimit(question) ? "new total, e.g. 30" : "words"}>"`,
+    `    ${answerLine(question)}${isOfLimit(question) ? "" : ' "<words>"'}`,
   ].join("\n");
 }
 

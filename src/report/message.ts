@@ -1,5 +1,12 @@
 // What the human is told, from the last line of the journal (CG-6A, CG-6B): no word of an agent, and no code.
-import { type Line, moving, stateAfter } from "../domain/index.ts";
+import { isOfLimit, type Line, moving, type Question, stateAfter } from "../domain/index.ts";
+
+/** The line that the human types, as `status` and the message give it. */
+export function answerLine(question: Question): string {
+  const { question: id, options } = question.opened;
+  const then = isOfLimit(question) ? ' "<new total, e.g. 30>"' : "";
+  return `runizer answer ${id} <${options.map((one) => one.id).join("|")}>${then}`;
+}
 
 /** `ended`: the work is over, and `defect`: it stopped, whatever its last line is. Nothing for a pause or a close of the human, nor for another try
  * of a harness that is waited for. */
@@ -18,12 +25,11 @@ export function messageOf(lines: readonly Line[], folder: string, how?: "ended" 
     const result = state.what === "wave" ? state.result : state.reason === null ? "done" : "given-up";
     return { ...about, reason: how, text: `The work has ended: ${result}.` };
   }
-  if (last.kind === "question-opened") {
-    const ids = now.question?.opened.options.map((one) => one.id).join("|");
-    return {
-      ...{ ...about, reason: "question", text: `An answer is awaited: ${last.question}.` },
-      answer_with: `runizer answer ${last.question} <${ids}>`,
-    };
+  if (last.kind === "question-opened" && now.question) {
+    // The words of the question are those of the script: at the limit they say the sums.
+    const sums = isOfLimit(now.question) ? ` The limit of cost is reached: ${last.why}.` : "";
+    const text = `An answer is awaited: ${last.question}.${sums}`;
+    return { ...about, reason: "question", text, answer_with: answerLine(now.question) };
   }
   if (last.kind === "paused") {
     const waits = last.reason === "harness-unavailable";
