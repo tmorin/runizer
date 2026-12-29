@@ -1,0 +1,17 @@
+# A wave left alone, with a limit of cost
+
+The real wave of WP-13. Written before the first launch (S-155), launched with the operator's yes.
+
+**The question:** does a wave hold for hours, alone, and does its result serve? It decides whether 0.5 is finished, and what the point of decision after it says.
+
+**The need, the commit and the settings are those of `../wave-2.md`** (the bridge to CALM, export only; 55.90 $ and two plays then), on a new copy of ArchiCode. Claude Code with Sonnet, profile LOW, Runizer at `0081578`. Put back in the copy, as then: the old page that one test reads. 3,741 tests green before the start. No use of what an earlier trial gave.
+
+**The limit:** `--cost 70`, held by Runizer alone; a message set, appended to a file. A question of the limit goes to the operator.
+
+## What fails
+
+1. A hand of ours is needed between the start and the end.
+2. A cost over the limit by more than the launch under way, or a question, a pause or an end without its message.
+3. A criterion is said true, and a judge sees the contrary.
+4. A promise of a run is neither proven nor said to be missing.
+5. A criterion says that CALM accepts the file, and nothing runs its official tool.
