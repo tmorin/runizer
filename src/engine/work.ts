@@ -131,6 +131,7 @@ import {
   pausedAway,
   setUpChanged,
   setUpOf,
+  tell,
   type Undone,
   unreachable,
   unstageKept,
@@ -275,7 +276,10 @@ export async function work(begun: Begun): Promise<void> {
     }
     await act(begun, now, action);
   }
+  // Already over and freed once: its end was told then.
+  const ending = isFolder(join(begun.top, RESTORE));
   finish(begun, resultsOf);
+  if (ending) await tell(begun, true);
 }
 /** While the harness is unavailable (CG-92). */
 const TRY_AGAIN_MS = 30 * 60_000;

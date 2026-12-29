@@ -54,6 +54,8 @@ export interface How {
   readonly mark?: string;
   /** With a mark: killed, with all that bears it, if it lasts more. */
   readonly most_ms?: number;
+  /** A pause asked for neither stops it nor keeps it from starting. */
+  readonly despite_pause?: boolean;
 }
 
 /** What a program has written is read within this time once it has ended, even if a child of it keeps its output open. */
@@ -65,7 +67,8 @@ export function run(program: string, args: readonly string[], how: How): Promise
     const { mark, most_ms } = how;
     const marked = mark !== undefined;
     // Git bears no mark: what it had begun ends.
-    if (marked && pause_asked) throw new PauseAsked();
+    const pausable = marked && !how.despite_pause;
+    if (pausable && pause_asked) throw new PauseAsked();
     const child = spawn(program, args, {
       cwd: how.folder,
       env: environment(how),
@@ -79,7 +82,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
       // One that has emptied its environment does not bear the mark any more.
       child.kill("SIGKILL");
     };
-    if (marked) moving.add(stop);
+    if (pausable) moving.add(stop);
     const longest =
       marked && most_ms !== undefined
         ? setTimeout(() => {
@@ -91,7 +94,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
     child.stderr.on("data", (part: Buffer) => err.push(part));
     const end = (exit: number | null, missing: boolean) => {
       moving.delete(stop);
-      if (marked && pause_asked) return reject(new PauseAsked());
+      if (pausable && pause_asked) return reject(new PauseAsked());
       const bytes = Buffer.concat(out);
       resolve({
         exit,
@@ -316,3 +319,8 @@ export function isAlive({ pid, boot: when, since, space: where }: Living): boole
 
 /** It tells whose machine it is. */
 export const HOME = homedir();
+/** Where the configuration of the account is. A relative value would be read in the project: it is ignored. */
+export const configHome = (): string => {
+  const given = process.env["XDG_CONFIG_HOME"];
+  return given?.startsWith("/") ? given : `${HOME}/.config`;
+};

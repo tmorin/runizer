@@ -1,7 +1,10 @@
 // `.runizer/settings.yaml`, written by the human only (spec-06, section 2).
-import { parseDocument } from "yaml";
+import { join } from "node:path";
+import { parse, parseDocument } from "yaml";
 import { z } from "zod";
 import { type Problem, type SettingsRead, SIZES, suiteForm } from "../domain/index.ts";
+import { read } from "../files/index.ts";
+import { configHome } from "../process/index.ts";
 
 export const SETTINGS = ".runizer/settings.yaml";
 
@@ -35,6 +38,13 @@ const file = z.strictObject({
 });
 type File = z.infer<typeof file>;
 
+const account = z.strictObject({ tell: text.optional() });
+/** The command that tells the human: of their account on this machine, never of a project (CG-6A). */
+export function tellCommand(): string | null {
+  const content = read(join(configHome(), "runizer", "config.yaml"));
+  return account.parse(parse(content ?? "") ?? {}).tell ?? null;
+}
+
 /** Settings that can be used, or all that prevents it. */
 export type Settled = { readonly settings: SettingsRead } | { readonly problems: readonly Problem[] };
 
@@ -43,9 +53,9 @@ export function settle(content: string | undefined): Settled {
   const document = parseDocument(content ?? "", { uniqueKeys: true, version: "1.2" });
   if (document.errors.length > 0)
     return { problems: document.errors.map((error) => ({ found: `${SETTINGS}: ${error.message}` })) };
-  const read = file.safeParse(document.toJS() ?? {}, { reportInput: true });
-  if (!read.success) return { problems: read.error.issues.map((one) => sentence(one, document.toJS())) };
-  const { problems, project } = delivered(read.data);
+  const given = file.safeParse(document.toJS() ?? {}, { reportInput: true });
+  if (!given.success) return { problems: given.error.issues.map((one) => sentence(one, document.toJS())) };
+  const { problems, project } = delivered(given.data);
   const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report }) =>
     run && one && report ? [{ run, in: folder, one, report }] : [],
   );
@@ -59,13 +69,13 @@ export function settle(content: string | undefined): Settled {
   if (problems.length > 0) return { problems };
   return {
     settings: {
-      harness: read.data.harness ?? null,
-      profile: read.data.profile ?? "LOW",
-      instruction: read.data.instruction ?? null,
+      harness: given.data.harness ?? null,
+      profile: given.data.profile ?? "LOW",
+      instruction: given.data.instruction ?? null,
       test,
-      commit_trailer: read.data.commit_trailer ?? null,
-      cost: read.data.limits?.cost ?? null,
-      models: read.data.models ?? {},
+      commit_trailer: given.data.commit_trailer ?? null,
+      cost: given.data.limits?.cost ?? null,
+      models: given.data.models ?? {},
     },
   };
 }

@@ -8,6 +8,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { hook, letItWrite, writesLate } from "../tools/ends.ts";
 import { PROGRAM, Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
+import { setTell, told } from "../tools/told.ts";
 
 const until = async (project: Project, kind: string, times = 1) => {
   while (project.journal().filter((one) => one.kind === kind).length < times) await wait(20);
@@ -60,6 +61,7 @@ test("SC-10 CG-93 CG-B3 CG-B4 `pause` stops an agent with all it started, `statu
 test("CG-93 a commit under way ends first, and the work with it", async (t) => {
   const project = new Project(t);
   hook(project, "pre-commit", "touch .git/begun; sleep 2");
+  setTell(project, "cat >> told");
   project.agentsAnswer(...ALL_WELL);
   const first = project.runizerLeft("start", "--run", NEED);
   while (!project.has(".git/begun")) await wait(20);
@@ -68,6 +70,7 @@ test("CG-93 a commit under way ends first, and the work with it", async (t) => {
   assert.match(paused.stdout, /Done\.\nOne commit/);
   await once(first, "close");
   assert.equal(project.held(), null);
+  assert.equal(told(project)[0]?.reason, "ended");
 });
 
 test("CG-96 an agent does not drive the work it works for, and may look at it", (t) => {

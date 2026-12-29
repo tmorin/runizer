@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { type Suite, type TestsSeen, together, wasStopped } from "../domain/index.ts";
 import { isFolder, isWithin, matching, read, remove } from "../files/index.ts";
-import { type Ended, run } from "../process/index.ts";
+import { type Ended, HOME, run } from "../process/index.ts";
 import { readReport } from "./report.ts";
 
 /** All the tests of a suite, or the one that has this name. `mark`: on all that they start; after `most_ms`, all of it is
@@ -47,6 +47,16 @@ export function removeResults(top: string, suite: Suite): TestsSeen | null {
     return barred("leads out of the project");
   files.forEach(remove);
   return null;
+}
+
+const TELL_MOST_MS = 10_000;
+/** Gives the message to the command of the human, on its standard input (CG-6B, CG-6C). Throws why it failed. In their
+ * home folder: a relative name in it is never a file of the project. */
+export async function runTell(command: string, message: string, mark: string): Promise<void> {
+  const how = { folder: HOME, input: `${message}\n`, mark, most_ms: TELL_MOST_MS, despite_pause: true };
+  const ended = await run("sh", ["-c", command], how);
+  if (ended.stopped) throw new Error("stopped after 10 seconds");
+  if (ended.exit !== 0) throw new Error(`exit ${ended.exit}: ${lastWords(ended)}`);
 }
 
 /** `{test}` receives the name, quoted for the shell (FM-12). The settings have it out of any quote. */

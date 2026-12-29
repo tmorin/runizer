@@ -30,8 +30,10 @@ import {
 import { allIn, imprint, isFolder, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
 import { suitesOf, testItem } from "../knowledge/index.ts";
-import { markOf } from "../report/index.ts";
-import { removeResults } from "../shell/index.ts";
+import { launchMark } from "../process/index.ts";
+import { markOf, messageOf } from "../report/index.ts";
+import { tellCommand } from "../settings/index.ts";
+import { removeResults, runTell } from "../shell/index.ts";
 import {
   between,
   type Change,
@@ -155,12 +157,25 @@ export async function pause(
     ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS), ...undone },
     ...(held ? { files: held } : {}),
   });
+  await tell(begun);
+}
+
+/** The human is told of the last line, if they have set how (CG-6A). A failure changes nothing: it is noted (CG-6C). */
+export async function tell({ top, journal }: Begun, ended = false): Promise<void> {
+  try {
+    const message = messageOf(journal.read().lines, top, ended);
+    const command = message && tellCommand();
+    if (command) await runTell(command, JSON.stringify(message), launchMark(top, message.wave, "tell"));
+  } catch (error) {
+    write(join(journal.folder, "tell.txt"), `${error instanceof Error ? error.message : error}\n`);
+  }
 }
 /** The human is asked; what they do meanwhile in the folder is compared with its state now (CG-89). */
 export async function ask(begun: Begun, line: Ask): Promise<void> {
   keepOurs(begun);
   const why = line.why.slice(0, LONGEST_WORDS);
   begun.journal.add({ ...line, why, files: await takePoint(begun.top) });
+  await tell(begun);
 }
 /** The rest is in the raw output. */
 export const LONGEST_WORDS = 1000;

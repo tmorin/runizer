@@ -30,6 +30,7 @@ import { notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
+export { messageOf } from "./message.ts";
 export { closingMessage, commitMessage, markOf, pagesOf } from "./page.ts";
 export { readingsIn } from "./readings.ts";
 export { pageOfWave } from "./wave.ts";

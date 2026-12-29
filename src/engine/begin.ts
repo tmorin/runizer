@@ -7,6 +7,7 @@ import {
   filesAtStop,
   type Given,
   type Held,
+  isAsking,
   isOver,
   type Line,
   LOCAL,
@@ -27,7 +28,7 @@ import {
 import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { rememberedTest } from "../knowledge/index.ts";
-import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
+import { gitLeftBy, killLeftBy, myself, now, random, sleep, stopwatch, system } from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import {
@@ -64,6 +65,9 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
       },
     ]);
   const journal = new Journal(top, dead.wave, now);
+  // With its question open, the one that works only tells the human: it is waited for (CG-64).
+  const elapsed = stopwatch();
+  while (answer && asksIn(journal) && works(top, dead) && elapsed() < TELLING_AT_MOST_MS) await sleep(50);
   if (works(top, dead) && answer) throw notAnswered(`${dead.wave} works, and asks nothing`);
   if (works(top, dead) && close)
     throw new Refusal("CG-B4", [{ found: `${dead.wave} works`, type_this: "runizer close, again" }]);
@@ -145,6 +149,12 @@ async function mustHold(top: string, lines: readonly Line[]): Promise<void> {
     ]);
 }
 const GIT_AT_MOST_MS = 10_000;
+/** The 10 seconds of the message (CG-6C), and what it takes to end. */
+const TELLING_AT_MOST_MS = 15_000;
+function asksIn(journal: Journal): boolean {
+  const state = stateAfter(journal.read().lines);
+  return state !== null && isAsking(moving(state));
+}
 const notAnswered = (found: string) =>
   new Refusal("CG-64", [{ found, type_this: "runizer status, to see what is awaited" }]);
 /** That of the work written last. */

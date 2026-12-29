@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { cpSync, existsSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { hook, letItWrite, page, writesLate } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
+import { setTell, told } from "../tools/told.ts";
 import { ROADMAP, run } from "../tools/wave.ts";
 
 /** Kills the working process, as a crash would, and goes on alone. */
@@ -217,4 +218,33 @@ test("EN-34 after a defect, `start` tries again once its cause is gone", (t) => 
   const again = project.runizer("start");
   assert.equal(again.status, 0, again.stdout);
   assert.match(again.stdout, /Done\.\nOne commit/);
+});
+
+test("CG-6A an end after a pause at its commit is told as an end", (t) => {
+  const project = new Project(t);
+  setTell(project, "cat >> told");
+  // Killed once its end is written, before git makes the commit.
+  project.write(".git/stops/asked.json", JSON.stringify(["^line state .* done then ^before git"]));
+  project.env["STOPS"] = join(project.top, ".git/stops");
+  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/kill.ts")}`;
+  project.agentsAnswer(...ALL_WELL);
+  project.runizer("start", "--run", NEED);
+  const branch = project.git("branch", "--show-current");
+  for (const to of ["main", branch]) {
+    project.git("switch", "-q", to);
+    project.runizer("start");
+  }
+  assert.deepEqual(
+    told(project).map((one) => one.reason),
+    ["paused", "ended"],
+  );
+});
+
+test("CG-6A a run given up with files left is told once, however often it is started", (t) => {
+  const project = new Project(t);
+  setTell(project, "cat >> told");
+  project.agentsAnswer({ result: needs() }, { words: "no answer", files: FILES });
+  project.toTheEnd("--run", "x");
+  project.runizer("start");
+  assert.equal(told(project).filter((one) => one.reason === "ended").length, 1);
 });

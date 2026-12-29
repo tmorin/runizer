@@ -97,7 +97,7 @@ models:
 | FM-11 | S | The type of a value is that of the table: `1.10` is not a text, `yes` is not `true`. A key given twice is refused |
 | FM-12 | S | `{files}` and `{test}` are replaced by the paths or the name, each one quoted for the shell. Without its mark, `related` or `one` is refused; so is a mark inside quotes, as the shell would read the name again. The name of a test written by an agent starts with a letter or a figure and holds only letters, figures, spaces and `_ . , : / = @ % › -`: quotes protect it from the shell, not from `make`, which may read it a second time, nor from a runner that reads it as a pattern, where `+` is no `+` |
 
-**On the machine, not in the project:** `$XDG_CONFIG_HOME/runizer/config.yaml`, or `~/.config/runizer/config.yaml`. One key, `tell`: the command of CG-6A. The copies of parallel runs and of technical analyses are in `$XDG_STATE_HOME/runizer/copies/`, or `~/.local/state/runizer/copies/`.
+**On the machine, not in the project:** `$XDG_CONFIG_HOME/runizer/config.yaml`, or `~/.config/runizer/config.yaml`. One key, `tell`: the command of CG-6A, run by `sh -c` in the home folder of the account. A relative `XDG_CONFIG_HOME` is ignored. The copies of parallel runs and of technical analyses are in `$XDG_STATE_HOME/runizer/copies/`, or `~/.local/state/runizer/copies/`.
 
 ```yaml
 tell: notify-send Runizer
@@ -275,7 +275,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 {"form": 1, "wave": "20261222-export-csv-91bd", "run": "20261222-export-csv-91bd-r04", "reason": "question", "text": "An answer is awaited: q-3.", "folder": "/work/shop", "answer_with": "runizer answer q-3 <yes|give-up>"}
 ```
 
-`reason` is `question`, `paused` or `ended`.
+`reason` is `question`, `paused` or `ended`. `wave` is the name of the work, a run alone included; `run` is `null` when no run moves. `answer_with` is the line to type: `runizer start` for a pause; absent at the end, and while a harness is waited for. `text` holds no word of an agent. A failure, a configuration that cannot be read included, is noted in `local/waves/<id>/tell.txt`. The command only sends: it is no way to answer (CG-96 refuses it), and nothing that it starts outlives it. An answer typed while it runs is taken once it has ended (CG-64).
 
 **`status`,** read by humans and assistants, always in this order: where it is; what is awaited, with the line to type; what moves; how many times it was stopped at this place (CG-91); time, tokens and cost, with the launches of unknown cost (CG-75). What was chosen without the human is on the page.
 

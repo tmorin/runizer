@@ -1,8 +1,11 @@
 // What only the human can say: the work stops, their answer sends it on (SC-05).
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { type TestContext, test } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, ASK, askAt, E, needs, STEPS_OF_WAVE, task, verdict } from "../tools/results.ts";
+import { setTell, told } from "../tools/told.ts";
 import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) => {
@@ -160,4 +163,25 @@ test("SC-05 CG-64 in a wave, an answer given to a step reaches its runs, and tha
   // From the step to the last run; and from the run to those after it.
   assert.deepEqual([holds("the law of May")[0], holds("two for the yen")[0]], [4, 12]);
   assert.ok(holds("the law of May").includes(18) && holds("two for the yen").includes(18));
+});
+
+test("CG-6A CG-6B CG-6C CG-64 told of a question and of the end; the answer typed meanwhile is taken; a command that hangs or fails changes nothing", async (t) => {
+  const project = new Project(t);
+  setTell(project, "cat >> told; sleep 30");
+  project.agentsAnswer(STOP, { result: ASK }, ...ALL_WELL);
+  project.runizerLeft("start", "--run", "x");
+  while (!existsSync(`${project.env["HOME"]}/told`)) await wait(20);
+  assert.equal(told(project)[0]?.answer_with, "runizer answer q-1 <a|b|give-up>");
+  setTell(project, "cat >> told; exit 3");
+  assert.match(project.answer("a").stdout, /Done\./);
+  // The folder is free before the end is told.
+  while (
+    !project.has(`${project.local()}/tell.txt`) ||
+    !project.read(`${project.local()}/tell.txt`).includes("exit 3")
+  )
+    await wait(20);
+  assert.deepEqual(
+    told(project).map((one) => one.reason),
+    ["question", "ended"],
+  );
 });
