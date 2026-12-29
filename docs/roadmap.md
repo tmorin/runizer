@@ -92,8 +92,8 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **To decide: does a wave hold?** | | |
 | | **0.6 A living project** | | |
 | WP-08 | **What is learnt,** only if missed (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
-| WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07, its last rows |
 | WP-16 | **Only the tests that serve** | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
+| WP-15 | **The project moves** | origin taken in, conflict repaired, push | SC-07, its last rows |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses. Sooner if a trial meets one | SC-05 whole |
 | WP-07 | **What cannot be undone** | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
