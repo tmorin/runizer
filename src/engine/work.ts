@@ -345,6 +345,8 @@ function asRun(state: State): Run {
 
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
+const NOT_TRIED: TestsSeen = { exit: 0, passed: [], failed: [], reported: true, words: "" };
+
 async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"test">) {
   const { top, journal } = begun;
   // As they are now: a cut goes back there, and what the tests write is seen from there.
@@ -359,11 +361,13 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     const name = names[scope === "sample" ? index : 0] ?? "";
     const mark = launchMark(top, begun.held.wave, tests);
     const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
-    const one = await pass();
+    // CG-AE: a suite with no test that can be named is not tried by one, only by the absent name.
+    const one = scope === "sample" && !name ? NOT_TRIED : await pass();
     // Before the work, what is red is looked at once more: it says nothing of what will be changed (CG-A7).
     const again = first && one.failed.length > 0 && whyNotGreen(one) === null;
     ran.push(again ? twice(one, await pass()) : one);
-    absent ??= scope === "sample" ? whyNotAbsent(await runTests(top, suite, ABSENT, mark, most_ms)) : null;
+    const gone = scope === "sample" ? await runTests(top, suite, ABSENT, mark, most_ms) : null;
+    absent ??= gone && (whyNotSeen(gone) ?? whyNotAbsent(gone));
     if (scope === "check" && [...one.passed, ...one.failed].includes(name)) break;
   }
   const suites = ran.map((one) => journal.clean(one));

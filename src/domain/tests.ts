@@ -121,8 +121,9 @@ export function beforeWork(state: Common & Tested): LoopAction | TestAction | nu
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
   // One for each suite: each has its own way to run one test.
   if (isShown(state)) return null;
-  const missing = sample.names.filter((name) => !sample.ended.seen.includes(name));
-  const tried = `test.one does not show the test it is asked for; tried with: ${(missing.length > 0 ? missing : sample.names).join(", ")}`;
+  const named = sample.names.filter(Boolean);
+  const missing = named.filter((name) => !sample.ended.seen.includes(name));
+  const tried = `test.one does not show the test it is asked for; tried with: ${(missing.length > 0 ? missing : named).join(", ")}`;
   return stop("one-test-not-seen", tried);
 }
 
@@ -132,7 +133,10 @@ export const isNotReady = ({ complete }: Tested): boolean => complete?.problem?.
 /** The command works here: its tests may be red. */
 export const isTried = (state: Tested): boolean => isNotReady(state) || isShown(state);
 export const isShown = ({ sample }: Tested): boolean =>
-  sample !== null && !sample.ended.problem && sample.ended.seen.length === sample.names.length;
+  sample !== null &&
+  !sample.ended.problem &&
+  // CG-AE: "" stands for a suite with no test that can be run alone.
+  sample.ended.seen.length === sample.names.filter(Boolean).length;
 
 /** What a complete pass says of one test: at the end of a wave, a red one of this name is enough to refuse it. */
 export function saidBy(pass: unknown, name: string, at_the_end: boolean): LineOf<"checked">["answer"] {
@@ -280,7 +284,7 @@ export const namesRefused = (all: readonly (Named & { readonly see: See })[]): s
         `${id}: see.test: a name starts with a letter or a figure, and holds only letters, figures, spaces and _ . , : / = @ % -`,
     );
 
-/** One known test, by which the way to run one test is tried: a name of plain words, if there is one. */
+/** One known test, by which the way to run one test is tried: a name of plain words, if there is one; "" if none may be given. */
 export const sampleOf = (passed: readonly string[]): string =>
   passed.find((name) => /^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u.test(name)) ??
   passed.find((name) => SPEAKABLE.test(name)) ??

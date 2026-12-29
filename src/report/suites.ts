@@ -31,7 +31,13 @@ export function toSettle(work: State): string[] {
 
 const listed = (names: readonly string[]) => [...new Set(names)].map((one) => `- ${code(one)}`);
 /** On the page: the names that count against nobody, all of them; of a wave that is over, those still so (CG-A8). */
-export const alreadySo = ({ known }: State): string[] => [
+export const alreadySo = ({ known, sample, complete, created }: State): string[] => [
+  ...section(
+    "Suites with no test that can be run alone: they count only as a whole (CG-AE)",
+    created.settings.test
+      .filter((_, index) => (complete?.samples ?? sample?.names)?.[index] === "")
+      .map((suite) => `- ${code(suite.run)}, in ${code(suite.in)}`),
+  ),
   ...section("Tests already red before the work, and that no run answers for", listed(known?.red ?? [])),
   ...section("Unstable tests: red, then green, on the same files", listed(known?.unstable ?? [])),
 ];

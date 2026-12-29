@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  isShown,
+  type LineOf,
   longest,
   longestTool,
   nameOf,
@@ -38,6 +40,9 @@ test("spec-06 §8 the name of a test is what follows the first mark; the one tri
   assert.equal(sampleOf(["x (y)", "a/b", "two words"]), "two words");
   assert.equal(sampleOf(["x (y)", "a+b", "a/b"]), "a/b");
   assert.equal(sampleOf(["$(x)"]), "");
+  // CG-AE: a suite without such a name is not tried, and does not stop the work.
+  const ended = { seen: ["a"], problem: null } as unknown as LineOf<"tests-ended">;
+  assert.ok(isShown({ sample: { names: ["", "a"], ended } } as unknown as Parameters<typeof isShown>[0]));
 });
 
 test("CG-AG three times the last whole pass, ten minutes at least, two hours when nothing is known", () => {
