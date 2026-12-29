@@ -1,4 +1,4 @@
-// The limit of cost (CG-75), played in memory: what is asked, when, and what each answer does.
+// The limits of cost (CG-75) and of silence (CG-16), played in memory: what is asked, when, and what each answer does.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dollars } from "../../src/domain/index.ts";
@@ -77,4 +77,15 @@ test("CG-75 FM-21 a launch without an end has an unknown cost, but for the one t
   );
   assert.match(inAll(dead), /unknown for 1 launches/);
   assert.doesNotMatch(inAll(dead, true), /unknown for/);
+});
+
+test("CG-16 CG-91 silent once, launched again; twice at the same place, a pause; after `start`, once more", () => {
+  const [needed, written, read] = LIGHT as [Told, Told, Told];
+  const [quiet, silent] = [{ silent: true }, { ...written, silent: true }];
+  const run = played({}, quiet, needed, silent, silent, silent, written, read);
+  const reasons = run.lines.flatMap((one) => (one.kind === "paused" ? [one.reason] : []));
+  assert.deepEqual(reasons, ["agent-silent"]);
+  assert.equal(run.launched.length, 7);
+  const last = run.launches[5]?.now;
+  assert.equal(last?.what === "run" && last.changed, null);
 });

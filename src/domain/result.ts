@@ -24,7 +24,7 @@ export const OUTER_FORM: object = form;
 
 /** How a launch ended, whatever the harness says of itself (HA-20). */
 export interface Launched {
-  readonly ended: "answered" | "no-result" | "unavailable";
+  readonly ended: "answered" | "no-result" | "unavailable" | "stopped";
   /** What was returned, if anything: not checked yet. */
   readonly result: unknown;
   /** The words of the harness, when there is no answer, or its warnings. */
@@ -51,6 +51,9 @@ export interface LaunchOrder {
   readonly mark: string;
   readonly model: string;
   readonly effort: Effort;
+  /** Stopped if it completes no step for this long; while a tool runs, for that long (CG-16). */
+  readonly silent_ms: number;
+  readonly tool_ms: number;
 }
 
 /** The outer form, or all that is wrong in it: the key, what was found, what is allowed (CG-13). */

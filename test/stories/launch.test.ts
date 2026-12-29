@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, K, N, needs, work } from "../tools/results.ts";
@@ -54,6 +55,27 @@ test("AG-21 handed back: the run ends, and says why", (t) => {
   const project = new Project(t);
   project.agentsAnswer({ result: { ...NEEDS, outcome: "handed-back", reason: "it is already so" } });
   assert.match(project.runizer("start", "--run", "x").stdout, /needs: handed back: it is already so/);
+});
+
+const soon = `--import ${resolve("test/tools/soon.ts")}`;
+
+test("CG-16 one that switched branch, then said nothing: once back, what it wrote is put back", (t) => {
+  const project = new Project(t);
+  const runs = ["sh", "-c", "git checkout -qb other; sleep 60"];
+  project.agentsAnswer({ result: needs() }, { files: { "half.js": "" }, runs });
+  project.env["NODE_OPTIONS"] = soon;
+  project.runizer("start", "--run", "x");
+  project.git("checkout", "-q", "@{-1}");
+  project.runizer("start");
+  assert.ok(!project.has("half.js"));
+});
+
+test("CG-16 HA-20 a result given by one that does not end is an answer", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer({ result: NEEDS, stays: true });
+  project.env["NODE_OPTIONS"] = soon;
+  project.runizer("start", "--run", "x");
+  assert.equal(lines(project, "launch-ended")[0]?.["ended"], "answered");
 });
 
 const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [

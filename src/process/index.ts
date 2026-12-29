@@ -54,12 +54,17 @@ export interface How {
   readonly mark?: string;
   /** With a mark: killed, with all that bears it, if it lasts more. */
   readonly most_ms?: number;
+  /** Asked of each line that it writes: a number of milliseconds gives it that long from there, instead of what was left.
+   * One stopped then is first asked to end (CG-16). */
+  readonly step?: (line: string) => number | undefined;
   /** A pause asked for neither stops it nor keeps it from starting. */
   readonly despite_pause?: boolean;
 }
 
 /** What a program has written is read within this time once it has ended, even if a child of it keeps its output open. */
 const LAST_WORDS_MS = 1000;
+/** How long a program that is asked to end has, before it is killed. */
+const TO_END_MS = 5000;
 
 /** Runs a program to its end, with a list of arguments: nothing is read by a shell (DR-06). */
 export function run(program: string, args: readonly string[], how: How): Promise<Ended> {
@@ -83,14 +88,28 @@ export function run(program: string, args: readonly string[], how: How): Promise
       child.kill("SIGKILL");
     };
     if (pausable) moving.add(stop);
-    const longest =
-      marked && most_ms !== undefined
-        ? setTimeout(() => {
-            stopped = true;
-            stop();
-          }, most_ms)
-        : undefined;
-    child.stdout.on("data", (part: Buffer) => out.push(part));
+    let longest: NodeJS.Timeout | undefined;
+    const allow = (duration_ms: number) => {
+      clearTimeout(longest);
+      longest = setTimeout(() => {
+        stopped = true;
+        if (!how.step) return stop();
+        child.kill("SIGTERM");
+        longest = setTimeout(stop, TO_END_MS);
+      }, duration_ms);
+    };
+    if (marked && most_ms !== undefined) allow(most_ms);
+    let unfinished = "";
+    child.stdout.on("data", (part: Buffer) => {
+      out.push(part);
+      if (!how.step || stopped || child.exitCode !== null) return;
+      const lines = (unfinished + part).split("\n");
+      unfinished = lines.pop() ?? "";
+      for (const line of lines) {
+        const next_ms = how.step(line);
+        if (next_ms !== undefined) allow(next_ms);
+      }
+    });
     child.stderr.on("data", (part: Buffer) => err.push(part));
     const end = (exit: number | null, missing: boolean) => {
       moving.delete(stop);

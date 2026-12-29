@@ -43,7 +43,8 @@ const ARGUMENTS = [
 ];
 
 /** The brief goes by the standard input (HA-10). */
-export async function launch({ folder, brief, mark, model, effort }: LaunchOrder): Promise<Launched> {
+export async function launch(order: LaunchOrder): Promise<Launched> {
+  const { folder, brief, mark, model, effort } = order;
   const ended = await run(COMMAND, [...ARGUMENTS, "--model", model, "--effort", effort], {
     folder,
     input: brief,
@@ -51,11 +52,38 @@ export async function launch({ folder, brief, mark, model, effort }: LaunchOrder
     // An hour of cache costs more to write, and the steps of a wave last a few minutes (HA-14).
     plus: isSet(CACHE) ? {} : { [CACHE]: "5m" },
     mark,
+    most_ms: order.silent_ms,
+    step: steps(order),
   });
   const read = readEvents(ended.out, ended.err.trim());
   if (ended.missing)
     return { ...read, ended: "unavailable", words: `the command ${COMMAND} does not start`, raw: "" };
-  return { ...read, raw: ended.out + ended.err };
+  return {
+    ...read,
+    ...(ended.stopped && read.ended !== "answered" ? { ended: "stopped" } : {}),
+    raw: ended.out + ended.err,
+  };
+}
+
+const moved = z.looseObject({
+  type: z.enum(["assistant", "user"]),
+  message: z.looseObject({
+    content: z.array(
+      z.looseObject({ type: z.string(), id: z.string().optional(), tool_use_id: z.string().optional() }),
+    ),
+  }),
+});
+/** A step is an answer of the model, or a tool that ends: no other event is one. How long the next one may take (CG-16). */
+export function steps({ silent_ms, tool_ms }: Pick<LaunchOrder, "silent_ms" | "tool_ms">) {
+  const running = new Set<string>();
+  return (line: string): number | undefined => {
+    const event = moved.safeParse(fromJsonOrNothing(line)).data;
+    for (const block of event?.message.content ?? []) {
+      if (block.type === "tool_use" && block.id) running.add(block.id);
+      if (block.type === "tool_result" && block.tool_use_id) running.delete(block.tool_use_id);
+    }
+    return event && (running.size > 0 ? tool_ms : silent_ms);
+  };
 }
 
 const count = z.int().nonnegative().optional();

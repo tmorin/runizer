@@ -9,6 +9,8 @@ let gone = 0;
 Date.now = () => clock() + gone;
 /** The last one is a little shorter. */
 const soon = (act: () => void, ms = 0) => {
+  // The silence of an agent (CG-16): long enough for one that speaks.
+  if (ms === 30 * MINUTE) return real(act, 3000);
   const long = ms > MINUTE / 2 && ms <= MINUTE;
   return real(
     () => {

@@ -56,6 +56,7 @@ import {
   LOCAL,
   linesOf,
   longest,
+  longestTool,
   mayChange,
   modelFor,
   moving,
@@ -74,6 +75,7 @@ import {
   readingOf,
   reads,
   roundBefore,
+  SILENT_MS,
   STEPS,
   type State,
   type Statements,
@@ -503,6 +505,8 @@ async function doLaunch(
     mark: launchMark(top, begun.held.wave, name),
     model,
     effort: asked.effort,
+    silent_ms: SILENT_MS,
+    tool_ms: longestTool(state),
   };
   const launched = await launch(harness, order, journal.rawFolder(name));
   journal.keepRaw(name, journal.clean(launched.result));

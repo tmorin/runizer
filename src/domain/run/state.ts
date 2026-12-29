@@ -140,7 +140,8 @@ function withFiles(before: Run, run: Run, line: Line): Run {
     return mayChange(line.activity) && !run.began ? { ...run, began: line } : run;
   const code = before.launch !== null && mayChange(before.launch.started.activity);
   // Whatever comes of this launch, the human must know the files that it leaves.
-  if (code && line.kind === "changed") {
+  // One that was stopped leaves nothing: the files are those of before it (CG-16).
+  if (code && line.kind === "changed" && before.launch?.ended?.ended !== "stopped") {
     // The reader of the whole is told what every task left, unless a later one named it.
     const all = new Set([...(run.changed?.taken_out ?? []), ...(line.taken_out ?? [])]);
     const taken_out = [...all].filter((path) => !line.files.some((one) => one.path === path));

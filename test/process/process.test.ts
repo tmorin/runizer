@@ -71,3 +71,19 @@ test("CG-B2 DR-08 a program apart answers and goes on; one that cannot start say
   const failed = await apart('import "./nowhere.mjs";');
   assert.match("words" in failed ? failed.words : "", /Cannot find module.*nowhere\.mjs/);
 });
+
+test("CG-16 each step gives it its time again; silent, it is asked to end, then all that it started is killed", async () => {
+  const script = `trap 'echo asked; exit' TERM; ${left}; for i in 1 2 3 4; do echo step; sleep 0.4; done; setsid ${left}; wait`;
+  const step = (line: string) => (line === "step" ? 1000 : undefined);
+  const elapsed = stopwatch();
+  const ended = await run("sh", ["-c", script], { folder, mark: "x/T3", most_ms: 1000, step });
+  assert.ok(ended.stopped && elapsed() > 2000 && elapsed() < 8000);
+  const said = ended.out.trim().split("\n");
+  assert.ok(said.includes("asked"));
+  await sleep(50);
+  const pids = said.map(Number).filter(Boolean);
+  assert.deepEqual(
+    pids.map((pid) => isAlive(processOf(pid))),
+    [false, false],
+  );
+});

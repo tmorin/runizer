@@ -119,7 +119,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ...section("Where it did not pass, and the direction taken", directionsOf(run)),
     ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
     ...section("Met on the way, not done when it was said", other),
-    ...section("Put back after an agent that had to change nothing", undone),
+    ...section("Put back after an agent that had to change nothing, or was stopped", undone),
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [

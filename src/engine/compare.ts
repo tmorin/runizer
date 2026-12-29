@@ -338,9 +338,16 @@ export async function doCompare(
   begun: Begun,
   state: State,
   results: Results,
-  { launch: name, restore, undo: mayUndo, ...action }: Compare,
+  { launch: name, undo: mayUndo, ...action }: Compare,
 ) {
   const { top, journal } = begun;
+  // One that was stopped goes back to the last state before it: what a pause held since is its own work (CG-16).
+  let restore = action.restore;
+  if (state.launch?.ended?.ended === "stopped") {
+    const { lines } = journal.read();
+    const at = lines.findIndex((one) => one.kind === "launch-started" && one.launch === name);
+    restore = lastFiles(lines.slice(0, at + 1)) ?? restore;
+  }
   // What it wrote is looked at once the project is back.
   if (await pausedAway(begun, state)) return;
   // What the code changes is seen as a whole, from its first launch.

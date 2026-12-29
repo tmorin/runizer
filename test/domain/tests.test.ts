@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   longest,
+  longestTool,
   nameOf,
   newlyRed,
+  SILENT_MS,
   sampleOf,
   stateAfter,
   type TestsSeen,
@@ -43,6 +45,11 @@ test("CG-AG three times the last whole pass, ten minutes at least, two hours whe
   assert.equal(longest({ lasted_ms: null }), 120 * minute);
   assert.equal(longest({ lasted_ms: 900 }), 10 * minute);
   assert.equal(longest({ lasted_ms: 6 * minute }), 18 * minute);
+});
+
+test("CG-16 a tool that runs is never given less than a silent agent", () => {
+  assert.equal(longestTool({ lasted_ms: 900 }), SILENT_MS);
+  assert.equal(longestTool({ lasted_ms: null }), longest({ lasted_ms: null }));
 });
 
 test("CG-AG a command that was stopped is no departure, and is not the way to run one test", () => {

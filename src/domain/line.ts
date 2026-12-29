@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 13;
+export const JOURNAL_FORM = 14;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -208,7 +208,8 @@ const contents = [
   z.strictObject({
     kind: z.literal("launch-ended"),
     launch: launchName,
-    ended: z.enum(["answered", "no-result", "unavailable"]),
+    /** `stopped`: by Runizer, as it completed no step (CG-16). */
+    ended: z.enum(["answered", "no-result", "unavailable", "stopped"]),
     /** `cost_usd`: that of the harness, absent when it gives none (FM-21). */
     figures: z.strictObject({
       ...{ duration_ms: count, tokens: z.record(z.string(), tokens) },
@@ -307,6 +308,7 @@ const contents = [
       "project-moved",
       "set-up-changed",
       "files-changed",
+      "agent-silent",
       "harness-unavailable",
     ]),
     /** What is to be put right. */

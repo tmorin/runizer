@@ -65,7 +65,11 @@ export function goneOn<S extends Common & Tested>(state: S, { after, others }: L
   return {
     ...state,
     launch: launch && {
-      ...{ ...launch, cut: launch.cut || (!launch.changed && (!launch.ended || after === "cut")) },
+      ...{
+        ...launch,
+        silences: 0,
+        cut: launch.cut || (!launch.changed && (!launch.ended || after === "cut")),
+      },
       started: { ...launch.started, restore: others?.restore ?? launch.started.restore },
     },
     tests: tests && !tests.ended ? null : tests,
@@ -73,12 +77,19 @@ export function goneOn<S extends Common & Tested>(state: S, { after, others }: L
 }
 
 const MINUTE = 60_000;
+/** A launch of an agent that completes no step for this long is stopped (CG-16). */
+export const SILENT_MS = 30 * MINUTE;
 /** One command of tests is stopped after this time (CG-AG): it would never end. One suite, or one test, takes no more than
  * a whole pass. */
 export function longest({ lasted_ms }: Pick<Tested, "lasted_ms">): number {
   if (lasted_ms === null) return 120 * MINUTE;
   if (lasted_ms * 3 < 10 * MINUTE) return 10 * MINUTE;
   return lasted_ms * 3;
+}
+/** While a tool of an agent runs: the limit of the tests, never less than that of a silence (CG-16). */
+export function longestTool(state: Pick<Tested, "lasted_ms">): number {
+  const tests_ms = longest(state);
+  return tests_ms > SILENT_MS ? tests_ms : SILENT_MS;
 }
 export const wasStopped = (command: string, most_ms: number): string =>
   `stopped after ${(most_ms - (most_ms % MINUTE)) / MINUTE} min, as it did not end: ${command}`;

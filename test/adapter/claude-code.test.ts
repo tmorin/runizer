@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readEvents } from "../../src/adapter/claude-code/index.ts";
+import { readEvents, steps } from "../../src/adapter/claude-code/index.ts";
 
 const RESULT = { outcome: "done" };
 const events = (end: object, ...others: object[]) =>
@@ -81,4 +81,16 @@ test("CG-B9 HA-41 what was refused, and why, is given back", () => {
     { to: "other", what: "Read" },
   ]);
   assert.match(read.words, /not been trusted/);
+});
+
+test("CG-16 a step is an answer or a tool that ends; while a tool runs, its own limit", () => {
+  const step = steps({ silent_ms: 1, tool_ms: 2 });
+  const said = (type: string, ...content: object[]) => step(JSON.stringify({ type, message: { content } }));
+  const tool = (id: string) => ({ type: "tool_use", id });
+  const ended = (tool_use_id: string) => ({ type: "tool_result", tool_use_id });
+  assert.equal(step('{"type":"system","subtype":"api_retry"}'), undefined);
+  assert.equal(said("assistant", { type: "text" }), 1);
+  assert.equal(said("assistant", tool("a"), tool("b")), 2);
+  assert.equal(said("user", ended("a")), 2);
+  assert.equal(said("user", ended("b")), 1);
 });

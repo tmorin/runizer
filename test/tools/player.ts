@@ -95,7 +95,11 @@ const AT_START: Readonly<Record<string, string>> = {
   "test/total.test.js": 'test("total of nothing")\ntest("total of one price")\n',
 };
 /** `red`: the tests that fail once its files are written. Nothing else is run: a test is a name in a file of tests. */
-export type Told = Answer & { readonly red?: readonly string[]; readonly cost?: number };
+export type Told = Answer & {
+  readonly red?: readonly string[];
+  readonly cost?: number;
+  readonly silent?: boolean;
+};
 
 export interface Played {
   readonly lines: readonly Line[];
@@ -172,14 +176,15 @@ export function played(
         last = told[launches.length - 1] ?? {};
         const may_change = activity === "task" || activity === "light-work";
         if (may_change && now.what === "run" && !now.began) before = now_there;
-        if (may_change && last.files) {
+        if (may_change && last.files && !last.silent) {
           const files = new Map(now_there.files);
           for (const [path, text] of Object.entries(last.files))
             if (text === null) files.delete(path);
             else files.set(path, text);
           now_there = { files, red: last.red ?? [] };
         }
-        const ended = last.status ? "unavailable" : last.result === undefined ? "no-result" : "answered";
+        const said = last.status ? "unavailable" : last.result === undefined ? "no-result" : "answered";
+        const ended = last.silent ? "stopped" : said;
         return [
           { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
           {
@@ -194,7 +199,9 @@ export function played(
       }
       case "compare": {
         const code = now.launch?.started.may_change ?? false;
-        const [old, files] = [before.files, now_there.files];
+        const old = before.files;
+        // What a silent one wrote is put back, and is in no file afterwards.
+        const files = last.silent ? new Map([...old, ...Object.entries(last.files ?? {})]) : now_there.files;
         const how = (path: string) => (!old.has(path) ? "added" : files.has(path) ? "changed" : "removed");
         const changed = (code ? [...new Set([...files.keys(), ...old.keys()])] : [])
           .filter((path) => files.get(path) !== old.get(path))
@@ -205,7 +212,7 @@ export function played(
             launch: action.launch,
             files: changed,
             count: changed.length,
-            undone: false,
+            undone: Boolean(last.silent),
             saved: null,
           },
         ];

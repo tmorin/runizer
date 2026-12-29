@@ -19,6 +19,8 @@ export interface Answer {
   readonly status?: number;
   readonly words?: string;
   readonly errors?: string;
+  /** It does not end once it has said all. */
+  readonly stays?: boolean;
 }
 
 if (process.argv.includes("--version")) console.log("2.1.357 (Claude Code)");
@@ -89,4 +91,5 @@ async function launch(folder: string): Promise<void> {
     permission_denials: answer.refused ?? [],
   });
   process.exitCode = answer.status ? 1 : 0;
+  if (answer.stays) setInterval(process.uptime, 120_000);
 }

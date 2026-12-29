@@ -21,6 +21,8 @@ export interface Launch {
   readonly since: string;
   /** Found without its end after a stop: another one does it again (CG-90). */
   readonly cut: boolean;
+  /** How many of this work were stopped as silent, since the last start (CG-16). */
+  readonly silences: number;
   readonly ended: LineOf<"launch-ended"> | null;
   readonly changed: LineOf<"changed"> | null;
   readonly judged: LineOf<"judged"> | null;
@@ -93,7 +95,7 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
         launches: state.launches + 1,
         refused: launch?.cut ? state.refused : launch,
         launch: {
-          ...{ started: line, since: launch?.since ?? line.at, cut: false },
+          ...{ started: line, since: launch?.since ?? line.at, cut: false, silences: launch?.silences ?? 0 },
           ...{ ended: null, changed: null, judged: null },
         },
       };
@@ -104,12 +106,17 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
         const priced = state.priced + (cost_usd === undefined ? 0 : 1);
         // To a millionth of a dollar: 0.1 and 0.7 make 0.8 (CG-75).
         const spent = Number((state.spent + (cost_usd ?? 0)).toFixed(6));
-        return { ...state, spent, priced, launch: { ...launch, ended: line } };
+        const silences = launch.silences + (line.ended === "stopped" ? 1 : 0);
+        return { ...state, spent, priced, launch: { ...launch, silences, ended: line } };
       }
     case "changed":
       if (!launch || !(launch.ended || state.closing) || !mine(line.launch) || launch.changed)
         throw impossible(state, line);
-      return { ...state, launch: { ...launch, changed: line } };
+      // One stopped as silent is put back, and done again as one that was cut (CG-16).
+      return {
+        ...state,
+        launch: { ...launch, changed: line, cut: launch.ended?.ended === "stopped" && !line.moved },
+      };
     case "judged":
       // Judged again after a stop, what was passed may not pass any more: the files that it quotes changed.
       if (launch?.ended?.ended !== "answered" || (launch.judged && !(launch.judged.passed && !line.passed)))
@@ -253,10 +260,14 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
   const { started, since, cut, ended, changed, judged } = launched;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
   const { launch: name, activity, restore, may_change } = started;
-  if (cut) return launch(state, activity, started.attempt, "cut");
+  if (cut)
+    return launched.silences > 1
+      ? halted(state, "agent-silent", `${activity}: an agent completed no step, twice (see raw/${name}/)`)
+      : launch(state, activity, started.attempt, "cut");
   if (!ended) throw new Error(`${name} has no end, and the work did not stop`);
   // Whatever the launch says of itself, the files are looked at first.
-  if (!changed) return { do: "compare", launch: name, since, restore, undo: !may_change };
+  const undo = !may_change || ended.ended === "stopped";
+  if (!changed) return { do: "compare", launch: name, since, restore, undo };
   if (changed.moved) return halted(state, "project-moved", `${activity}: ${changed.moved}`);
   if (ended.ended === "unavailable")
     return halted(state, "harness-unavailable", "the harness is unavailable");
