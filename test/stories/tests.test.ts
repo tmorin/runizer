@@ -162,7 +162,7 @@ test("CG-1A a command that does not do what was said of it goes back to its auth
   assert.match(run.stdout, /P3/);
 });
 
-test("KN-27 KN-03 CG-A0 the command found is kept with the work, read and tried by the next one, and replaced when it fails @common", (t) => {
+test("KN-27 KN-01 KN-03 CG-A0 the command found is kept with the work, read and tried by the next one, and replaced when it fails @common", (t) => {
   const project = untold(t);
   const item = "docs/knowledge/operational/test-command.md";
   const left_out = [{ suite: "the browser", why: "none here" }];

@@ -88,7 +88,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-02 | **Stop, and go on** (finished, `ana/ana-20261229-wp-02.md`) | one way to stop and one to go on: the lock, the work begun, the restore points, a program that dies, `pause`, `status`, what only has to be put right, a harness unavailable | killed at each kind of moment, it ends in the same way (DR-12); SC-06 |
 | WP-11 | **It waits** (finished, `ana/ana-20261229-wp-02.md`) | questions, one at a time, `answer`, `close`, files changed by the human meanwhile | SC-07, SC-10, SC-11 |
 | | **0.5 It lasts** | | |
-| WP-13 | **It lasts for hours** | the test command kept in knowledge; a limit of cost; the message to the human; a silent agent (CG-16) | a real wave of a whole night |
+| WP-13 | **It lasts for hours** (finished, `ana/ana-20261229-wp-13.md`, S-190) | the test command kept in knowledge; a limit of cost; the message to the human; a silent agent (CG-16) | a real wave of a whole night |
 | | **To decide: does a wave hold?** | | |
 | | **0.6 A living project** | | |
 | WP-08 | **What is learnt,** only if missed (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |

@@ -1,6 +1,6 @@
 # From one work to the next
 
-The trials of version 0.5 (plan: `docs/dev/version-0.5.md`, section 4). Each one is written here before its first launch.
+The trials of version 0.5 (report: `docs/ana/ana-20261229-wp-13.md`). Each one is written here before its first launch.
 
 ## Trial 1: what does a second work look for again?
 
