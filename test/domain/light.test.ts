@@ -20,7 +20,7 @@ test("CG-1A a name of test that a command could misread is refused", () => {
     );
     return "errors" in judged ? judged.errors.join() : "";
   };
-  assert.equal(named("l été: 1 › 2, a/b = 50%"), "");
+  assert.equal(named("naïve café: 1 › 2, a/b = 50%"), "");
   for (const name of [
     "$(rm)",
     "a $HOME",

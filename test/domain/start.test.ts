@@ -117,7 +117,7 @@ test("CG-33 HA-30 the models are those of the harness, but for the sizes that th
 
 test("CG-08 the short name is safe for a branch and a folder", () => {
   const id = (need: string, title: string | null = null) => start({}, need, title).id.slice(9, -5);
-  assert.equal(id("L'été, ../../etc: déjà vu !"), "l-ete-etc-deja-vu");
+  assert.equal(id("A naïve résumé, ../../etc: déjà vu !"), "a-naive-resume-etc-deja-vu");
   assert.equal(id("数を直す"), "run");
   assert.equal(id("x".repeat(90)), "x".repeat(30));
   assert.equal(id("a long need", "Total"), "total");
