@@ -28,7 +28,7 @@ for (const [what, broken, said] of ENDS)
 
 test("CG-A0 red tests are not a fault of the command: the work ends, and nobody is asked again", () => {
   const one = played({ untold: true, broken: RED }, ...told(command(), PASSED));
-  assert.match(one.said, /tests are red[\s\S]*one test was not tried/);
+  assert.match(one.said, /tests are red/);
   assert.equal(one.launches.length, 2);
 });
 

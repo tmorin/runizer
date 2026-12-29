@@ -24,6 +24,7 @@ export {
   STEPS,
   type Suite,
   settingsRead,
+  TEST_ITEM,
   type Tokens,
   TRIES_IN,
   UnknownKind,
@@ -85,6 +86,7 @@ export { suiteForm } from "./suite.ts";
 export {
   ABSENT,
   type Check,
+  isShown,
   isTried,
   type Known,
   longest,

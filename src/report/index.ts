@@ -20,6 +20,7 @@ import {
   stateAfter,
   stopsHere,
   suitesIn,
+  TEST_ITEM,
   WAVES,
 } from "../domain/index.ts";
 import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
@@ -33,6 +34,7 @@ export { pageOfWave } from "./wave.ts";
 
 /** What a start will do, said at once (CG-B7). It asks nothing. */
 export function willDo({
+  test_remembered,
   what,
   id,
   harness,
@@ -50,6 +52,7 @@ export function willDo({
     ...(settings.test.length === 0
       ? ["  tests       not known: looked for first, by an agent, then judged by another and tried"]
       : []),
+    ...(test_remembered ? [`  tests       as kept in ${TEST_ITEM}`] : []),
     ...settings.test.flatMap((one) => [
       `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
       `  one test    ${shown(one.one)}, seen in ${shown(one.report)}`,

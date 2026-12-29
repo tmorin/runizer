@@ -1,6 +1,7 @@
 // The commit of a run: these files, and no other, whatever is staged (RN-72).
 
 import { join } from "node:path";
+import { TEST_ITEM } from "../domain/index.ts";
 import { read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, words } from "./git.ts";
@@ -109,7 +110,7 @@ export async function madeSince(
     return all.out.split("\n").includes(mark) ? { made: { commit: now }, ours: [] } : null;
   }
   const touched = await touchedBy(top, now);
-  const ours = touched.filter(isOurs);
+  const ours = touched.filter((path) => isOurs(path) || path === TEST_ITEM);
   const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
   const wanted = await committedAs(top, verified, paths);
   const other = [

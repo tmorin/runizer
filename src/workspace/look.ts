@@ -131,6 +131,10 @@ const KEPT = new RegExp(
   `^${WAVES}/\\d{8}-[\\w-]+/(journal\\.jsonl|wave\\.md|(runs/r\\d\\d/)?(result|needs|design|plan)\\.md)$`,
 );
 
+/** New, or not as the last commit holds it, and not ignored. */
+export const isUncommitted = async (top: string, path: string): Promise<boolean> =>
+  (await said(top, "ls-files", "--others", "--modified", "--exclude-standard", "--", path)) !== "";
+
 /** Git follows this file: it is a part of the project. */
 export const follows = async (top: string, path: string): Promise<boolean> =>
   (await said(top, "ls-files", "--", path)) !== "";

@@ -11,7 +11,7 @@ import {
   stopped,
   write,
 } from "./loop.ts";
-import { beforeWork, isNotReady, type TestAction, type Tested } from "./tests.ts";
+import { beforeWork, isNotReady, isShown, type TestAction, type Tested } from "./tests.ts";
 
 /** Nothing once the tests are green, and one can be run alone. */
 export function testsReady(state: Common & Tested, results: Results): LoopAction | TestAction | null {
@@ -30,20 +30,24 @@ export function testsReady(state: Common & Tested, results: Results): LoopAction
       : again();
   }
   const next = beforeWork(state);
-  // Found by an agent, and it does not do what was said of it: a round. Red tests are not a fault of the command.
+  // Found by an agent, now or in a work before, and it does not do what was said of it: a round. Red tests are not a
+  // fault of the command.
   const failed = next?.do === "write" && next.line.kind === "state" && !isNotReady(state);
-  return failed && state.accepted["test-command"] && attempt < READINGS ? again(next.line.subject) : next;
+  return failed && (state.accepted["test-command"] || state.created.test_remembered) && attempt < READINGS
+    ? again(next.line.subject)
+    : next;
 }
 
-/** Refused by its reader, or by its try, and nothing else is done yet. */
+/** Refused by its reader, or by its try (that of knowledge too), and nothing else is done yet. */
 export const isSearchedAgain = (state: Common & Tested, { from, to, why }: LineOf<"state">): boolean =>
   why === "rework" &&
   from === to &&
   from === state.state &&
   !state.launch &&
   !state.tests &&
-  state.accepted["review-test-command"] !== undefined &&
-  Object.keys(state.accepted).length === SEARCH.length;
+  (state.accepted["review-test-command"] !== undefined
+    ? Object.keys(state.accepted).length === SEARCH.length
+    : state.created.test_remembered === true && state.complete !== null && !isShown(state));
 
 export const searchedAgain = <S extends Common & Tested>(state: S, { subject }: LineOf<"state">): S => ({
   ...backTo(state, "test-command"),

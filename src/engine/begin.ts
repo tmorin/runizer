@@ -20,11 +20,13 @@ import {
   type Seen,
   type Suite,
   stateAfter,
+  TEST_ITEM,
   WAVES,
   whyNotAnswered,
 } from "../domain/index.ts";
 import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
+import { rememberedTest } from "../knowledge/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, system } from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
@@ -160,11 +162,19 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   const [project, harnesses] = await Promise.all([look(place), harnessesInstalled(place)]);
   const { top } = project;
   const settled = settle(top === null ? undefined : read(join(top, SETTINGS)));
+  let settings = "settings" in settled ? settled.settings : null;
+  // What the settings do not give, knowledge may (CG-A0), if its result files can still be removed.
+  // Untracked, it is nobody's word: an agent may have written it (CG-1A).
+  const asked_here = top !== null && settings?.test.length === 0 && (await follows(top, TEST_ITEM));
+  const kept = asked_here ? rememberedTest(top) : [];
+  const test_remembered = top !== null && kept.length > 0 && (await wrongReports(top, kept)).length === 0;
+  if (settings && test_remembered) settings = { ...settings, test: kept };
   const seen: Seen = {
     ...system,
     place,
     ...project,
-    settings: "settings" in settled ? settled.settings : null,
+    settings,
+    test_remembered,
     settings_problems:
       "problems" in settled
         ? settled.problems

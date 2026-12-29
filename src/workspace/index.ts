@@ -17,6 +17,7 @@ export {
   hideLocal,
   ignoredBy,
   ignores,
+  isUncommitted,
   kept,
   look,
   type Project,

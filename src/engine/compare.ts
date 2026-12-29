@@ -8,6 +8,7 @@ import {
   filesSaid,
   type Given,
   type Held,
+  isShown,
   type Line,
   LOCAL,
   lastFiles,
@@ -22,10 +23,12 @@ import {
   readSetUp,
   type State,
   stateAfter,
+  TEST_ITEM,
   TRIES_IN,
 } from "../domain/index.ts";
 import { allIn, imprint, isFolder, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
+import { testItem } from "../knowledge/index.ts";
 import { markOf } from "../report/index.ts";
 import { removeResults } from "../shell/index.ts";
 import {
@@ -62,7 +65,7 @@ export interface Begun {
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */
 export const setUpOf = (top: string, { kept }: Journal): Begun["set_up"] =>
-  imprint(top, [".runizer", ...SET_UP.files], [LOCAL, relative(top, kept), ...SET_UP.but]);
+  imprint(top, [".runizer", TEST_ITEM, ...SET_UP.files], [LOCAL, relative(top, kept), ...SET_UP.but]);
 
 export const setUpNames = ({ top, journal, set_up }: Begun): string[] => [
   ...set_up.keys(),
@@ -75,7 +78,27 @@ export const setUpNames = ({ top, journal, set_up }: Begun): string[] => [
  */
 export function setUpChanged({ top, journal, set_up }: Begun): string[] {
   const now = setUpOf(top, journal);
-  return [...new Set([...set_up.keys(), ...now.keys()])].filter((path) => set_up.get(path) !== now.get(path));
+  const differ = (path: string) => set_up.get(path) !== now.get(path);
+  return [...new Set([...set_up.keys(), ...now.keys()])].filter(
+    // Written by us, then cut before its commit, the item is as we would write it again (KN-27).
+    (path) => differ(path) && !(path === TEST_ITEM && isItemWritten({ top, journal })),
+  );
+}
+
+/** The item of the test command that this work found and tried, or nothing. */
+export function itemOfWork({ top, journal }: Pick<Begun, "top" | "journal">) {
+  const { lines } = journal.read();
+  const state = stateAfter(lines);
+  const found = state?.accepted["test-command"];
+  if (!state || !found || !isShown(state)) return null;
+  const { from } = Object(found.result["fields"]);
+  const { at = "" } = lines.find((one) => one.kind === "accepted" && one.launch === found.launch) ?? {};
+  return testItem(top, state.created.settings.test, journal.clean(String(from)), at);
+}
+
+function isItemWritten(begun: Pick<Begun, "top" | "journal">): boolean {
+  const item = itemOfWork(begun);
+  return item !== null && item.old === item.text;
 }
 
 const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");

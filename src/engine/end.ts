@@ -11,10 +11,11 @@ import {
   type Run,
   type State,
   stateAfter,
+  TEST_ITEM,
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { write } from "../files/index.ts";
+import { remove, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
 import { closingMessage, commitMessage, markOf, pageOfWave, pagesOf } from "../report/index.ts";
 import {
@@ -23,6 +24,8 @@ import {
   type Committed,
   changedSince,
   commit,
+  follows,
+  isUncommitted,
   kept,
   madeSince,
   position,
@@ -37,6 +40,7 @@ import {
   branchOf,
   CHANGES,
   forgetRestore,
+  itemOfWork,
   keepSetUp,
   LONGEST_WORDS,
   movedSince,
@@ -249,18 +253,45 @@ async function toKeep(begun: Begun): Promise<string[]> {
   return (await kept(begun.top)).filter((path) => !wrong.includes(path));
 }
 
+/** The test command found by this work, and tried, goes in a commit that is made anyway (KN-27). */
+async function keptTest(begun: Begun) {
+  const item = itemOfWork(begun);
+  if (!item || setUpChanged(begun).includes(TEST_ITEM)) return { paths: [], undo: () => Promise.resolve() };
+  if (item.old !== item.text) write(item.path, item.text);
+  holdItem(begun);
+  return {
+    paths: (await isUncommitted(begun.top, TEST_ITEM)) ? [TEST_ITEM] : [],
+    /** Without its commit, it would stop the next start, or be nobody's. */
+    async undo() {
+      if (item.old !== undefined && item.old !== item.text) write(item.path, item.old);
+      else if (!(await follows(begun.top, TEST_ITEM))) remove(item.path);
+      holdItem(begun);
+    },
+  };
+}
+
+/** Ours, and not a change of the set-up files. */
+function holdItem(begun: Begun): void {
+  const now = setUpOf(begun.top, begun.journal).get(TEST_ITEM);
+  if (now) begun.set_up.set(TEST_ITEM, now);
+  else begun.set_up.delete(TEST_ITEM);
+  keepSetUp(begun);
+}
+
 async function commitWith(
   begun: Begun,
   paths: readonly string[],
   { message, ...how }: { verified: string; message: string; mark: string },
 ) {
   const { top, journal } = begun;
-  const ours = await toKeep(begun);
+  const item = await keptTest(begun);
+  const ours = [...(await toKeep(begun)), ...item.paths];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
   if ("commit" in made) await afterCommit(begun, ours);
+  else await item.undo();
   journal.putBack();
   return made;
 }

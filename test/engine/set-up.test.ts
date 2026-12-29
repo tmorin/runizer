@@ -9,6 +9,11 @@ import { setUpChanged, setUpOf } from "../../src/engine/compare.ts";
 const KEPT = ".runizer/waves/20261222-total-91bd";
 const CASES: [string, (write: (path: string) => void, top: string) => void, string[]][] = [
   ["the settings of Runizer (S-69)", (write) => write(".runizer/settings.yaml"), [".runizer/settings.yaml"]],
+  [
+    "the test command that is kept, which the next start runs",
+    (write) => write("docs/knowledge/operational/test-command.md"),
+    ["docs/knowledge/operational/test-command.md"],
+  ],
   ["a new file", (write) => write(".mcp.json"), [".mcp.json"]],
   ["a work before", (write) => write(".runizer/waves/x/result.md"), [".runizer/waves/x/result.md"]],
   [
@@ -37,7 +42,8 @@ for (const [what, act, expected] of CASES)
     };
     write(".claude/local.json");
     write(".runizer/settings.yaml", "profile: LOW\n");
-    const journal = { kept: join(top, KEPT) } as Parameters<typeof setUpOf>[1];
+    const lines = { kept: join(top, KEPT), read: () => ({ lines: [] }) };
+    const journal = lines as unknown as Parameters<typeof setUpOf>[1];
     const begun = { top, journal, set_up: setUpOf(top, journal) };
     act(write, top);
     assert.deepEqual(setUpChanged(begun as Parameters<typeof setUpChanged>[0]).sort(), expected);

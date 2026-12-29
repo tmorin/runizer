@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { hook } from "../tools/ends.ts";
 import { Project, SETTINGS } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, verdict, work } from "../tools/results.ts";
 import { command, PASSED as pass, REFUSAL as refusal, SEARCHED, SUITE } from "../tools/search.ts";
@@ -161,23 +162,102 @@ test("CG-1A a command that does not do what was said of it goes back to its auth
   assert.match(run.stdout, /P3/);
 });
 
-test("CG-B7 what was found is shown before it is run, and its lines, once in the settings, spare the next work the search", (t) => {
+test("KN-27 KN-03 CG-A0 the command found is kept with the work, read and tried by the next one, and replaced when it fails @common", (t) => {
   const project = untold(t);
+  const item = "docs/knowledge/operational/test-command.md";
   const left_out = [{ suite: "the browser", why: "none here" }];
-  project.agentsAnswer({ result: command({ left_out }) }, { result: pass }, { result: needs() });
-  const { stdout } = project.toTheEnd("--run", "x");
-  assert.ok(stdout.indexOf("tests found: node --test") > 0);
-  assert.ok(stdout.indexOf("tests found: node --test") < stdout.indexOf("tests: all"));
-  const lines = /in `\.runizer\/settings\.yaml`;.*\n+((?: {4}.*\n)+)/.exec(stdout)?.[1] ?? "";
-  const said = page(project);
-  assert.ok(said.includes(lines.trimEnd()));
-  assert.match(said, /\*\*Left out:\*\* the browser\. none here/);
-  project.write(".runizer/settings.yaml", `profile: LOW\n${lines.replace(/^ {4}/gm, "")}`);
+  const searching = () => [{ result: command({ left_out }) }, { result: pass }, ...ALL_WELL];
+  // Each work starts from `main`, with the item of the one before, and nothing of its change.
+  const work = (...told: Parameters<Project["agentsAnswer"]>) => {
+    project.agentsAnswer(...told);
+    const { stdout } = project.toTheEnd("--run", "x");
+    const [first = ""] = project.launches().map((one) => one.brief);
+    const branch = project.git("branch", "--show-current");
+    const said = page(project);
+    project.git("switch", "-q", "main");
+    return { stdout, first, branch, said };
+  };
+  const bring = (from: string) => project.git("checkout", "-q", from, "--", item);
+
+  const one = work(...searching());
+  assert.ok(one.stdout.indexOf("tests found: node --test") > 0);
+  assert.ok(one.stdout.indexOf("tests found: node --test") < one.stdout.indexOf("tests: all"));
+  assert.match(one.said, /\*\*Left out:\*\* the browser\. none here/);
+  bring(one.branch);
+  assert.match(project.read(item), /x-runizer-test:\n {2}- run: node --test[\s\S]*Found in: package\.json/);
+  project.write(item, project.read(item).replace("type: Fact", "type: Fact\nx-mine: 1"));
   project.commit();
-  project.agentsAnswer({ result: needs() });
-  const next = project.runizer("start", "--run", "x");
-  assert.doesNotMatch(project.launches()[0]?.brief ?? "", /Before any work/);
-  assert.doesNotMatch(next.stdout, /look for the test command again/);
+
+  const two = work(...ALL_WELL);
+  assert.match(two.stdout, /as kept in docs\/knowledge/);
+  assert.doesNotMatch(two.first, /Before any work/);
+  assert.equal(project.git("diff", "main", two.branch, "--", item), "");
+
+  project.write(item, project.read(item).replace(/run: node/, "run: nowhere; node"));
+  project.write(
+    item,
+    project.read(item).replace(/one: "?node/, (found) => found.replace("node", "nowhere; node")),
+  );
+  project.write(item, project.read(item).replace("report: junit.xml", "report: gone.xml"));
+  project.write(".gitignore", "junit.xml\ngone.xml\n");
+  project.commit();
+  const three = work(...searching());
+  assert.match(three.stdout, /the test command, again:/);
+  assert.match(three.first, /its try by the script said/);
+  bring(three.branch);
+  assert.match(project.read(item), /x-mine: 1[\s\S]*report: junit\.xml/);
+});
+
+test("CG-A0 a command kept whose result file git does not ignore is not run: it is looked for", (t) => {
+  const project = untold(t);
+  const kept = `{run: ${SUITE}, in: ., one: "${SUITE} {test}", report: package.xml}`;
+  project.write("docs/knowledge/operational/test-command.md", `---\nx-runizer-test:\n  - ${kept}\n---\n`);
+  project.commit();
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /tests {7}not known: looked for first/);
+});
+
+const ITEM = "docs/knowledge/operational/test-command.md";
+const itemWith = (run: string, report = "junit.xml") =>
+  `---\nx-runizer-test:\n  - {run: "${run}", in: ., one: "${SEARCHED.one}", report: ${report}}\n---\n`;
+const found = () => [{ result: command() }, { result: pass }, ...ALL_WELL];
+
+test("KN-27 CG-1A an item that git does not follow, forged by an agent perhaps, is not run", (t) => {
+  const project = untold(t);
+  project.write(ITEM, itemWith("touch forged; true"));
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /tests {7}not known: looked for first/);
+  assert.equal(project.has("forged"), false);
+});
+
+test("KN-27 EN-35 killed during the commit, the item written is ours: it goes in the commit", (t) => {
+  const project = untold(t);
+  const kill = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
+  hook(project, "pre-commit", `test -e .git/once || { touch .git/once; ${kill}; exit 1; }`);
+  project.agentsAnswer(...found());
+  project.runizer("start", "--run", "x");
+  assert.match(project.runizer("start").stdout, /Done\.\nOne commit/);
+  assert.match(project.git("show", "--name-only", "--format=", "HEAD"), new RegExp(ITEM));
+  assert.equal(project.status(), "");
+});
+
+test("KN-27 CG-83 a refused commit leaves no item behind, and nothing is paused for it", (t) => {
+  const project = untold(t);
+  hook(project, "pre-commit", "exit 1");
+  project.agentsAnswer(...found());
+  const { stdout } = project.toTheEnd("--run", "x");
+  assert.match(stdout, /refuses the commit/);
+  assert.doesNotMatch(stdout, /set-up files changed/);
+  assert.equal(project.has(ITEM), false);
+});
+
+test("EN-39 a command kept that rewrites a file of the project is looked for again", (t) => {
+  const project = untold(t);
+  project.write("src/other.js", "");
+  project.write(ITEM, itemWith(`echo x > src/other.js; ${SEARCHED.run}`));
+  project.commit();
+  project.agentsAnswer(...found());
+  assert.match(project.runizer("start", "--run", "x").stdout, /the test command, again:.*src\/other\.js/);
 });
 
 test("EN-39 CG-1A a command found by an agent that rewrites a file of the project goes back to its author", (t) => {

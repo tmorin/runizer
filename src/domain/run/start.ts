@@ -30,6 +30,7 @@ export interface Seen {
   readonly out_of_reach: readonly string[];
   readonly settings: SettingsRead | null;
   readonly settings_problems: readonly Problem[];
+  readonly test_remembered?: boolean;
   readonly harnesses: readonly Harness[];
   readonly known_harnesses: readonly string[];
   /** A wave or a run that is not over in this folder: its name, and where it is. */
@@ -116,6 +117,7 @@ export function acceptStart(
     title,
     need: asked.need,
     settings: seen.settings,
+    ...(seen.test_remembered ? { test_remembered: true as const } : {}),
     harness: harness.name,
     harness_version: harness.version,
     models: { ...harness.models, ...seen.settings.models[harness.name] },

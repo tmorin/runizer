@@ -178,10 +178,11 @@ title: How the tests are run
 description: Read before running the tests.
 generated: {by: runizer/0.5.0, at: 2026-12-29T10:00:00.000Z}
 sources:
-  - {resource: "repo:.github/workflows/ci.yml", x-runizer-quote: "npm test"}
+  - {resource: "command:npm test", x-runizer-in: ., x-runizer-harmless: true}
 x-runizer-test:
   - {run: npm test, in: ., one: "npm test -- --test-name-pattern={test}", report: build/junit.xml}
 ---
+Found in: the jobs of `.github/workflows/ci.yml`
 ```
 
 **A source** has the same keys in the results of agents and in knowledge, where those that OKF does not know begin with `x-runizer-`:

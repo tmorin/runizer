@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmodSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { madeSince } from "../../src/workspace/commit.ts";
 import { commit, look, position, takePoint, unstage } from "../../src/workspace/index.ts";
 import { namesIn } from "../../src/workspace/point.ts";
 import { Project } from "../tools/project.ts";
@@ -30,6 +31,16 @@ exit 0
   const { LC_ALL } = process.env;
   assert.equal(project.read(".git/seen"), `src/total.js\n${LC_ALL ? `LC_ALL=${LC_ALL}\n` : ""}`);
   assert.equal(project.git("show", "--name-only", "--format="), "src/*.txt\nsrc/total.js");
+});
+
+test("KN-27 EN-35 the item of the test command in a commit found after a stop is ours, not a hook's", async (t) => {
+  const project = new Project(t);
+  const from = (await position(project.top)).commit ?? "";
+  project.write("docs/knowledge/operational/test-command.md", "kept");
+  project.git("add", "-A");
+  project.git("commit", "-qm", "a closing\n\nRunizer: x closing");
+  const found = await madeSince(project.top, from, [], { verified: "", mark: "Runizer: x closing" });
+  assert.deepEqual(found?.made, { commit: (await position(project.top)).commit });
 });
 
 test("somebody else holds the index for a moment: git is asked again", async (t) => {

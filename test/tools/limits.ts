@@ -7,7 +7,7 @@ const DOCUMENT = "docs/dev/dev-01-c4.md";
 /** Packages, and modules of Node, by the pieces that may use them. `*`: every piece that is not pure. */
 const OUTSIDE: Record<string, readonly string[]> = {
   commander: ["cli"],
-  yaml: ["settings"],
+  yaml: ["settings", "knowledge"],
   zod: ["domain", "settings", "journal", "adapter"],
   "node:path": ["*"],
   "node:crypto": ["files", "process"],

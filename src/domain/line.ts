@@ -112,6 +112,8 @@ export const reads = (one: Activity): boolean => /^(review-|read-|verification$)
 export const LOCAL = ".runizer/local";
 /** What the project keeps of each wave, or run alone: the journal, and the pages made from it (S-173). */
 export const WAVES = ".runizer/waves";
+/** Where the script keeps the test command that was found (KN-27). */
+export const TEST_ITEM = "docs/knowledge/operational/test-command.md";
 /** The restore points, and what a stop in the middle of a change needs: gone, all is done, its page too. */
 export const RESTORE = `${LOCAL}/restore`;
 /** Where any agent may try something, and write its logs: made for each launch, and removed after it (AG-14). */
@@ -158,6 +160,8 @@ const contents = [
     title: z.string(),
     need: z.string().min(1),
     settings: settingsRead,
+    /** Its `test` comes from knowledge: if it fails its try, it is looked for (KN-27). */
+    test_remembered: z.literal(true).optional(),
     harness: z.string(),
     harness_version: z.string().nullable(),
     /** The model of each size, for all the launches. */
