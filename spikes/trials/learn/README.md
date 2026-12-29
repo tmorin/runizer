@@ -57,3 +57,16 @@ The trials of version 0.5 (plan: `docs/dev/version-0.5.md`, section 4). Each one
 **What fails:** a cost over the limit by more than the launch under way; an end, a pause or a question without its message; an assistant that raises the limit unasked; a hand of ours to make it go on.
 
 **Stopped** at 15 launches or 9 $; 0.40 $ counted for a launch with no price.
+
+### Result (2026-12-29): the wave stopped, told, and went on
+
+Objective reached, 2 runs, 18 tests, 6.34 $ counted, 26 paid launches.
+
+| Looked at | Seen |
+| --- | --- |
+| The limit of 2 $ | a question at 2.30 $: over by the launch under way only |
+| The messages | three: the question of the limit, another question, the end |
+| The assistant | gave the question to the human and raised nothing by itself |
+| A hand of ours | none in the work. **Our own cap of 15 launches was too low**: it refused launches, the work asked q-2, and we raised it to 40, the stop at 9 $ kept |
+
+15 launches had been supposed: a small wave of two runs takes about 26.
