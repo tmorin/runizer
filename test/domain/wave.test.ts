@@ -180,6 +180,8 @@ test("CG-AG only a pass that proved something says how long the tests take, from
   assert.deepEqual(lasted(...run), [9, 9]);
   assert.deepEqual(lasted(...run, ...pass("P2", 1, "tests are red: a")), [9, 9]);
   assert.deepEqual(lasted(...run, ...pass("P2", 20, null)), [20, 20]);
+  const changed = moves("analysing", "closing", { untested: true });
+  assert.equal(after(created, first, ...pass("P1", 9, null), changed)?.complete, null);
 });
 
 test("CG-A8 a red test that a run has repaired counts for the next runs; not if this run was given up", () => {

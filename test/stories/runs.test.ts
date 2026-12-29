@@ -44,11 +44,11 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   assert.equal(project.git("status", "--porcelain"), "");
   assert.equal(project.held(), null);
 
-  // All the tests once at the start, then for each run, which begins with what the one before showed, then at the end.
+  // All the tests once at the start, then for each run, which begins with what the one before showed. The closing tests nothing again.
   const passes = lines(project, "tests-started");
   assert.deepEqual(
     passes.map((one) => `${one["tests"]} ${one["scope"]}`),
-    [...["P1 complete", "P2 sample", "P3 complete", "P4 complete", "P5 complete", "P6 complete"]],
+    [...["P1 complete", "P2 sample", "P3 complete", "P4 complete", "P5 complete"]],
   );
   assert.deepEqual(
     lines(project, "launch-started").map((one) => one["launch"]),

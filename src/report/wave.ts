@@ -8,6 +8,7 @@ import {
   missing,
   type Named,
   notMade,
+  passOf,
   type Results,
   type Run,
   reached,
@@ -73,6 +74,8 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     ),
   ];
   const [end, why] = endOf(wave);
+  // Before its closing, the wave keeps what its last run done showed.
+  const kept = (["closing", "closed"].includes(wave.state) ? wave.complete : null) ?? passOf(wave);
   return [
     `# ${told(created.title)}`,
     `**${end}** ${told(why)}`.trim(),
@@ -90,7 +93,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       C.map((one) => criterion(one, all, wave, made, lines)),
     ),
     ...section("Not proven by a test, in the runs done", notProven(made)),
-    ...section("Time of the tests", [timeSaid(lines) ?? []].flat()),
+    ...section("Time of the tests", [timeSaid(lines, undefined, kept?.tests) ?? []].flat()),
     ...section(
       "To try by hand",
       (all.observation?.fields.to_try ?? []).map((one) => `- ${told(one)}`),

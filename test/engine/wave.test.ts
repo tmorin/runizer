@@ -250,7 +250,7 @@ const refuses = (on: string): Told => {
   return { result: { ...EXAMPLES["review-observation"], statements: [{ ...found, on }] } };
 };
 
-test("WV-90 SC-11 a run is done and its criterion is false: the objective is partly reached", () => {
+test("CG-A4 WV-90 SC-11 the closing runs no test, and sees in the last pass that a criterion is false", () => {
   const [asked, wrote, read] = run("three");
   // The last run takes away the test of the first one, and its reader sees nothing.
   const files = { ...wrote.files, "test/one.test.js": null };
@@ -259,6 +259,10 @@ test("WV-90 SC-11 a run is done and its criterion is false: the objective is par
     ...[asked, { ...wrote, files }, read, C2("no"), { result: PASS }],
   );
   assert.match(played.said, /^Closed, objective partly reached: C1 confirmed; not true: C4, C2$/m);
+  assert.equal(
+    played.lines.filter((one) => one.kind === "tests-started" && one.scope === "complete").length,
+    4,
+  );
   assert.match(pageOf(played), /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/);
 });
 
@@ -353,4 +357,11 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
   );
   // The page of a run begins with what it promised.
   assert.match(pageOf(played, "runs/r01/result"), /proof\n\n- \*\*C4\. .*\n {2}- K1\. /);
+});
+
+test("CG-AH the time of the tests of a wave ends on the pass that it keeps, not on that of work put back", () => {
+  const [asked, wrote] = run("two");
+  const back = { result: { ...verdict(), outcome: "handed-back", reason: "no eyes", statements: [] } };
+  const played = wave(...steps(C2_READ), ...run("one"), asked, wrote, back, { result: ASK });
+  assert.match(pageOf(played), /^All the tests: .*; 1 name more\.$/m);
 });

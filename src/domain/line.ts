@@ -139,6 +139,8 @@ const state = z.strictObject({
    * or when a wave closes. */
   run: runName.optional(),
   commit: z.string().optional(),
+  /** Of a wave that closes: its files are not those of its last complete pass (CG-A4). */
+  untested: z.literal(true).optional(),
   from: anyState,
   to: anyState,
   phase: phase.optional(),

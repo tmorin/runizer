@@ -56,8 +56,9 @@ export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =
     )
     .join("");
 
-/** All the tests, from the start of the work, or of this run, to the last good complete pass (CG-AH). */
-export function timeSaid(lines: readonly Line[], run?: Run): string | null {
+/** All the tests, from the start of the work, or of this run, to the last good complete pass (CG-AH). `kept`: the pass
+ * that a wave keeps, as one made later may be on work that was put back. */
+export function timeSaid(lines: readonly Line[], run?: Run, kept?: string): string | null {
   const complete = lines.flatMap((one) =>
     one.kind === "tests-started" && one.scope === "complete" ? [one.tests] : [],
   );
@@ -71,7 +72,8 @@ export function timeSaid(lines: readonly Line[], run?: Run): string | null {
       : [],
   );
   // A pass that sets the list is the first of a test command: two commands are not compared.
-  const [first, last] = [good.findLast((one) => one.known) ?? good[0], good.at(-1)];
+  const first = good.findLast((one) => one.known) ?? good[0];
+  const last = good.find((one) => one.tests === kept) ?? good.at(-1);
   if (!first || !last || first === last) return null;
   // Its duration is that of two runs, for the suites that had red tests (CG-A7).
   const twice = (first.known?.red.length ?? 0) + (first.known?.unstable.length ?? 0) > 0;

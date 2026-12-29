@@ -123,6 +123,7 @@ export {
   linesOf,
   missing,
   moving,
+  passOf,
   pausedBy,
   reviewOf,
   type State,

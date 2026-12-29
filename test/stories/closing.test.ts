@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { page } from "../tools/ends.ts";
+import { hook, page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ASK } from "../tools/results.ts";
 import { C2_READ, END, ONLY, observed, PASS, roadmap, run, SHORT, steps } from "../tools/wave.ts";
@@ -80,6 +80,8 @@ test("WV-90 CG-24 a test goes elsewhere, or sets up a harness, during the last p
     const project = new Project(t);
     const files = { ...wrote.files, "test/three.test.js": last(command) };
     project.agentsAnswer(...SHORT, asked, { ...wrote, files }, verified, ...END);
+    // A file written after the run: the closing tests again (CG-A4).
+    hook(project, "post-commit", "echo later > later.txt");
     const { stdout } = project.wave();
     assert.match(stdout, expected, what);
     assert.equal(closing(project).length, 0, what);

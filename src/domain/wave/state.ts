@@ -196,15 +196,15 @@ export function stopsHere(lines: readonly Line[]): number {
 
 /** The files are as it left them: those of a run given up are not there any more. */
 const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done");
+/** What the last pass showed on the files as the wave left them. */
+export const passOf = (wave: Wave) => (lastDone(wave) ?? wave).complete;
 
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
   const { created, accepted, replaced, runs, launches, questions, passes, sample, lasted_ms } = wave;
   const { limit, spent, priced } = wave;
-  // What the last pass showed on the files as they are.
-  const from = lastDone(wave) ?? wave;
-  const { complete } = from;
-  const known = stillKnown(from);
+  const complete = passOf(wave);
+  const known = stillKnown(lastDone(wave) ?? wave);
   const { main } = created.repositories;
   const last = runs.at(-1);
   const taken = runs.some((one) => one.within?.run === line.run);
@@ -300,7 +300,8 @@ function evolveWave(before: Wave, line: Line): Wave {
 }
 
 /** Out of the steps, then to the closing, which may be done again for its reader, then to the end. */
-function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<"state">): Wave {
+function further(wave: Wave, line: LineOf<"state">): Wave {
+  const { from, to, subject, why, result, commit, untested } = line;
   if (from === "closing")
     return to === "closing" ? backTo(wave, "observation") : { ...wave, state: to, result };
   const now = {
@@ -320,9 +321,8 @@ function further(wave: Wave, { from, to, subject, why, result, commit }: LineOf<
     readings: 0,
     earlier: {},
   };
-  // Something was committed since the pass of the start: it says nothing any more (CG-8B).
   const known = stillKnown(lastDone(wave) ?? wave);
-  return { ...now, ...over, known, complete: wave.runs.some((one) => one.committed) ? null : wave.complete };
+  return { ...now, ...over, known, complete: untested ? null : passOf(wave) };
 }
 
 /** The step does not pass: a fresh agent is asked. */

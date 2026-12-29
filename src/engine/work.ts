@@ -64,6 +64,7 @@ import {
   newlyRed,
   ofPart,
   type Part,
+  passOf,
   pausedBy,
   plannedFiles,
   type Question,
@@ -335,7 +336,9 @@ async function doWrite({ top, journal }: Begun, state: State, line: LineContent)
     return;
   }
   const { commit } = await position(top);
-  journal.add({ ...line, ...(commit ? { commit } : {}) });
+  const pass = state.what === "wave" ? passOf(state) : null;
+  const untested = pass && (await changedSince(top, pass.files)).length > 0;
+  journal.add({ ...line, ...(commit ? { commit } : {}), ...(untested ? { untested } : {}) });
 }
 
 function asRun(state: State): Run {
