@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.5
 type: plan
-status: proposed
+status: accepted
 concern: In which small changes does Runizer last a night and keep what it learnt, and what is left out until it is missed?
 ---
 
