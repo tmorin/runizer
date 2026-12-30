@@ -2,7 +2,6 @@
 import { join, relative } from "node:path";
 import {
   endedWell,
-  KNOWLEDGE,
   type Line,
   type LineContent,
   type LineOf,
@@ -66,7 +65,7 @@ import {
   setUpOf,
 } from "./compare.ts";
 import { makeIndex } from "./knowledge.ts";
-import { dropLearnt, learntPaths } from "./learn.ts";
+import { dropLearnt, learntPaths, writtenBy } from "./learn.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -147,7 +146,7 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
   if (await pausedAway(begun, run)) return;
   // The tests have told theirs; what is left comes from somebody else (CG-88).
   const said = journal.read().lines.flatMap((one) => (one.kind === "foreign-change" ? one.files : []));
-  const ours = (learnt?.applied ?? []).map((one) => `${KNOWLEDGE}/${one.item}.md`);
+  const ours = writtenBy(learnt);
   const more = (changed ? await others(top, changed) : [])
     .map((one) => one.path)
     .filter((path) => !said.includes(path) && !ours.includes(path));
@@ -277,7 +276,8 @@ export async function findCommit(
   // A closing has no file to compare with.
   const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
-  const found = await madeSince(top, from, paths, { verified, mark, keeps: keepsTried(begun) });
+  const learnt = writtenBy(work.what === "run" ? work.learnt : null);
+  const found = await madeSince(top, from, paths, { verified, learnt, mark, keeps: keepsTried(begun) });
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
   await afterCommit(begun, found.ours, (await position(top)).branch === branchOf(work));

@@ -38,6 +38,7 @@ import {
   namesFollowed,
   removedByHand,
   takePoint,
+  unchangedSince,
   uncommitted,
 } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
@@ -94,7 +95,7 @@ export async function worldOf({ top, journal }: Reading, run: Run, results: Resu
       const asked = answersIn(lines).find((one) => one.opened.question === name);
       return asked ? decided(asked) : undefined;
     },
-    changed: (run.changed?.files ?? []).map((one) => one.path),
+    since_start: await unchangedSince(top, run.created.repositories.main.commit),
     tested: new Map(
       complete && complete.kind === "tests-ended"
         ? run.created.settings.test.map((one) => [
@@ -183,6 +184,10 @@ export async function unwrite(top: string, applied: Changed["applied"]): Promise
     else write(place.path, held);
   }
 }
+
+/** The files of knowledge that the run wrote, or removed. */
+export const writtenBy = (learnt: Changed | null): string[] =>
+  (learnt?.applied ?? []).map(({ item }) => pathOf(item));
 
 /** The files of knowledge as the script left them, and that are still so: they go in the commit. */
 export const learntPaths = (top: string, { applied }: Pick<Changed, "applied">): string[] =>

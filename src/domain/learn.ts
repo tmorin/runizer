@@ -68,8 +68,8 @@ export interface World {
   readonly textOf: (path: string) => string | undefined;
   readonly need: string;
   readonly answerOf: (question: string) => string | undefined;
-  /** Files that this run changed: a document among them is the word of an agent, and proves no intention (KN-22). */
-  readonly changed: readonly string[];
+  /** The files that the starting commit holds as they are now: another document may be the word of an agent (KN-12). */
+  readonly since_start: ReadonlySet<string>;
   /** The commands of the tests, and what the last pass said (KN-12). */
   readonly tested: ReadonlyMap<string, { readonly exit: number | null; readonly words: string }>;
 }
@@ -123,13 +123,13 @@ function evidence(family: string, all: z.infer<typeof sources>, world: World): s
     const path = fileOf(resource);
     if (family === "architecture") return path !== undefined;
     const document = inside(path ?? "") ?? "";
-    return resource.startsWith("human") || (DOCUMENT.test(document) && !world.changed.includes(document));
+    return resource.startsWith("human") || (DOCUMENT.test(document) && world.since_start.has(document));
   });
   return said
     ? null
     : {
         domain:
-          "the domain is proved by the words of the human or a document that this run did not change, never by the code alone (say what the code does, its intention unknown, in the architecture)",
+          "the domain is proved by the words of the human or a document that the starting commit holds as it is now, never by the code alone (say what the code does, its intention unknown, in the architecture)",
         architecture: "the architecture is proved by a file, its passage quoted",
         operational: "the operation is proved by a command, its exit code and its words",
       }[family as (typeof FAMILIES)[number]];

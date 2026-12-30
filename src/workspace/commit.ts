@@ -1,7 +1,7 @@
 // The commit of a run: these files, and no other, whatever is staged (RN-72).
 
 import { join } from "node:path";
-import { KNOWLEDGE, TEST_ITEM } from "../domain/index.ts";
+import { INDEX, TEST_ITEM } from "../domain/index.ts";
 import { read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, words } from "./git.ts";
@@ -100,13 +100,18 @@ const touchedBy = async (top: string, commit: string): Promise<string[]> =>
 /**
  * After a stop, the commit of this mark is looked for since `from` (CG-84, EN-35): nothing if it was not made. The
  * commit itself is compared with what was verified, unless others were made on it: the folder is not looked at, and
- * nothing is checked out.
+ * nothing is checked out. Of the items of knowledge, those that the run learnt are ours; any other one comes from a hook.
  */
 export async function madeSince(
   top: string,
   from: string,
   paths: readonly string[],
-  { verified, mark, keeps }: { verified: Point; mark: string; keeps: Keeps },
+  {
+    verified,
+    learnt,
+    mark,
+    keeps,
+  }: { verified: Point; learnt: readonly string[]; mark: string; keeps: Keeps },
 ): Promise<{ made: Extract<Committed, { commit: string }>; ours: string[] } | null> {
   const { commit: now } = await position(top);
   if (now === null || now === from) return null;
@@ -115,7 +120,7 @@ export async function madeSince(
     return all.out.split("\n").includes(mark) ? { made: { commit: now }, ours: [] } : null;
   }
   const touched = await touchedBy(top, now);
-  const ours = touched.filter((path) => isOurs(path) || path.startsWith(`${KNOWLEDGE}/`));
+  const ours = touched.filter((path) => isOurs(path) || [INDEX, TEST_ITEM, ...learnt].includes(path));
   const made = entries(await done(top, ["ls-tree", "-r", "-z", "HEAD"]), paths);
   const wanted = await committedAs(top, verified, paths);
   const other = [

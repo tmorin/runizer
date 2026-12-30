@@ -28,6 +28,7 @@ export {
   look,
   type Project,
   removedByHand,
+  unchangedSince,
   uncommitted,
   unseenSince,
 } from "./look.ts";

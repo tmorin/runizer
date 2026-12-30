@@ -86,3 +86,5 @@ By default, the specification stands. One requirement and one guide only, correc
 4. The trial comes after change 3: about 3 $, stopped at 4 $.
 
 **Made with change 1, accepted (S-201):** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given).
+
+**Added with the fixes of change 3, not yet accepted:** KN-12, a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since.

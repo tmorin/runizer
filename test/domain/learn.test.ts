@@ -39,7 +39,7 @@ const world: World = {
     path === "a.md" || path === "new.md" || path === "a.js" ? "Refund within\n14 days." : undefined,
   need: "refunds are allowed",
   answerOf: () => undefined,
-  changed: ["new.md"],
+  since_start: new Set(["a.md", "a.js"]),
   tested: new Map([["npm test", { exit: 0, words: "2 passed" }]]),
 };
 const quoted = (resource: string, more: object = {}) => [
@@ -69,7 +69,7 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
         sources: [{ resource: "command:npm test", exit: 0, output: "9 passed" }],
       }),
     ],
-    [/did not change/, add({ sources: quoted("document:./new.md") })],
+    [/starting commit/, add({ sources: quoted("document:./new.md") })],
     [/words are not in/, add({ sources: [{ resource: "document:a.md", quote: "30 days" }] })],
     [/human did not say/, add({ sources: quoted("human") })],
     [/cannot be evidence/, add({ sources: quoted("repo:../a.md") })],

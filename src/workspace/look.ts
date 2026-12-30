@@ -177,6 +177,19 @@ export async function hideLocal(top: string): Promise<void> {
   append(file, `${text === "" || text.endsWith("\n") ? "" : "\n"}${line}\n`);
 }
 
+/** The files that this commit holds, and that are still the same on disk. Not a link: what it leads to may have changed. */
+export async function unchangedSince(top: string, commit: string): Promise<ReadonlySet<string>> {
+  const those = async (...args: string[]) => (await said(top, ...args)).split("\0").filter(Boolean);
+  const held = new Set(
+    (await those("ls-tree", "-r", "-z", commit)).flatMap(
+      (one) => /^100\d+ blob \w+\t([\s\S]+)$/.exec(one)?.[1] ?? [],
+    ),
+  );
+  for (const path of await those("diff", "--no-renames", "--name-only", "-z", commit, "--"))
+    held.delete(path);
+  return held;
+}
+
 /** A file as the last commit holds it, or nothing. */
 export async function atHead(top: string, path: string): Promise<string | undefined> {
   const held = await git(top, ["cat-file", "blob", `HEAD:${path}`]);
