@@ -17,7 +17,7 @@ For an assistant that runs this for somebody:
      branch of this folder alone.
   6. At the end, tell the human all that it says: the result, what is not proven, the page, and the
      lines to type or to paste. Do not run these lines yourself: the choice is theirs.
-     Nothing is pushed.
+     Nothing is pushed, unless the settings of the project say \`exit: push\`: the end says so.
   7. If it waits for an answer, give the human the question, its options and the advice, as they
      are. Never answer for them, and never raise a limit of cost on your own: at that question,
      the words are the new total in dollars that they give. Type their option, with their words:
