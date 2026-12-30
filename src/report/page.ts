@@ -234,7 +234,8 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
             ]
           : []),
       ];
-    return one.kind === "noted" ? [`- ${told(one.text)}`] : [];
+    // That of the origin is with the lines that keep the work.
+    return one.kind === "noted" && one.what !== "origin" ? [`- ${told(one.text)}`] : [];
   });
   const undone = lines.flatMap((one) =>
     one.kind === "changed" && one.undone
@@ -503,8 +504,27 @@ const toKeep = (main: Main, committed: boolean): string[] =>
         `    ${goingBack(main)} && git branch -d ${typed(main.branch)}`,
       ];
 
+/** What the origin holds that the work lacks, when it ends (WV-47): nothing is fetched. */
+export function originSaid({ created }: State, count: number, remote: string | null): string {
+  const { origin } = created.repositories.main;
+  const known = `Origin ${code(origin)}, as known on this machine:`;
+  if (count === 0) return `${known} no commit that this work lacks.`;
+  const lacks = `${known} ${count} ${count === 1 ? "commit" : "commits"} that this work lacks.`;
+  const first = remote ? ` Merge ${code(remote)} too: it holds commits that ${code(origin)} lacks.` : "";
+  const tests = created.settings.test.map(
+    (one) => `${code(one.run)}${one.in === "." ? "" : ` (in ${code(one.in)})`}`,
+  );
+  if (tests.length === 0) return `${lacks}${first}`;
+  return `${lacks}${first} Its tests ran without them; after the merge, run them again: ${tests.join(", ")}.`;
+}
+
 /** The lines to type, once all is over. Runizer types none of them. */
 export function afterwards(work: State, lines: readonly Line[]): string[] {
+  const origin = lines.findLast((one) => one.kind === "noted" && one.what === "origin");
+  const rows = toTypeAfter(work, lines);
+  return origin?.kind === "noted" ? [origin.text, ...(rows.length > 0 ? ["", ...rows] : [])] : rows;
+}
+function toTypeAfter(work: State, lines: readonly Line[]): string[] {
   const last = work.what === "wave" ? work.runs.at(-1) : work;
   const each = whatIsLeft(work);
   if (!isOver(work) || leavesNothing(work, lines) || (last && leavesFiles(last))) return each;

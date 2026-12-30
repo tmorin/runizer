@@ -73,9 +73,10 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
     /- r01\. .*\n {2}- Given up: .*enough.*\n {2}- for C4\n {2}- light\n(.*\n)*- r02\. (.*\n)*- r03\. The file opens in a table\n(.*\n)* {2}- after r02: its file\n/,
   );
   assert.deepEqual(
-    [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]),
+    // The time of one pass is said only if a test took a millisecond.
+    [...page.matchAll(/^## (.+)$/gm)].map((one) => one[1]).filter((one) => one !== "Time of the tests"),
     [
-      ...["What was asked", "What must be true at the end", "Time of the tests"],
+      ...["What was asked", "What must be true at the end"],
       ...["Why it was so when the work began", "The way chosen", "The runs, in order"],
       "Around the change, asked by nobody",
       "Refused on the way, and noted by the readers",
@@ -87,7 +88,7 @@ test("WV-02 WV-20 CG-02 CG-B7 a need goes through the five steps and their two r
       ],
       "Not seen when the work began, and why",
       "Facts",
-      "Time and tokens",
+      ...["Time and tokens", "To keep the work, or to drop it"],
     ],
   );
   assert.match(

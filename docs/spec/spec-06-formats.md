@@ -424,7 +424,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51); `text` | the page |
+| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

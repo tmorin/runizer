@@ -390,6 +390,7 @@ const contents = [
       "not-observed",
       "set-up-changed",
       "tests-gone",
+      "origin",
     ]),
     text: z.string(),
     /** Where the work of a run given up is: its reference in git, or a folder if it is not there (WV-51). */

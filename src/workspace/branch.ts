@@ -32,6 +32,34 @@ export async function position(top: string): Promise<Position> {
   };
 }
 
+/**
+ * How many commits of the origin, its local branch and the remote one as last fetched, the branch of a work lacks, or
+ * its `commit` before there is a branch; and the name of the remote one, if some of them are only there. Null if
+ * neither can be read.
+ */
+export async function lacked(
+  top: string,
+  origin: string,
+  branch: string,
+  commit: string,
+): Promise<{ readonly count: number; readonly remote: string | null } | null> {
+  const at = async (ref: string) =>
+    (await git(top, ["rev-parse", "-q", "--verify", `${ref}^{commit}`])).out.trim();
+  const [local = "", remote = ""] = await Promise.all([
+    at(`refs/heads/${origin}`),
+    at(`${origin}@{upstream}`),
+  ]);
+  const theirs = [local, remote].filter(Boolean);
+  if (theirs.length === 0) return null;
+  const mine = `^${(await at(`refs/heads/${branch}`)) || commit}`;
+  const counted = async (...from: string[]) => Number(await said(top, "rev-list", "--count", ...from, mine));
+  const only = local && remote && (await counted(remote, `^${local}`)) > 0;
+  return {
+    count: await counted(...theirs),
+    remote: only ? (await said(top, "rev-parse", "--abbrev-ref", `${origin}@{upstream}`)).trim() : null,
+  };
+}
+
 /** A merge that somebody has begun and not committed: no commit of ours can be made through it. */
 export const isMerging = async (top: string): Promise<boolean> =>
   (await git(top, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).exit === 0;

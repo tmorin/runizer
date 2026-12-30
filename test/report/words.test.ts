@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { statusOf } from "../../src/report/index.ts";
+import { originSaid, statusOf } from "../../src/report/index.ts";
 import { seconds, told } from "../../src/report/words.ts";
 import { exampleOf } from "../tools/lines.ts";
 
@@ -30,4 +30,15 @@ test("CG-91 a wave of which only the first line is written is said to be at its 
   const line = { n: 1, at: "2026-12-24T10:00:00.000Z", ...exampleOf("created"), what: "wave" as const };
   const said = statusOf({ id: line.id, lines: [line], works: false, defect: null, words: "" });
   assert.match(said, / stopped at its start\./);
+});
+
+test("WV-47 the origin: no test is claimed without a test command, and no command moves the next one", () => {
+  const said = (...suites: object[]) =>
+    originSaid(
+      { created: { repositories: { main: { origin: "main" } }, settings: { test: suites } } } as never,
+      1,
+      null,
+    );
+  assert.doesNotMatch(said(), /tests/);
+  assert.match(said({ run: "a", in: "web" }, { run: "b", in: "." }), /again: `a` \(in `web`\), `b`\.$/);
 });

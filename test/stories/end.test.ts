@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
+import { END, ONLY, SHORT } from "../tools/wave.ts";
 
 test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else @common", (t) => {
   const project = new Project(t);
@@ -289,4 +290,32 @@ test("CG-8B a file that git ignores is seen even with an old date, and long name
   );
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\./);
   assert.match(page(project), /L2: 31 files that git ignores/);
+});
+
+test("WV-47 WV-97 the end says how many commits of the origin the work lacks, none included, and fetches nothing", (t) => {
+  const still = new Project(t);
+  still.agentsAnswer(...ALL_WELL);
+  still.runizer("start", "--run", "x");
+  assert.match(page(still), /^Origin `main`, as known on this machine: no commit that this work lacks\.$/m);
+
+  // During a wave, somebody commits on the origin from another worktree; their remote, fetched, holds one commit more.
+  const project = new Project(t);
+  project.git("config", "remote.up.url", "nowhere");
+  project.git("config", "remote.up.fetch", "+refs/heads/*:refs/remotes/up/*");
+  project.git("config", "branch.main.remote", "up");
+  project.git("config", "branch.main.merge", "refs/heads/main");
+  hook(
+    project,
+    "post-commit",
+    `unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+[ -e .git/theirs ] && exit
+git worktree add -q .git/theirs main && git -C .git/theirs commit -q --allow-empty -m theirs
+git update-ref refs/remotes/up/main "$(git commit-tree -p main -m more 'main^{tree}')"`,
+  );
+  project.agentsAnswer(...SHORT, ...ONLY, ...END);
+  const { stdout } = project.wave();
+  const said =
+    /Origin `main`, as known on this machine: 2 commits that this work lacks\. Merge `up\/main` too: .* Its tests ran without them; after the merge, run them again: `node --test /;
+  assert.match(page(project, "wave"), said);
+  assert.match(stdout, said);
 });

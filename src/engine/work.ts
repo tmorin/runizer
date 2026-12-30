@@ -142,7 +142,16 @@ import {
   untaken,
   YOURS,
 } from "./compare.ts";
-import { commitAgain, doBegin, doCommit, doPutBack, everyPage, findCommit, finish } from "./end.ts";
+import {
+  commitAgain,
+  doBegin,
+  doCommit,
+  doPutBack,
+  everyPage,
+  findCommit,
+  finish,
+  sayOrigin,
+} from "./end.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
 /**
@@ -330,7 +339,15 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
 }
 
 /** The closing of a wave looks at the project where its last run left it: this place is kept (WV-90). */
-async function doWrite({ top, journal }: Begun, state: State, line: LineContent): Promise<void> {
+async function doWrite(begun: Begun, state: State, line: LineContent): Promise<void> {
+  const { top, journal } = begun;
+  // A work that ends without a commit: what it lacks of its origin is said before its last line.
+  const ends =
+    line.kind === "state" &&
+    (state.what === "wave"
+      ? line.to === "closed"
+      : !state.within && line.of === "run" && (line.to === "done" || line.to === "given-up"));
+  if (ends) await sayOrigin(begun, state);
   const closes = line.kind === "state" && state.state === "supervising" && line.to === "closing";
   if (!closes || (await movedSince(top, state))) {
     journal.add(line);

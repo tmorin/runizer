@@ -18,7 +18,7 @@ import {
 } from "../domain/index.ts";
 import { remove, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
-import { closingMessage, commitMessage, markOf, pageOfWave, pagesOf } from "../report/index.ts";
+import { closingMessage, commitMessage, markOf, originSaid, pageOfWave, pagesOf } from "../report/index.ts";
 import {
   between,
   type Change,
@@ -28,6 +28,7 @@ import {
   follows,
   isUncommitted,
   kept,
+  lacked,
   madeSince,
   position,
   putBack,
@@ -142,6 +143,8 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
     if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
       journal.add({ kind: "noted", what: "tests-gone", text });
   }
+  // A run of a wave has it said by its wave.
+  if (!run.within) await sayOrigin(begun, run);
   journal.add(line);
   await makeRun(begun, run, resultsOf);
 }
@@ -177,8 +180,19 @@ function saidOfRun({ journal }: Begun, made: Committed): void {
     );
 }
 
+/** Before the last pages; counted again after a stop, it is said once. */
+export async function sayOrigin({ top, journal }: Begun, work: State): Promise<void> {
+  const { origin, branch, commit } = work.created.repositories.main;
+  const found = await lacked(top, origin, branch, commit);
+  if (!found) return;
+  const text = originSaid(work, found.count, found.remote);
+  if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
+    journal.add({ kind: "noted", what: "origin", text });
+}
+
 /** The closing holds the folder of the wave, and nothing else (WV-95). Nothing blocks it (WV-91). */
 async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf: ResultsOf): Promise<void> {
+  await sayOrigin(begun, wave);
   begun.journal.add(line);
   writePages(begun, resultsOf);
   await makeWave(begun, wave);

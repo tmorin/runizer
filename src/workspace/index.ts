@@ -3,6 +3,7 @@ export {
   branchTaken,
   indexLock,
   isMerging,
+  lacked,
   markedCommit,
   onNewBranch,
   type Position,

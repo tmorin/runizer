@@ -32,7 +32,7 @@ import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
 export { messageOf } from "./message.ts";
-export { closingMessage, commitMessage, markOf, pagesOf } from "./page.ts";
+export { closingMessage, commitMessage, markOf, originSaid, pagesOf } from "./page.ts";
 export { readingsIn } from "./readings.ts";
 export { timeSaid } from "./suites.ts";
 export { pageOfWave } from "./wave.ts";
