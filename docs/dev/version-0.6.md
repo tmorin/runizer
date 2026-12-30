@@ -1,91 +1,110 @@
 ---
 id: PLAN-0.6
 type: plan
-status: accepted
-concern: What is the least that lets the harness of the human drive Runizer by MCP, and hear from it?
+status: draft
+concern: What is the least that lets the human follow a work on the screen?
 ---
 
-# Version 0.6, its next package: the MCP server
+# Version 0.6, its next package: to see
 
-The plan of WP-14 (`../roadmap.md`, section 4), a real need of the operator (S-195): the way between the harness that the human drives and Runizer. This file is removed once the version is finished.
+The plan of WP-20 (`../roadmap.md`, section 4), a real need of the operator (S-195): following a work on the screen. The package before, the MCP server (WP-14), is finished: `../../spikes/trials/first-use/README.md`, step 4. This file is removed once the version is finished.
 
-**At the end:** the human speaks to their assistant; it starts, follows, answers, pauses and closes a work by tools, without a shell, and it is woken when the work stops.
+**At the end:** the human sees one page that says whether they are awaited, what moves, what is proven, and what the work took. How it reaches them is question 1 of section 8.
 
-## 1. What was really seen
+## 1. What exists, and what is missing
 
-Read in the documentation of Claude Code, then tried on 2026-12-30 with the real 2.1.358, a simulated model and a server of 30 lines (0 $; both limits of time were made shorter).
+| The human asks | Today | Missing |
+| --- | --- | --- |
+| Am I awaited? What moves? | `status`, typed again each time; `start`, where the lines go by | a place that stays, and is up to date |
+| What is proven already? | `wave.md`, written again only when a run ends. Before the closing it says "not looked at yet" for each criterion | the states of CG-CA, during the work |
+| Where are the runs, the tasks, the rounds? | spread over the lines of `start` | one view |
 
-| Seen | So |
-| --- | --- |
-| **A call that lasts goes to the background** after 2 minutes, and **its result wakes the assistant** (tried) | MCP can tell the assistant, as the end of `start` does. `dev-05-interfaces.md`, section 5, says the contrary |
-| This is so in a conversation. In `claude -p`, only with `CLAUDE_AUTO_BACKGROUND_TASKS=1`: otherwise the call is waited for (read) | nothing to do: both serve |
-| On stdio, a call is cut after **30 minutes without a sign**, or about 28 hours in all (read). A sign of progress is asked for by Claude Code, and received (tried) | a sign is given, more often than that |
-| **The human may have set a shorter limit** (`MCP_TOOL_TIMEOUT`, or `timeout` of the server): it cuts the whole call, signs or not (read) | the text of `follow` and the instructions say what to do when it is cut; the README names this setting |
-| A command in the background is cut after 2 hours at most in the cloud and without a human (read). This limit is written for shell commands only | MCP should hold longer there: not tried |
-| The server is started in the folder of the project, and killed by a signal with the session (tried) | it needs no folder as an argument, and holds no work (S-92) |
-| The instructions of the server reach the model at the start (tried), up to 4,096 characters (read) | they hold what `--help` says to an assistant, from the same text |
+All of it is in the journals: nothing new is recorded, and no agent is launched.
 
-**The proof of the long call passed** on 2026-12-30, free (a simulated model, Claude Code 2.1.358, limits by default): a call was held 33 minutes, with a sign every 10; it was moved to the background at 120 s, and its result woke the assistant. `status` always works.
+**Tried on 2026-12-30** (0 $, Chrome 158, a server of 15 lines): a page without any script, that asks for itself again every 2 seconds, stays where the reader had scrolled. A `<script>` and an `onerror` put in its text did not run. But a folded part closes at each refresh: nothing is folded.
 
 ## 2. The design
 
-`runizer mcp`: the same program, on stdio, started and ended by the harness. A new piece, `mcp`, beside `cli`, as `dev-01-c4.md` draws it: it adds no rule.
+`runizer dashboard`: the same program, a third door beside `cli` and `mcp`, as `dev-01-c4.md` draws it. It uses `queries` only, adds no rule, and the work does not depend on it. No dependency.
 
-| Tool | Does | Answers |
+**One page, made whole by the program, without any script,** for the work of this folder or, once it has ended, the last one:
+
+1. **Where it is:** the question whole with the line to type, or what moves, the time and the cost. The words of `status`, less what stays in `local/` (section 3).
+2. **Each criterion:** its state, the runs that promise it, their checks and the proof of each (for a run alone, its demands: CG-CB).
+3. **The runs in order,** each with its phase; for the one that moves, its tasks and how many times each was asked.
+4. **The last 30 lines,** in the words of `start`.
+
+The title says it first: "awaited", "paused", "stopped", "works", "over". The page gives the time when it was made.
+
+**Two ways to bring it to the human.** The page is the same:
+
+| | A. A local server | B. One HTML file |
 | --- | --- | --- |
-| `start` (`need`, `run`, `title`, `cost`; or nothing, to go on) | as typed | **at once:** what will be done (CG-B7), or the refusal |
-| `answer` (`question`, `option`, `words`), `close` | as typed | at once: taken, or refused |
-| `pause`, `status` | as typed | as typed |
-| **`follow`** | only looks; starts nothing | **when the work stops:** the question, the pause or the end, in the words of `start`. At once if it is already stopped |
+| **How** | the command stays open and prints an address; the page asks for itself again every 10 seconds | the command writes the file in `.runizer/local/`, prints its path, and ends. The human opens it, or the assistant shows it |
+| **From a session in the cloud** | **the address leads nowhere,** trial included. With `ssh`, a tunnel | works, if the harness can show a file: to be tried first |
+| **Up to date** | by itself | **only when it is asked for again:** by the human, or by the assistant, which `follow` wakes at each stop |
+| **To make and maintain** | `node:http`, the refusals of a request, the exceptions to the rules of modules and of tests (DR-13) | less: none of these |
+| **Risks of its own** | another site, another account of the machine (section 3) | an old file taken for a new one: hence its time. Shown by the assistant, it leaves the machine |
+| **Decisions to change** | none | S-93 and CG-95 (a server that follows, that writes nothing), S-102 (seen from the machine only) |
 
-- **Why `follow`:** if `start` stayed open, the human would hear what it will do only at the end, and a harness that cuts long calls would take a work begun for a failure.
-- **If it is cut,** or the session ends, the work goes on: `follow` again, or `status`. No work depends on a long call; only the waking does.
-- **The words are those of the command line,** text and not JSON. The lines to type stay in them, as the human may type them; each has the tool of the same name.
-- **No harness is named in `src/`** (PR-16). The README gives the line for Claude Code, typed once by the human, never by Runizer (S-115), for all their projects: `claude mcp add --scope user runizer -- <the command of runizer> mcp`. Not in the `.mcp.json` of the project: it is a set-up file, and to change it pauses a work (CG-24). The agents of Runizer do not receive this server (HA-12).
+## 3. The security
 
-**To be accepted knowingly: an assistant can answer a question, and raise the limit of cost.** CG-75 and S-188 allow it, as on the command line. It is told never to decide it, and the page says "passed on by an assistant"; but Runizer cannot know whether the human was asked. The barrier is the harness: the README advises to keep its approval on `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). A yes to what cannot be undone and a weaker protection are typed (CG-67), once they exist (WP-07).
+| Danger | What is done |
+| --- | --- |
+| **A text of an agent, a need or the name of a test holds HTML** | all the HTML is made by one function that escapes what it is given, after `shown`, which takes out what hides or turns a text round. And the browser is told to run no script and to load nothing but our style (`Content-Security-Policy`) |
+| **A only: another site, open in the same browser, reads the page** | it listens on `127.0.0.1` only, and refuses a request whose `Host` is neither `127.0.0.1` nor `localhost`, whatever the port, so that a tunnel (`ssh -L`) works. No other site may frame it |
+| **A only: a request changes something** | nothing to change: `GET` only, no button, no form (S-102) |
+| **A secret is shown** | only what the journals hold, which is public (FM-09). `statusOf` also prints the last words of a program and the message of a defect, which are in `local/`: the page calls it without them (`words`, `defect`), and says to type `runizer status` when there are some |
 
-## 3. The changes, in order
+**A only, to be accepted knowingly: another account of the same machine can read it,** while it is open: the need, the criteria, the names of files. S-102 wants no secret in the address. The README says it.
 
-One change, one reading by a fresh agent, one commit (DR-20, DR-21).
+## 4. The changes, in order
+
+One change, one reading by a fresh agent, one commit (DR-20, DR-21). Way A adds the server to change 1.
 
 | # | Change | Main rules | Seen when |
 | --- | --- | --- | --- |
-| 1 | **One place for what both doors do.** The checks of the arguments and the text of each outcome leave `cli/main.ts`; `start`, `answer` and `close` are cut in two, to begin and to follow. | DR-0B, CG-B1 | the stories of the command line are green, unchanged |
-| – | **The proof of the long call, free:** a real Claude Code, the simulated model, a false tool held more than 30 minutes with a sign every 10, limits by default | | its result wakes the assistant. If not, `follow` is thought again before change 2 |
-| 2 | **`runizer mcp`,** its six tools and its instructions; the line in the README. `follow` only looks: it reads from the first line, so that a work already paused is said paused, and it ends when its call is cancelled (one test for each). It gives a sign at each line of the work, and at least every 10 minutes. `status` names the tests once they are found, as nobody reads the first lines again. Corrected with it: CG-94, spec-06 section 7 (no JSON by MCP), `dev-02-stack.md` (weight of the kit), `dev-05-interfaces.md` sections 1, 2, 4 and 5 | CG-91, CG-94, CG-96, CG-B4, CG-B7 | one story `@common`, by a client of MCP, with the false harness: start, follow, question, answer, follow, end. One where the server is killed: the work ends all the same |
-| 3 | **The real trial** (section 5) | `../roadmap.md`, section 7 | its table is written in `spikes/trials/first-use/README.md` |
+| 1 | **The door, and the page with its status and its last lines.** The words are those of `statusOf` and `followed`, not written twice. One line in `--help`, one paragraph in the README. A: the table of modules lets `dashboard`, and it alone, use `node:http`; DR-13 lets a test speak to this machine | CG-95, S-102, DR-04, DR-0B, FM-09 | one story `@common`: a work with the false harness, stopped at its question; the page gives it with the line to type, and nothing else has changed in the folder. One test where the title and the name of a test hold HTML; one where the last words and a defect are not on the page. A: one for each refusal, another `Host`, another method |
+| 2 | **The criteria, the runs, the tasks.** The state of a criterion is one function of `domain`, and `wave.md` uses it too: its "not looked at yet" goes, and the exception of CG-CA with it | CG-CA, CG-CB, S-110 | one test in memory for each state that can be reached |
+| 3 | **The trial** (section 6) | `../roadmap.md`, section 7 | its answers are written in `spikes/trials/first-use/README.md` |
 
-**The dependency: `@modelcontextprotocol/server`, already decided** (S-103), loaded by `runizer mcp` only. Three packages more, 14 MB on the disk (measured). By hand it is some 100 lines, and the trial above worked so. But the protocol has just changed its first exchange: Claude Code tries the new one, then falls back on the old one that we wrote. The kit follows that for us.
+**Corrected with them:** CG-95 and CG-CA (change 2), `dev-02-stack.md`, `dev-05-interfaces.md` section 3. **Removed:** `spikes/trials/dashboard/`, whose answer is in `../ana/ana-20261222-trials.md`.
 
-**Put off, until missed:**
+**Put off, until missed.** The specifications ask for the first two:
 
 | What | Why |
 | --- | --- |
-| A question shown by the harness itself (`elicitation`, in the protocol) | it could be the yes typed of CG-67, which comes with WP-07 |
-| `--json`; a folder as an argument; HTTP; the tasks and channels of MCP | no user of them today |
+| The works side by side, the command `measures` (CG-76, `spec-06`, section 4) | there is little to compare: the form of the journal has changed often, and an older one is not read. It comes back when several works can be read. To count what was done again, the reason of a launch (`why`) is not enough: it stays `first` for a light work or a verification done again, and `cut` is a pause or an outage |
+| The chain up to the words of the need (CG-CC), a page for each run | the pages of the project show it (S-177); the screen gives their path |
+| A chart, a sound | the title is enough to know where it is |
+| Several projects on one page, a browser opened by Runizer | one project at a time; the address or the path is printed |
 
-## 4. The risks
+## 5. The risks
 
 | Risk | What is done |
 | --- | --- |
-| The assistant does not call `follow`, or calls `status` again and again | the answer of `start` ends by telling it to call `follow`; the trial looks at it |
-| It answers in the place of the human | the same words as `--help`, that held in the trials; the page says "passed on" |
-| The session is in another folder than the human thinks (a worktree) | the answer of `start` names the folder |
-| Something else than the protocol is written on the output | only the piece `mcp` writes there; the first story sees it |
+| **The human is not at the machine where Runizer works** (a session in the cloud) | question 1 of section 8 |
+| Reading the journal again at each page is slow | 20,000 lines take less than 0.1 s (`dev-01-c4.md`) |
 
-## 5. The real trial
+## 6. The trial
 
-**The question: with these tools alone, does a real assistant carry a work through a question to its end, woken each time?** Yes: the package is good. Not woken: `status` only, and the README says so. Woken, but it answers or asks again and again: the instructions are corrected, and it is played once more.
+**The question: from the screen alone, does the human know where the work is?** The false harness, slowed down, plays a wave of two runs in a project: a task refused then done again, a question, a pause, the end. The operator looks at the page only, from where they usually work, and says:
 
-The small shop, one need by `start` with `run`, and a limit of 0.50 $, so that a question is sure to come. A Claude Code of its own, kept open, without a shell; we play the human, with one sentence, then the new total. Looked at: the need given whole, what is said at once, two wakings, the question passed on and not answered, the end told whole.
+1. What moves now?
+2. Am I awaited, and what do I type?
+3. Which criteria are proven, and by what?
+4. What did this work take?
 
-**About 1.50 $** (the same path by `--help` cost 1.12 $), stopped at 4 $.
+Four right answers: the package is good. A wrong or a slow one: that part is corrected, and played once more. **0 $,** about ten minutes of the operator.
 
-## 6. The package is finished when
+## 7. The package is finished when
 
-The trial is good, and the checks are green with Node 24 and 26. **Its proof changes in the roadmap:** a run (SC-02) and a question driven by MCP, not a wave (SC-03): a wave passes by the same tools and costs several times more. The first real wave of the operator will show it.
+The trial is good, and the checks are green with Node 24 and 26. The proof of the roadmap, "a wave followed on the screen", is this one. The next real wave of the operator is followed on it too, at no cost of its own: what is missed there comes out of the list put off.
 
-## 7. What the operator decided
+## 8. What the operator decides
 
-Accepted as written (S-197): the tool `follow`, which completes S-95, and the proof on a run.
+| # | Question | Advice |
+| --- | --- | --- |
+| 1 | **A, a local server, or B, one HTML file?** (section 2) | **B:** it serves from a session in the cloud and on a machine, for less code and fewer risks. What it loses is the page that follows by itself; A can be added on the same page if that is missed. If you always look from the machine where Runizer works, A |
+| 2 | May the works side by side, and `measures`, wait? The roadmap names them in WP-20 | yes, until several works can be read |
+| 3 | A only: other accounts of the same machine can read it while it is open: accepted? | yes, said in the README. Otherwise a secret in the address, against S-102 |
