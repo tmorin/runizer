@@ -345,7 +345,7 @@ test("CG-CA CG-C3 WV-97 the page leads from each criterion to its runs and its p
     about("C1"),
     /^\*\*not reached\*\*[\s\S]*by \[r02\][^\n]*, given up: K1 not yet\n[\s\S]*did not see it pass/,
   );
-  assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L17\), .* \(L18\)/);
+  assert.match(about("C2"), /^\*\*confirmed\*\*[\s\S]*judged by an agent \(L19\), .* \(L20\)/);
   assert.doesNotMatch(said, /Not proven by a test/);
   assert.match(
     said,

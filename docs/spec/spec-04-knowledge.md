@@ -81,7 +81,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `add` | an item | KN-10 to KN-13; no item with the same title |
 | `correct` | the item, new text, new evidence | evidence |
 | `shorten` | the item, new text | shorter. `verified` and confirmation are kept once the validator agrees that nothing is lost |
-| `merge` | the items, the one that stays, its text | the sources are joined; same type; "keep" stays if one had it; the confirmation of the human is kept only if every item had it |
+| `merge` | the items, the one that stays, its text | the sources are joined; same type; "keep" stays if one had it; the confirmation of the human stays if every item had it, and it is refused if only some had it (KN-33); the dates kept are the oldest, as no evidence is seen again |
 | `move` | the item, new family or name | links |
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |

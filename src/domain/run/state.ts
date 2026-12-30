@@ -24,6 +24,8 @@ export interface Run extends Common, Tested {
   readonly within: {
     readonly wave: string;
     readonly run: string;
+    /** The commit from which the wave started. */
+    readonly started: string;
     readonly accepted: Common["accepted"];
     readonly replaced: Common["replaced"];
     readonly before: readonly Run[];

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const RETROSPECTIVE = "say what the project should keep of this change";
+const LEARNS_OF = ["say what the project should keep of this change", "put in order what the project knows"];
 
 export interface Answer {
   /** The result returned; without it, the launch ends without one. */
@@ -38,11 +38,13 @@ export const learns = (result: unknown): boolean =>
 if (process.argv.includes("--version")) console.log("2.1.357 (Claude Code)");
 else if (import.meta.main) await launch(process.env["FALSE_CLAUDE"] ?? "");
 
-/** The answer of a launch that a stop has cut is given again to the next one: the journal says how many have ended. */
+/** The answer of a launch that a stop has cut is given again to the next one: the journal says how many have ended, but
+ * for those that took no answer, which cost nothing. */
 function ended(): number {
   const [work = ""] = readdirSync(".runizer/waves");
   const journal = readFileSync(join(".runizer/waves", work, "journal.jsonl"), "utf8");
-  return journal.split('"kind":"launch-ended"').length;
+  const taken = journal.split("\n").filter((one) => one.includes('"kind":"launch-ended"'));
+  return taken.filter((one) => !/"cost_usd":0[,}]/.test(one)).length + 1;
 }
 
 async function launch(folder: string): Promise<void> {
@@ -60,8 +62,9 @@ async function launch(folder: string): Promise<void> {
   };
   const answers: Answer[] = JSON.parse(readFileSync(join(folder, "answers.json"), "utf8"));
   const at = (env["FALSE_CLAUDE_AGAIN"] ? ended() : number) - 1;
-  // A retrospective that nobody tells learns nothing: it is not counted, and costs nothing.
-  const quiet = brief.startsWith(`# Your work: ${RETROSPECTIVE}`) && !learns(answers[at]?.result);
+  // A retrospective, or the knowledge of a closing, that nobody tells learns nothing: not counted, and costs nothing.
+  const quiet =
+    LEARNS_OF.some((one) => brief.startsWith(`# Your work: ${one}`)) && !learns(answers[at]?.result);
   if (!quiet) writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
   const answer: Answer = quiet
     ? { result: NOTHING_LEARNT }

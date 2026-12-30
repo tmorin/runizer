@@ -129,7 +129,8 @@ const GAMES: Readonly<Record<string, Game>> = {
     cuts: [
       "during git commit then before git reset",
       "^line state run running",
-      "^line state wave closed then before git commit",
+      "^line state wave closed then renameSync .*/wave\\.md$",
+      "before git commit",
       "during git commit",
     ],
   },
@@ -245,7 +246,8 @@ for (const [name, game] of Object.entries(GAMES))
       played(whole.project, whole.folder, game, []),
       played(stopped.project, stopped.folder, game, game.cuts),
     ]);
-    assert.match(whole.project.read(`${whole.project.runs()[0]}/${game.page}`), game.ends);
+    for (const { project } of [whole, stopped])
+      assert.match(project.read(`${project.runs()[0]}/${game.page}`), game.ends);
     // A moment that never came is a moment that is not tried.
     assert.deepEqual(JSON.parse(readFileSync(join(stopped.folder, "asked.json"), "utf8")), [], said);
     assert.deepEqual(endOf(stopped.project), endOf(whole.project), said);

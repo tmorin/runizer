@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 16;
+export const JOURNAL_FORM = 17;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -74,8 +74,10 @@ const OF_RUN = [
   ...SEARCH,
   ...(["needs", "design", "planning", "review-plan"] as const),
   ...(["task", "read-task", "light-work", "verification", "diagnosis"] as const),
-  ...(["retrospective", "review-knowledge"] as const),
+  // What is learnt; `knowledge` is that of the closing of a wave.
+  ...(["retrospective", "knowledge", "review-knowledge"] as const),
 ] as const;
+export const LEARNING: readonly Activity[] = ["retrospective", "knowledge", "review-knowledge"];
 export const isSearch = (activity: Activity): boolean => SEARCH.some((one) => one === activity);
 export type RunActivity = (typeof OF_RUN)[number];
 const activity = z.enum([...OF_WAVE, ...OF_RUN]);
@@ -89,6 +91,7 @@ const DOCUMENTS: readonly Document[] = [
   { parts: PLAN, reader: "review-plan" },
   { parts: ["task"], reader: "read-task" },
   { parts: ["observation"], reader: "review-observation" },
+  // The knowledge of a closing is read as a retrospective is.
   { parts: ["retrospective"], reader: "review-knowledge" },
 ];
 export type Reader =
@@ -403,7 +406,8 @@ const contents = [
     applied: z.array(
       z.strictObject({
         op: z.string(),
-        do: z.enum(["add", "correct", "check", "remove"]),
+        /** `link`: an item whose links the script corrected (KN-04). */
+        do: z.enum(["add", "correct", "check", "remove", "shorten", "merge", "move", "link"]),
         item: z.string(),
         why: z.string().optional(),
         hash: z.string().optional(),
@@ -425,6 +429,8 @@ const contents = [
       "tests-gone",
       "origin",
       "knowledge",
+      /** Nothing is learnt at this closing. */
+      "knowledge-dropped",
     ]),
     text: z.string(),
     /** Where the work of a run given up is: its reference in git, or a folder if it is not there (WV-51). */

@@ -23,7 +23,7 @@ test("WV-90 CG-CA each criterion is looked at again: by its test, or by an agent
   const said = page(project, "wave");
   assert.match(
     said,
-    /- C2, \*\*confirmed\*\*(.*\n)* {2}- at the end: judged by an agent \(L17\), and by the one that read it \(L18\), .*three\.js:1/,
+    /- C2, \*\*confirmed\*\*(.*\n)* {2}- at the end: judged by an agent \(L20\), and by the one that read it \(L21\), .*three\.js:1/,
   );
   assert.match(said, /- C1, \*\*confirmed\*\*(.*\n)* {2}- at the end: the script saw it pass/);
   assert.match(said, /## To try by hand\n\n- Open the page, and choose Export/);

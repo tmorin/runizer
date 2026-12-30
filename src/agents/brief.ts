@@ -60,11 +60,17 @@ export function briefOf(job: Job): string {
 const formOfAny = (activity: Activity, within: boolean): string =>
   ofWave(activity)
     ? formOf(activity)
-    : activity === "retrospective" || activity === "review-knowledge"
-      ? asForm(activity, LEARN_EXAMPLES[activity], LEARN_RULES[activity])
+    : activity === "retrospective" || activity === "knowledge" || activity === "review-knowledge"
+      ? learnForm(activity)
       : ofPlan(activity)
         ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
         : formOfRun(activity, within);
+
+/** The knowledge of a closing is returned in the form of a retrospective. */
+function learnForm(activity: "retrospective" | "knowledge" | "review-knowledge"): string {
+  const name = activity === "knowledge" ? "retrospective" : activity;
+  return asForm(activity, LEARN_EXAMPLES[name], LEARN_RULES[name]);
+}
 
 const ASKED: Record<Activity, string> = {
   findings: "say what is asked, and what the facts are",
@@ -88,6 +94,7 @@ const ASKED: Record<Activity, string> = {
   diagnosis: "say why this work does not pass, and where to go now",
   verification: "read the change with fresh eyes, and say if it is what was asked",
   retrospective: "say what the project should keep of this change, for those who come after",
+  knowledge: "put in order what the project knows, now that the wave is over",
   "review-knowledge": "read with fresh eyes what is to be written in the knowledge of the project",
 };
 const AROUND = `## Around the change\n\n${COMMON.around}`;
@@ -114,6 +121,7 @@ const GUIDE: Record<Activity, readonly string[]> = {
   diagnosis: [guide("diagnosis")],
   verification: [guide("verification"), ...toVerify("task", "needs")],
   retrospective: [guide("knowledge")],
+  knowledge: [guide("knowledge")],
   "review-knowledge": toVerify("knowledge"),
 };
 /** A run alone starts from the need itself: its first call also finds the facts, the cause and what is around, and

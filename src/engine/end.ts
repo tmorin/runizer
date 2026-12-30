@@ -65,7 +65,7 @@ import {
   setUpOf,
 } from "./compare.ts";
 import { makeIndex } from "./knowledge.ts";
-import { dropLearnt, learntPaths, writtenBy } from "./learn.ts";
+import { dropLearnt, hasLearnt, learntPaths, writtenBy } from "./learn.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -221,8 +221,7 @@ export async function sayOrigin({ top, journal }: Begun, work: State): Promise<v
 async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf: ResultsOf): Promise<void> {
   await sayOrigin(begun, wave);
   begun.journal.add(line);
-  writePages(begun, resultsOf);
-  await makeWave(begun, wave);
+  await makeWave(begun, wave, resultsOf);
 }
 
 const noClosing = (why: string): LineContent => ({
@@ -230,19 +229,35 @@ const noClosing = (why: string): LineContent => ({
   text: `The closing is in no commit: ${why}.`,
 });
 
-async function makeWave(begun: Begun, wave: Wave): Promise<void> {
+async function makeWave(begun: Begun, wave: Wave, resultsOf: ResultsOf): Promise<void> {
   const { top, journal } = begun;
+  const { learnt } = wave;
+  const drop = async (why: string) => {
+    if (hasLearnt(learnt)) journal.add(await dropLearnt(begun, learnt, why));
+  };
   const moved = await movedSince(top, wave);
   if (moved) {
+    await drop(moved);
     journal.add(noClosing(moved));
     return;
   }
-  if ((await toKeep(begun)).length === 0) return;
-  const made = await commitWith(begun, [], {
-    verified: await takePoint(top),
-    message: closingMessage(wave),
-    mark: markOf(wave.created, "closing"),
-  });
+  if ((await toKeep(begun)).length === 0 && !hasLearnt(learnt)) return;
+  const commitAs = async (of: Wave) => {
+    // After a stop too: lines may have come since.
+    writePages(begun, resultsOf);
+    return commitWith(begun, [], {
+      verified: await takePoint(top),
+      message: closingMessage(of),
+      mark: markOf(wave.created, "closing"),
+      learnt: of.learnt ? learntPaths(top, of.learnt) : [],
+    });
+  };
+  let made = await commitAs(wave);
+  // As for a run (RN-72): without its commit, what was learnt would be nobody's.
+  if (!("commit" in made) && hasLearnt(learnt)) {
+    await drop("the project refuses the commit that holds it");
+    if ("refused" in made) made = await commitAs({ ...wave, learnt: null });
+  }
   saidOfWave(begun, made);
 }
 
@@ -276,7 +291,7 @@ export async function findCommit(
   // A closing has no file to compare with.
   const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
-  const learnt = writtenBy(work.what === "run" ? work.learnt : null);
+  const learnt = writtenBy(work.learnt);
   const found = await madeSince(top, from, paths, { verified, learnt, mark, keeps: keepsTried(begun) });
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
@@ -287,7 +302,7 @@ export async function findCommit(
 }
 
 export const commitAgain = (begun: Begun, work: State, resultsOf: ResultsOf): Promise<void> =>
-  work.what === "run" ? makeRun(begun, work, resultsOf) : makeWave(begun, work);
+  work.what === "run" ? makeRun(begun, work, resultsOf) : makeWave(begun, work, resultsOf);
 
 /** What is kept of this work, and of those before that made no commit: but for what somebody changed there (CG-24). */
 async function toKeep(begun: Begun): Promise<string[]> {

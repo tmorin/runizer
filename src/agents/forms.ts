@@ -217,7 +217,7 @@ const VERIFICATION = `- **Statements allowed:** \`F\`, your findings, \`serious\
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
 const OF_RUN: Record<
-  Exclude<RunActivity, PlanActivity | "retrospective" | "review-knowledge">,
+  Exclude<RunActivity, PlanActivity | "retrospective" | "knowledge" | "review-knowledge">,
   readonly [object, string]
 > = {
   needs: [EXAMPLE_OF_NEEDS, needsRules(ALONE)],

@@ -1,5 +1,5 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
-import { type Activity, type Line, type LineContent, type LineOf, STEPS } from "../line.ts";
+import { type Activity, LEARNING, type Line, type LineContent, type LineOf, STEPS } from "../line.ts";
 import {
   backTo,
   type Common,
@@ -33,6 +33,10 @@ export interface Wave extends Common, Tested {
   /** What the tests passed before the first agent said of each criterion; `checks` holds what the closing says. */
   readonly today: Tested["checks"];
   readonly result: LineOf<"state">["result"];
+  /** Of its closing: its knowledge is under way, or dropped; `barred`: none is asked for, before the criteria too. */
+  readonly knowledge: "begun" | "dropped" | "barred" | null;
+  /** What its closing wrote of knowledge, or dropped. */
+  readonly learnt: LineOf<"knowledge-changed"> | null;
   /** Its closing is in no commit: its journal and its page are changed since the last one. */
   readonly closing_commit: "whole" | "changed" | "refused";
 }
@@ -59,6 +63,8 @@ function evolve(state: State | null, line: Line): State {
         unseen: null,
         today: {},
         result: undefined,
+        knowledge: null,
+        learnt: null,
         closing_commit: "whole",
       };
 }
@@ -221,7 +227,10 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
     repositories: { main: { ...main, origin, commit: line.commit } },
   };
   const run: Run = {
-    ...newRun(mine, { wave: created.id, run: line.run, accepted, replaced, before: runs }),
+    ...newRun(mine, {
+      ...{ wave: created.id, run: line.run, started: main.commit },
+      ...{ accepted, replaced, before: runs },
+    }),
     ...{ limit, spent, priced },
     ...{
       launches,
@@ -255,6 +264,11 @@ function evolveWave(before: Wave, line: Line): Wave {
   }
   if (isAsking(wave) && line.kind !== "question-closed") throw impossible(wave, line);
   if (isOfLoop(line)) {
+    if (line.kind === "launch-started" && wave.state === "closing" && LEARNING.includes(line.activity)) {
+      // Its own document: its readings are counted from here (CG-47).
+      const now = line.why === "first" ? { ...wave, readings: 0, earlier: {} } : wave;
+      return evolveLoop({ ...now, knowledge: "begun" }, line);
+    }
     if (line.kind === "launch-started" && line.activity !== (searchedBy(wave) ?? awaited(wave)))
       throw impossible(wave, line);
     return evolveLoop(wave, line);
@@ -278,9 +292,15 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "noted":
       if (line.what === "commit-refused" || line.what === "commit-changed")
         return { ...wave, closing_commit: line.what === "commit-refused" ? "refused" : "changed" };
-      if (line.what !== "not-observed" && line.what !== "set-up-changed") return wave;
+      if (!["not-observed", "set-up-changed", "knowledge-dropped"].includes(line.what)) return wave;
       if (wave.state !== "closing") throw impossible(wave, line);
-      return { ...wave, unseen: line.text, launch: null, refused: null };
+      if (line.what === "knowledge-dropped")
+        return { ...wave, knowledge: "dropped", launch: null, refused: null };
+      return {
+        ...{ ...wave, unseen: line.text, launch: null, refused: null },
+        // No agent is asked once the set-up files are not those of the start.
+        ...(line.what === "set-up-changed" ? { knowledge: "barred" as const } : {}),
+      };
     case "foreign-change":
       return wave;
     case "question-opened":
@@ -300,9 +320,12 @@ function evolveWave(before: Wave, line: Line): Wave {
       )
         throw impossible(wave, line);
       return { ...wave, tests: null, checks: { ...wave.checks, [line.check]: line.answer } };
+    case "knowledge-changed":
+      // Dropped after the last line, if the project refuses the commit of the closing (RN-72).
+      if (wave.state !== "closing" && wave.state !== "closed") throw impossible(wave, line);
+      return { ...wave, learnt: line };
     case "created":
     case "statement-written":
-    case "knowledge-changed":
       throw impossible(wave, line);
   }
 }
@@ -310,6 +333,7 @@ function evolveWave(before: Wave, line: Line): Wave {
 /** Out of the steps, then to the closing, which may be done again for its reader, then to the end. */
 function further(wave: Wave, line: LineOf<"state">): Wave {
   const { from, to, subject, why, result, commit, untested } = line;
+  if (from === "closing" && line.phase === "retrospective") return learntAgain(wave);
   if (from === "closing")
     return to === "closing" ? backTo(wave, "observation") : { ...wave, state: to, result };
   const now = {
@@ -331,6 +355,14 @@ function further(wave: Wave, line: LineOf<"state">): Wave {
   };
   const known = stillKnown(lastDone(wave) ?? wave);
   return { ...now, ...over, known, complete: untested ? null : passOf(wave) };
+}
+
+/** Its reader sends the knowledge of the closing back to its author: what they gave is kept for the next round. */
+function learntAgain(wave: Wave): Wave {
+  const { knowledge, "review-knowledge": said, ...accepted } = wave.accepted;
+  const aside = [knowledge, said].filter((one) => one !== undefined);
+  const earlier = { ...(knowledge && { knowledge }), ...(said && { "review-knowledge": said }) };
+  return { ...wave, accepted, earlier, replaced: [...wave.replaced, ...aside] };
 }
 
 /** The step does not pass: a fresh agent is asked. */
@@ -368,14 +400,19 @@ function toStep(wave: Wave, step: number): Wave {
 }
 
 /** The table of spec-02, section 2: any other move is refused (WV-10). */
-function mayMove(wave: Wave, { of, from, to, step = 0, result }: LineOf<"state">): boolean {
+function mayMove(wave: Wave, { of, from, to, step = 0, result, phase }: LineOf<"state">): boolean {
   if (of !== "wave" || from !== wave.state || isOver(wave)) return false;
   if (moving(wave) !== wave) return false;
+  if (phase === "retrospective")
+    return (
+      from === "closing" && to === "closing" && !wave.launch && Boolean(wave.accepted["review-knowledge"])
+    );
   if (to === "closing")
     return from !== "closing" || (!wave.launch && wave.accepted["review-observation"] !== undefined);
   if (to === "supervising") return wave.step === STEPS.length && !wave.launch && !awaited(wave);
   if (to === "closed") {
-    const true_all = Object.values(wave.checks).every((one) => one === "yes");
+    // The criteria only: what knowledge was checked by changes no result (WV-91).
+    const true_all = Object.entries(wave.checks).every(([id, one]) => !/^C\d+$/.test(id) || one === "yes");
     return (
       from === "closing" &&
       !wave.launch &&

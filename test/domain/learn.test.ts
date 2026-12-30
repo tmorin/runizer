@@ -34,6 +34,7 @@ const world: World = {
   allowed: new Set(["domain/rule", "domain/sure", "domain/kept", "domain/mine", "domain/bare"]),
   named: [],
   held: (id) => (id === "domain/mine" ? "it holds what is not committed" : undefined),
+  linked: () => [],
   read: ["docs/knowledge/architecture/read.md"],
   textOf: (path) =>
     path === "a.md" || path === "new.md" || path === "a.js" ? "Refund within\n14 days." : undefined,
@@ -97,6 +98,54 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
   assert.match(refusals([add(), add()], world).get("P1") ?? "", /twice/);
   const full = { ...world, shelf: Array.from({ length: MOST.entries }, (_, at) => item(`domain/i${at}`)) };
   assert.match(refusals([add()], full).get("P1") ?? "", /150 entries/);
+});
+
+test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neither taken in nor lost, and a run keeps to its items", () => {
+  const confirmed = [{ by: "human:operator", at: "" }];
+  const shelf = [
+    ...["a", "b", "outside"].map((name) => item(`domain/${name}`)),
+    item("domain/kept", { keep: true }),
+    item("domain/rule", { type: "Rule" }),
+    item("domain/sure", { verified: confirmed }),
+    item("domain/edited", { edited: true }),
+  ];
+  const all = shelf.map(({ id }) => id).filter((id) => id !== "domain/outside");
+  const order: World = {
+    ...world,
+    shelf,
+    headless: [],
+    allowed: new Set(all),
+    held: () => undefined,
+    read: [],
+  };
+  const merge = (items: string[], into = items[0]) =>
+    ({ id: "P1", do: "merge", items, into, text: "one", why: "twice" }) as Operation;
+  const move = (of: string, to: string) => ({ id: "P1", do: "move", item: of, to, why: "w" }) as Operation;
+  const refused: [RegExp, Operation, Partial<World>?][] = [
+    [/marked keep/, merge(["domain/a", "domain/kept"])],
+    [/rule or a decision/, merge(["domain/a", "domain/rule"])],
+    [/confirmation would be lost/, merge(["domain/sure", "domain/a"])],
+    [/was not given/, merge(["domain/a", "domain/outside"])],
+    [/`into` is one of them/, merge(["domain/a", "domain/b"], "domain/kept")],
+    [/changed outside Runizer/, move("domain/edited", "domain/c")],
+    [/is there already/, move("domain/a", "domain/b")],
+    [/lower case/, move("domain/a", "domain/../../c")],
+    [/kind that the operational asks/, move("domain/a", "operational/a")],
+    [/test command/, move("domain/a", "operational/test-command")],
+    [/not shorter/, { id: "P1", do: "shorten", item: "domain/a", text: "a longer line", why: "w" }],
+    [
+      /the human's/,
+      merge(["domain/a", "domain/b"]),
+      {
+        linked: () => ["domain/outside"],
+        held: (id) => (id === "domain/outside" ? "the human's" : undefined),
+      },
+    ],
+  ];
+  for (const [why, one, more] of refused)
+    assert.match(refusals([one], { ...order, ...more }).get("P1") ?? "accepted", why, JSON.stringify(one));
+  const fine = [merge(["domain/kept", "domain/a"]), { ...move("domain/b", "domain/c"), id: "P2" }];
+  assert.deepEqual([...refusals(fine, order)], []);
 });
 
 test("RN-73 EN-35 closed once knowledge is written, a run puts it back; dropped after a commit refused, another is to make", () => {

@@ -98,6 +98,7 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
     case "review-observation":
       return bad ? refused(["observation"]) : PASS;
     case "retrospective":
+    case "knowledge":
       return {
         ...NOTHING_LEARNT,
         fields: {

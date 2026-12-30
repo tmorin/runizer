@@ -1,18 +1,18 @@
-// The retrospective of a run alone (spec-03, section 7): the operations on knowledge that an agent asks for, what the
-// script refuses of them, and what comes next. An agent writes no file: the script does (KN-10, RN-61).
+// The retrospective of a run (spec-03, section 7) and the knowledge of a closing (spec-02, section 6): the operations
+// that an agent asks for, what the script refuses of them, and what comes next. An agent writes no file (KN-10, RN-61).
 
 import { z } from "zod";
-import { commandsOfFacts, judgedHarmless, seenByCommand } from "./commands.ts";
+import { type Command, commandsOfFacts, judgedHarmless, seenByCommand } from "./commands.ts";
 import { AUTHOR, anyHarmless, type Form, isAgainst, REVIEW } from "./form.ts";
-import { FAMILIES, ITEM_TYPES, KNOWLEDGE, type Shelved } from "./knowledge.ts";
+import { FAMILIES, ITEM_ID, ITEM_TYPES, KNOWLEDGE, type Shelved } from "./knowledge.ts";
 import { type LineContent, TEST_ITEM } from "./line.ts";
 import { afterLaunch, launch, write } from "./loop.ts";
 import { paysTwo } from "./question.ts";
 import type { Action } from "./run/decide.ts";
 import type { Returned } from "./run/judge.ts";
 import type { Run } from "./run/state.ts";
-import { commandsOfRun } from "./run/tasks.ts";
 import { path as inProject, type Statements, source, text, texts } from "./statements.ts";
+import type { Wave } from "./wave/state.ts";
 
 /** Lines of the text of an item, and entries of the index (KN-13). */
 export const MOST = { lines: 60, entries: 150, operations: 20 };
@@ -34,6 +34,12 @@ const operation = z.discriminatedUnion("do", [
     ...{ type: z.enum(ITEM_TYPES).optional(), title: line.optional(), description: line.optional() },
   }),
   z.strictObject({ ...on, do: z.literal("remove"), why: line }),
+  z.strictObject({ ...on, do: z.literal("shorten"), text: body, why: line }),
+  z.strictObject({
+    ...{ id: op, do: z.literal("merge"), items: z.array(line).min(2).max(10), into: line },
+    ...{ text: body, why: line },
+  }),
+  z.strictObject({ ...on, do: z.literal("move"), to: line, why: line }),
 ]);
 export type Operation = z.infer<typeof operation>;
 
@@ -65,6 +71,8 @@ export interface World {
   readonly named: readonly string[];
   /** Why the file of this item may not be written: it is the human's, or not a file of ours. */
   readonly held: (id: string) => string | undefined;
+  /** The items, with or without a valid header, whose links lead to this one (KN-04). */
+  readonly linked: (id: string) => readonly string[];
   /** Files of knowledge that a check reads. */
   readonly read: readonly string[];
   readonly textOf: (path: string) => string | undefined;
@@ -85,8 +93,20 @@ export const slugOf = (title: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 60)
     .replace(/^-+|-+$/g, "");
-export const itemOf = (one: Operation): string =>
-  one.do === "add" ? `${one.family}/${slugOf(one.title)}` : one.item;
+export const itemOf = (one: Operation): string => {
+  if (one.do === "add") return `${one.family}/${slugOf(one.title)}`;
+  return one.do === "merge" ? one.into : one.item;
+};
+/** All the items that it names: those that it changes, takes away or makes. */
+export const itemsOf = (one: Operation): string[] => {
+  if (one.do === "merge") return [...new Set([...one.items, one.into])];
+  return one.do === "move" ? [one.item, one.to] : [itemOf(one)];
+};
+/** The items whose file goes away, or changes its name: the links to them are corrected (KN-04). */
+export const gone = (one: Operation): string[] => {
+  if (one.do === "move") return [one.item];
+  return one.do === "merge" ? one.items.filter((id) => id !== one.into) : [];
+};
 /** Written from change 5 of the plan on: until then, the page shows it. */
 export const isOnlyShown = (one: Operation): boolean => one.do === "add" && one.type !== "Fact";
 
@@ -120,13 +140,9 @@ function evidence(family: string, all: z.infer<typeof sources>, world: World): s
         return `${command} did not say these words the last time: ${output}`;
     } else return `${resource}: resource: human, human:<question>, repo:, document: or command:`;
   }
-  const said = all.some(({ resource }) => {
-    if (family === "operational") return resource.startsWith("command:");
-    const path = fileOf(resource);
-    if (family === "architecture") return path !== undefined;
-    const document = inside(path ?? "") ?? "";
-    return resource.startsWith("human") || (DOCUMENT.test(document) && world.since_start.has(document));
-  });
+  const said = all.some(({ resource }) =>
+    proves(family, resource, (document) => DOCUMENT.test(document) && world.since_start.has(document)),
+  );
   return said
     ? null
     : {
@@ -137,43 +153,132 @@ function evidence(family: string, all: z.infer<typeof sources>, world: World): s
       }[family as (typeof FAMILIES)[number]];
 }
 
+/** Whether a source of this name is evidence of the kind that the family asks (spec-04, section 3). */
+function proves(family: string, resource: string, isDocument: (path: string) => boolean): boolean {
+  if (family === "operational") return resource.startsWith("command:");
+  const path = fileOf(resource);
+  if (family === "architecture") return path !== undefined;
+  return resource.startsWith("human") || isDocument(inside(path ?? "") ?? "");
+}
+
+const familyOf = (id: string) => id.split("/")[0] ?? "";
+const linesOfText = (words: string) => words.split("\n").length;
+const confirmed = (item: Shelved) => item.verified.some(({ by }) => by === "human:operator");
+const TEST_KEPT = "the item of the test command is written by the script alone (KN-27)";
+
 function refusal(one: Operation, world: World): string | null {
-  const id = itemOf(one);
-  if (`${KNOWLEDGE}/${id}.md` === TEST_ITEM)
-    return "the item of the test command is written by the script alone (KN-27)";
-  if (world.read.includes(`${KNOWLEDGE}/${id}.md`)) return "a check of this run reads this item";
-  const there = world.shelf.find((item) => item.id === id);
-  if (one.do === "add") {
-    if (isOnlyShown(one))
-      return one.type === "Reference"
-        ? "a reference is not written yet"
-        : "a rule or a decision is only shown";
-    if (!/\/(?!(index|log)$)[a-z0-9]/.test(id)) return "its title gives no name";
-    if (there || world.headless.includes(id)) return `${id} is there already`;
-    if (world.shelf.some((item) => flat(item.title) === flat(one.title)))
-      return "an item has this title already";
-  } else {
-    const headless = world.headless.includes(id);
-    if (!there && !headless) return `${id} is no item`;
-    if (!world.allowed.has(id)) return `${id} was not given to this run, nor named by its design`;
-    if (headless && !(one.do === "check" && one.type === "Fact" && one.title && one.description))
-      return `${id} has no valid header: a check completes it, with type Fact, title and description`;
-    if (there && one.do === "check" && (one.type ?? one.title ?? one.description))
-      return "its header is valid: a check changes nothing of it";
-    if (there && one.do !== "check") {
-      if (there.type === "Rule" || there.type === "Decision")
-        return "a rule or a decision is not changed by a run yet: report it";
-      if (there.verified.some(({ by }) => by === "human:operator"))
-        return "the human confirmed it: no agent changes it, report the gap (KN-33)";
-      if (one.do === "remove" && there.keep) return "marked keep: only the human removes it";
-    }
-  }
-  const held = world.held(id);
+  if (itemsOf(one).some((id) => `${KNOWLEDGE}/${id}.md` === TEST_ITEM)) return TEST_KEPT;
+  const read = itemsOf(one).find((id) => world.read.includes(`${KNOWLEDGE}/${id}.md`));
+  if (read) return "a check of this run reads this item";
+  if (one.do === "add") return refusedAdd(one, world) ?? written(one, world);
+  if (one.do === "shorten" || one.do === "merge" || one.do === "move") return refusedOrder(one, world);
+  return refusedChange(one, world) ?? written(one, world);
+}
+
+/** A new text or a new header, once its item may be written: its size, then its evidence. */
+function written(one: Extract<Operation, { do: "add" | "correct" | "check" | "remove" }>, world: World) {
+  const held = world.held(itemOf(one));
   if (held) return held;
   if (one.do === "remove") return null;
-  if ((one.do === "add" || one.do === "correct") && one.text.split("\n").length > MOST.lines)
-    return `more than ${MOST.lines} lines: shorten it (KN-13)`;
-  return evidence(id.split("/")[0] ?? "", one.sources, world);
+  if (one.do !== "check" && linesOfText(one.text) > MOST.lines) return TOO_LONG;
+  return evidence(familyOf(itemOf(one)), one.sources, world);
+}
+const TOO_LONG = `more than ${MOST.lines} lines: shorten it (KN-13)`;
+
+function refusedAdd(one: Extract<Operation, { do: "add" }>, world: World): string | null {
+  const id = itemOf(one);
+  if (isOnlyShown(one))
+    return one.type === "Reference" ? "a reference is not written yet" : "a rule or a decision is only shown";
+  if (!ITEM_ID.test(id)) return "its title gives no name";
+  if (world.shelf.some((item) => item.id === id) || world.headless.includes(id))
+    return `${id} is there already`;
+  return world.shelf.some((item) => flat(item.title) === flat(one.title))
+    ? "an item has this title already"
+    : null;
+}
+
+function refusedChange(one: Extract<Operation, { do: "correct" | "check" | "remove" }>, world: World) {
+  const id = one.item;
+  const there = world.shelf.find((item) => item.id === id);
+  const headless = world.headless.includes(id);
+  if (!there && !headless) return `${id} is no item`;
+  if (!world.allowed.has(id)) return `${id} was not given to this run, nor named by its design`;
+  if (headless && !(one.do === "check" && one.type === "Fact" && one.title && one.description))
+    return `${id} has no valid header: a check completes it, with type Fact, title and description`;
+  if (there && one.do === "check")
+    return (one.type ?? one.title ?? one.description)
+      ? "its header is valid: a check changes nothing of it"
+      : null;
+  if (!there) return null;
+  if (there.type === "Rule" || there.type === "Decision")
+    return "a rule or a decision is not changed by a run yet: report it";
+  if (confirmed(there)) return "the human confirmed it: no agent changes it, report the gap (KN-33)";
+  return one.do === "remove" && there.keep ? "marked keep: only the human removes it" : null;
+}
+
+/** `shorten`, `merge`, `move`: the meaning stays, which the reader judges (KN-32); the rest is seen here. */
+function refusedOrder(
+  one: Extract<Operation, { do: "shorten" | "merge" | "move" }>,
+  world: World,
+): string | null {
+  const named = one.do === "merge" ? one.items : [one.item];
+  const found = named.map((id) => world.shelf.find((item) => item.id === id));
+  const items = found.filter((item) => item !== undefined);
+  const missing = named.find((_, at) => !found[at]);
+  if (missing) return `${missing} is no item with a valid header`;
+  const unseen = named.find((id) => !world.allowed.has(id));
+  if (unseen) return `${unseen} was not given to this run, nor named by its design`;
+  if (items.some((item) => item.type === "Rule" || item.type === "Decision"))
+    return "a rule or a decision is not changed yet: report it";
+  if (items.some((item) => item.edited))
+    return "its text was changed outside Runizer: check or correct it first (KN-53)";
+  const held = itemsOf(one).map(world.held).find(Boolean) ?? refusedLinks(one, world);
+  if (held) return held;
+  if (one.do === "shorten")
+    return one.text.trim().length < (items[0]?.text.length ?? 0) ? null : "the new text is not shorter";
+  if (one.do === "move") return refusedMove(one.to, items[0] as Shelved, world);
+  return refusedMerge(one, items);
+}
+
+/** An item that links to what goes away is written too, to correct the link (KN-04): it must be one that may be. */
+function refusedLinks(one: Operation, world: World): string | null {
+  for (const id of gone(one).flatMap(world.linked)) {
+    if (`${KNOWLEDGE}/${id}.md` === TEST_ITEM) return TEST_KEPT;
+    if (world.headless.includes(id))
+      return "an item without a valid header links to it, and its text is not changed (KN-04, KN-53)";
+    if (world.read.includes(`${KNOWLEDGE}/${id}.md`))
+      return "a check of this run reads an item that links to it";
+    if (world.shelf.some((item) => item.id === id && item.edited))
+      return `${id} links to it, and was changed outside Runizer: check it first (KN-53)`;
+    const held = world.held(id);
+    if (held) return held;
+  }
+  return null;
+}
+
+function refusedMove(to: string, item: Shelved, world: World): string | null {
+  if (!ITEM_ID.test(to)) return `${to}: <family>/<a-name>, in lower case with hyphens`;
+  if (world.shelf.some((other) => other.id === to) || world.headless.includes(to))
+    return `${to} is there already`;
+  const stays = familyOf(to) === familyOf(item.id);
+  return stays ||
+    item.sources.some(({ resource }) =>
+      proves(familyOf(to), resource, () => resource.startsWith("document:")),
+    )
+    ? null
+    : `its evidence is not of the kind that the ${familyOf(to)} asks`;
+}
+
+/** What only the human removes is never taken into another one; a confirmation is never lost by it (KN-33). */
+function refusedMerge(one: Extract<Operation, { do: "merge" }>, items: readonly Shelved[]): string | null {
+  if (new Set(one.items).size < one.items.length || !one.items.includes(one.into))
+    return "items: each once, and `into` is one of them";
+  if (new Set(items.map((item) => item.type)).size > 1) return "they are not of the same type";
+  if (items.some((item) => item.keep && item.id !== one.into))
+    return "one is marked keep: only the human removes it; it is the one that stays";
+  if (items.some(confirmed) && !items.every(confirmed))
+    return "the human confirmed one and not all: its confirmation would be lost (KN-33)";
+  return linesOfText(one.text) > MOST.lines ? TOO_LONG : null;
 }
 
 /** What the script refuses, by the name of each operation. The limit of the index counts them all (KN-13). */
@@ -184,19 +289,20 @@ export function refusals(all: readonly Operation[], world: World): Map<string, s
   for (const one of all) {
     const twice = names.has(one.id)
       ? "this name is given twice"
-      : met.has(itemOf(one))
+      : itemsOf(one).some((id) => met.has(id))
         ? "another operation names this item"
         : null;
     const why = twice ?? refusal(one, world);
     names.add(one.id);
-    met.add(itemOf(one));
+    for (const id of itemsOf(one)) met.add(id);
     if (why) found.set(one.id, why);
   }
   const kept = all.filter((one) => !found.has(one.id));
   let entries =
     world.shelf.length +
     kept.filter((one) => one.do === "add").length -
-    kept.filter((one) => one.do === "remove").length;
+    kept.filter((one) => one.do === "remove").length -
+    kept.flatMap((one) => (one.do === "merge" ? gone(one) : [])).length;
   for (const one of kept.toReversed())
     if (one.do === "add" && entries > MOST.entries) {
       found.set(one.id, `the index holds ${MOST.entries} entries at most: remove first (KN-13)`);
@@ -213,7 +319,7 @@ export function wrongLearning(
   world: World,
 ): string[] {
   const why = refusals(operations, world);
-  const answered = [...operations.map(itemOf), ...still_true, ...reported.map((one) => one.item)];
+  const answered = [...operations.flatMap(itemsOf), ...still_true, ...reported.map((one) => one.item)];
   return [
     ...operations
       .filter((one) => why.has(one.id) && !isOnlyShown(one))
@@ -244,7 +350,7 @@ export function unnamedIn(
 const commandsOfOps = (all: readonly Operation[]) =>
   commandsOfFacts(
     all.flatMap((one) =>
-      one.do === "remove" ? [] : [{ id: one.id, sources: one.sources }],
+      "sources" in one ? [{ id: one.id, sources: one.sources }] : [],
     ) as unknown as Parameters<typeof commandsOfFacts>[0],
   );
 
@@ -265,50 +371,58 @@ export const closes = (why: string, subject?: string): LineContent => ({
   ...(subject ? { subject: subject.slice(0, 1000) } : {}),
 });
 export const DROPPED = "knowledge-dropped";
+/** At the closing of a wave, which goes on to its end. */
+export const dropped = (why: string): LineContent => ({
+  ...{ kind: "noted", what: DROPPED },
+  text: why.slice(0, 1000),
+});
 
-export function learning(run: Run, results: Returned): Action {
-  if (run.launch) {
-    const next = afterLaunch(run, run.launch);
-    if (next.do === "write" && next.line.kind === "state" && next.line.to === "given-up")
-      return write(closes(DROPPED, next.line.subject));
+/** What differs between the retrospective of a run and the knowledge of a closing. */
+export interface Learner {
+  readonly author: "retrospective" | "knowledge";
+  readonly attempt: number;
+  /** Sends the operations back to their author. */
+  readonly rework: LineContent;
+  /** The checks of this work that may be run again (RN-64). */
+  readonly checks: readonly Command[];
+  /** All is said, or dropped for `why`: nothing if nothing is to be written. */
+  readonly over: (why?: string) => Action | null;
+}
+
+export function learning(work: Run | Wave, results: Returned, by: Learner): Action | null {
+  if (work.launch) {
+    const next = afterLaunch(work, work.launch);
+    const line = next.do === "write" ? next.line : null;
+    if (line?.kind === "state" && line.to === "given-up") return by.over(line.subject ?? "");
+    if (line?.kind === "noted") return by.over(line.text);
     // Said only, never waited for (spec-03, section 1).
     return next.do === "pause" && ["right-missing", "agent-silent"].includes(next.reason)
-      ? write(closes(DROPPED, next.text))
+      ? by.over(next.text)
       : next;
   }
   const { retrospective } = results;
-  if (!retrospective) return launch(run, "retrospective", run.readings + 1);
+  if (!retrospective) return launch(work, by.author, by.attempt);
   const { operations } = retrospective.fields;
-  if (operations.every(isOnlyShown)) return write(closes("learnt"));
+  if (operations.every(isOnlyShown)) return by.over();
   const said = results["review-knowledge"];
-  if (!said) return launch(run, "review-knowledge", run.readings + 1);
+  if (!said) return launch(work, "review-knowledge", work.readings + 1);
   // Corrected once (RN-63), if the limit pays it: otherwise what its reader accepted is still written (CG-75).
-  if (run.readings < 2 && paysTwo(run) && said.statements.F.some(isAgainst))
-    return write({
-      kind: "state",
-      of: "run",
-      from: "running",
-      to: "running",
-      phase: "retrospective",
-      why: "rework",
-    });
+  if (work.readings < 2 && paysTwo(work) && said.statements.F.some(isAgainst)) return write(by.rework);
   const harmless = judgedHarmless(said);
   const refused = refusedByReader(results);
-  const tested = run.created.settings.test.map((one) => one.run);
+  const tested = work.created.settings.test.map((one) => one.run);
   const command = commandsOfOps(operations.filter((one) => !refused.has(one.id))).find(
-    (one) => harmless.has(one.id) && !tested.includes(one.command) && !run.checks[one.id],
+    (one) => harmless.has(one.id) && !tested.includes(one.command) && !work.checks[one.id],
   );
   const answers = { met: "yes", unmet: "no", cannot: "no" } as const;
-  if (command && !run.learnt) return seenByCommand(run, command, harmless, answers);
-  if (!run.learnt) return { do: "learn", undo: false };
-  if (run.learnt.applied.length === 0) return write(closes("learnt"));
+  if (command && !work.learnt) return seenByCommand(work, command, harmless, answers);
+  if (!work.learnt) return { do: "learn", undo: false };
+  if (work.learnt.applied.length === 0) return by.over();
   // The checks that read a file of knowledge are run again (RN-64).
-  const again = commandsOfRun(results)
+  const again = by.checks
     .filter((one) => one.command.includes(KNOWLEDGE))
     .map((one) => ({ ...one, id: `${one.id} again` }));
-  const next = again.find((one) => !run.checks[one.id]);
-  if (next) return seenByCommand(run, next, new Set(again.map((one) => one.id)), answers);
-  return again.some((one) => run.checks[one.id] === "no")
-    ? { do: "learn", undo: true }
-    : write(closes("learnt"));
+  const next = again.find((one) => !work.checks[one.id]);
+  if (next) return seenByCommand(work, next, new Set(again.map((one) => one.id)), answers);
+  return again.some((one) => work.checks[one.id] === "no") ? { do: "learn", undo: true } : by.over();
 }

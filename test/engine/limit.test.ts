@@ -7,7 +7,7 @@ import { inAll } from "../../src/report/page.ts";
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { played, type Told } from "../tools/player.ts";
 import { NEED, needs, verdict, work } from "../tools/results.ts";
-import { ROADMAP } from "../tools/wave.ts";
+import { ONLY, observed, PASS, ROADMAP, SHORT } from "../tools/wave.ts";
 
 const LIGHT: Told[] = [
   { result: needs(), cost: 2 },
@@ -121,4 +121,14 @@ test("CG-6B at the limit, the message says the sums and that a new total is type
   const said = messageOf(asked, "/work");
   assert.match(`${said?.text}`, /2\.00 \$ spent/);
   assert.match(`${said && "answer_with" in said && said.answer_with}`, /new total/);
+});
+
+test("CG-75 the closing does not ask for its knowledge when the limit cannot pay its reader too", () => {
+  const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1" });
+  const run = played({ what: "wave", need: NEED, limit: 5 }, ...SHORT, ...ONLY, seen, {
+    result: PASS,
+    cost: 4,
+  });
+  assert.equal(run.launched.filter((one) => one.startsWith("knowledge")).length, 0);
+  assert.match(run.pages.get("wave.md") ?? "", /Nothing is learnt: .*cannot pay it and its reader/);
 });

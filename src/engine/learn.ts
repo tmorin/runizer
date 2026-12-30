@@ -8,10 +8,15 @@ import {
   CLOSED,
   decided,
   failedIn,
+  gone,
   INDEX,
   isOfLimit,
   itemOf,
+  itemsOf,
   KNOWLEDGE,
+  LEARN_FORMS,
+  LEARNING,
+  type Line,
   type LineContent,
   type LineOf,
   LOCAL,
@@ -22,13 +27,23 @@ import {
   type Run,
   refusals,
   refusedByReader,
+  type State,
   TEST_ITEM,
   WAVES,
+  type Wave,
   type World,
 } from "../domain/index.ts";
 import { exists, hashOf, readInside, remove, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
-import { itemFile, placeOf, readKnowledge } from "../knowledge/index.ts";
+import {
+  itemFile,
+  linksTo,
+  merged,
+  placeOf,
+  readKnowledge,
+  relinked,
+  shortened,
+} from "../knowledge/index.ts";
 import { readingsIn } from "../report/index.ts";
 import {
   asWritten,
@@ -42,13 +57,18 @@ import {
   uncommitted,
 } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
+import { movedSince } from "./compare.ts";
 import { shelfOf, timesGiven } from "./knowledge.ts";
 
 type Changed = LineOf<"knowledge-changed">;
 const pathOf = (item: string) => `${KNOWLEDGE}/${item}.md`;
 
-/** The items whose text was given to a launch of this run, and those that its design named (KN-31). */
-export function touchable({ journal }: Pick<Reading, "journal">, run: Run, results: Results) {
+/**
+ * The items whose text was given to a launch of this run, and those that its design named (KN-31). The closing of a
+ * wave may touch everything.
+ */
+export async function touchable({ top, journal }: Reading, run: State, results: Results) {
+  if (run.what === "wave") return { named: [], given: (await shelfOf(top)).shelf.map((one) => one.id) };
   const named = results.design?.fields.items_false ?? [];
   const given = linesOf(journal.read().lines, run).flatMap((one) =>
     one.kind === "launch-started" && !LEARNING.includes(one.activity) ? (one.knowledge ?? []) : [],
@@ -57,21 +77,24 @@ export function touchable({ journal }: Pick<Reading, "journal">, run: Run, resul
 }
 /** A project, and its journal as it is read. */
 type Reading = { readonly top: string; readonly journal: Pick<Journal, "read" | "clean" | "raw"> };
-export const LEARNING: readonly Activity[] = ["retrospective", "review-knowledge"];
 
 async function headlessOf(top: string) {
   if (!exists(join(top, KNOWLEDGE))) return [];
   return readKnowledge(top, await asWritten(top, KNOWLEDGE), await namesFollowed(top)).headless;
 }
 
-export async function worldOf({ top, journal }: Reading, run: Run, results: Results): Promise<World> {
+export async function worldOf({ top, journal }: Reading, run: State, results: Results): Promise<World> {
   const { shelf } = await shelfOf(top);
-  const headless = (await headlessOf(top)).map((one) => one.id);
-  const { named, given } = touchable({ journal }, run, results);
+  const bare = await headlessOf(top);
+  const headless = bare.map((one) => one.id);
+  const files = [...shelf.map((one) => one.id), ...headless].map(
+    (id) => [id, placeOf(top, pathOf(id))?.old ?? ""] as const,
+  );
+  const { named, given } = await touchable({ top, journal }, run, results);
   const theirs = new Set(await uncommitted(top));
   const followed = new Set(await namesFollowed(top));
   const lines = journal.read().lines;
-  const checks = results.needs?.statements.K ?? [];
+  const checks = [...(results.needs?.statements.K ?? []), ...(results.objective?.statements.C ?? [])];
   const complete =
     run.complete && lines.find((one) => one.kind === "tests-ended" && one.tests === run.complete?.tests);
   return {
@@ -88,6 +111,8 @@ export async function worldOf({ top, journal }: Reading, run: Run, results: Resu
         ? `${path} holds what is not committed`
         : undefined;
     },
+    linked: (id) =>
+      files.filter(([from, file]) => from !== id && linksTo(file, from, id)).map(([from]) => from),
     read: checks.flatMap(({ see }) => ("read" in see ? [see.read] : [])),
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
     need: run.created.need,
@@ -95,7 +120,11 @@ export async function worldOf({ top, journal }: Reading, run: Run, results: Resu
       const asked = answersIn(lines).find((one) => one.opened.question === name);
       return asked ? decided(asked) : undefined;
     },
-    since_start: await unchangedSince(top, run.created.repositories.main.commit),
+    // In a wave, an agent of an earlier run may have written it: the start is that of the wave (KN-12).
+    since_start: await unchangedSince(
+      top,
+      (run.what === "run" && run.within?.started) || run.created.repositories.main.commit,
+    ),
     tested: new Map(
       complete && complete.kind === "tests-ended"
         ? run.created.settings.test.map((one) => [
@@ -110,7 +139,7 @@ export async function worldOf({ top, journal }: Reading, run: Run, results: Resu
 /** What the script gives the author and its reader (spec-03, section 7; KN-25, KN-30, KN-53). */
 export async function learnInputs(
   begun: Reading,
-  run: Run,
+  run: State,
   activity: Activity,
   results: Results,
 ): Promise<{ title: string; text: string }[]> {
@@ -119,12 +148,15 @@ export async function learnInputs(
   const gone = removed.length > 0 ? [{ title: "Removed by the human", text: removedText(removed) }] : [];
   const { shelf } = await shelfOf(top);
   const times = timesGiven(top);
-  const { named } = touchable(begun, run, results);
+  const { named } = await touchable(begun, run, results);
+  const lines = run.what === "run" ? linesOf(journal.read().lines, run) : journal.read().lines;
   const planned =
     results.planning?.statements.T.flatMap((one) => one.files) ?? results.needs?.fields.files ?? [];
   const seen = retrospectText({
-    rounds: readingsIn(linesOf(journal.read().lines, run)),
-    outside: (run.changed?.files ?? []).map((one) => one.path).filter((path) => !planned.includes(path)),
+    rounds: readingsIn(lines),
+    outside: (run.what === "run" ? (run.changed?.files ?? []) : [])
+      .map((one) => one.path)
+      .filter((path) => !planned.includes(path)),
     named,
     items: shelf.map((one) => ({
       id: one.id,
@@ -137,6 +169,8 @@ export async function learnInputs(
   });
   const { needs, design } = results;
   return [
+    // At the closing of a wave: what its runs could not change, and only said (KN-37).
+    ...(run.what === "wave" ? reportedBy(lines) : []),
     ...(needs
       ? [{ title: "The needs", text: needsText(needs, run.checks, { full: true, frozen: true }) }]
       : []),
@@ -151,8 +185,17 @@ export async function learnInputs(
   ];
 }
 
+function reportedBy(lines: readonly Line[]) {
+  const all = lines.flatMap((one) =>
+    one.kind === "accepted" && one.activity === "retrospective"
+      ? (LEARN_FORMS.retrospective.fields.safeParse(one.result["fields"]).data?.reported ?? [])
+      : [],
+  );
+  return all.length > 0 ? [{ title: "What the runs of the wave reported", text: quotedJson(all) }] : [];
+}
+
 /** The operations to be judged, and what the script will refuse of them whatever is said. */
-async function proposed(begun: Reading, run: Run, results: Results) {
+async function proposed(begun: Reading, run: State, results: Results) {
   const operations = results.retrospective?.fields.operations ?? [];
   const why = refusals(operations, await worldOf(begun, run, results));
   return [
@@ -188,13 +231,22 @@ export async function unwrite(top: string, applied: Changed["applied"]): Promise
 /** The files of knowledge that the run wrote, or removed. */
 export const writtenBy = (learnt: Changed | null): string[] =>
   (learnt?.applied ?? []).map(({ item }) => pathOf(item));
+/** Nothing is left to drop, once all of it is. */
+export const hasLearnt = (learnt: Changed | null): learnt is Changed => Boolean(learnt?.applied.length);
 
-/** The files of knowledge as the script left them, and that are still so: they go in the commit. */
-export const learntPaths = (top: string, { applied }: Pick<Changed, "applied">): string[] =>
-  applied.flatMap(({ item, hash }) => {
+/**
+ * The files of knowledge as the script left them, and that are still so: they go in the commit. One of a `merge`, of a
+ * `move` or of their links that somebody changed leaves them all out: half of them would lose an item, or a link.
+ */
+export function learntPaths(top: string, { applied }: Pick<Changed, "applied">): string[] {
+  const together = (one: Changed["applied"][number]) => ["merge", "move", "link"].includes(one.do);
+  const same = applied.filter(({ item, hash }) => {
     const old = placeOf(top, pathOf(item))?.old;
-    return (old === undefined ? hash === undefined : hashOf(old) === hash) ? [pathOf(item)] : [];
+    return old === undefined ? hash === undefined : hashOf(old) === hash;
   });
+  const whole = applied.every((one) => !together(one) || same.includes(one));
+  return same.filter((one) => whole || !together(one)).map(({ item }) => pathOf(item));
+}
 
 /** All dropped at once: what was applied is put back, and said. */
 export async function dropLearnt({ top }: Begun, learnt: Changed, why: string): Promise<LineContent> {
@@ -209,11 +261,12 @@ export async function dropLearnt({ top }: Begun, learnt: Changed, why: string): 
 }
 
 /** Writes what is accepted, and no other (RN-61, RN-63). */
-export async function doLearn(begun: Begun, run: Run, results: Results, undo: boolean): Promise<void> {
+export async function doLearn(begun: Begun, run: State, results: Results, undo: boolean): Promise<void> {
   const { top, journal } = begun;
   if (undo) {
     if (!run.learnt) throw new Error("nothing was written");
-    const why = run.closing ? CLOSED : "a check that reads it does not give what it gave";
+    const why =
+      run.what === "run" && run.closing ? CLOSED : "a check that reads it does not give what it gave";
     journal.add(await dropLearnt(begun, run.learnt, why));
     return;
   }
@@ -222,38 +275,21 @@ export async function doLearn(begun: Begun, run: Run, results: Results, undo: bo
     ...refusals(operations, await worldOf(begun, run, results)),
     ...refusedByReader(results),
   ]);
+  // A closing does not wait for the project to come back (WV-91): nothing is written meanwhile.
+  const moved = run.what === "wave" ? await movedSince(top, run) : null;
   for (const one of operations) {
     const seen = Object.entries(run.checks).filter(
       ([name]) => name === one.id || name.startsWith(`${one.id}#`),
     );
-    if (seen.some(([, answer]) => answer !== "yes"))
-      refused.set(one.id, "its command, run again, does not give what it says");
-    // Git would leave it out of the commit, and it would stay as nobody's.
-    else if (one.do === "add" && (await ignores(top, pathOf(itemOf(one)))))
-      refused.set(one.id, "git ignores its file");
-    else if (one.do !== "add" && !(await follows(top, pathOf(itemOf(one)))))
-      refused.set(one.id, "git does not follow its file");
+    const why = moved ?? (seen.some(([, answer]) => answer !== "yes") ? NOT_SEEN : await outOfGit(top, one));
+    if (why) refused.set(one.id, why);
   }
-  const said = run.accepted["review-knowledge"];
-  const stamp = {
-    at: journal.read().lines.findLast((one) => one.kind === "accepted")?.at ?? "",
-    by: `${run.created.id}-${said?.launch ?? ""}`,
-    wave: run.created.id,
-  };
-  const applied: Changed["applied"] = [];
-  for (const one of operations.filter(({ id }) => !refused.has(id))) {
-    const item = itemOf(one);
-    const place = placeOf(top, pathOf(item));
-    if (!place || pathOf(item) === TEST_ITEM || pathOf(item) === INDEX) continue;
-    const text = one.do === "remove" ? undefined : itemFile(place.old, one, stamp);
-    if (text === undefined) remove(place.path);
-    else write(place.path, text);
-    applied.push({
-      ...{ op: one.id, do: one.do, item },
-      ...("why" in one ? { why: one.why } : {}),
-      ...(text === undefined ? {} : { hash: hashOf(text) }),
-    });
-  }
+  const applied = writeAll(
+    top,
+    operations.filter(({ id }) => !refused.has(id)),
+    await idsOf(top),
+    stampOf(journal, run),
+  );
   journal.add({
     kind: "knowledge-changed",
     applied,
@@ -261,5 +297,75 @@ export async function doLearn(begun: Begun, run: Run, results: Results, undo: bo
       .filter(({ id }) => refused.has(id))
       .map((one) => ({ op: one.id, item: itemOf(one), why: (refused.get(one.id) ?? "").slice(0, 500) })),
     files: await takePoint(top),
+  });
+}
+const NOT_SEEN = "its command, run again, does not give what it says";
+
+/** Git would leave a new file out of the commit, and it would stay as nobody's; an old one must be followed. */
+async function outOfGit(top: string, one: Operation): Promise<string | null> {
+  const made = one.do === "add" ? itemOf(one) : one.do === "move" ? one.to : null;
+  if (made && (await ignores(top, pathOf(made)))) return "git ignores its file";
+  for (const id of itemsOf(one))
+    if (id !== made && !(await follows(top, pathOf(id)))) return "git does not follow its file";
+  return null;
+}
+
+const idsOf = async (top: string) => (await shelfOf(top)).shelf.map((one) => one.id);
+
+/** Who read what is written, and when; in a wave, by the name of the wave and the number of the launch in it. */
+function stampOf(journal: Pick<Journal, "read">, run: Run | Wave) {
+  const wave = run.what === "run" ? (run.within?.wave ?? run.created.id) : run.created.id;
+  return {
+    at: journal.read().lines.findLast((one) => one.kind === "accepted")?.at ?? "",
+    by: `${wave}-${run.accepted["review-knowledge"]?.launch ?? ""}`,
+    wave,
+  };
+}
+
+/**
+ * All the operations at once: what each leaves of its items, then the links to those that have gone, in all the others
+ * (KN-04). Computed whole before anything is written.
+ */
+function writeAll(
+  top: string,
+  operations: readonly Operation[],
+  others: readonly string[],
+  stamp: ReturnType<typeof stampOf>,
+): Changed["applied"] {
+  const old = (id: string) => placeOf(top, pathOf(id))?.old;
+  type Entry = Omit<Changed["applied"][number], "item" | "hash"> & { text: string | undefined; from: string };
+  const planned = new Map<string, Entry>();
+  const renamed = new Map<string, string>();
+  for (const one of operations) {
+    const plan = (item: string, text: string | undefined, from = item) =>
+      planned.set(item, {
+        ...{ op: one.id, do: one.do, text, from },
+        ...("why" in one ? { why: one.why } : {}),
+      });
+    const item = itemOf(one);
+    if (one.do === "remove") plan(item, undefined);
+    else if (one.do === "shorten") plan(item, shortened(old(item), one.text));
+    else if (one.do === "move") plan(one.to, old(one.item), one.item);
+    else if (one.do === "merge") plan(item, merged(old(item) ?? "", gone(one).map(old), one.text, stamp));
+    else plan(item, itemFile(old(item), one, stamp));
+    for (const id of gone(one)) {
+      plan(id, undefined);
+      renamed.set(id, one.do === "move" ? one.to : item);
+    }
+  }
+  for (const id of new Set([...others, ...planned.keys()])) {
+    const mine = planned.get(id);
+    const file = mine ? mine.text : old(id);
+    if (file === undefined) continue;
+    const text = relinked(file, mine?.from ?? id, id, renamed);
+    if (mine) mine.text = text;
+    else if (text !== file) planned.set(id, { op: "link", do: "link", text, from: id });
+  }
+  return [...planned].flatMap(([item, { text, from: _, ...said }]) => {
+    const place = placeOf(top, pathOf(item));
+    if (!place || pathOf(item) === TEST_ITEM || pathOf(item) === INDEX) return [];
+    if (text === undefined) remove(place.path);
+    else write(place.path, text);
+    return [{ ...said, item, ...(text === undefined ? {} : { hash: hashOf(text) }) }];
   });
 }

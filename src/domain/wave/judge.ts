@@ -37,7 +37,7 @@ function disagrees(
   before: Results,
   seen: Seen,
 ): string[] {
-  if (activity === "retrospective" && returned.retrospective)
+  if ((activity === "retrospective" || activity === "knowledge") && returned.retrospective)
     return seen.learn?.strict ? wrongLearning(returned.retrospective.fields, seen.learn.world) : [];
   if (isReader(activity))
     return [

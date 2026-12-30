@@ -37,6 +37,7 @@ import {
   decided,
   directionOf,
   doubts,
+  dropped,
   failedIn,
   filesAtStop,
   halted,
@@ -51,6 +52,7 @@ import {
   judge,
   KNOWLEDGE,
   type Known,
+  LEARNING,
   type Line,
   type LineContent,
   LOCAL,
@@ -153,7 +155,7 @@ import {
   sayOrigin,
 } from "./end.ts";
 import { givenTo, shelfOf } from "./knowledge.ts";
-import { doLearn, LEARNING, learnInputs, touchable, worldOf } from "./learn.ts";
+import { doLearn, learnInputs, touchable, worldOf } from "./learn.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
 /**
@@ -177,9 +179,13 @@ export async function mend(begun: Begun): Promise<boolean> {
   const pages = everyPage(lines, state, resultsOf);
   const paths = [...pages.keys()].map((name) => relative(top, join(journal.kept, name)));
   const changed = await kept(top);
+  // That of the wave tells all the journal: older than its last lines, it is made again.
+  const told = !changed.includes(relative(top, join(journal.kept, "journal.jsonl")));
   journal.takePagesUp(
     pages,
-    [...pages.keys()].filter((_, index) => !changed.includes(paths[index] ?? "")),
+    [...pages.keys()].filter(
+      (name, index) => !changed.includes(paths[index] ?? "") && (told || name !== "wave.md"),
+    ),
   );
   const paths_changed = isOver(state) ? [] : await changedMeanwhile(begun, state);
   const commit = await findCommit(begun, state);
@@ -286,7 +292,14 @@ export async function work(begun: Begun): Promise<void> {
         (action.do === "launch" && !closing ? await unreachable(begun.top) : null))
       : null;
     if (moved) {
-      await act(begun, now, halted(now, "project-moved", moved));
+      // For its knowledge alone, the criteria are not said unseen.
+      const learns = now.what === "wave" && now.knowledge === "begun";
+      const first = action.do === "launch" && action.activity === "knowledge";
+      await act(
+        begun,
+        now,
+        learns || first ? { do: "write", line: dropped(moved) } : halted(now, "project-moved", moved),
+      );
       continue;
     }
     await act(begun, now, action);
@@ -322,7 +335,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "command":
       return doCommand(begun, state, action);
     case "learn":
-      return doLearn(begun, asRun(state), results, action.undo);
+      return doLearn(begun, state, results, action.undo);
     case "look-up": {
       const { check, tests } = action;
       const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
@@ -527,7 +540,7 @@ async function doLaunch(
   const learns = LEARNING.includes(activity);
   const soon_false = AFTER_DESIGN.includes(activity) ? (results.design?.fields.items_false ?? []) : [];
   // Those who learn receive by name all that the run may touch.
-  const named = learns ? touchable(begun, asRun(state), results).given : (task?.items ?? []);
+  const named = learns ? (await touchable(begun, state, results)).given : (task?.items ?? []);
   const knowledge = await givenTo(top, { ...asked, named }, soon_false);
   const brief = briefOf({
     activity,
@@ -540,9 +553,11 @@ async function doLaunch(
       ...(isSearch(activity) && state.tried
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
         : []),
-      ...(run
-        ? await (learns ? learnInputs : inputsOf)(begun, run, activity, results)
-        : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
+      ...(learns
+        ? await learnInputs(begun, state, activity, results)
+        : run
+          ? await inputsOf(begun, run, activity, results)
+          : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
       ...(activity === "verification" && run ? timeInput(journal.read().lines, run) : []),
       // At the closing of a wave, only the project says what is there.
       ...((run && !learns) || state.state === "analysing"
@@ -551,7 +566,10 @@ async function doLaunch(
       // What a cut wrote is undone: only what was compared is there.
       ...(begunBy.length > 0 ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
       ...(state.unmet ? [{ title: "What the script saw of the commands", text: state.unmet }] : []),
-      ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
+      ...(run?.task && activity === "task"
+        ? taskAgain(journal, run, results)
+        : // The knowledge of a closing is kept as a retrospective.
+          roundOf(activity === "knowledge" ? "retrospective" : activity, results)),
     ],
     refused: once && {
       errors: once.judged?.errors ?? [`no result was returned: ${journal.words}`],
@@ -860,7 +878,7 @@ export async function doJudge(
   { launch: name, activity }: Of<"judge">,
 ): Promise<void> {
   const learn =
-    activity === "retrospective" && state.what === "run"
+    activity === "retrospective" || activity === "knowledge"
       ? {
           world: await worldOf({ top, journal }, state, before),
           strict: state.launch?.started.why !== "malformed",

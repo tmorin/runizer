@@ -137,17 +137,25 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
 }
 
 /** What was written of knowledge and what was not, with what is only shown (RN-70, KN-33, KN-36, KN-37). */
-function knowledgeSaid(lines: readonly Line[], { learnt }: Run, { retrospective }: Results): string[] {
+export function knowledgeSaid(
+  lines: readonly Line[],
+  { learnt }: Pick<Run, "learnt">,
+  { retrospective }: Results,
+): string[] {
   const fields = retrospective?.fields;
   const each = (title: string, rows: readonly string[] | undefined) =>
     (rows ?? []).map((one) => `- ${title}: ${told(one)}`);
   const shownOnly = (fields?.operations ?? [])
     .filter(isOnlyShown)
     .map((one) => (one.do === "add" ? `${one.title}. ${one.text}` : ""));
-  const written = { add: "added", correct: "corrected", check: "seen again", remove: "removed" };
-  const why = lines.flatMap((one) =>
-    one.kind === "state" && one.why === DROPPED ? [one.subject ?? ""] : [],
-  );
+  const written = {
+    ...{ add: "added", correct: "corrected", check: "seen again", remove: "removed" },
+    ...{ shorten: "shortened", merge: "merged", move: "moved", link: "its links corrected" },
+  };
+  const why = lines.flatMap((one) => {
+    if (one.kind === "noted") return one.what === DROPPED ? [one.text] : [];
+    return one.kind === "state" && one.why === DROPPED ? [one.subject ?? ""] : [];
+  });
   return [
     ...why.map((one) => `- Nothing is learnt: ${told(one)}`),
     ...(learnt?.applied ?? []).map(
@@ -672,8 +680,18 @@ const lastLines = (created: LineOf<"created">, kind: "run" | "closing"): string 
   [...(created.settings.commit_trailer ? [created.settings.commit_trailer] : []), markOf(created, kind)].join(
     "\n",
   );
-export const closingMessage = ({ created }: Wave): string =>
-  `closing of ${shown(created.title)}\n\n${lastLines(created, "closing")}`;
+export const closingMessage = ({ created, learnt }: Wave): string =>
+  [`closing of ${shown(created.title)}`, ...lostBy(learnt), lastLines(created, "closing")].join("\n\n");
+
+/** What knowledge lost, and why (KN-36): removed, or taken into another item. */
+function lostBy(learnt: Run["learnt"]): string[] {
+  const lost = (learnt?.applied ?? []).filter(
+    (one) => one.do === "remove" || (one.do === "merge" && one.hash === undefined),
+  );
+  return lost.length > 0
+    ? [`Knowledge removed: ${lost.map((one) => `${one.item} (${shown(one.why ?? "")})`).join("\n")}`]
+    : [];
+}
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
 export function commitMessage(run: Run, needs: Needs, work: Work | undefined): string {
@@ -681,15 +699,12 @@ export function commitMessage(run: Run, needs: Needs, work: Work | undefined): s
   // Out of its wave, the name of a check is written with that of its run (FM-08).
   // Its text is on the page: the project may limit the length of a line.
   const read = notShown(run, needs).map(({ said }) => (run.within ? `${run.within.run}/${said}` : said));
-  // What knowledge lost, and why (KN-36).
-  const lost = (run.learnt?.applied ?? []).filter((one) => one.do === "remove");
+  const lost = lostBy(run.learnt);
   return [
     // A run that changed nothing may still have learnt.
     shown(work?.fields.subject ?? `knowledge of ${created.title}`),
     ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),
-    ...(lost.length > 0
-      ? [`Knowledge removed: ${lost.map((one) => `${one.item} (${shown(one.why ?? "")})`).join("\n")}`]
-      : []),
+    ...lost,
     lastLines(created, "run"),
   ].join("\n\n");
 }

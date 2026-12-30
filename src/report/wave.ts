@@ -20,7 +20,16 @@ import {
   workOf,
 } from "../domain/index.ts";
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
-import { afterwards, directionsOf, figures, meanwhile, stateOf, toRun, unproven } from "./page.ts";
+import {
+  afterwards,
+  directionsOf,
+  figures,
+  knowledgeSaid,
+  meanwhile,
+  stateOf,
+  toRun,
+  unproven,
+} from "./page.ts";
 import { readingsIn } from "./readings.ts";
 import { alreadySo, searchOf, slowestSaid, timeSaid } from "./suites.ts";
 import { code, section, told } from "./words.ts";
@@ -134,6 +143,17 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       "Not seen when the work began, and why",
       (findings?.fields.not_observed ?? []).map((one) => `- ${told(one)}`),
     ),
+    ...section("Knowledge", [
+      // Those of each run, then what the closing made of the whole.
+      ...made.flatMap(([run, its]) =>
+        knowledgeSaid(linesOf(lines, run), run, its).map((one) => `- ${run.within?.run}, ${one.slice(2)}`),
+      ),
+      ...knowledgeSaid(
+        lines.filter((one) => !ofRuns.has(one)),
+        wave,
+        all,
+      ),
+    ]),
     ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),
     ...alreadySo(wave),
     ...section("Red before the work, and repaired", repaired(wave)),

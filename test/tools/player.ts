@@ -174,9 +174,10 @@ export function played(
     switch (action.do) {
       case "launch": {
         const { launch, activity, attempt, why } = action;
-        // A retrospective that nobody tells learns nothing, and is not counted.
+        // A retrospective, or the knowledge of a closing, that nobody tells learns nothing, and is not counted.
         const next = told[launches.length] ?? {};
-        if (activity === "retrospective" && !learns(next.result)) last = { result: NOTHING_LEARNT, cost: 0 };
+        if (["retrospective", "knowledge"].includes(activity) && !learns(next.result))
+          last = { result: NOTHING_LEARNT, cost: 0 };
         else {
           launches.push({ activity, attempt, now, results: resultsOf(now) });
           last = next;

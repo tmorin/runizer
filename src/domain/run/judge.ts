@@ -37,9 +37,11 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
     const judged = readAs(PLAN_FORMS[activity], value);
     return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
   }
-  if (activity === "retrospective" || activity === "review-knowledge") {
-    const judged = readAs(LEARN_FORMS[activity], value);
-    return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
+  if (activity === "retrospective" || activity === "knowledge" || activity === "review-knowledge") {
+    // The knowledge of a closing is read and used as a retrospective is.
+    const name = activity === "knowledge" ? "retrospective" : activity;
+    const judged = readAs(LEARN_FORMS[name], value);
+    return "returned" in judged ? { ...judged, returned: { [name]: judged.returned } } : judged;
   }
   const answer = readAnswer(OUTCOMES[activity], value);
   if ("errors" in answer || "instead" in answer) return answer;
@@ -62,7 +64,7 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
 }
 
 const OUTCOMES: Record<
-  Exclude<RunActivity, PlanActivity | keyof typeof LEARN_FORMS>,
+  Exclude<RunActivity, PlanActivity | keyof typeof LEARN_FORMS | "knowledge">,
   readonly Result["outcome"][]
 > = {
   needs: AUTHOR,

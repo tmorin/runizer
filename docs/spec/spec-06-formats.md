@@ -420,10 +420,10 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run, the reference, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
-| `knowledge-changed` | the operations applied, dropped, and why | knowledge |
+| `knowledge-changed` | the operations applied, with `link` for an item of which only the links were corrected (KN-04), dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
+| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

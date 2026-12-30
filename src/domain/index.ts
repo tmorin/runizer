@@ -8,6 +8,7 @@ export {
   AGE_DAYS,
   FAMILIES,
   INDEX,
+  ITEM_ID,
   ITEM_TYPES,
   type Item,
   indexOf,
@@ -22,8 +23,12 @@ export {
 } from "./knowledge.ts";
 export {
   DROPPED,
+  dropped,
+  gone,
   isOnlyShown,
   itemOf,
+  itemsOf,
+  LEARN_FORMS,
   type Learnt,
   MOST,
   type Operation,
@@ -36,6 +41,7 @@ export {
   documentOf,
   isSearch,
   JOURNAL_FORM,
+  LEARNING,
   type Line,
   type LineContent,
   type LineOf,

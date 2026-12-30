@@ -1,9 +1,9 @@
 // The files of knowledge (spec-04; spec-06, section 5), and the item that keeps the commands of the tests (KN-27).
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { parse, stringify } from "yaml";
 import {
-  FAMILIES,
   INDEX,
+  ITEM_ID,
   ITEM_TYPES,
   type Item,
   itemHeaderForm,
@@ -18,11 +18,13 @@ import { allIn, exists, isFolder, isLink, isNoFolder, readInside } from "../file
 
 const ITEM = /^---\n([\s\S]*?)\n---\n/;
 
+const fields = (one: unknown): Record<string, unknown> =>
+  typeof one === "object" && one !== null ? { ...one } : {};
+
 /** Its header; nothing of a file that is not an item. */
 function headerOf(text: string): Record<string, unknown> {
   try {
-    const header: unknown = parse(ITEM.exec(text)?.[1] ?? "");
-    return typeof header === "object" && header !== null ? { ...header } : {};
+    return fields(parse(ITEM.exec(text)?.[1] ?? ""));
   } catch {
     return {};
   }
@@ -70,26 +72,119 @@ export function testItem(top: string, suites: readonly Suite[], from: string, at
   return { ...item, text: `---\n${header}---\nFound in: ${from}\n` };
 }
 
+type Written = Extract<Operation, { do: "add" | "correct" | "check" }>;
+type Stamp = { readonly at: string; readonly by: string; readonly wave: string };
+const fileText = (header: object, text: string) =>
+  `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
+const unix = (file: string | undefined) => (file ?? "").replace(/\r/g, "");
+
+const listIn = (header: Record<string, unknown>, field: string): unknown[] => {
+  const found = header[field];
+  return Array.isArray(found) ? found : [];
+};
+
+/** A new check replaces the last one of a process, never one of the human. */
+function checked(before: Record<string, unknown>, { at, by }: Stamp): unknown[] {
+  return [
+    ...listIn(before, "verified").filter((entry) => !/process:/.test(JSON.stringify(entry))),
+    { by: `process:${by}`, at },
+  ];
+}
+
+/** Shorter, and as confirmed as before: neither who wrote it nor who checked it changes (spec-04, section 4). */
+export const shortened = (old: string | undefined, text: string): string =>
+  fileText(headerOf(unix(old)), text.trim());
+
+/**
+ * One item made of several, the sources of all joined (spec-04, section 4). The one that stays keeps its header: its
+ * "keep". No evidence is seen again: the dates are the oldest of theirs, so that a doubt for age is not lost. The human
+ * confirmed all of them or none, as the script refuses the rest.
+ */
+export function merged(into: string, others: readonly (string | undefined)[], text: string, stamp: Stamp) {
+  const headers = [into, ...others].map((file) => headerOf(unix(file)));
+  const oldest = (dateOf: (header: Record<string, unknown>) => unknown) =>
+    headers
+      .flatMap((header) => {
+        const at = dateOf(header);
+        return typeof at === "string" ? [{ header, at }] : [];
+      })
+      .sort((a, b) => (a.at < b.at ? -1 : 1))[0];
+  const last = oldest((one) => fields(listIn(one, "verified").at(-1))["at"]);
+  return fileText(
+    {
+      ...headers[0],
+      generated: {
+        by: `runizer/${VERSION}`,
+        at: oldest((one) => fields(one["generated"])["at"])?.at ?? stamp.at,
+      },
+      verified: listIn(last?.header ?? headers[0] ?? {}, "verified"),
+      sources: [
+        ...new Map(
+          headers.flatMap((one) => listIn(one, "sources")).map((one) => [JSON.stringify(one), one]),
+        ).values(),
+      ],
+    },
+    text.trim(),
+  );
+}
+
+const LINK = /\]\(([^)#\s]+)([^)]*)\)/g;
+const EXTERNAL = /^[a-z][a-z0-9+.-]*:/i;
+/** Where a link of the item `from` leads, from the folder of knowledge. */
+const aimed = (from: string, to: string) =>
+  to.startsWith("/") ? posix.normalize(to.slice(1)) : posix.join(posix.dirname(from), to);
+
+/**
+ * The file of an item as it is to be at `id`, when items change their names: its links, in its text and by `item:`,
+ * lead where they led (KN-04). `from`: where it was, as its relative links are read from there.
+ */
+export function relinked(
+  file: string,
+  from: string,
+  id: string,
+  renamed: ReadonlyMap<string, string>,
+): string {
+  const head = ITEM.exec(unix(file))?.[0] ?? "";
+  const body = unix(file).slice(head.length);
+  const text = body.replace(LINK, (whole, to: string, rest: string) => {
+    if (EXTERNAL.test(to)) return whole;
+    const target = aimed(from, to);
+    const now = renamed.get(target.replace(/\.md$/, ""));
+    const absolute = to.startsWith("/");
+    if (!now && (absolute || posix.dirname(from) === posix.dirname(id))) return whole;
+    const goal = now ? `${now}.md` : target;
+    // From the top of the project: a name that is not absolute would be read from the folder of this process.
+    const place = (one: string) => posix.join("/", KNOWLEDGE, one);
+    return `](${absolute ? `/${goal}` : posix.relative(posix.dirname(place(id)), place(goal))}${rest})`;
+  });
+  const header = headerOf(head);
+  const sources = listIn(header, "sources");
+  const named = (one: unknown) => /^item:(.+)$/.exec(String(fields(one)["resource"]))?.[1];
+  if (!sources.some((one) => renamed.has(named(one) ?? ""))) return text === body ? file : head + text;
+  const moved = sources.flatMap((one) => {
+    const now = renamed.get(named(one) ?? "");
+    if (!now) return [one];
+    // Merged into the one it was the evidence of, it is not its own evidence.
+    return now === id ? [] : [{ ...fields(one), resource: `item:${now}` }];
+  });
+  return `---\n${stringify({ ...header, sources: moved }, { lineWidth: 0 })}---\n${text}`;
+}
+
+/** Whether the file of the item named second holds a link to the third. */
+export const linksTo = (file: string, from: string, id: string): boolean =>
+  relinked(file, from, from, new Map([[id, "_"]])) !== file;
+
 /**
  * A file of knowledge as an operation leaves it, over what was there. Only the script writes the header (KN-10); the
  * fields that it does not know are kept (KN-03), and the text of a `check` is not changed. `by`: who read it.
  */
-export function itemFile(
-  old: string | undefined,
-  one: Exclude<Operation, { do: "remove" }>,
-  { at, by, wave }: { readonly at: string; readonly by: string; readonly wave: string },
-): string {
-  const before = headerOf(old?.replace(/\r/g, "") ?? "");
-  const generated = { by: `runizer/${VERSION}`, at };
-  const checked: unknown[] = Array.isArray(before["verified"]) ? before["verified"] : [];
-  // A new check replaces the last one of a process, never one of the human.
-  const verified = [
-    ...checked.filter((entry) => !/process:/.test(JSON.stringify(entry))),
-    { by: `process:${by}`, at },
-  ];
-  const written = (sources: (typeof one)["sources"]) =>
+export function itemFile(old: string | undefined, one: Written, stamp: Stamp): string {
+  const before = headerOf(unix(old));
+  const generated = { by: `runizer/${VERSION}`, at: stamp.at };
+  const verified = checked(before, stamp);
+  const written = (sources: Written["sources"]) =>
     sources.map(({ resource, quote, exit, output, in: folder, harmless }) => ({
-      resource: resource === "human" ? `human:${wave}` : resource,
+      resource: resource === "human" ? `human:${stamp.wave}` : resource,
       ...(quote === undefined ? {} : { "x-runizer-quote": quote }),
       ...(exit === undefined ? {} : { "x-runizer-exit": exit }),
       ...(output === undefined ? {} : { "x-runizer-output": output }),
@@ -118,12 +213,10 @@ export function itemFile(
             sources: before["sources"] ?? written(one.sources),
             verified,
           };
-  const text = one.do === "check" ? textIn(old?.replace(/\r/g, "") ?? "") : one.text.trim();
-  return `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
+  return fileText(header, one.do === "check" ? textIn(unix(old)) : one.text.trim());
 }
 
 const textIn = (file: string) => file.replace(ITEM, "").trim().replace(/\r/g, "");
-const NAMED = new RegExp(`^(${FAMILIES.join("|")})/(?!(index|log)\\.md$)[a-z0-9]+(-[a-z0-9]+)*\\.md$`);
 
 /**
  * The items of the project, and what is wrong in the folder: it is shown, and never given (KN-53).
@@ -144,7 +237,7 @@ export function readKnowledge(
     const path = `${KNOWLEDGE}/${name}`;
     if (!name.endsWith(".md") || path === INDEX || isFolder(join(top, path))) continue;
     const file = readInside(top, path, []);
-    if (!NAMED.test(name) || file === undefined) {
+    if (!ITEM_ID.test(name.slice(0, -".md".length)) || file === undefined) {
       problems.push(`${path} is not an item: <family>/<a-name>.md, in lower case with hyphens`);
       continue;
     }
@@ -191,7 +284,7 @@ export function readKnowledge(
 
 /** Links of the text to a file: from its folder, or with a `/` from that of knowledge (KN-04). */
 const deadLinks = (top: string, path: string, text: string): string[] =>
-  [...text.matchAll(/\]\(([^)#\s]+)[^)]*\)/g)]
+  [...text.matchAll(LINK)]
     .map(([, to = ""]) => to)
-    .filter((to) => !/^[a-z][a-z0-9+.-]*:/i.test(to))
+    .filter((to) => !EXTERNAL.test(to))
     .filter((to) => !exists(join(top, to.startsWith("/") ? KNOWLEDGE : dirname(path), to)));

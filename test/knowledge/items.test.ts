@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
-import { readKnowledge } from "../../src/knowledge/index.ts";
+import { learntPaths } from "../../src/engine/learn.ts";
+import { hashOf } from "../../src/files/index.ts";
+import { merged, readKnowledge, relinked } from "../../src/knowledge/index.ts";
 
 test("KN-04 KN-53 what the human wrote is read; no valid header, not given; a link to nothing is said", (t) => {
   const top = mkdtempSync(join(tmpdir(), "runizer-items-"));
@@ -51,4 +53,58 @@ test("KN-04 KN-53 what the human wrote is read; no valid header, not given; a li
       "operational/planted.md is not",
     ],
   );
+});
+
+test("KN-04 the links to an item that changes its name lead where they led, and a merge joins the sources", () => {
+  const source = (resource: string) => `  - resource: ${resource}\n`;
+  const file = (sources: string, text: string) =>
+    `---\ntype: Fact\nx-mine: 1\nsources:\n${sources}---\n${text}\n`;
+  const renamed = new Map([["domain/old", "architecture/new"]]);
+  const linker = file(
+    source("item:domain/old"),
+    "[a](old.md#x) [b](/domain/old.md) [web](https://x.y/old.md)",
+  );
+  const now = relinked(linker, "domain/linker", "domain/linker", renamed);
+  assert.match(now, /item:architecture\/new/);
+  assert.match(
+    now,
+    /\[a\]\(\.\.\/architecture\/new\.md#x\) \[b\]\(\/architecture\/new\.md\) \[web\]\(https:\/\/x\.y\/old\.md\)/,
+  );
+  // Moved to another folder, its own links are read from where it was.
+  assert.match(
+    relinked(file(source("repo:a"), "[c](other.md)"), "domain/a", "operational/a", new Map()),
+    /\(\.\.\/domain\/other\.md\)/,
+  );
+  // Out of the folder of knowledge, whatever the folder of this process.
+  const up = `../../../${basename(dirname(process.cwd()))}/x.md`;
+  assert.ok(relinked(`[d](${up})`, "domain/a", "operational/a", new Map()).includes(`](${up})`));
+  const stamp = { at: "2026-12-01", by: "w-L1", wave: "w" };
+  const dated = (at: string) => `generated: { at: ${at} }\nverified: [{ by: process:${at}, at: ${at} }]\n`;
+  const one = merged(
+    file(source("repo:a") + source("repo:b"), "x").replace("sources", `${dated("2026-11-01")}sources`),
+    [file(source("repo:b"), "y").replace("sources", `${dated("2026-01-01")}sources`)],
+    "both",
+    stamp,
+  );
+  assert.equal(one.match(/repo:/g)?.length, 2);
+  assert.match(one, /x-mine: 1[\s\S]*\nboth\n$/);
+  // Nothing was seen again: what was old is still doubtful.
+  assert.doesNotMatch(one, /2026-1/);
+});
+
+test("CG-88 KN-04 the human changes the target of a move before the commit: the removal of its source stays out too", (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-items-"));
+  t.after(() => rmSync(top, { recursive: true, force: true }));
+  for (const name of ["b", "linker", "new"]) {
+    mkdirSync(join(top, "docs/knowledge/domain"), { recursive: true });
+    writeFileSync(join(top, `docs/knowledge/domain/${name}.md`), "as it is");
+  }
+  const hash = hashOf("as it is");
+  const applied = [
+    { op: "P1", do: "move" as const, item: "domain/b", hash: hashOf("as it was") },
+    { op: "P1", do: "move" as const, item: "domain/a" },
+    { op: "link", do: "link" as const, item: "domain/linker", hash },
+    { op: "P2", do: "add" as const, item: "domain/new", hash },
+  ];
+  assert.deepEqual(learntPaths(top, { applied }), ["docs/knowledge/domain/new.md"]);
 });

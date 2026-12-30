@@ -3,7 +3,7 @@
 import { type Command, type CommandAction, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import { learning } from "../learn.ts";
+import { closes, DROPPED, learning } from "../learn.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
@@ -72,7 +72,7 @@ function goesOn(run: Run, results: Results): Action | null {
   const { needs, work, verdict } = results;
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
-  if (run.phase === "retrospective") return learning(run, results);
+  if (run.phase === "retrospective") return retrospective(run, results);
   if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase && ofPhase(run.phase)) return testsReady(run, results) ?? plan(run, run.phase, results);
   if (run.phase === "diagnosis") return turn(run, results);
@@ -89,6 +89,19 @@ function goesOn(run: Run, results: Results): Action | null {
   // Nothing to change, nor knowledge: no commit (RN-71).
   return run.changed?.count || run.learnt?.applied.length ? { do: "commit", line: DONE } : write(DONE);
 }
+
+/** Once verified, alone or in a wave, it says what the project should keep (spec-03, section 7). */
+const retrospective = (run: Run, results: Results): Action | null =>
+  learning(run, results, {
+    author: "retrospective",
+    attempt: run.readings + 1,
+    rework: {
+      ...{ kind: "state", of: "run", from: "running", to: "running" },
+      ...{ phase: "retrospective", why: "rework" },
+    },
+    checks: commandsOfRun(results),
+    over: (why) => write(why === undefined ? closes("learnt") : closes(DROPPED, why)),
+  });
 
 /** A fresh agent says where the work goes on; its direction is followed, or told to the human. */
 function turn(run: Run, results: Results): Action {
@@ -321,9 +334,7 @@ function afterVerdict(
     const proof = `read: ${answer.place}`;
     return write({ kind: "checked", check: next.id, answer: answer.answer === "yes" ? "yes" : "no", proof });
   }
-  // A run of a wave learns nothing yet: its closing will (change 4 of the plan).
-  if (passed)
-    return write(begins("running", run.within || run.looked ? "closing" : "retrospective", "verified"));
+  if (passed) return write(begins("running", run.looked ? "closing" : "retrospective", "verified"));
   const against = [
     ...answers
       .filter((one) => one.answer !== "yes")

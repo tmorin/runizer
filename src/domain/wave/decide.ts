@@ -2,7 +2,7 @@
 import { commandsOfChecks, commandsOfFacts, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading, READINGS } from "../document.ts";
 import { shortly } from "../form.ts";
-import { closes, DROPPED } from "../learn.ts";
+import { closes, DROPPED, dropped } from "../learn.ts";
 import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { atLimit, chosen, paysTwo } from "../question.ts";
@@ -29,6 +29,9 @@ import { awaited, missing, moves, moving, reviewOf, type State, stepOf, type Wav
 export function decide(state: State, resultsOf: (one: State) => Results): Action | null {
   const now = moving(state);
   const action = now.what === "run" ? decideRun(now, resultsOf(now)) : decideWave(now, resultsOf(now));
+  // Its knowledge only is not asked for without what pays its reader too (CG-75).
+  if (action?.do === "launch" && action.activity === "knowledge" && !paysTwo(now))
+    return write(dropped("what remains under the limit of cost cannot pay it and its reader"));
   // Nothing blocks a closing (CG-75).
   if (action?.do !== "launch" || now.state === "closing") return action;
   const at = now.stuck?.phase ?? (now.what === "run" ? now.phase : stepOf(now));

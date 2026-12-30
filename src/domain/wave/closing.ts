@@ -2,7 +2,8 @@
 import { commandsOfChecks, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import type { LineContent, LineOf } from "../line.ts";
+import { dropped, learning } from "../learn.ts";
+import { LEARNING, type LineContent, type LineOf } from "../line.ts";
 import { afterLaunch, launch, write } from "../loop.ts";
 import type { Action } from "../run/decide.ts";
 import type { Statement, Statements } from "../statements.ts";
@@ -16,13 +17,28 @@ export const byReading = (all: Statements["C"]) =>
 
 /** What the tests show, then what is read, then the end. */
 export function close(wave: Wave, results: Results): Action {
-  if (wave.launch) return afterLaunch(wave, wave.launch);
+  if (wave.launch && !LEARNING.includes(wave.launch.started.activity)) return afterLaunch(wave, wave.launch);
   const C = wave.runs.length > 0 ? (results.objective?.statements.C ?? []) : [];
-  const next = C.length > 0 ? look(wave, results, C) : null;
+  // Once its knowledge is under way, the criteria are all answered.
+  const next = C.length > 0 && (wave.knowledge ?? "barred") === "barred" ? look(wave, results, C) : null;
   if (next) return next;
+  const learns = rationalise(wave, results, C);
+  if (learns) return learns;
   const line = moves(wave, { to: "closed", why: "closed", result: resultOf(wave, C) });
   return makesCommit(wave) ? { do: "commit", line } : write(line);
 }
+/** The knowledge as a whole (spec-02, section 6, point 4): only if there is a commit to hold it (WV-95). */
+function rationalise(wave: Wave, results: Results, C: Statements["C"]): Action | null {
+  if (!makesCommit(wave) || wave.knowledge === "dropped" || wave.knowledge === "barred") return null;
+  return learning(wave, results, {
+    author: "knowledge",
+    attempt: wave.earlier.knowledge ? wave.readings + 1 : 1,
+    rework: { ...moves(wave, { to: "closing", why: "rework" }), phase: "retrospective" } as LineContent,
+    checks: commandsOfChecks(C),
+    over: (why) => (why === undefined ? null : write(dropped(why))),
+  });
+}
+
 /** Without any commit of its runs, what is kept waits for the next one (WV-95). */
 export const makesCommit = (work: State): boolean =>
   work.what === "run" ? work.committed : work.runs.some((one) => one.committed);

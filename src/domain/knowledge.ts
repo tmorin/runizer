@@ -8,6 +8,8 @@ export const INDEX = `${KNOWLEDGE}/index.md`;
 export const FAMILIES = ["domain", "architecture", "operational"] as const;
 export type Family = (typeof FAMILIES)[number];
 export const ITEM_TYPES = ["Fact", "Decision", "Rule", "Reference"] as const;
+/** `<family>/<a-name>`, in lower case with hyphens; `index` and `log` are not allowed (KN-01). */
+export const ITEM_ID = new RegExp(`^(${FAMILIES.join("|")})/(?!(index|log)$)[a-z0-9]+(-[a-z0-9]+)*$`);
 /** Lines of text of the items given to one launch (KN-40). */
 const MOST_LINES = 200;
 /** Days after which evidence that is neither a file nor an item is doubted (spec-04, section 2). */
@@ -164,6 +166,7 @@ const PLACES_OF: Partial<Record<Activity, readonly Place[]>> = {
   "light-work": ["design", "planning", "code"],
   // No phase: they receive by name what the run may touch (KN-31).
   retrospective: [],
+  knowledge: [],
   "review-knowledge": [],
   "review-analysis": ["findings", "cause", "objective", "solution"],
   "review-roadmap": ["roadmap"],

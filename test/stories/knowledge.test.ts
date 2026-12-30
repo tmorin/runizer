@@ -3,8 +3,10 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { makeIndex } from "../../src/engine/knowledge.ts";
+import { hook } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { F, FILES, needs, verdict, work } from "../tools/results.ts";
+import { ONLY, observed, PASS, ROADMAP, run, SHORT } from "../tools/wave.ts";
 
 const ITEM = "---\ntype: Fact\ntitle: The total is in one file\ndescription: Read before changing it.\n---\n";
 
@@ -96,8 +98,8 @@ test("KN-25 RN-63 RN-72 what the human removed is named to the author and the re
   project.commit();
   project.git("rm", "-q", "docs/knowledge/domain/old.md");
   project.git("commit", "-qm", "not true");
-  const hook = "#!/bin/sh\n! git diff --cached --name-only | grep -q '^docs/knowledge/architecture'\n";
-  project.write(".git/hooks/pre-commit", hook);
+  const refuses = "#!/bin/sh\n! git diff --cached --name-only | grep -q '^docs/knowledge/architecture'\n";
+  project.write(".git/hooks/pre-commit", refuses);
   chmodSync(join(project.top, ".git/hooks/pre-commit"), 0o755);
   const no = { ...F, on: "P2", text: "The file does not say that" };
   project.agentsAnswer(
@@ -120,4 +122,81 @@ test("KN-25 RN-63 RN-72 what the human removed is named to the author and the re
   assert.equal(project.git("status", "--porcelain", "--", "docs", "src"), "");
   assert.match(project.read(`${project.runs()[0]}/result.md`), /not written, the project refuses the commit/);
   assert.match(project.git("log", "-1", "--format=%B"), /Runizer: .* run/);
+});
+
+const same = (title: string, name: string) =>
+  fact("P1", "architecture", title, { resource: `repo:src/${name}.js`, quote: "export const name" });
+const KEPT = "docs/knowledge/architecture/a-file-says-its-name";
+const SAID_AGAIN = "each-file-has-a-name";
+const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1" });
+const reviewed = { result: PASS };
+
+test("KN-04 KN-31 KN-32 WV-95 EN-35 two runs of a wave say the same, the next receives it, and the closing leaves one item", (t) => {
+  const project = new Project(t);
+  const linker = `---\ntype: Fact\ntitle: Notes\ndescription: Read them.\nsources:\n  - resource: item:architecture/${SAID_AGAIN}\n---\nSee [it](../architecture/${SAID_AGAIN}.md).\n`;
+  project.write("docs/knowledge/domain/notes.md", linker);
+  project.commit();
+  const merge = {
+    ...{ id: "P1", do: "merge", into: KEPT.slice("docs/knowledge/".length), why: "said twice" },
+    ...{
+      items: [KEPT.slice("docs/knowledge/".length), `architecture/${SAID_AGAIN}`],
+      text: "Each file says its name.",
+    },
+  };
+  project.agentsAnswer(
+    ...ROADMAP,
+    ...[...run("one"), learnt(same("A file says its name", "one")), agreed()],
+    ...[...run("two"), learnt(same("Each file has a name", "two")), agreed()],
+    ...run("three"),
+    ...[observed(), reviewed, learnt(merge), agreed()],
+  );
+  // Killed once, during the commit of the closing: its page is of the last line all the same.
+  const kill = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
+  hook(
+    project,
+    "pre-commit",
+    `git diff --cached --name-status | grep -q '^D.*docs/knowledge' && ! test -e .git/once || exit 0\ntouch .git/once; ${kill}; exit 1`,
+  );
+  project.wave();
+  assert.match(project.runizer("start").stdout, /^Closed, objective reached\.$/m);
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(
+    briefs.find(
+      (one) =>
+        one.includes("feat: one") === false &&
+        /^# Your work: say what one change/.test(one) &&
+        one.includes("A file says its name"),
+    ) ?? "",
+    /A file says its name/,
+  );
+  assert.equal(project.has(`docs/knowledge/architecture/${SAID_AGAIN}.md`), false);
+  assert.match(project.read(`${KEPT}.md`), /src\/one\.js[\s\S]*src\/two\.js[\s\S]*Each file says its name/);
+  const notes = project.read("docs/knowledge/domain/notes.md");
+  assert.match(
+    notes,
+    /item:architecture\/a-file-says-its-name[\s\S]*\(\.\.\/architecture\/a-file-says-its-name\.md\)/,
+  );
+  const closing = project.git("log", "-1", "--format=%B");
+  assert.match(
+    closing,
+    /closing of [\s\S]*Knowledge removed: architecture\/each-file-has-a-name \(said twice\)/,
+  );
+  assert.equal(project.status(), "");
+});
+
+test("WV-95 RN-72 a closing whose commit a hook refuses for knowledge is made without it", (t) => {
+  const project = new Project(t);
+  const refuses = "#!/bin/sh\n! git diff --cached --name-status | grep -q '^D.*docs/knowledge'\n";
+  project.write(".git/hooks/pre-commit", refuses);
+  chmodSync(join(project.top, ".git/hooks/pre-commit"), 0o755);
+  const gone = { id: "P1", do: "remove", item: KEPT.slice("docs/knowledge/".length), why: "no use" };
+  project.agentsAnswer(
+    ...SHORT,
+    ...[...ONLY, learnt(same("A file says its name", "three")), agreed()],
+    ...[seen, reviewed, learnt(gone), agreed()],
+  );
+  project.wave();
+  assert.match(project.git("log", "-1", "--format=%s"), /^closing of/);
+  assert.ok(project.has(`${KEPT}.md`));
+  assert.equal(project.status(), "");
 });

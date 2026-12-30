@@ -52,7 +52,7 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   );
   assert.deepEqual(
     lines(project, "launch-started").map((one) => one["launch"]),
-    [...Array(18).keys()].map((one) => `L${one + 1}`),
+    [...Array(22).keys()].map((one) => `L${one + 1}`),
   );
   const starts = project.journal().filter((one) => one["run"]);
   assert.deepEqual(
@@ -68,8 +68,8 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   const second = project.read(`${folder}/runs/r02/result.md`);
   assert.match(second, new RegExp(`Run .${wave}-r02., of a \\[wave\\]\\(\\.\\./\\.\\./wave\\.md\\)`));
   assert.match(second, /Before the change: 3 passed, 0 failed; on the change: 4 passed/);
-  assert.match(second, /\| L11 \|/);
-  assert.doesNotMatch(second, /\| L(8|10|14) \||To keep/);
+  assert.match(second, /\| L12 \|/);
+  assert.doesNotMatch(second, /\| L(8|10|16) \||To keep/);
   type(project, toType(project, "wave")[0]);
   assert.equal(project.git("log", "-1", "--format=%s", "main"), "closing of let users export their invoices");
 });

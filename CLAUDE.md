@@ -12,7 +12,7 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 4. **Lean:** only what serves a real need, seen and not supposed; try early, learn, correct.
 5. **Rationalise:** to add is good; to measure what the addition changes, then remove what it makes superfluous, is better. Each change says what it removes, or that it looked and found nothing.
 
-**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.5 of `docs/roadmap.md` is finished (`docs/ana/ana-20261229-wp-13.md`); in 0.6, the MCP server (WP-14) and the dashboard (WP-20) are made, and three packages are done in part (S-191 to S-194); the next one, what is learnt (WP-08), has its plan accepted (`docs/dev/version-0.6.md`, S-200) and its first three changes made: a run alone learns facts, tried (`spikes/trials/learn/README.md`).
+**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.5 of `docs/roadmap.md` is finished (`docs/ana/ana-20261229-wp-13.md`); in 0.6, the MCP server (WP-14) and the dashboard (WP-20) are made, and three packages are done in part (S-191 to S-194); the next one, what is learnt (WP-08), has its plan accepted (`docs/dev/version-0.6.md`, S-200) and its first four changes made: a run alone learns facts, tried, and a wave learns (`spikes/trials/learn/README.md`).
 
 **What Runizer is judged on (S-172):** how it carries a change through the life of a software, and what of it the project keeps: need, requirements, functional or not, design, plan, proofs, journal. Never the code against Claude Code alone.
 

@@ -37,7 +37,7 @@ export function timesGiven(top: string): Map<string, number> {
   for (const work of names(join(top, WAVES)))
     try {
       for (const line of new Journal(top, work, now).read().lines)
-        if (line.kind === "launch-started" && !/retrospective|review-knowledge/.test(line.activity))
+        if (line.kind === "launch-started" && !/retrospective|knowledge/.test(line.activity))
           for (const id of line.knowledge ?? []) times.set(id, (times.get(id) ?? 0) + 1);
     } catch {
       // Of another version, or spoilt: it only counts for the order.
