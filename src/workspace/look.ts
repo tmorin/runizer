@@ -1,7 +1,7 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
 import { LOCAL, WAVES } from "../domain/index.ts";
-import { append, changedAfter, isNoFolder, kindOf, makePrivate, read } from "../files/index.ts";
+import { append, changedAfter, exists, isNoFolder, kindOf, makePrivate, read } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, said } from "./git.ts";
 import { isClosed, isOurs, namesIn, type Point } from "./point.ts";
@@ -175,6 +175,31 @@ export async function hideLocal(top: string): Promise<void> {
   const text = read(file) ?? "";
   if (text.split("\n").includes(line)) return;
   append(file, `${text === "" || text.endsWith("\n") ? "" : "\n"}${line}\n`);
+}
+
+/** A file as the last commit holds it, or nothing. */
+export async function atHead(top: string, path: string): Promise<string | undefined> {
+  const held = await git(top, ["cat-file", "blob", `HEAD:${path}`]);
+  return held.exit === 0 ? held.out : undefined;
+}
+
+/** The files of this folder that a commit of somebody else removed, and that are not there now (KN-25). */
+export async function removedByHand(top: string, folder: string): Promise<{ path: string; text: string }[]> {
+  const log = await git(top, [
+    ...["log", "--diff-filter=D", "--no-renames", "--invert-grep", "--grep=^Runizer: "],
+    ...["--format=%x01%H", "--name-only", "--", folder],
+  ]);
+  if (log.exit !== 0) return [];
+  const found = new Map<string, string>();
+  let commit = "";
+  for (const row of log.out.split("\n")) {
+    if (row.startsWith("\u0001")) commit = row.slice(1);
+    else if (row && !found.has(row) && !exists(join(top, row))) {
+      const held = await git(top, ["cat-file", "blob", `${commit}^:${row}`]);
+      found.set(row, held.exit === 0 ? held.out : "");
+    }
+  }
+  return [...found].map(([path, text]) => ({ path, text }));
 }
 
 /** Each file of this folder as the last commit of Runizer that touched it holds it (KN-53). */

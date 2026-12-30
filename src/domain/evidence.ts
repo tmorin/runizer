@@ -1,6 +1,7 @@
 // The words quoted are looked for where they are said to be (CG-C1), and what no script can judge is shown to a reader
 // (CG-C3).
 import type { Around } from "./around.ts";
+import type { World } from "./learn.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
 import { everyOne, type Statement, type Statements } from "./statements.ts";
 import type { Known } from "./tests.ts";
@@ -18,6 +19,8 @@ export interface Seen {
   readonly items: readonly string[];
   /** The tests that were not green before the work. */
   readonly known: Known | null;
+  /** For a retrospective; `strict` the first time only (RN-63). */
+  readonly learn?: { readonly world: World; readonly strict: boolean } | undefined;
 }
 
 /** What is wrong in the sources of the demands and of the facts. */

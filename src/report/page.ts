@@ -6,6 +6,7 @@ import {
   directionOf,
   dollars,
   isOfLimit,
+  isOnlyShown,
   isOver,
   type Line,
   type LineOf,
@@ -69,7 +70,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
       (one) =>
         `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? plannedBy(one.path, planning?.statements.T ?? []) : ", outside the plan"}`,
     ) ?? [];
-  const authors = [needs, design, planning, work];
+  const authors = [needs, design, planning, work, all.retrospective];
   const { noted, undone } = meanwhile(lines);
   const { foreign, foreign_count } = main;
   const theirs =
@@ -118,18 +119,46 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ]),
     ...section("Where it did not pass, and the direction taken", directionsOf(run)),
     ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
+    ...section("Knowledge", knowledgeSaid(run, all)),
     ...section("Met on the way, not done when it was said", other),
     ...section("Put back after an agent that had to change nothing, or was stopped", undone),
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective: nothing is learnt by itself. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
       // Those of a wave are on its own page.
       run.within ? [] : afterwards(run, every),
     ),
+  ];
+}
+
+/** What was written of knowledge and what was not, with what is only shown (RN-70, KN-33, KN-36, KN-37). */
+function knowledgeSaid({ learnt }: Run, { retrospective }: Results): string[] {
+  const fields = retrospective?.fields;
+  const each = (title: string, rows: readonly string[] | undefined) =>
+    (rows ?? []).map((one) => `- ${title}: ${told(one)}`);
+  const shownOnly = (fields?.operations ?? [])
+    .filter(isOnlyShown)
+    .map((one) => (one.do === "add" ? `${one.title}. ${one.text}` : ""));
+  const written = { add: "added", correct: "corrected", check: "seen again", remove: "removed" };
+  return [
+    ...(learnt?.applied ?? []).map(
+      (one) => `- ${code(one.item)}: ${written[one.do]}${one.why ? `, ${told(one.why)}` : ""}`,
+    ),
+    ...(learnt?.dropped ?? []).map((one) => `- ${code(one.item)}: not written, ${told(one.why)}`),
+    ...each("A rule or a decision seen, not written", [
+      ...shownOnly,
+      ...(fields?.rules ?? []),
+      ...(fields?.decisions ?? []),
+    ]),
+    ...each(
+      "Reported",
+      fields?.reported?.map((one) => `${one.item ? `${one.item}: ` : ""}${one.text}`),
+    ),
+    ...each("Advice for what comes next", fields?.advice),
   ];
 }
 
@@ -642,14 +671,20 @@ export const closingMessage = ({ created }: Wave): string =>
   `closing of ${shown(created.title)}\n\n${lastLines(created, "closing")}`;
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
-export function commitMessage(run: Run, needs: Needs, work: Work): string {
+export function commitMessage(run: Run, needs: Needs, work: Work | undefined): string {
   const { created } = run;
   // Out of its wave, the name of a check is written with that of its run (FM-08).
   // Its text is on the page: the project may limit the length of a line.
   const read = notShown(run, needs).map(({ said }) => (run.within ? `${run.within.run}/${said}` : said));
+  // What knowledge lost, and why (KN-36).
+  const lost = (run.learnt?.applied ?? []).filter((one) => one.do === "remove");
   return [
-    shown(work.fields.subject),
+    // A run that changed nothing may still have learnt.
+    shown(work?.fields.subject ?? `knowledge of ${created.title}`),
     ...(read.length > 0 ? [`Not proven: ${read.join("\n")}`] : []),
+    ...(lost.length > 0
+      ? [`Knowledge removed: ${lost.map((one) => `${one.item} (${shown(one.why ?? "")})`).join("\n")}`]
+      : []),
     lastLines(created, "run"),
   ].join("\n\n");
 }

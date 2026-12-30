@@ -45,6 +45,10 @@ export interface Run extends Common, Tested {
   readonly changed: LineOf<"changed"> | null;
   /** Its commit holds the journal, so it is made just after the line that ends the run (CG-03). */
   readonly committed: boolean;
+  /** Its retrospective is over: it is made once (RN-04). */
+  readonly looked: boolean;
+  /** What it wrote of knowledge, or dropped. */
+  readonly learnt: LineOf<"knowledge-changed"> | null;
   /** Why it was given up, in one word. */
   readonly why: string | null;
   /** What it left is put back: the project is as its last commit again. */
@@ -88,6 +92,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, gone: [] },
+  ...{ looked: false, learnt: null },
 });
 
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
@@ -110,6 +115,13 @@ export function evolve(run: Run, line: Line): Run {
       return moved(run, line);
     case "foreign-change":
       return run;
+    case "knowledge-changed": {
+      // Refused with its commit, it may be all that there was to commit.
+      const committed = run.committed && (line.applied.length > 0 || (run.changed?.count ?? 0) > 0);
+      // Dropped from anywhere: files changed by others may have sent the run back.
+      if (!run.learnt && run.phase !== "retrospective") throw impossible(run, line);
+      return { ...run, learnt: line, committed };
+    }
     case "question-opened":
     case "question-closed":
       if (run.state !== "running") throw impossible(run, line);
@@ -171,7 +183,7 @@ function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
     ...{ ...now, accepted, complete: null, checks: {} },
     read: said ? [...run.read, said] : run.read,
     replaced: read ? [...run.replaced, read] : run.replaced,
-    phase: run.phase === "closing" ? "verification" : run.phase,
+    phase: run.phase === "closing" || run.phase === "retrospective" ? "verification" : run.phase,
     ...(reads ? reader : {}),
   };
 }
@@ -198,7 +210,8 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
   if (line.phase === "diagnosis") {
     const { phase } = run;
-    if (phase === null || phase === line.phase || phase === "closing") throw impossible(run, line);
+    if (phase === null || phase === line.phase || phase === "closing" || phase === "retrospective")
+      throw impossible(run, line);
     const stuck = { phase, why: line.why, reason: line.subject ?? "" };
     return { ...run, ...{ launch: null, refused: null, tests: null, phase: line.phase, stuck } };
   }
@@ -212,13 +225,29 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
     // What the checks answer today is looked at again, their commands once this new plan is read.
     return { ...backTo(run, back), phase: back, checks: {}, unmet: line.subject ?? null };
   }
+  if (line.phase === "retrospective" && run.phase === "retrospective") return backTo(run, "retrospective");
   const full = run.full || line.phase === "design";
   const given_up = line.to === "given-up";
   const reason = given_up ? (line.subject ?? "") : null;
   const why = given_up ? line.why : null;
-  // Nothing to change: no commit (RN-71).
-  const committed = line.to === "done" && (run.changed?.count ?? 0) > 0;
-  const now = { ...run, state: line.to, phase: line.phase ?? run.phase, full, reason, why, committed };
+  // Nothing to change, nor knowledge: no commit (RN-71).
+  const to_commit = (run.changed?.count ?? 0) > 0 || (run.learnt?.applied.length ?? 0) > 0;
+  const committed = line.to === "done" && to_commit;
+  // Its own document: its readings are counted from here (CG-47).
+  if (line.phase === "retrospective")
+    return { ...run, state: line.to, phase: line.phase, readings: 0, earlier: {} };
+  const over =
+    run.phase === "retrospective" ? { looked: true, launch: null, refused: null, tests: null } : {};
+  const now = {
+    ...run,
+    ...over,
+    state: line.to,
+    phase: line.phase ?? run.phase,
+    full,
+    reason,
+    why,
+    committed,
+  };
   if (line.phase === "code" && run.phase === "verification") {
     const { verification: said, ...accepted } = run.accepted;
     return { ...now, accepted, read: said ? [...run.read, said] : run.read };
@@ -237,7 +266,8 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
 function turned(run: Run, line: LineOf<"state"> & Line): Run {
   const { phase } = line;
   const { stuck, began, added } = run;
-  if (!phase || phase === "closing" || phase === "diagnosis") throw impossible(run, line);
+  if (!phase || phase === "retrospective" || phase === "closing" || phase === "diagnosis")
+    throw impossible(run, line);
   const next = followed(run, {
     to: phase,
     needs: (phase === "needs" && (run.accepted.needs ?? run.earlier.needs)) || null,

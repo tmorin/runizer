@@ -93,6 +93,13 @@ function sayContent(line: LineContent): string | null {
       return line.put_back
         ? `  changed by the tests, and put back: ${shown(line.files.join(", "))}`
         : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
+    case "knowledge-changed": {
+      const rows = [
+        ...line.applied.map((one) => `${one.do} ${one.item}`),
+        ...line.dropped.map((one) => `${one.item} not written: ${one.why}`),
+      ];
+      return rows.length > 0 ? `  knowledge: ${shown(rows.join("; "))}` : null;
+    }
     case "noted":
       return shown(line.text);
     case "paused":
@@ -198,6 +205,7 @@ function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"stat
             : "";
   if (why === "rework" && !phase && !step)
     return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
+  if (why === "knowledge-dropped") return `nothing is learnt: ${shown(subject ?? "")}`;
   if (phase === "diagnosis") return `diagnosis, as it does not pass: ${shown(subject ?? "")}`;
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;

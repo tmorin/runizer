@@ -2,6 +2,7 @@
 import { commandsOfChecks, commandsOfFacts, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading, READINGS } from "../document.ts";
 import { shortly } from "../form.ts";
+import { closes, DROPPED } from "../learn.ts";
 import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { atLimit, chosen } from "../question.ts";
@@ -32,7 +33,10 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
   if (action?.do !== "launch" || now.state === "closing") return action;
   const at = now.stuck?.phase ?? (now.what === "run" ? now.phase : stepOf(now));
   if (!at || at === "closing" || at === "diagnosis") throw new Error("an agent is launched from nowhere");
-  return atLimit(now, at) ?? action;
+  const asked = atLimit(now, at === "retrospective" ? "verification" : at);
+  // Nothing is asked for what is only learnt.
+  if (asked && at === "retrospective") return write(closes(DROPPED, "the limit of cost is reached"));
+  return asked ?? action;
 }
 
 /** What stops it in its steps is looked at by a fresh agent, then asked to the human (CG-50, WV-12). */

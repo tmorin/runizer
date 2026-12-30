@@ -1,5 +1,6 @@
 // The result of a launch, judged by the script on its form and on its links (CG-13): it believes nothing else.
-import { AUTHOR, REVIEW, readAs } from "../form.ts";
+import { AUTHOR, REVIEW, type Read, readAs } from "../form.ts";
+import { LEARN_FORMS } from "../learn.ts";
 import type { RunActivity } from "../line.ts";
 import { type Instead, type Result, readAnswer } from "../result.ts";
 import type { Statements } from "../statements.ts";
@@ -12,6 +13,8 @@ import type { Within } from "./within.ts";
 
 /** What each activity returns, once read. */
 export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
+  readonly [A in keyof typeof LEARN_FORMS]?: Read<(typeof LEARN_FORMS)[A]>;
+} & {
   readonly needs?: Needs;
   readonly work?: Work;
   readonly verdict?: Verdict;
@@ -34,6 +37,10 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
     const judged = readAs(PLAN_FORMS[activity], value);
     return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
   }
+  if (activity === "retrospective" || activity === "review-knowledge") {
+    const judged = readAs(LEARN_FORMS[activity], value);
+    return "returned" in judged ? { ...judged, returned: { [activity]: judged.returned } } : judged;
+  }
   const answer = readAnswer(OUTCOMES[activity], value);
   if ("errors" in answer || "instead" in answer) return answer;
   const { result } = answer;
@@ -54,7 +61,10 @@ export function judgeRun(activity: RunActivity, value: unknown, before: Returned
   }
 }
 
-const OUTCOMES: Record<Exclude<RunActivity, PlanActivity>, readonly Result["outcome"][]> = {
+const OUTCOMES: Record<
+  Exclude<RunActivity, PlanActivity | keyof typeof LEARN_FORMS>,
+  readonly Result["outcome"][]
+> = {
   needs: AUTHOR,
   "light-work": AUTHOR,
   verification: REVIEW.outcomes,

@@ -11,6 +11,7 @@ import {
   type State,
   stateAfter,
 } from "../../src/domain/index.ts";
+import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
 import { needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
@@ -96,6 +97,31 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
       return { ...EXAMPLES.observation, fields: { answers: [], to_try: [] } };
     case "review-observation":
       return bad ? refused(["observation"]) : PASS;
+    case "retrospective":
+      return {
+        ...NOTHING_LEARNT,
+        fields: {
+          operations: [
+            {
+              ...{
+                id: "P1",
+                do: "add",
+                family: "architecture",
+                type: "Fact",
+                title: "One file holds the total",
+              },
+              ...{
+                description: "Read first.",
+                text: "One file.",
+                sources: [{ resource: "repo:src/total.js", quote: "total" }],
+              },
+            },
+          ],
+        },
+      };
+    case "review-knowledge":
+      // A finding on no operation refuses them all.
+      return bad ? refused(["retrospective"]) : PASS;
     default:
       return STEPS[activity] ?? {};
   }
@@ -127,6 +153,8 @@ const worldOf =
       }
       case "put-back":
         return [PUT_BACK];
+      case "learn":
+        return [{ kind: "knowledge-changed", applied: [], dropped: [], files: "x" }];
       case "command":
         throw new Error("no check of this game is a command");
       case "launch": {

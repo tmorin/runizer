@@ -66,7 +66,7 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
     /K2\. .* \*\*yes\*\*, judged by an agent \(L3\), who read `src\/total\.js:1`/,
     /- Taxes: They are not counted/,
     /\| L1 \| needs \| 0\.\d s \| 1,010 \| 340 \|/,
-    /No retrospective/,
+    /## What this version does not do/,
     /Your files unknown to git were there at the start.*\(1\): `notes\.txt`/,
   ])
     assert.match(page(project), said);

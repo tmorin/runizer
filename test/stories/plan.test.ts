@@ -20,7 +20,7 @@ const launched = (project: Project) =>
     .journal()
     .flatMap((one) => (one.kind === "launch-started" ? [`${one["activity"]} ${one["attempt"]}`] : []));
 const FIRST = ["needs 1", "design 1", "planning 1", "review-plan 1"];
-const CODE = ["task 1", "task 1", "verification 1"];
+const CODE = ["task 1", "task 1", "verification 1", "retrospective 1"];
 
 test("RN-02 RN-40 a run that is not light is planned, read, then done task by task, with one commit @common", (t) => {
   const { project, said } = start(t, ...all, ...code);
@@ -72,7 +72,13 @@ test("RN-42 CG-32 a task whose check is not true is done once more, on its files
   const { project, said } = start(t, ...all, { result: task({ did: "nothing yet" }) }, ...code);
   assert.match(said, /K1: no[\s\S]*T1: refused, done again[\s\S]*Done\.\nOne commit/);
   assert.match(page(project), /^- T1: \*\*refused\*\* by the script, and done again: K1 not true$/m);
-  assert.deepEqual(launched(project).slice(4), ["task 1", "task 2", "task 1", "verification 1"]);
+  assert.deepEqual(launched(project).slice(4), [
+    "task 1",
+    "task 2",
+    "task 1",
+    "verification 1",
+    "retrospective 1",
+  ]);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(
     briefs[5] ?? "",
@@ -106,7 +112,7 @@ test("RN-43 CG-42 CG-83 CG-08 CG-C1 a sensitive task is read at once, for what i
   assert.match(said, /Done\.\nOne commit/);
   assert.deepEqual(launched(project).slice(4), [
     ...["task 1", "read-task 1", "task 2", "read-task 2"],
-    ...["task 1", "read-task 1", "verification 1"],
+    ...["task 1", "read-task 1", "verification 1", "retrospective 1"],
   ]);
   const [author = "", reader = "", again = "", closer = "", next = "", last = ""] = project
     .launches()

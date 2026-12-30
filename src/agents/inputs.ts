@@ -21,6 +21,49 @@ import {
 } from "../domain/index.ts";
 import { quoted } from "./quoted.ts";
 
+/** What the script gives the retrospective and its reader (spec-03, section 7; KN-30, KN-53). */
+export function retrospectText({
+  rounds,
+  outside,
+  named,
+  items,
+  headless,
+  limits,
+}: {
+  readonly rounds: readonly string[];
+  readonly outside: readonly string[];
+  readonly named: readonly string[];
+  readonly items: readonly { id: string; lines: number; given: number; doubtful: boolean }[];
+  readonly headless: readonly { readonly id: string; readonly text: string }[];
+  readonly limits: { readonly lines: number; readonly entries: number; readonly operations: number };
+}): string {
+  const sizes = items
+    .slice(0, limits.entries)
+    .map(
+      (one) => `${one.id}: ${one.lines} lines, given ${one.given} times${one.doubtful ? ", doubtful" : ""}`,
+    );
+  return [
+    `**Limits:** ${limits.lines} lines for an item, ${limits.entries} entries in the index, ${limits.operations} operations.`,
+    `**What was refused on the way, and what failed,** in order:\n\n${quoted(rounds.join("\n").slice(0, 20_000) || "nothing")}`,
+    `**Files changed outside the plan:**\n\n${quoted(outside.slice(0, 50).join("\n") || "none")}`,
+    `**Named by the design as made false,** each to be answered: ${named.join(", ") || "none"}`,
+    `**The items of the project (${items.length}):**\n\n${quoted(sizes.join("\n") || "none")}`,
+    ...headless
+      .slice(0, 10)
+      .map(
+        ({ id, text }) =>
+          `**\`${id}\` has no valid header,** and is given to nobody until it is completed. Its text, which is not changed:\n\n${quoted(text.slice(0, 4000))}`,
+      ),
+  ].join("\n\n");
+}
+
+/** What the human took away: not to be written again without a new fact (KN-25). */
+export const removedText = (all: readonly { readonly path: string; readonly text: string }[]): string =>
+  [
+    "The human removed these files of knowledge. What one held is not written again, unless a new fact speaks for it:",
+    ...all.slice(0, 20).map(({ path, text }) => `**\`${path}\`:**\n\n${quoted(text.slice(0, 2000))}`),
+  ].join("\n\n");
+
 /** A part of a document, once accepted. */
 interface Accepted {
   readonly statements: Statements;

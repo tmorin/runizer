@@ -8,7 +8,7 @@ import { type TestContext, test } from "node:test";
 import { hook } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, ASK, NEED, work } from "../tools/results.ts";
+import { ALL_WELL, ASK, NEED, verdict, work } from "../tools/results.ts";
 import { END, ROADMAP, run } from "../tools/wave.ts";
 
 interface Game {
@@ -57,6 +57,23 @@ const LACKS = {
   words: "I may not",
   refused: [{ tool_name: "Bash", tool_input: { command: "make" } }],
 };
+const LEARNS: Answer[] = [
+  {
+    result: {
+      ...{ outcome: "done", reason: "", statements: [], question: null },
+      fields: {
+        operations: [
+          {
+            ...{ id: "P1", do: "add", family: "architecture", type: "Fact", title: "One file" },
+            ...{ description: "Read first.", text: "One file holds the total." },
+            sources: [{ resource: "repo:src/total.js", quote: "export const total" }],
+          },
+        ],
+      },
+    },
+  },
+  { result: verdict({ fields: { harmless: [] } }) },
+];
 const GAMES: Readonly<Record<string, Game>> = {
   "a run that is closed once it is paused": {
     form: ["--run"],
@@ -88,6 +105,13 @@ const GAMES: Readonly<Record<string, Game>> = {
       "during git commit",
       "restore\\.over$ then rmSync .*/lock$",
     ],
+  },
+  "a run that learns": {
+    form: ["--run"],
+    page: "result.md",
+    ends: /`architecture\/one-file`: added/,
+    answers: [...ALL_WELL, ...LEARNS],
+    cuts: ["^renameSync .*knowledge/architecture/", "^line knowledge-changed", "during git commit"],
   },
   "a commit that a hook refuses": {
     form: ["--run"],

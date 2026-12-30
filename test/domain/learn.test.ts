@@ -1,0 +1,119 @@
+// What the script refuses of a retrospective, all in memory (spec-03, section 7).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  decide,
+  endedWell,
+  type LineContent,
+  MOST,
+  type Operation,
+  refusals,
+  resultsOf,
+  stateAfter,
+  type World,
+} from "../../src/domain/index.ts";
+import { exampleOf } from "../tools/lines.ts";
+import { lineAt, played } from "../tools/player.ts";
+import { FILES, needs, verdict, work } from "../tools/results.ts";
+
+const item = (id: string, over: object = {}) => ({
+  ...{ id, type: "Fact" as const, title: id, description: "when", text: "one line", sources: [] },
+  ...{ verified: [], edited: false, doubtful: false, unconfirmed: false },
+  ...over,
+});
+const world: World = {
+  shelf: [
+    item("domain/rule", { type: "Rule" }),
+    item("domain/sure", { verified: [{ by: "human:operator", at: "" }] }),
+    item("domain/kept", { keep: true }),
+    item("domain/mine"),
+    item("domain/unseen"),
+    item("architecture/read"),
+  ],
+  headless: ["domain/bare"],
+  allowed: new Set(["domain/rule", "domain/sure", "domain/kept", "domain/mine", "domain/bare"]),
+  named: [],
+  held: (id) => (id === "domain/mine" ? "it holds what is not committed" : undefined),
+  read: ["docs/knowledge/architecture/read.md"],
+  textOf: (path) =>
+    path === "a.md" || path === "new.md" || path === "a.js" ? "Refund within\n14 days." : undefined,
+  need: "refunds are allowed",
+  answerOf: () => undefined,
+  changed: ["new.md"],
+  tested: new Map([["npm test", { exit: 0, words: "2 passed" }]]),
+};
+const quoted = (resource: string, more: object = {}) => [
+  { resource, quote: "Refund within 14 days", ...more },
+];
+const add = (over: object = {}): Operation =>
+  ({
+    ...{ id: "P1", do: "add", family: "domain", type: "Fact", title: "Refunds", description: "when" },
+    ...{ text: "Within 14 days.", sources: quoted("document:a.md") },
+    ...over,
+  }) as Operation;
+const on = (id: string, does: string = "remove") =>
+  ({ id: "P1", do: does, item: id, why: "gone", text: "x", sources: quoted("document:a.md") }) as Operation;
+
+test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that the script cannot believe, or may not make, is refused", () => {
+  const refused: [RegExp, Operation][] = [
+    [/never by the code alone/, add({ sources: quoted("repo:a.js") })],
+    [/human or a document/, add({ sources: [{ resource: "command:ls", exit: 0 }] })],
+    [/proved by a file/, add({ family: "architecture", sources: [{ resource: "command:ls", exit: 0 }] })],
+    [/proved by a command/, add({ family: "operational" })],
+    [/exit is missing/, add({ family: "operational", sources: quoted("command:ls") })],
+    [/ended with 0/, add({ family: "operational", sources: quoted("command:npm test", { exit: 1 }) })],
+    [
+      /did not say these words/,
+      add({
+        family: "operational",
+        sources: [{ resource: "command:npm test", exit: 0, output: "9 passed" }],
+      }),
+    ],
+    [/did not change/, add({ sources: quoted("document:./new.md") })],
+    [/words are not in/, add({ sources: [{ resource: "document:a.md", quote: "30 days" }] })],
+    [/human did not say/, add({ sources: quoted("human") })],
+    [/cannot be evidence/, add({ sources: quoted("repo:../a.md") })],
+    [/cannot be evidence/, add({ sources: quoted("repo:./docs//knowledge/domain/kept.md") })],
+    [/not a text/, add({ sources: quoted("repo:none.md") })],
+    [/resource: human/, add({ sources: quoted("http://x") })],
+    [/only shown/, add({ type: "Rule" })],
+    [/no name/, add({ title: "Index" })],
+    [/title already/, add({ title: "domain/kept" })],
+    [/more than 60 lines/, add({ text: "x\n".repeat(MOST.lines + 1) })],
+    [/test command/, on("operational/test-command")],
+    [/reads this item/, on("architecture/read")],
+    [/is no item/, on("domain/none")],
+    [/was not given/, on("domain/unseen")],
+    [/rule or a decision is not changed/, on("domain/rule")],
+    [/header is valid/, { ...on("domain/sure", "check"), type: "Fact" } as Operation],
+    [/human confirmed/, on("domain/sure", "correct")],
+    [/marked keep/, on("domain/kept")],
+    [/not committed/, on("domain/mine")],
+    [/completes it/, on("domain/bare")],
+  ];
+  for (const [why, one] of refused)
+    assert.match(refusals([one], world).get("P1") ?? "accepted", why, JSON.stringify(one));
+  assert.deepEqual([...refusals([add()], world)], []);
+  assert.match(refusals([add(), add()], world).get("P1") ?? "", /twice/);
+  const full = { ...world, shelf: Array.from({ length: MOST.entries }, (_, at) => item(`domain/i${at}`)) };
+  assert.match(refusals([add()], full).get("P1") ?? "", /150 entries/);
+});
+
+test("RN-73 EN-35 closed once knowledge is written, a run puts it back; dropped after a commit refused, another is to make", () => {
+  const learnt = { ...work(), fields: { operations: [add({ sources: quoted("human") })] } };
+  const { lines } = played(
+    { need: "Refund within 14 days" },
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[{ result: learnt }, { result: verdict({ fields: {} }) }],
+  );
+  const until = lines.slice(0, lines.findIndex((one) => one.kind === "knowledge-changed") + 1);
+  const next = (...more: LineContent[]) => {
+    const state = stateAfter([...until, ...more.map((one, at) => lineAt(until.length + at + 1, one))]);
+    return state && decide(state, resultsOf);
+  };
+  const close: LineContent = { ...exampleOf("resumed"), after: "pause", close: "typed" };
+  assert.deepEqual(next(close), { do: "learn", undo: true });
+  const dropped: LineContent = { kind: "knowledge-changed", applied: [], dropped: [], files: "x" };
+  assert.match(JSON.stringify(next(close, dropped)), /"given-up"/);
+  assert.ok(endedWell([...lines, lineAt(lines.length + 1, dropped)]));
+});

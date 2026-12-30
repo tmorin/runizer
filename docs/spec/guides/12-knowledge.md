@@ -24,7 +24,14 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 
 ## Produce
 
-1. What failed, was done twice, took a detour? **Would a line have avoided it?** If not, there is nothing to write.
+1. Ask yourself the questions of the three families, in turn; to find nothing is a valid answer. Look at what failed or was done twice, at what the human said, and at what was found. **Would an agent go wrong without the line?** If not, do not write it.
+
+| Family | Ask | Look in | Evidence |
+| --- | --- | --- | --- |
+| **Domain** | what does it mean, what must be true for the users? | the need, the answers of the human, the documents | their words, quoted; never the code alone |
+| **Architecture** | how is it built, and why? | the design, the findings, the refusals of the readers | the file, its passage quoted |
+| **Operational** | what is needed to work on it without mistakes? | the failures, the rounds, the commands run | the command, its exit code, the words of its output |
+
 2. First correct what is false, shorten, join, remove. Then only add. Answer each item that the design said would become false.
 3. One idea per item, in its family (domain, architecture, operational), true tomorrow, with evidence that a script finds again. The code shows what is done, never what is wanted.
 4. In a run of a wave, a rule or a decision is only **proposed.** What the human confirmed is not touched: report what is false.

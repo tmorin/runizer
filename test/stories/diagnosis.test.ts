@@ -38,7 +38,7 @@ test("SC-05 RN-34 CG-32 CG-54 a task that never passes: back to the design, its 
     ...["task 1 medium", "task 2 medium", "diagnosis 1 medium"],
     // The large model until the plan has passed, but for its reader.
     ...["design 1 large", "planning 1 large", "review-plan 1 medium"],
-    ...["task 1 medium", "task 1 small", "verification 1 medium"],
+    ...["task 1 medium", "task 1 small", "verification 1 medium", "retrospective 1 medium"],
   ]);
   assert.ok(project.launches()[7]?.args.includes("opus"));
   const briefs = project.launches().map((one) => one.brief);

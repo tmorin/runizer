@@ -9,6 +9,7 @@ import {
   decided,
   isAsking,
   isOver,
+  itemOf,
   judge,
   type Line,
   type LineContent,
@@ -27,14 +28,14 @@ import {
 } from "../../src/domain/index.ts";
 import { everyPage } from "../../src/engine/end.ts";
 import { awaited, ending, followed } from "../../src/report/index.ts";
-import type { Answer } from "./false-claude.ts";
+import { type Answer, learns, NOTHING_LEARNT } from "./false-claude.ts";
 import { exampleOf } from "./lines.ts";
 
 const AT = "2026-12-27T10:00:00.000Z";
 export const lineAt = (n: number, one: LineContent) => ({ n, at: AT, ...one }) as Line;
 
 /** The actions whose lines depend on something else than the script. */
-type Outside = "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
+type Outside = "learn" | "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 export type World = (action: Of<Outside>, now: State, lines: readonly Line[]) => readonly LineContent[];
 
@@ -173,8 +174,13 @@ export function played(
     switch (action.do) {
       case "launch": {
         const { launch, activity, attempt, why } = action;
-        launches.push({ activity, attempt, now, results: resultsOf(now) });
-        last = told[launches.length - 1] ?? {};
+        // A retrospective that nobody tells learns nothing, and is not counted.
+        const next = told[launches.length] ?? {};
+        if (activity === "retrospective" && !learns(next.result)) last = { result: NOTHING_LEARNT, cost: 0 };
+        else {
+          launches.push({ activity, attempt, now, results: resultsOf(now) });
+          last = next;
+        }
         const may_change = activity === "task" || activity === "light-work";
         if (may_change && now.what === "run" && !now.began) before = now_there;
         if (may_change && last.files && !last.silent) {
@@ -286,6 +292,17 @@ export function played(
         const { check, tests } = action;
         const answer = saidBy(passes.get(tests), check.name, now.state === "closing");
         return [{ kind: "checked", check: check.id, answer, proof: `test: ${check.test}` }];
+      }
+      case "learn": {
+        const { retrospective } = resultsOf(now);
+        const applied = action.undo
+          ? []
+          : (retrospective?.fields.operations ?? []).map((one) => ({
+              op: one.id,
+              do: one.do,
+              item: itemOf(one),
+            }));
+        return [{ kind: "knowledge-changed", applied, dropped: [], files: "x" }];
       }
       case "put-back":
         now_there = before;

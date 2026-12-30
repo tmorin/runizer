@@ -76,7 +76,7 @@ test("CG-15 a wrong form is asked once more, with its errors, and the run goes t
   const why = project.journal().filter((one) => one.kind === "launch-started");
   assert.deepEqual(
     why.map((one) => one["why"]),
-    ["first", "malformed", "first", "malformed", "first", "malformed"],
+    ["first", "malformed", "first", "malformed", "first", "malformed", "first"],
   );
 });
 

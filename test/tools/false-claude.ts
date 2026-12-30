@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+const RETROSPECTIVE = "say what the project should keep of this change";
+
 export interface Answer {
   /** The result returned; without it, the launch ends without one. */
   readonly result?: unknown;
@@ -23,8 +25,18 @@ export interface Answer {
   readonly stays?: boolean;
 }
 
+export const NOTHING_LEARNT = {
+  outcome: "done",
+  reason: "",
+  statements: [],
+  fields: { operations: [] },
+  question: null,
+};
+export const learns = (result: unknown): boolean =>
+  typeof (result as { fields?: { operations?: unknown } } | undefined)?.fields?.operations === "object";
+
 if (process.argv.includes("--version")) console.log("2.1.357 (Claude Code)");
-else await launch(process.env["FALSE_CLAUDE"] ?? "");
+else if (import.meta.main) await launch(process.env["FALSE_CLAUDE"] ?? "");
 
 /** The answer of a launch that a stop has cut is given again to the next one: the journal says how many have ended. */
 function ended(): number {
@@ -46,12 +58,14 @@ async function launch(folder: string): Promise<void> {
     inside: env["CLAUDECODE"],
     cache: env["CLAUDE_CODE_PROMPT_CACHE_TTL"],
   };
-  writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
-
   const answers: Answer[] = JSON.parse(readFileSync(join(folder, "answers.json"), "utf8"));
-  const answer = answers[(env["FALSE_CLAUDE_AGAIN"] ? ended() : number) - 1] ?? {
-    words: `no answer was prepared for launch ${number}`,
-  };
+  const at = (env["FALSE_CLAUDE_AGAIN"] ? ended() : number) - 1;
+  // A retrospective that nobody tells learns nothing: it is not counted, and costs nothing.
+  const quiet = brief.startsWith(`# Your work: ${RETROSPECTIVE}`) && !learns(answers[at]?.result);
+  if (!quiet) writeFileSync(join(folder, `${number}.json`), JSON.stringify(received));
+  const answer: Answer = quiet
+    ? { result: NOTHING_LEARNT }
+    : (answers[at] ?? { words: `no answer was prepared for launch ${number}` });
   for (const [path, text] of Object.entries(answer.files ?? {})) {
     mkdirSync(dirname(path), { recursive: true });
     if (text === null) rmSync(path);
@@ -84,10 +98,10 @@ async function launch(folder: string): Promise<void> {
     modelUsage: {
       "claude-sonnet-5": {
         ...{ inputTokens: 120, outputTokens: 340, cacheReadInputTokens: 800, cacheCreationInputTokens: 90 },
-        costUSD: 0.01,
+        costUSD: quiet ? 0 : 0.01,
       },
     },
-    total_cost_usd: 0.01,
+    total_cost_usd: quiet ? 0 : 0.01,
     permission_denials: answer.refused ?? [],
   });
   process.exitCode = answer.status ? 1 : 0;

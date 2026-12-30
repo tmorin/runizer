@@ -4,6 +4,7 @@ import { unnamed } from "../commands.ts";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
 import type { Seen } from "../evidence.ts";
 import { ownWays } from "../form.ts";
+import { unnamedIn, wrongLearning } from "../learn.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { refusedInPlan } from "../run/chain.ts";
@@ -36,8 +37,13 @@ function disagrees(
   before: Results,
   seen: Seen,
 ): string[] {
+  if (activity === "retrospective" && returned.retrospective)
+    return seen.learn?.strict ? wrongLearning(returned.retrospective.fields, seen.learn.world) : [];
   if (isReader(activity))
     return [
+      ...(activity === "review-knowledge" && returned["review-knowledge"]
+        ? unnamedIn(before.retrospective?.fields.operations ?? [], returned["review-knowledge"])
+        : []),
       ...unnamed(outcome, readBy(activity, before), returned[activity]),
       ...wrongFindings(activity, returned[activity]?.statements.F ?? [], before),
       ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),

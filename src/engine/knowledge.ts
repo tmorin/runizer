@@ -31,13 +31,13 @@ export async function shelfOf(top: string, ours: readonly string[] = []) {
   return { shelf: shelve(items, { textOf, hashOf, old_before: minutesAgo(AGE_DAYS * 24 * 60) }), problems };
 }
 
-/** How many times each item was given, in all the works that the project keeps. */
-function timesGiven(top: string): Map<string, number> {
+/** How many times each item was given to a step or a phase, in all the works that the project keeps. */
+export function timesGiven(top: string): Map<string, number> {
   const times = new Map<string, number>();
   for (const work of names(join(top, WAVES)))
     try {
       for (const line of new Journal(top, work, now).read().lines)
-        if (line.kind === "launch-started")
+        if (line.kind === "launch-started" && !/retrospective|review-knowledge/.test(line.activity))
           for (const id of line.knowledge ?? []) times.set(id, (times.get(id) ?? 0) + 1);
     } catch {
       // Of another version, or spoilt: it only counts for the order.

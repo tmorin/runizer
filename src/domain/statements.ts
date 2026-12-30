@@ -15,7 +15,7 @@ const all = { text, from: texts.default([]) };
 const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);
 const base = <T extends string>(type: T) => ({ type: z.literal(type), id: id(type), ...all });
 
-const source = z
+export const source = z
   .strictObject({
     resource: text,
     quote: z.string().optional(),

@@ -17,6 +17,7 @@ export {
 export { type Committed, commit, madeSince } from "./commit.ts";
 export {
   asWritten,
+  atHead,
   files,
   follows,
   hideLocal,
@@ -26,6 +27,7 @@ export {
   kept,
   look,
   type Project,
+  removedByHand,
   uncommitted,
   unseenSince,
 } from "./look.ts";

@@ -16,7 +16,8 @@ const asking = (t: TestContext, ...then: Parameters<Project["agentsAnswer"]>) =>
 const page = (project: Project) => project.read(`${project.runs()[0]}/result.md`);
 
 test("SC-05 CG-63 CG-64 a question stops the run; its answer is a source for the agents, and is on the page @common", (t) => {
-  const project = asking(t, ...ALL_WELL);
+  const none = { ...needs(), statements: [], fields: { operations: [], advice: ["Ask"] } };
+  const project = asking(t, ...ALL_WELL, { result: none });
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
   for (const command of ["status", "start"])
     assert.match(
@@ -28,9 +29,12 @@ test("SC-05 CG-63 CG-64 a question stops the run; its answer is a source for the
   const { stdout, status } = project.answer("a", "two,", "but never for the yen");
   assert.equal(status, 0);
   assert.match(stdout, /q-1 is answered: a[\s\S]*Done\.\nOne commit/);
-  const brief = project.launches()[2]?.brief ?? "";
-  assert.match(brief, /How many decimals\?[\s\S]*two: as today[\s\S]*two, but never for the yen/);
-  assert.match(brief, /human:q-1/);
+  // The author, then who learns.
+  for (const at of [2, 5]) {
+    const brief = project.launches()[at]?.brief ?? "";
+    assert.match(brief, /How many decimals\?[\s\S]*two: as today[\s\S]*two, but never for the yen/);
+    assert.match(brief, /human:q-1/);
+  }
   assert.match(
     page(project),
     /answered: a\*\*, passed on by an assistant, with these words: “two, but never for the yen/,

@@ -19,6 +19,8 @@ export {
   needsText,
   readAgainText,
   readingsText,
+  removedText,
+  retrospectText,
   reworkText,
   runText,
   stepText,

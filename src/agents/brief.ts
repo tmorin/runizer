@@ -17,6 +17,7 @@ import {
 import { asForm } from "./example.ts";
 import { formOfRun } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
+import { LEARN_EXAMPLES, LEARN_RULES } from "./learn-forms.ts";
 import { PLAN_EXAMPLES, PLAN_RULES } from "./plan-forms.ts";
 import { quoted } from "./quoted.ts";
 import { formOf } from "./wave-forms.ts";
@@ -59,9 +60,11 @@ export function briefOf(job: Job): string {
 const formOfAny = (activity: Activity, within: boolean): string =>
   ofWave(activity)
     ? formOf(activity)
-    : ofPlan(activity)
-      ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
-      : formOfRun(activity, within);
+    : activity === "retrospective" || activity === "review-knowledge"
+      ? asForm(activity, LEARN_EXAMPLES[activity], LEARN_RULES[activity])
+      : ofPlan(activity)
+        ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
+        : formOfRun(activity, within);
 
 const ASKED: Record<Activity, string> = {
   findings: "say what is asked, and what the facts are",
@@ -84,6 +87,8 @@ const ASKED: Record<Activity, string> = {
   "light-work": "make the change, and write its tests",
   diagnosis: "say why this work does not pass, and where to go now",
   verification: "read the change with fresh eyes, and say if it is what was asked",
+  retrospective: "say what the project should keep of this change, for those who come after",
+  "review-knowledge": "read with fresh eyes what is to be written in the knowledge of the project",
 };
 const AROUND = `## Around the change\n\n${COMMON.around}`;
 
@@ -108,6 +113,8 @@ const GUIDE: Record<Activity, readonly string[]> = {
   "light-work": [guide("task")],
   diagnosis: [guide("diagnosis")],
   verification: [guide("verification"), ...toVerify("task", "needs")],
+  retrospective: [guide("knowledge")],
+  "review-knowledge": toVerify("knowledge"),
 };
 /** A run alone starts from the need itself: its first call also finds the facts, the cause and what is around, and
  * nobody has read them before its readers (GD-01, RN-A2). */

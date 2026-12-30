@@ -216,7 +216,10 @@ const VERIFICATION = `- **Statements allowed:** \`F\`, your findings, \`serious\
 - **\`harmless\`**, the commands of the work that you judged so: an empty list, or nothing, if there is none. \`fields\` holds no other key.
 - **\`pass\`** needs no serious finding, and \`yes\` everywhere. \`rework\` needs a serious finding, or an answer that is not \`yes\`.`;
 
-const OF_RUN: Record<Exclude<RunActivity, PlanActivity>, readonly [object, string]> = {
+const OF_RUN: Record<
+  Exclude<RunActivity, PlanActivity | "retrospective" | "review-knowledge">,
+  readonly [object, string]
+> = {
   needs: [EXAMPLE_OF_NEEDS, needsRules(ALONE)],
   "light-work": [EXAMPLE_OF_WORK, LIGHT_WORK],
   verification: [EXAMPLE_OF_VERIFICATION, VERIFICATION],

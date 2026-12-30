@@ -2,6 +2,7 @@
 import { join, relative } from "node:path";
 import {
   endedWell,
+  KNOWLEDGE,
   type Line,
   type LineContent,
   type LineOf,
@@ -65,6 +66,7 @@ import {
   setUpOf,
 } from "./compare.ts";
 import { makeIndex } from "./knowledge.ts";
+import { dropLearnt, learntPaths } from "./learn.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -140,12 +142,15 @@ export const doCommit = (
 /** Only what was tested and read goes in the commit (CG-8B), with what is kept of this work (CG-07). */
 async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: ResultsOf): Promise<void> {
   const { top, journal } = begun;
-  const { changed } = run;
-  if (!changed) throw new Error("a commit without a change that was read");
+  const { changed, learnt } = run;
+  if (!changed && !learnt?.applied.length) throw new Error("a commit without a change that was read");
   if (await pausedAway(begun, run)) return;
   // The tests have told theirs; what is left comes from somebody else (CG-88).
   const said = journal.read().lines.flatMap((one) => (one.kind === "foreign-change" ? one.files : []));
-  const more = (await others(top, changed)).map((one) => one.path).filter((path) => !said.includes(path));
+  const ours = (learnt?.applied ?? []).map((one) => `${KNOWLEDGE}/${one.item}.md`);
+  const more = (changed ? await others(top, changed) : [])
+    .map((one) => one.path)
+    .filter((path) => !said.includes(path) && !ours.includes(path));
   if (more.length > 0)
     journal.add({ kind: "foreign-change", files: more.slice(0, 10), put_back: false, saved: null });
   const gone = noLonger(journal, run);
@@ -163,20 +168,30 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
 }
 
 async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<void> {
-  const { changed, created } = run;
+  const { top, journal } = begun;
+  const { changed, created, learnt } = run;
   const results = resultsOf(run);
+  const { needs } = results;
   const work = workOf(results);
-  if (!changed || !results.needs || !work) throw new Error("a commit without a change that was read");
-  writePages(begun, resultsOf);
-  const made = await commitWith(
-    begun,
-    changed.files.map((one) => one.path),
-    {
-      verified: changed.after,
-      message: commitMessage(run, results.needs, work),
+  const paths = changed?.files.map((one) => one.path) ?? [];
+  if (!needs) throw new Error("a commit without a change that was read");
+  const commitAs = async (of: Run) => {
+    writePages(begun, resultsOf);
+    return commitWith(begun, paths, {
+      verified: changed?.after ?? (await takePoint(top)),
+      message: commitMessage(of, needs, work),
       mark: markOf(created, "run"),
-    },
-  );
+      learnt: of.learnt ? learntPaths(top, of.learnt) : [],
+    });
+  };
+  let made = await commitAs(run);
+  // Without its commit, what was learnt would be nobody's; refused, perhaps because of it, it is dropped (RN-72).
+  if (!("commit" in made) && learnt?.applied.length) {
+    const refused = "refused" in made;
+    journal.add(await dropLearnt(begun, learnt, "the project refuses the commit that holds it"));
+    if (refused && paths.length === 0) return;
+    if (refused) made = await commitAs({ ...run, learnt: null });
+  }
   saidOfRun(begun, made);
 }
 
@@ -258,6 +273,7 @@ export async function findCommit(
   const { commit: start } = work.created.repositories.main;
   const from = work.what === "run" ? start : (work.closes_at ?? start);
   const paths = work.what === "run" ? (work.changed?.files ?? []).map((one) => one.path) : [];
+  // Of a run that changed nothing, and learnt something, there is no file to compare either.
   // A closing has no file to compare with.
   const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
@@ -313,13 +329,13 @@ function holdItem(begun: Begun): void {
 async function commitWith(
   begun: Begun,
   paths: readonly string[],
-  { message, ...how }: { verified: string; message: string; mark: string },
+  { message, learnt = [], ...how }: { verified: string; message: string; mark: string; learnt?: string[] },
 ) {
   const { top, journal } = begun;
   const item = await keptTest(begun);
   // With the item just written, and only in a commit that is made anyway.
-  const index = await makeIndex(top, item.paths);
-  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths];
+  const index = await makeIndex(top, [...item.paths, ...learnt]);
+  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...learnt];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const keeps = keepsTried(begun);

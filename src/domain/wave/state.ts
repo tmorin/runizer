@@ -125,7 +125,8 @@ export function leavesNothing(state: State, lines: readonly Line[]): boolean {
 
 /** The work, or a run, ended well, whatever stopped it since: its commit is to make, or is made (CG-84). */
 export function endedWell(lines: readonly Line[]): boolean {
-  const last = lines.findLast((one) => one.kind !== "paused" && one.kind !== "resumed");
+  // What was learnt is dropped after this line, if the project refuses its commit (RN-72).
+  const last = lines.findLast((one) => !["paused", "resumed", "knowledge-changed"].includes(one.kind));
   return last?.kind === "state" && ["done", "closed"].includes(last.to) && last.of !== "task";
 }
 
@@ -163,6 +164,8 @@ function filesIn(line: Line): string | null {
       return line.why === "malformed" || line.why === "cut" ? null : line.restore;
     case "changed":
       return line.after;
+    case "knowledge-changed":
+      return line.files;
     case "tests-started":
       return line.restore;
     case "created":
@@ -299,6 +302,7 @@ function evolveWave(before: Wave, line: Line): Wave {
       return { ...wave, tests: null, checks: { ...wave.checks, [line.check]: line.answer } };
     case "created":
     case "statement-written":
+    case "knowledge-changed":
       throw impossible(wave, line);
   }
 }

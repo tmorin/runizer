@@ -4,9 +4,11 @@ import { parse, stringify } from "yaml";
 import {
   FAMILIES,
   INDEX,
+  ITEM_TYPES,
   type Item,
   itemHeaderForm,
   KNOWLEDGE,
+  type Operation,
   type Suite,
   suiteForm,
   TEST_ITEM,
@@ -68,6 +70,58 @@ export function testItem(top: string, suites: readonly Suite[], from: string, at
   return { ...item, text: `---\n${header}---\nFound in: ${from}\n` };
 }
 
+/**
+ * A file of knowledge as an operation leaves it, over what was there. Only the script writes the header (KN-10); the
+ * fields that it does not know are kept (KN-03), and the text of a `check` is not changed. `by`: who read it.
+ */
+export function itemFile(
+  old: string | undefined,
+  one: Exclude<Operation, { do: "remove" }>,
+  { at, by, wave }: { readonly at: string; readonly by: string; readonly wave: string },
+): string {
+  const before = headerOf(old?.replace(/\r/g, "") ?? "");
+  const generated = { by: `runizer/${VERSION}`, at };
+  const checked: unknown[] = Array.isArray(before["verified"]) ? before["verified"] : [];
+  // A new check replaces the last one of a process, never one of the human.
+  const verified = [
+    ...checked.filter((entry) => !/process:/.test(JSON.stringify(entry))),
+    { by: `process:${by}`, at },
+  ];
+  const written = (sources: (typeof one)["sources"]) =>
+    sources.map(({ resource, quote, exit, output, in: folder, harmless }) => ({
+      resource: resource === "human" ? `human:${wave}` : resource,
+      ...(quote === undefined ? {} : { "x-runizer-quote": quote }),
+      ...(exit === undefined ? {} : { "x-runizer-exit": exit }),
+      ...(output === undefined ? {} : { "x-runizer-output": output }),
+      ...(folder === undefined ? {} : { "x-runizer-in": folder }),
+      ...(harmless === undefined ? {} : { "x-runizer-harmless": harmless }),
+    }));
+  const header =
+    one.do === "add"
+      ? {
+          ...{ type: one.type, title: one.title, description: one.description, generated, verified },
+          sources: written(one.sources),
+          ...(one.keep ? { "x-runizer-keep": true } : {}),
+        }
+      : one.do === "correct"
+        ? { ...before, generated, verified, sources: written(one.sources) }
+        : {
+            ...before,
+            // Of an item that had no valid header: what it lacked.
+            ...(one.title
+              ? {
+                  type: ITEM_TYPES.find((type) => type === before["type"]) ?? one.type,
+                  title: one.title,
+                  description: one.description,
+                }
+              : {}),
+            sources: before["sources"] ?? written(one.sources),
+            verified,
+          };
+  const text = one.do === "check" ? textIn(old?.replace(/\r/g, "") ?? "") : one.text.trim();
+  return `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
+}
+
 const textIn = (file: string) => file.replace(ITEM, "").trim().replace(/\r/g, "");
 const NAMED = new RegExp(`^(${FAMILIES.join("|")})/(?!(index|log)\\.md$)[a-z0-9]+(-[a-z0-9]+)*\\.md$`);
 
@@ -82,8 +136,10 @@ export function readKnowledge(
 ) {
   const items: Item[] = [];
   const problems: string[] = [];
+  /** Followed, and without a valid header: a retrospective completes it (KN-53). */
+  const headless: { readonly id: string; readonly text: string }[] = [];
   const folder = join(top, KNOWLEDGE);
-  if ([dirname(folder), folder].some(isNoFolder)) return { items, problems };
+  if ([dirname(folder), folder].some(isNoFolder)) return { items, problems, headless };
   for (const name of allIn(folder).sort()) {
     const path = `${KNOWLEDGE}/${name}`;
     if (!name.endsWith(".md") || path === INDEX || isFolder(join(top, path))) continue;
@@ -100,6 +156,7 @@ export function readKnowledge(
     const header = itemHeaderForm.safeParse(headerOf(file.replace(/\r/g, "")));
     if (!header.success) {
       problems.push(`${path} has no valid header (type, title, description): it is not given to the agents`);
+      headless.push({ id: name.slice(0, -".md".length), text: textIn(file) });
       continue;
     }
     const { type, title, description, sources, verified, generated } = header.data;
@@ -120,6 +177,7 @@ export function readKnowledge(
       sources,
       verified,
       generated_at: generated?.at,
+      keep: header.data["x-runizer-keep"],
       edited,
     });
     problems.push(...deadLinks(top, path, text).map((to) => `${path}: the link to ${to} leads nowhere`));
@@ -128,7 +186,7 @@ export function readKnowledge(
     for (const { resource } of sources)
       if (resource.startsWith("item:") && !items.some((one) => `item:${one.id}` === resource))
         problems.push(`${KNOWLEDGE}/${id}.md: the link to ${resource} leads nowhere`);
-  return { items, problems };
+  return { items, problems, headless };
 }
 
 /** Links of the text to a file: from its folder, or with a `/` from that of knowledge (KN-04). */

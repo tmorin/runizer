@@ -8,6 +8,7 @@ export {
   AGE_DAYS,
   FAMILIES,
   INDEX,
+  ITEM_TYPES,
   type Item,
   indexOf,
   itemHeaderForm,
@@ -19,6 +20,17 @@ export {
   shelve,
   type ToGive,
 } from "./knowledge.ts";
+export {
+  DROPPED,
+  isOnlyShown,
+  itemOf,
+  type Learnt,
+  MOST,
+  type Operation,
+  refusals,
+  refusedByReader,
+  type World,
+} from "./learn.ts";
 export {
   type Activity,
   documentOf,
@@ -47,7 +59,7 @@ export {
   WAVES,
   type WaveActivity,
 } from "./line.ts";
-export { type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
+export { CLOSED, type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export {
   type Ask,

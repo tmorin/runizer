@@ -19,7 +19,7 @@ test("CG-07 CG-70 S-173 the commit holds the journal, whole: its launches, their
   const [created, ...lines] = project.journal();
   assert.equal(created?.["harness_version"], "2.1.357");
   const ended = lines.filter((one) => one.kind === "launch-ended");
-  assert.equal(ended.length, 3);
+  assert.equal(ended.length, 4);
   assert.deepEqual(z.object({ tokens: z.unknown() }).parse(ended[0]?.["figures"]).tokens, {
     "claude-sonnet-5": { input: 120, output: 340, cache_read: 800, cache_write: 90 },
   });

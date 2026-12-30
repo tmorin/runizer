@@ -20,6 +20,7 @@ export const itemHeaderForm = z.looseObject({
   title: word,
   description: word,
   generated: z.looseObject({ at: z.string().optional() }).optional(),
+  "x-runizer-keep": z.boolean().optional(),
   verified: z
     .array(
       z.union([
@@ -54,6 +55,8 @@ export interface Item {
   readonly sources: readonly Source[];
   readonly verified: readonly { readonly by: string; readonly at?: string | undefined }[];
   readonly generated_at?: string | undefined;
+  /** Only the human may remove it. */
+  readonly keep?: boolean | undefined;
   /** Its text was changed outside Runizer since Runizer wrote it, and the human has not confirmed it since (KN-53, KN-54). */
   readonly edited: boolean;
 }
@@ -159,6 +162,9 @@ const PLACES_OF: Partial<Record<Activity, readonly Place[]>> = {
   task: ["code"],
   "read-task": ["code"],
   "light-work": ["design", "planning", "code"],
+  // No phase: they receive by name what the run may touch (KN-31).
+  retrospective: [],
+  "review-knowledge": [],
   "review-analysis": ["findings", "cause", "objective", "solution"],
   "review-roadmap": ["roadmap"],
   "review-plan": ["needs", "design", "planning"],

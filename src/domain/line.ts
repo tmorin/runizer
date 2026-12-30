@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 15;
+export const JOURNAL_FORM = 16;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -48,7 +48,7 @@ export type SettingsRead = z.infer<typeof settingsRead>;
 /** The phases of a run that make its plan, before any code. */
 export const PLAN = ["needs", "design", "planning"] as const;
 export const ofPhase = (one: string): one is (typeof PLAN)[number] => PLAN.some((name) => name === one);
-export const PHASES = [...PLAN, "code", "verification", "diagnosis", "closing"] as const;
+export const PHASES = [...PLAN, "code", "verification", "retrospective", "diagnosis", "closing"] as const;
 const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, of a wave, then of a task. */
 const anyState = z.enum([
@@ -74,6 +74,7 @@ const OF_RUN = [
   ...SEARCH,
   ...(["needs", "design", "planning", "review-plan"] as const),
   ...(["task", "read-task", "light-work", "verification", "diagnosis"] as const),
+  ...(["retrospective", "review-knowledge"] as const),
 ] as const;
 export const isSearch = (activity: Activity): boolean => SEARCH.some((one) => one === activity);
 export type RunActivity = (typeof OF_RUN)[number];
@@ -88,6 +89,7 @@ const DOCUMENTS: readonly Document[] = [
   { parts: PLAN, reader: "review-plan" },
   { parts: ["task"], reader: "read-task" },
   { parts: ["observation"], reader: "review-observation" },
+  { parts: ["retrospective"], reader: "review-knowledge" },
 ];
 export type Reader =
   | "review-test-command"
@@ -95,8 +97,10 @@ export type Reader =
   | "review-roadmap"
   | "review-plan"
   | "read-task"
-  | "review-observation";
-export type Part = "test-command" | (typeof STEPS)[number] | (typeof PLAN)[number] | "task" | "observation";
+  | "review-observation"
+  | "review-knowledge";
+export type Part =
+  "test-command" | (typeof STEPS)[number] | (typeof PLAN)[number] | "task" | "observation" | "retrospective";
 interface Document {
   readonly parts: readonly [Part, ...Part[]];
   readonly reader: Reader;
@@ -107,7 +111,7 @@ export function documentOf(activity: Activity): Document | undefined {
   return DOCUMENTS.find(({ parts, reader }) => [...parts, reader].some((one) => one === activity));
 }
 export const ofPart = (activity: Activity): activity is Part =>
-  ["test-command", ...STEPS, ...PLAN, "task", "observation"].some((one) => one === activity);
+  ["test-command", ...STEPS, ...PLAN, "task", "observation", "retrospective"].some((one) => one === activity);
 export const isReader = (one: Activity): one is Reader => documentOf(one)?.reader === one;
 /** It judges the work of another, and changes nothing. */
 export const reads = (one: Activity): boolean => /^(review-|read-|verification$)/.test(one);
@@ -392,6 +396,22 @@ const contents = [
         changed: z.strictObject({ files: changes, count, after: z.string() }).nullable(),
       })
       .optional(),
+  }),
+  /** What the script wrote of knowledge, and what it dropped. `hash`: of the file as written, none if removed. */
+  z.strictObject({
+    kind: z.literal("knowledge-changed"),
+    applied: z.array(
+      z.strictObject({
+        op: z.string(),
+        do: z.enum(["add", "correct", "check", "remove"]),
+        item: z.string(),
+        why: z.string().optional(),
+        hash: z.string().optional(),
+      }),
+    ),
+    dropped: z.array(z.strictObject({ op: z.string(), item: z.string(), why: z.string() })),
+    /** The state of all the files after it. */
+    files: z.string(),
   }),
   z.strictObject({
     kind: z.literal("noted"),

@@ -153,6 +153,7 @@ import {
   sayOrigin,
 } from "./end.ts";
 import { givenTo, shelfOf } from "./knowledge.ts";
+import { doLearn, LEARNING, learnInputs, touchable, worldOf } from "./learn.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
 /**
@@ -320,6 +321,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doTests(begun, state, action);
     case "command":
       return doCommand(begun, state, action);
+    case "learn":
+      return doLearn(begun, asRun(state), results, action.undo);
     case "look-up": {
       const { check, tests } = action;
       const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
@@ -521,8 +524,11 @@ async function doLaunch(
     activity,
     stuck: results.stuck?.phase ?? (state.what === "wave" ? stepOf(state) : undefined),
   };
+  const learns = LEARNING.includes(activity);
   const soon_false = AFTER_DESIGN.includes(activity) ? (results.design?.fields.items_false ?? []) : [];
-  const knowledge = await givenTo(top, { ...asked, named: task?.items ?? [] }, soon_false);
+  // Those who learn receive by name all that the run may touch.
+  const named = learns ? touchable(begun, asRun(state), results).given : (task?.items ?? []);
+  const knowledge = await givenTo(top, { ...asked, named }, soon_false);
   const brief = briefOf({
     activity,
     knowledge: knowledge.text,
@@ -535,11 +541,11 @@ async function doLaunch(
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
         : []),
       ...(run
-        ? await inputsOf(begun, run, activity, results)
+        ? await (learns ? learnInputs : inputsOf)(begun, run, activity, results)
         : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
       ...(activity === "verification" && run ? timeInput(journal.read().lines, run) : []),
       // At the closing of a wave, only the project says what is there.
-      ...(run || state.state === "analysing"
+      ...((run && !learns) || state.state === "analysing"
         ? turnedBy(state, activity, results, answersIn(journal.read().lines))
         : []),
       // What a cut wrote is undone: only what was compared is there.
@@ -853,7 +859,15 @@ export async function doJudge(
   before: Results,
   { launch: name, activity }: Of<"judge">,
 ): Promise<void> {
+  const learn =
+    activity === "retrospective" && state.what === "run"
+      ? {
+          world: await worldOf({ top, journal }, state, before),
+          strict: state.launch?.started.why !== "malformed",
+        }
+      : undefined;
   const judged = judge(activity, journal.raw(name), before, {
+    learn,
     need: state.created.need,
     // What Runizer wrote there holds the need and every result: any words would be found.
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),

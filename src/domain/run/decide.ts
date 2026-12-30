@@ -3,6 +3,7 @@
 import { type Command, type CommandAction, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
+import { learning } from "../learn.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
@@ -24,6 +25,8 @@ export type Action =
   | LoopAction
   | TestAction
   | CommandAction
+  /** Writes the knowledge that was accepted; `undo`: puts it back, a check that reads it having failed (RN-64), or the run being closed. */
+  | { readonly do: "learn"; readonly undo: boolean }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
   /** Writes the line that ends the work and the pages, then commits them with what was verified, if there is anything. */
@@ -40,14 +43,17 @@ export function decide(run: Run, results: Results): Action | null {
   if (run.closing && !isOver(run) && run.question?.closed?.option !== "give-up")
     return (
       lookedAt(run) ??
-      write({
-        kind: "state",
-        of: "run",
-        from: run.state,
-        to: "given-up",
-        why: "closed",
-        subject: CLOSED,
-      })
+      // Given up, it keeps nothing of what it learnt (RN-73).
+      (run.learnt?.applied.length
+        ? { do: "learn", undo: true }
+        : write({
+            kind: "state",
+            of: "run",
+            from: run.state,
+            to: "given-up",
+            why: "closed",
+            subject: CLOSED,
+          }))
     );
   if (run.question) return isOver(run) ? null : afterAnswer(run, run.question, results);
   const action = goesOn(run, results);
@@ -57,7 +63,8 @@ export function decide(run: Run, results: Results): Action | null {
 }
 const placeOf = ({ phase, stuck }: Run): Place => {
   const at = stuck ? stuck.phase : phase;
-  if (at === null || at === "closing" || at === "diagnosis") throw new Error("a run stops, and is nowhere");
+  if (at === null || at === "retrospective" || at === "closing" || at === "diagnosis")
+    throw new Error("a run stops, and is nowhere");
   return at;
 };
 
@@ -65,6 +72,7 @@ function goesOn(run: Run, results: Results): Action | null {
   const { needs, work, verdict } = results;
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
+  if (run.phase === "retrospective") return learning(run, results);
   if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase && ofPhase(run.phase)) return testsReady(run, results) ?? plan(run, run.phase, results);
   if (run.phase === "diagnosis") return turn(run, results);
@@ -78,8 +86,8 @@ function goesOn(run: Run, results: Results): Action | null {
     const seen = seenByTests(run, needs, results);
     return seen ?? (verdict ? afterVerdict(run, needs, results, verdict) : launch(run, "verification"));
   }
-  // Nothing to change: no commit (RN-71).
-  return run.changed?.count ? { do: "commit", line: DONE } : write(DONE);
+  // Nothing to change, nor knowledge: no commit (RN-71).
+  return run.changed?.count || run.learnt?.applied.length ? { do: "commit", line: DONE } : write(DONE);
 }
 
 /** A fresh agent says where the work goes on; its direction is followed, or told to the human. */
@@ -313,7 +321,9 @@ function afterVerdict(
     const proof = `read: ${answer.place}`;
     return write({ kind: "checked", check: next.id, answer: answer.answer === "yes" ? "yes" : "no", proof });
   }
-  if (passed) return write(begins("running", "closing", "verified"));
+  // A run of a wave learns nothing yet: its closing will (change 4 of the plan).
+  if (passed)
+    return write(begins("running", run.within || run.looked ? "closing" : "retrospective", "verified"));
   const against = [
     ...answers
       .filter((one) => one.answer !== "yes")
