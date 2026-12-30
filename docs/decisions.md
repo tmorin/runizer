@@ -195,6 +195,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-189 | **The agents of a run add tests rationally.** Tests grow with the features, added rationally: before writing a new one, one to change or reuse is looked for. The time of the tests stays reasonable |
 | S-190 | **Version 0.5 is finished, without its use by the operator, and 0.6 begins.** A wave held 6 h 48 alone on a copy of ArchiCode, with tests green and no error from the official CALM tool (`spikes/trials/calm/night.md`); that its result serves is not proven. 0.6 begins with the tests that serve (WP-16): in that trial each complete pass of the tests took 7 to 14 minutes |
 | S-191 | **The plan of the tests that serve is accepted** (`dev/version-0.6.md`): a state already tested is not tested again, and the page names the slowest tests. Partial passes, the clock, the debt and which run broke a test wait for a project that shows the need |
+| S-192 | **The plan of the project that moves is accepted** (`dev/version-0.6.md`): the end says how many commits of the origin, as known on this machine, the work lacks. Taking them in, repairing a conflict and pushing wait for the need to be seen |
 
 **How they replace one another**
 

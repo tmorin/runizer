@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.6
 type: plan
-status: draft
+status: accepted
 concern: What is the least that Runizer must do when the project moves while it works?
 ---
 
