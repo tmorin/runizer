@@ -106,7 +106,12 @@ const phaseOf = (run: Run): string => {
 /** Each check with what it answered, and what shows it. */
 const checks = (run: Run, all: readonly Statement<"K">[]): Html[] =>
   all.map(({ id, see, text }) => {
-    const proof = "test" in see ? `the test ${nameOf(see.test)}` : `reading ${see.read}`;
+    const proof =
+      "test" in see
+        ? `the test ${nameOf(see.test)}`
+        : "command" in see
+          ? `the command ${see.command}`
+          : `reading ${see.read}`;
     return el("li", `${id} ${(run.checks[id] ?? "not answered").replace("-", " ")}, by ${proof}: ${text}`);
   });
 
@@ -128,7 +133,12 @@ function criterion(
   const answered = ["yes", "no", "cannot-tell"].includes(wave.checks[one.id] ?? "");
   // `el` keeps it a text: the marks of markdown would be shown.
   const end = answered ? [el("li", `at the end: ${proofAtTheEnd(one, wave, lines, shown)}`)] : [];
-  const seen = "test" in one.see ? `the test ${one.see.test}` : `reading ${one.see.read}`;
+  const seen =
+    "test" in one.see
+      ? `the test ${one.see.test}`
+      : "command" in one.see
+        ? `the command ${one.see.command}`
+        : `reading ${one.see.read}`;
   return el(
     "li",
     el("strong", stateOfCriterion(one, wave, all, begun)),

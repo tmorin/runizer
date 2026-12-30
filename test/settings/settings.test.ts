@@ -78,6 +78,11 @@ const REFUSED: [string, string | undefined, RegExp][] = [
     project().replace("report: j.xml", 'report: "j\\u202e.xml"'),
     /hidden character/,
   ],
+  ...["3164", "034f", "fe0f", "00a0", "2800"].map((code): [string, string, RegExp] => [
+    `a command that holds U+${code}`,
+    project().replace("report: j.xml", `report: "j\\u${code}.xml"`),
+    /hidden character/,
+  ]),
   ["a result file that is not XML", project().replace("j.xml", "j.txt"), /ends with \.xml/],
 ];
 for (const [what, text, expected] of REFUSED)

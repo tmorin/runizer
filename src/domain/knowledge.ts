@@ -126,7 +126,13 @@ const marks = ({ type, doubtful, unconfirmed }: Shelved) =>
   [type, ...(doubtful ? ["doubtful"] : []), ...(unconfirmed ? ["not confirmed"] : [])].join(", ");
 export const nameOfItem = (item: Shelved) => `${item.id} (${marks(item)})`;
 export const lineOfIndex = (item: Shelved, link: string) =>
-  `- [${item.title}](${link}): ${item.description} (${marks(item)})`;
+  `- [${inLine(item.title, 100)}](${link}): ${inLine(item.description, 200)} (${marks(item)})`;
+/** A header is text of the repository, and goes in a list of every brief: one line, short, with no link of its own. */
+const inLine = (text: string, most: number) =>
+  flat(text.replace(/[\p{Cc}\p{Cf}]/gu, " "))
+    .replaceAll("[", "(")
+    .replaceAll("]", ")")
+    .slice(0, most);
 
 /** In the form of OKF, which gives its version here (spec-06, section 5). */
 export const indexOf = (shelf: readonly Shelved[]): string =>

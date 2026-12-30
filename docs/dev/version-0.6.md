@@ -85,4 +85,4 @@ By default, the specification stands. One requirement and one guide only, correc
 3. The two changes of section 5 are accepted: guide 12 and KN-27, made with change 3.
 4. The trial comes after change 3: about 3 $, stopped at 4 $.
 
-**Made with change 1, not yet accepted:** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given).
+**Made with change 1, accepted (S-201):** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given).

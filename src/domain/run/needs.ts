@@ -1,6 +1,7 @@
 // What the first call of a run returns: what must be true at the end, and how it is seen (spec-03, section 2).
 import { z } from "zod";
 import { found } from "../around.ts";
+import { commandsOfChecks } from "../commands.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { path, type Statements, statementsOf, text, texts } from "../statements.ts";
 import { type Check, seenByTest } from "../tests.ts";
@@ -51,9 +52,12 @@ export function readNeeds(result: Result): Needs | { errors: string[] } {
 export const checksByTest = ({ statements }: Pick<Needs, "statements">): Check[] => seenByTest(statements.K);
 
 /** Why a run cannot be light (RN-14), or nothing. */
-export function whyNotLight({ fields: { run_form, not_light, files } }: Needs): string | null {
+export function whyNotLight({ statements, fields }: Needs): string | null {
+  const { run_form, not_light, files } = fields;
   if (run_form === "full") return not_light || "the needs say so";
   if (not_light) return not_light;
+  if (commandsOfChecks(statements.K).length > 0)
+    return "a check is a command, which another agent must judge";
   const count = new Set(files).size;
   return count > MOST_FILES ? `${count} files are named, ${MOST_FILES} at most` : null;
 }

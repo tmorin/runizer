@@ -174,7 +174,7 @@ export const reviewRules = (
 ) => `- **Statements allowed:** \`F\`, your findings, \`serious\` or \`noted\`; none if you found nothing. The text says when it would be right.
 - **\`on\`** names the statement concerned${on}.
 - **\`status\`:** \`open\` for a finding that stands, \`closed\` for one of the reading before that is corrected. A serious one is closed, or stays serious: what is left of it and is minor is a new finding.
-- **\`harmless\`:** the commands of the work that you judged so; it may be left out.
+- **\`harmless\`:** the commands that you judged so, by the name of the statement that holds it, with \`#\` and its number if it holds several (\`E1#2\`). The script runs no other, and refuses a \`pass\` that leaves a command of a check unnamed.
 - **\`pass\`** allows no serious finding open, and \`rework\` needs one.`;
 
 const RULES: Record<WaveActivity, string> = {
@@ -189,7 +189,7 @@ ${SOURCES}
 - **\`fields\`:** ${OTHER}.
 - **Hand back** only if no cause can be shown.`,
   objective: `- **Statements allowed:** \`C\`, \`X\`, \`D\` and \`E\`.
-- **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. A command is not possible. The name is made of letters, figures, spaces and \`_ . , : / = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
+- **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. Or a command, \`{"command", "in", "expects": {"exit", "output"}, "harmless": true}\`, if it can be repeated and writes nothing outside the project; \`"lasts": true\` if it is too long to be run before the work. The name is made of letters, figures, spaces and \`_ . , : / = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
 ${AROUND("the criterion")} ${NEW_FACTS}.
 ${SOURCES}
 - **One objective.** If there are several, keep the first: the others are exclusions, and go in \`other_needs\` too.

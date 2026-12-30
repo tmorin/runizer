@@ -1,5 +1,6 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
 import { z } from "zod";
+import { unnamed } from "../commands.ts";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
 import type { Seen } from "../evidence.ts";
 import { ownWays } from "../form.ts";
@@ -23,14 +24,21 @@ export type Judged =
 export function judge(activity: Activity, value: unknown, before: Results, seen: Seen): Judged {
   const judged = readAgain(activity, value, before);
   if (!("returned" in judged)) return judged;
-  const errors = disagrees(activity, judged.returned, before, seen);
+  const errors = disagrees(activity, judged.result.outcome, judged.returned, before, seen);
   return errors.length > 0 ? { errors } : judged;
 }
 
 /** What is wrong once compared with the results before it: all at once, as it is asked once more only (CG-15). */
-function disagrees(activity: Activity, returned: Results, before: Results, seen: Seen): string[] {
+function disagrees(
+  activity: Activity,
+  outcome: Result["outcome"],
+  returned: Results,
+  before: Results,
+  seen: Seen,
+): string[] {
   if (isReader(activity))
     return [
+      ...unnamed(outcome, readBy(activity, before), returned[activity]),
       ...wrongFindings(activity, returned[activity]?.statements.F ?? [], before),
       ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ];
@@ -46,6 +54,13 @@ function disagrees(activity: Activity, returned: Results, before: Results, seen:
     ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ...(ofPhase(activity) ? refusedInPlan(activity, returned, before, seen) : []),
   ];
+}
+
+/** The checks and the criteria that this reader reads before any of their commands is run. */
+function readBy(reader: Activity, { needs, planning, objective }: Results) {
+  if (reader === "review-analysis") return objective?.statements.C ?? [];
+  if (reader !== "review-plan") return [];
+  return [...(needs?.statements.K ?? []), ...ownWays(planning?.statements.T ?? [])];
 }
 
 /** A result accepted before, read again: what it was compared with then may have changed since. */

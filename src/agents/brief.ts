@@ -200,7 +200,7 @@ export function knowledgeText(
   return [
     `### Knowledge of the project\n\nWhat stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw.`,
     ...(rules.length > 0 ? [`**Rules in force:**`, ...rules.map(given)] : []),
-    `**Index:**\n\n${shelf.map((one) => lineOfIndex(one, `${KNOWLEDGE}/${one.id}.md`)).join("\n")}`,
+    `**Index:**\n\n${quoted(shelf.map((one) => lineOfIndex(one, `${KNOWLEDGE}/${one.id}.md`)).join("\n"))}`,
     ...(items.length > 0 ? [`**Items given:**`, ...items.map(given)] : []),
     ...(soon_false.length > 0
       ? [`**The design says that this work makes these items false:** ${soon_false.join(", ")}.`]

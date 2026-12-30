@@ -77,7 +77,7 @@ const WRONG: [string, unknown, RegExp][] = [
   [
     "a check without its way to observe",
     needs({ statements: [N, { ...K, see: { tests: "x" } }] }),
-    /K1: see: one of .*no command/,
+    /K1: see: one of .*"command"/,
   ],
   ["a name that is not its type", needs({ statements: [N, { ...K, id: "C1" }] }), /C1: id: K and a number/],
   [

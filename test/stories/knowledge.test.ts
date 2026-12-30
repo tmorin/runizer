@@ -16,12 +16,16 @@ test("KN-20 KN-02 KN-44 an item is given; what an agent writes there is in no co
     ...FILES,
     "docs/knowledge/domain/added.md": `${ITEM}x\n`,
     "docs/knowledge/domain/total.md": "x",
+    // Named by nobody: put back in the same launch, each with its copies.
+    "src/unnamed.js": "x",
   };
-  project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
+  const unnamed = ["src/unnamed.js"];
+  project.agentsAnswer({ result: needs() }, { result: work(), files, unnamed }, { result: verdict() });
   const run = project.runizer("start", "--run", "Two decimals");
   assert.match(run.stdout, /knowledge, which only the script writes, put back/);
   assert.match(project.launches()[0]?.brief ?? "", /> Said by the human\./);
   assert.equal(project.has("docs/knowledge/domain/added.md"), false);
+  assert.equal(project.has("src/unnamed.js"), false);
   assert.match(project.read("docs/knowledge/domain/total.md"), /Said by the human/);
   const committed = project.git("log", "-1", "--name-only", "--format=").split("\n");
   assert.deepEqual(

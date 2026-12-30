@@ -246,6 +246,7 @@ const contents = [
     taken_out: z.array(z.string()).optional(),
     /** Knowledge written by an agent: put back (KN-20). */
     knowledge: z.array(z.string()).optional(),
+    knowledge_saved: z.string().optional(),
     /** Where copies are: of what was undone or taken out, or of files of the human as they were. */
     saved: z.string().nullable(),
     /** An agent has made a commit, or changed branch. */
@@ -265,8 +266,9 @@ const contents = [
   z.strictObject({
     kind: z.literal("tests-started"),
     tests: testsName,
-    /** All the tests; one known test, to try the way to run one; the test of a check. */
-    scope: z.enum(["complete", "sample", "check"]),
+    /** All the tests; one known test, to try the way to run one; the test of a check; the command of a check or of a
+     * fact: `names` holds its name, and `seen` too once it gave what was announced (CG-1A). */
+    scope: z.enum(["complete", "sample", "check", "command"]),
     /** The names looked for. */
     names: z.array(z.string()),
     /** The state of the files before it: what it writes is put back, even if it is cut (EN-39). */
@@ -275,6 +277,8 @@ const contents = [
   z.strictObject({
     kind: z.literal("tests-ended"),
     tests: testsName,
+    /** That of a command, and no test is counted. */
+    command: z.literal(true).optional(),
     duration_ms: count,
     exit: z.int().nullable(),
     passed: count,

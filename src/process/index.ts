@@ -54,6 +54,8 @@ export interface How {
   readonly mark?: string;
   /** Killed, with all that bears its mark if it has one, if it lasts more. */
   readonly most_ms?: number;
+  /** Of each output, only its end is kept: a program may write more than a text can hold. */
+  readonly most_bytes?: number;
   /** Apart in a group of processes, all killed with it when it is stopped. */
   readonly group?: boolean;
   /** Asked of each line that it writes: a number of milliseconds gives it that long from there, instead of what was left.
@@ -67,6 +69,22 @@ export interface How {
 const LAST_WORDS_MS = 1000;
 /** How long a program that is asked to end has, before it is killed. */
 const TO_END_MS = 5000;
+
+function endOf(most_bytes = Number.POSITIVE_INFINITY) {
+  const parts: Buffer[] = [];
+  let held = 0;
+  return {
+    add: (part: Buffer): void => {
+      parts.push(part);
+      held += part.length;
+      for (let first = parts[0]; first && held - first.length >= most_bytes; first = parts[0]) {
+        held -= first.length;
+        parts.shift();
+      }
+    },
+    all: (): Buffer => Buffer.concat(parts),
+  };
+}
 
 /** Runs a program to its end, with a list of arguments: nothing is read by a shell (DR-06). */
 export function run(program: string, args: readonly string[], how: How): Promise<Ended> {
@@ -82,8 +100,8 @@ export function run(program: string, args: readonly string[], how: How): Promise
       stdio: ["pipe", "pipe", "pipe"],
       detached: how.group === true,
     });
-    const out: Buffer[] = [];
-    const err: Buffer[] = [];
+    const out = endOf(how.most_bytes);
+    const err = endOf(how.most_bytes);
     let stopped = false;
     const stop = () => {
       if (marked) killMarked(mark);
@@ -107,7 +125,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
     if (most_ms !== undefined) allow(most_ms);
     let unfinished = "";
     child.stdout.on("data", (part: Buffer) => {
-      out.push(part);
+      out.add(part);
       if (!how.step || stopped || child.exitCode !== null) return;
       const lines = (unfinished + part).split("\n");
       unfinished = lines.pop() ?? "";
@@ -116,18 +134,18 @@ export function run(program: string, args: readonly string[], how: How): Promise
         if (next_ms !== undefined) allow(next_ms);
       }
     });
-    child.stderr.on("data", (part: Buffer) => err.push(part));
+    child.stderr.on("data", err.add);
     const end = (exit: number | null, missing: boolean) => {
       moving.delete(stop);
       if (pausable && pause_asked) return reject(new PauseAsked());
-      const bytes = Buffer.concat(out);
+      const bytes = out.all();
       resolve({
         exit,
         missing,
         stopped,
         bytes,
         out: bytes.toString("utf8"),
-        err: Buffer.concat(err).toString("utf8"),
+        err: err.all().toString("utf8"),
       });
     };
     child.on("error", () => {

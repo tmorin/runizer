@@ -28,7 +28,7 @@ export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: See
   ...[...N, ...E].flatMap((one) => unseen(one, seen)),
 ];
 
-/** A quote is looked for whole, whatever its spaces and its lines. A command is not run again here (S-162). */
+/** A quote is looked for whole, whatever its spaces and its lines. A command is run again once its reader has read it (CG-1A). */
 function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf, answerOf }: Seen): string[] {
   return sources.flatMap(({ resource, quote = "" }) => {
     const isIn = (text: string) => flat(text).includes(flat(quote));

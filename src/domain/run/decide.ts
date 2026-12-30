@@ -1,6 +1,7 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
 
-import { afterReading, type Rounds } from "../document.ts";
+import { type Command, type CommandAction, judgedHarmless, seenByCommand } from "../commands.ts";
+import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
@@ -14,7 +15,7 @@ import { askedBy, givenUpBy, orAsked, placesOf, type Stuck } from "./direction.t
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import { leavesFiles, type Phase, type Run } from "./state.ts";
-import { checksOfTask, RETURNS, TRIES, touched } from "./tasks.ts";
+import { checksOfTask, commandsOfRun, commandsOfTask, RETURNS, TRIES, touched } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
@@ -22,6 +23,7 @@ type Results = Returned & Rounds<Returned>;
 export type Action =
   | LoopAction
   | TestAction
+  | CommandAction
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
   | { readonly do: "branch"; readonly line: LineContent }
   /** Writes the line that ends the work and the pages, then commits them with what was verified, if there is anything. */
@@ -110,12 +112,12 @@ function goesTo(run: Run, results: Results, place: Place, why: string, todo: str
 /** The needs, then for a run that is not light its design and its planning, and one reader for the three. */
 function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action {
   const { needs } = results;
+  const look = needs && lookUp(run, checksByTest(needs));
+  if (look) return look;
   if (!results[phase]) return launch(run, phase, run.readings + 1);
+  const allTrue = () => needs?.statements.K.every((one) => run.checks[one.id] === "already-true");
   if (phase === "needs" && needs) {
-    const next = lookUp(run, checksByTest(needs));
-    if (next) return next;
-    if (needs.statements.K.every((one) => run.checks[one.id] === "already-true"))
-      return { do: "branch", line: begins("running", "verification", "nothing-to-change") };
+    if (allTrue()) return { do: "branch", line: begins("running", "verification", "nothing-to-change") };
     return run.full || whyNotLight(needs)
       ? write(begins("running", "design", "checks-known"))
       : { do: "branch", line: begins("running", "code", "checks-known") };
@@ -123,13 +125,40 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
   if (phase === "design") return write(begins("running", "planning", "result-accepted"));
   if (!results["review-plan"]) return launch(run, "review-plan", run.readings + 1);
   const said = afterReading(run, results, "review-plan");
-  if (!said) return { do: "branch", line: begins("running", "code", "plan-accepted") };
+  if (!said)
+    return (
+      tried(run, results) ??
+      (allTrue()
+        ? { do: "branch", line: begins("running", "verification", "nothing-to-change") }
+        : { do: "branch", line: begins("running", "code", "plan-accepted") })
+    );
   if ("refused" in said) return givenUp("not-verified", `the plan was ${said.refused}`);
   return write(begins("running", said.again as Phase, "rework"));
 }
 
+/** The commands that waited for the reader, on today's project; one that cannot run goes back to its author (RN-11). */
+function tried(run: Run, results: Results): Action | null {
+  const commands = commandsOfRun(results).filter((one) => !one.lasts);
+  const next = commands.find((one) => !run.checks[one.id]);
+  const before = { met: "already-true", unmet: "not-yet", cannot: "cannot-tell" } as const;
+  if (next) return seenByCommand(run, next, judgedHarmless(results["review-plan"]), before, true);
+  const cannot = commands.find((one) => run.checks[one.id] === "cannot-tell");
+  if (!cannot) return null;
+  const said = `${cannot.id}: this command cannot run here (not found, stopped, or no answer): ${cannot.command}`;
+  if (run.readings >= READINGS) return givenUp("check-not-run", said);
+  const back = results.needs?.statements.K.some((one) => one.id === cannot.id) ? "needs" : "planning";
+  return write({ ...begins("running", back, "rework"), subject: said } as LineContent);
+}
+
+/** The command of one check, on the change. */
+const tryOn = (run: Run, results: Results, command: Command): Action =>
+  seenByCommand(run, command, judgedHarmless(results["review-plan"]), {
+    ...({ met: "yes", unmet: "no", cannot: "no" } as const),
+  });
+
 /** The first task that has not passed: its work, its check by the script, its reader if it is sensitive (RN-40 to RN-43). */
-function tasks(run: Run, { needs, planning, task, "read-task": read }: Results): Action {
+function tasks(run: Run, results: Results): Action {
+  const { needs, planning, task, "read-task": read } = results;
   if (!needs) throw new Error("the code of needs that are not known");
   // Each waits only for tasks listed before it (RN-30): their order is enough.
   const next = planning?.statements.T.find((one) => !run.tasks[one.id]) ?? repair(run);
@@ -146,7 +175,11 @@ function tasks(run: Run, { needs, planning, task, "read-task": read }: Results):
   const asked = checksOfTask(next, needs);
   const check = asked.find((one) => !run.checks[one.id]);
   if (check) return seenAlone(run, check);
-  const no = asked.filter((one) => run.checks[one.id] === "no").map((one) => `${one.id} (${one.test}): no`);
+  const commands = commandsOfTask(next, needs);
+  const command = commands.find((one) => !run.checks[one.id]);
+  if (command) return tryOn(run, results, command);
+  const all = [...asked, ...commands.map((one) => ({ id: one.id, test: one.command }))];
+  const no = all.filter((one) => run.checks[one.id] === "no").map((one) => `${one.id} (${one.test}): no`);
   if (no.length === 0 && isReadAlone(work) && !read) return launch(run, "read-task", attempt);
   const against = [...no, ...(read?.statements.F ?? []).filter(isAgainst).map(foundIn)];
   if (against.length === 0) return write(taskMoves(id, "running", "passed", "check-passed"));
@@ -244,10 +277,15 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
     return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`]);
   const next = asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, complete.seen.includes(next.name) ? "yes" : "no", next.test));
+  const commands = commandsOfRun(results);
+  const command = commands.find((one) => !checks[one.id]);
+  if (command) return tryOn(run, results, command);
   const missing = asked.filter((one) => checks[one.id] === "no");
-  const strange = changed?.count === 0 ? asked.filter((one) => before[one.id] === "not-yet") : [];
-  if (missing.length === 0 && strange.length === 0) return null;
-  if (missing.length === 0) {
+  const failed = commands.filter((one) => checks[one.id] === "no");
+  const strange =
+    changed?.count === 0 ? [...asked, ...commands].filter((one) => before[one.id] === "not-yet") : [];
+  if (missing.length + failed.length + strange.length === 0) return null;
+  if (missing.length + failed.length === 0) {
     const ids = strange.map((one) => one.id).join(", ");
     return givenUp(
       "change-not-seen",
@@ -256,7 +294,8 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   }
   const names = missing.map((one) => `${one.id} (${one.test})`).join(", ");
   return returned(run, results, "check-not-seen", [
-    `no test that passes has the name of these checks: ${names}`,
+    ...(missing.length > 0 ? [`no test that passes has the name of these checks: ${names}`] : []),
+    ...failed.map((one) => `${one.id}: this command does not give what was announced: ${one.command}`),
   ]);
 }
 

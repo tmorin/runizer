@@ -209,7 +209,8 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (back) {
     // Only its reader sends a plan back. What is asked may change: the checks are looked for again.
     if (run.launch || !run.accepted["review-plan"]) throw impossible(run, line);
-    return { ...backTo(run, back), phase: back, checks: back === "needs" ? {} : run.checks };
+    // What the checks answer today is looked at again, their commands once this new plan is read.
+    return { ...backTo(run, back), phase: back, checks: {}, unmet: line.subject ?? null };
   }
   const full = run.full || line.phase === "design";
   const given_up = line.to === "given-up";
@@ -261,7 +262,7 @@ function turned(run: Run, line: LineOf<"state"> & Line): Run {
 /** Another plan: the code made from the one before is undone, and nothing of it holds any more (RN-34). */
 function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
   if (run.began && !run.put_back) throw new Error("a plan is made again, and the code is still there");
-  const { began, before, complete_before } = run;
+  const { began, complete_before } = run;
   const { "light-work": light, task, "read-task": _read, verification: _said, ...accepted } = run.accepted;
   const undone = [light, task, ...Object.values(run.tasks)].filter((one) => one !== undefined);
   const coded = !ofPhase(stuck.phase);
@@ -276,7 +277,7 @@ function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
     ...{ began: null, changed: null, put_back: false, before: {} },
     // The files are those of the start again: what was seen on them then holds, and is not run once more.
     ...(began ? { complete: complete_before } : {}),
-    checks: phase === "needs" ? {} : began ? before : run.checks,
+    checks: {},
   };
 }
 

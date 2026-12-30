@@ -29,7 +29,13 @@ const REFUSED: [string, WaveActivity, string | null, object, RegExp][] = [
   ["a key that nobody knows", "findings", null, { found: 1 }, /fields.*found/],
   ["a name given twice", "solution", "O2", { id: "O1" }, /O1: this name is given twice/],
   ["a cause that nobody tried to prove wrong", "cause", "U1", { tried: "" }, /U1: tried/],
-  ["a criterion by a command", "objective", "C1", { see: { command: "x" } }, /C1: see: .*no command/],
+  [
+    "a criterion by a command that says nothing of what it gives",
+    "objective",
+    "C1",
+    { see: { command: "x" } },
+    /C1: see: one of/,
+  ],
   [
     "a name of test that no command may be given",
     "objective",

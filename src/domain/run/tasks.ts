@@ -1,4 +1,6 @@
 // The tasks of a run that is not light (spec-03, section 5): one after the other, each with its check.
+import { type Command, commandsOfChecks } from "../commands.ts";
+import { ownWays } from "../form.ts";
 import type { Profile } from "../model.ts";
 import type { Statement } from "../statements.ts";
 import { type Check, nameOf } from "../tests.ts";
@@ -15,6 +17,15 @@ export function checksOfTask({ id, check }: Statement<"T">, needs: Needs): Check
   if ("length" in check) return checksByTest(needs).filter((one) => check.includes(one.id));
   return "test" in check ? [{ id, test: check.test, name: nameOf(check.test) }] : [];
 }
+
+export function commandsOfTask({ id, from, check }: Statement<"T">, { statements }: Needs): Command[] {
+  if ("length" in check) return commandsOfChecks(statements.K).filter((one) => check.includes(one.id));
+  return commandsOfChecks([{ id, from, see: check }]);
+}
+
+/** Every check of a run that is a command: those of its needs, and those that its tasks bring (RN-50). */
+export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
+  commandsOfChecks([...(needs?.statements.K ?? []), ...ownWays(planning?.statements.T ?? [])]);
 
 /** How many times the verification of the whole may send back to the code (spec-01, section 6). */
 export const RETURNS = 2;

@@ -1,4 +1,5 @@
 // The closing of a wave (spec-02, section 6): each criterion is looked at again, whatever the runs said (WV-90).
+import { commandsOfChecks, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import type { LineContent, LineOf } from "../line.ts";
@@ -44,6 +45,13 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
   if (test) return test;
   if (!wave.runs.some((one) => one.state === "done"))
     return not_observed("no run is done, and nothing has changed since the start");
+  const command = commandsOfChecks(C).find((one) => !wave.checks[one.id]);
+  if (command) {
+    // Passing while nobody has accepted it, it proves nothing, as a test (WV-90).
+    const met = isInVain(wave, results, command.id) ? "cannot-tell" : "yes";
+    const answers = { met, unmet: "no", cannot: "cannot-tell" } as const;
+    return seenByCommand(wave, command, judgedHarmless(results["review-analysis"]), answers);
+  }
   const who = awaited(wave);
   if (who) return launch(wave, who, wave.readings + 1);
   const said = afterReading(wave, results, "review-observation");

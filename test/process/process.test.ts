@@ -38,6 +38,13 @@ test("a long output is read whole, though the program has ended", async () => {
   assert.equal(ended.bytes.length, 3_000_000);
 });
 
+test("of an output longer than what is kept, the end is kept", async () => {
+  const how = { folder, mark: "x/T4", most_bytes: 1000 };
+  const ended = await run("sh", ["-c", "head -c 3000000 /dev/zero; sleep 0.1; echo end"], how);
+  assert.ok(ended.bytes.length < 100_000);
+  assert.match(ended.out, /end\n$/);
+});
+
 test("a process that is not there is not alive, one that is there is", () => {
   const free = Number(readFileSync("/proc/sys/kernel/pid_max", "utf8")) + 1;
   assert.equal(existsSync(`/proc/${free}`), false);

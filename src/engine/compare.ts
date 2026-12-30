@@ -408,8 +408,9 @@ export async function doCompare(
   const copies = journal.copiesOf(name);
   const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
   if (out.length > 0) await putBack(top, began?.restore ?? restore, out, copies);
-  // As before this launch: what the human wrote there meanwhile stays.
-  if (written.length > 0) await putBack(top, restore, written, copies);
+  // As before this launch: what the human wrote there meanwhile stays. In copies of their own, as a folder is filled once.
+  const of_knowledge = journal.copiesOf(`${name}-knowledge`);
+  if (written.length > 0) await putBack(top, restore, written, of_knowledge);
   if (out.length + written.length > 0) {
     after = await takePoint(top, restore);
     changes = changes.filter((one) => !out.includes(one));
@@ -452,8 +453,9 @@ export async function doCompare(
       ...(written.length > 0
         ? { knowledge: firstOf(written, (one) => one.path).map((one) => one.path) }
         : {}),
+      ...(kept_back ? { knowledge_saved: relative(top, of_knowledge) } : {}),
     },
-    saved: copied || kept_back ? relative(top, copies) : null,
+    saved: copied ? relative(top, copies) : null,
     // CG-87: what is written there is neither seen nor put back.
     moved:
       moved ??

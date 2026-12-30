@@ -2,18 +2,22 @@
 import { z } from "zod";
 
 /** What is read is what is run: nothing hidden, and one line. */
-const text = z
+export const oneLine = z
   .string()
   .min(1)
-  .refine((one) => !/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(one), {
-    message: "one line, without any hidden character",
+  // Blank or without a shape, a character is read as a space or as nothing: the shell reads it otherwise.
+  .refine((one) => !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]|(?! )\p{Z}/u.test(one), {
+    message: "one line, without any hidden character, nor any space but the usual one",
   });
-const inRepository = text.refine((path) => !path.startsWith("/") && !path.split("/").includes(".."), {
-  message: "a folder of the repository",
-});
+export const inRepository = oneLine.refine(
+  (path) => !path.startsWith("/") && !path.split("/").includes(".."),
+  {
+    message: "a folder of the repository",
+  },
+);
 
 /** Without its mark, the command would run something else than what is asked. */
-const withTest = text
+const withTest = oneLine
   .refine((command) => command.includes("{test}"), { message: "it must hold {test}" })
   .refine((command) => !command.includes("{test}") || outOfQuotes(command, "{test}"), {
     message: "{test} must be out of any quote, and come after no backquote nor $(: Runizer adds the quotes",
@@ -30,7 +34,7 @@ function outOfQuotes(command: string, mark: string): boolean {
 }
 
 export const suiteForm = z.strictObject({
-  run: text,
+  run: oneLine,
   in: inRepository,
   one: withTest,
   /** Removed at each pass: a `*` may not take more than result files. */

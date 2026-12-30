@@ -1,7 +1,8 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
-import { afterReading } from "../document.ts";
+import { commandsOfChecks, commandsOfFacts, judgedHarmless, seenByCommand } from "../commands.ts";
+import { afterReading, READINGS } from "../document.ts";
 import { shortly } from "../form.ts";
-import { type Place, STEPS } from "../line.ts";
+import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { atLimit, chosen } from "../question.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
@@ -69,6 +70,7 @@ function goesOn(wave: Wave, results: Results): Action | null {
   return (
     lookUp(wave, seenByTest(results.objective?.statements.C ?? [])) ??
     refused(wave, results) ??
+    tried(wave, results) ??
     (wave.step === STEPS.length
       ? write(moves(wave, { to: "supervising", why: "result-accepted" }))
       : write(moves(wave, { to: "analysing", step: wave.step + 1, why: "result-accepted" })))
@@ -122,6 +124,44 @@ function turn(wave: Wave, given: Direction): LoopAction {
 const ALL: readonly Place[] = STEPS;
 const goesTo = (wave: Wave, place: Place, why: string): LoopAction =>
   write(moves(wave, { to: "analysing", step: ALL.indexOf(place) + 1, why }));
+
+/**
+ * Once the reader of the analysis has passed, the commands of the facts and of the criteria are run; what does not
+ * give what was announced goes back to the earliest step that holds it (spec-02, section 2).
+ */
+function tried(wave: Wave, results: Results): Action | null {
+  if (reviewOf(wave) !== "review-analysis") return null;
+  const harmless = judgedHarmless(results["review-analysis"]);
+  const commands = (["findings", "cause", "objective"] as const).flatMap((step) => {
+    const { N = [], E = [], C = [] } = results[step]?.statements ?? {};
+    const facts = commandsOfFacts([...N, ...E]);
+    const criteria = commandsOfChecks(C).filter((one) => !one.lasts);
+    return [
+      ...facts.map((one) => ({ ...one, step, fact: true })),
+      ...criteria.map((one) => ({ ...one, step, fact: false })),
+    ];
+  });
+  // A fact whose command no reader named stays the word of its author (KN-12). That of a criterion is named, or its
+  // reader was refused.
+  const run = commands.filter((one) => harmless.has(one.id));
+  const next = run.find((one) => !wave.checks[one.id]);
+  if (next) {
+    const answers = next.fact
+      ? ({ met: "yes", unmet: "no", cannot: "no" } as const)
+      : ({ met: "already-true", unmet: "not-yet", cannot: "cannot-tell" } as const);
+    return seenByCommand(wave, next, harmless, answers, !next.fact);
+  }
+  const unmet = run.filter((one) => wave.checks[one.id] === (one.fact ? "no" : "cannot-tell"));
+  const [first] = unmet;
+  if (!first) return null;
+  const said = unmet
+    .map((one) => `${one.id}: this command does not give what was announced: ${one.command}`)
+    .join("; ")
+    .slice(0, 1000);
+  if (wave.readings >= READINGS) return write(stopped(wave, "not-verified", said));
+  const step = STEPS.indexOf(first.step) + 1;
+  return write({ ...moves(wave, { to: "analysing", step, why: "rework" }), subject: said } as LineContent);
+}
 
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */
 function refused(wave: Wave, results: Results): LoopAction | null {

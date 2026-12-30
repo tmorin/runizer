@@ -184,3 +184,19 @@ test("EN-39 CG-8B what the tests write between two tasks is no part of the chang
   assert.equal(other.git("status", "--porcelain"), "");
   assert.match(other.launches()[6]?.brief ?? "", /"out\.txt", added; \*\*outside the plan/);
 });
+
+test("CG-1A RN-11 EN-39 a check that is a command goes from not yet to yes, and what it writes is put back", (t) => {
+  // It writes in a file that git follows, as a command wrongly judged harmless would.
+  const command = "echo seen >> test/total.test.js; grep -c toFixed src/total.js";
+  const [, , K1, K2] = PLAN_OF_RUN.needs.statements;
+  const see = { command, expects: { exit: 0, output: "1" }, harmless: true };
+  const statements = [...PLAN_OF_RUN.needs.statements.slice(0, 2), { ...K1, see }, K2];
+  const read = { result: { ...PLAN_OF_RUN["review-plan"], fields: { harmless: ["K1"] } } };
+  const needs = { result: { ...PLAN_OF_RUN.needs, statements } };
+  const { project, said } = start(t, needs, design, all[2], read, ...code);
+  assert.match(said, /K1: not yet, command: [\s\S]*K1: yes, command: [\s\S]*Done\./);
+  // The task after it is told what was seen, not what was true at the start.
+  assert.match(project.launches()[5]?.brief ?? "", /"id":"K1".*Today: yes/);
+  assert.match(said, /put back/);
+  assert.doesNotMatch(project.read("test/total.test.js"), /seen/);
+});

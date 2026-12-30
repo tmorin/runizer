@@ -108,9 +108,11 @@ function sayContent(line: LineContent): string | null {
     case "changed":
       return saidChanged(line);
     case "tests-started":
-      return `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
+      return line.scope === "command"
+        ? `  command of ${line.names.join(", ")} (${line.tests})`
+        : `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
     case "tests-ended":
-      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
+      return `  ${line.tests}: ${line.command ? `ended with ${line.exit ?? "no code"}` : `${line.passed} passed, ${line.failed} failed`}, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
     case "checked":
       return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
     case "accepted":
@@ -155,15 +157,17 @@ function saidFound({ result }: LineOf<"accepted">): string {
   return each.join("\n");
 }
 function saidChanged(line: LineOf<"changed">): string | null {
-  const { launch, count, files, undone, saved, taken_out, knowledge } = line;
+  const { launch, count, files, undone, saved, taken_out, knowledge, knowledge_saved } = line;
   const copies = saved ? `; a copy is in ${saved}` : "";
   const back = [
-    ...(taken_out ? [`named by nobody, and put back: ${shown(taken_out.join(", "))}`] : []),
+    ...(taken_out ? [`named by nobody, and put back: ${shown(taken_out.join(", "))}${copies}`] : []),
     ...(knowledge
-      ? [`knowledge, which only the script writes, put back: ${shown(knowledge.join(", "))}`]
+      ? [
+          `knowledge, which only the script writes, put back: ${shown(knowledge.join(", "))}${knowledge_saved ? `; a copy is in ${knowledge_saved}` : ""}`,
+        ]
       : []),
   ];
-  const out = back.length > 0 ? back.map((one) => `  ${launch}: ${one}${copies}`).join("\n") : null;
+  const out = back.length > 0 ? back.map((one) => `  ${launch}: ${one}`).join("\n") : null;
   if (count === 0) return out;
   const names =
     shown(

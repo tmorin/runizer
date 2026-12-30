@@ -1,7 +1,7 @@
 // What the fresh reader returns: its answers to the checks by reading, and what it found (RN-52, RN-53).
 import { z } from "zod";
 import { forgotten } from "../document.ts";
-import { closedAtOnce, disagreement, notRead } from "../form.ts";
+import { anyHarmless, closedAtOnce, disagreement } from "../form.ts";
 import { type Result, wrongFields } from "../result.ts";
 import { namesTwice, type Statements, statementsOf, text } from "../statements.ts";
 import type { Needs } from "./needs.ts";
@@ -27,7 +27,7 @@ export const wrongAnswers = (
 
 const fields = z.strictObject({
   answers: answersForm,
-  ...notRead,
+  ...anyHarmless,
 });
 
 export interface Verdict {

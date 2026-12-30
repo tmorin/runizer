@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { runTests, withName } from "../../src/shell/index.ts";
+import { runCommand, runTests, withName } from "../../src/shell/index.ts";
 import { readReport } from "../../src/shell/report.ts";
 
 const LONG = 60_000;
@@ -85,6 +85,22 @@ test("CG-A0 a suite that writes many files is read whole, and nothing else is re
   assert.deepEqual(readdirSync(join(top, "a/out")), ["notes.xml"]);
   assert.deepEqual(readdirSync(join(top, "b/out")), ["deep"]);
   assert.deepEqual(readdirSync(join(outside, "out")), ["TEST-1.xml"]);
+});
+
+test("RN-11 a command that names a file not made yet is not yet; one whose program is not there cannot run", async (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  writeFileSync(join(top, "a.txt"), "");
+  const shown = async (command: string, folder = ".") => {
+    const asked = { id: "K1", command, in: folder, expects: { exit: 0 }, lasts: false };
+    return (await runCommand(top, asked, "x/P1", LONG)).showed;
+  };
+  for (const one of ["bash tools/new.sh", "bash new.sh", "CI=1 ./tools/new.sh"])
+    assert.equal(await shown(one), "unmet", one);
+  assert.equal(await shown("true", "new"), "unmet");
+  for (const one of ["not-a-program", "not-a-program --all ./a.txt", "/not/a/program"])
+    assert.equal(await shown(one), "cannot", one);
+  assert.equal(await shown("true", "a.txt"), "cannot");
 });
 
 test("CG-AG a command that never ends is stopped with all that it started, and says so", async (t) => {

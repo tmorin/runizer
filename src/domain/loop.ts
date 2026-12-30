@@ -53,6 +53,8 @@ export interface Common {
   readonly replaced: readonly LineOf<"accepted">[];
   /** What the try of the test command that an agent found said against it. */
   readonly tried: string | null;
+  /** What the commands did not give, until a reader has read what was done again (CG-1A). */
+  readonly unmet: string | null;
   /** While a diagnosis looks for another way (CG-50). */
   readonly stuck: Stuck | null;
   /** The directions followed, each with what stopped the work then. */
@@ -70,7 +72,7 @@ export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ limit: created.settings.cost, spent: 0, priced: 0 },
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
-  ...{ readings: 0, earlier: {}, replaced: [], tried: null },
+  ...{ readings: 0, earlier: {}, replaced: [], tried: null, unmet: null },
   ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null, closing: false },
 });
 
@@ -130,6 +132,7 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
         refused: null,
         accepted: { ...state.accepted, [line.activity]: line },
         readings: state.readings + (isReader(line.activity) ? 1 : 0),
+        unmet: isReader(line.activity) ? null : state.unmet,
       });
   }
 }

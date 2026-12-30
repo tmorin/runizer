@@ -167,7 +167,12 @@ function criterion(
     );
     return `promised by ${toRun(id)}, ${run.state.replace("-", " ")}: ${each.join(", ") || "no check"}`;
   });
-  const seen = "test" in one.see ? `the test ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
+  const seen =
+    "test" in one.see
+      ? `the test ${code(one.see.test)}`
+      : "command" in one.see
+        ? `the command ${code(one.see.command)}`
+        : `reading ${code(one.see.read)}`;
   const answer = wave.checks[one.id];
   return [
     `- ${one.id}, **${stateOfCriterion(one, wave, all, made)}**. ${told(one.text)}`,
@@ -198,6 +203,10 @@ export function proofAtTheEnd(
       { yes: "saw it pass", no: "did not see it pass" }[String(checks[id])] ?? "saw no test at all";
     const when = runs.some((one) => one.committed) ? "" : " of the start: nothing is committed since";
     return `the script ${said}, among all the tests${when}`;
+  }
+  if (proof.startsWith("command: ")) {
+    const said = checks[id] === "yes" ? "saw it give" : "did not see it give";
+    return `the script ran the command ${say(proof.slice("command: ".length))}, and ${said} what was announced`;
   }
   return proof.startsWith("read: ")
     ? `judged by an agent (${accepted.observation?.launch}), and by the one that read it (${accepted["review-observation"]?.launch}), ${say(proof.replace("read: ", ""))}`

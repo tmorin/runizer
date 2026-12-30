@@ -59,9 +59,11 @@ const under = (rows: readonly (string | null | undefined)[]): string =>
 const from = (one: Named): string | null =>
   one.from.length > 0 ? `from ${told(one.from.join(", "))}` : null;
 const seen = (see: Statement<"K">["see"]): string =>
-  "test" in see
-    ? `seen by a test, ${code(see.test)}`
-    : `seen by a reading of ${told(see.read)}: ${told(see.why)}`;
+  "command" in see
+    ? `seen by a command, ${code(see.command)}`
+    : "test" in see
+      ? `seen by a test, ${code(see.test)}`
+      : `seen by a reading of ${told(see.read)}: ${told(see.why)}`;
 
 /** A program written on one line says little here: the journal holds it whole. */
 const LONGEST_COMMAND = 100;

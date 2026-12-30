@@ -1,9 +1,19 @@
 // The commands of the project: its tests, seen by their names (CG-A0).
 import { join } from "node:path";
-import { type Suite, type TestsSeen, together, wasStopped } from "../domain/index.ts";
-import { isFolder, isWithin, matching, read, remove } from "../files/index.ts";
+import {
+  type Command,
+  type Showed,
+  type Suite,
+  type TestsSeen,
+  together,
+  wasStopped,
+} from "../domain/index.ts";
+import { exists, isFolder, isWithin, matching, read, remove } from "../files/index.ts";
 import { type Ended, HOME, run } from "../process/index.ts";
 import { readReport } from "./report.ts";
+
+/** What is looked at in an output is at its end. */
+const MOST_BYTES = 10_000_000;
 
 /** All the tests of a suite, or the one that has this name. `mark`: on all that they start; after `most_ms`, all of it is
  * killed (CG-AG). */
@@ -18,7 +28,9 @@ export async function runTests(
   // A report left by another pass would speak for this one.
   const before = removeResults(top, suite);
   if (before) return before;
-  const ended = await run("sh", ["-c", command], { folder: join(top, suite.in), mark, most_ms });
+  const ended = await run("sh", ["-c", command], {
+    ...{ folder: join(top, suite.in), mark, most_ms, most_bytes: MOST_BYTES },
+  });
   const texts = resultsOf(top, suite)
     .filter((path) => !isFolder(path) && isWithin(top, path))
     .flatMap((path) => read(path) ?? []);
@@ -49,11 +61,44 @@ export function removeResults(top: string, suite: Suite): TestsSeen | null {
   return null;
 }
 
-const TELL_MOST_MS = 10_000;
+/**
+ * One command of a check or of a fact, as its reader read it (CG-1A): by the shell, in its folder of the project,
+ * killed like a test that never ends. `cannot`: not found, stopped, or no answer; but `unmet` if what it names is not there
+ * yet (RN-11).
+ */
+export async function runCommand(
+  top: string,
+  { command, in: folder, expects }: Command,
+  mark: string,
+  most_ms: number,
+): Promise<{ showed: Showed; exit: number | null; words: string }> {
+  const at = join(top, folder);
+  // Its own folder too: a link may lead out of the project.
+  const within = isWithin(top, join(at, "x"));
+  if (!isFolder(at) || !within) {
+    const showed = within && !exists(at) ? "unmet" : "cannot";
+    return { showed, exit: null, words: `${folder} is not a folder of the project` };
+  }
+  const ended = await run("sh", ["-c", command], { folder: at, mark, most_ms, most_bytes: MOST_BYTES });
+  const said = { exit: ended.exit, words: lastWords(ended) };
+  if (ended.stopped) return { ...said, showed: "cannot", words: wasStopped(command, most_ms) };
+  if (ended.exit === null || (ended.exit >= 126 && ended.exit !== expects.exit))
+    return { ...said, showed: filesIn(command).every((one) => exists(join(at, one))) ? "cannot" : "unmet" };
+  const held = flat(`${ended.out}\n${ended.err}`).includes(flat(expects.output ?? ""));
+  return { ...said, showed: ended.exit === expects.exit && held ? "met" : "unmet" };
+}
+/** The words of a command that name a file of the project, by a folder or by an ending. */
+const filesIn = (command: string): string[] =>
+  command
+    .split(/[\s"'`=;|&()<>]+/)
+    .filter((one) => /^(?!-)[\w.@+-][\w.@+/-]*$/.test(one) && /\/|\.[a-z]\w*$/i.test(one));
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
+const TELL_MOST = { most_ms: 10_000, most_bytes: MOST_BYTES };
 /** Gives the message to the command of the human, on its standard input (CG-6B, CG-6C). Throws why it failed. In their
  * home folder: a relative name in it is never a file of the project. */
 export async function runTell(command: string, message: string, mark: string): Promise<void> {
-  const how = { folder: HOME, input: `${message}\n`, mark, most_ms: TELL_MOST_MS, despite_pause: true };
+  const how = { folder: HOME, input: `${message}\n`, mark, despite_pause: true, ...TELL_MOST };
   const ended = await run("sh", ["-c", command], how);
   if (ended.stopped) throw new Error("stopped after 10 seconds");
   if (ended.exit !== 0) throw new Error(`exit ${ended.exit}: ${lastWords(ended)}`);

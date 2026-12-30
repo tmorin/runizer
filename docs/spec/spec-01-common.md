@@ -183,7 +183,7 @@ The keys and their defaults are in `spec-06-formats.md`, section 2; what goes to
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-1A | S | A command written by an agent is run by the script only once a validator has read it, and judged that it is harmless to repeat and writes nothing outside the project (S-68, RN-12). **The first one is the test command** (CG-A0): the script tries it as soon as it is accepted, and if it does not do what was said of it, that is a round, back to its author with what was seen; for a file of the project that it rewrites, once only (EN-39). Red tests are not a fault of the command. For the other commands, those of facts and of checks, see the version of this requirement in the roadmap (S-181): until then the script runs none, and refuses a check that is one |
+| CG-1A | S | A command written by an agent is run by the script only once a validator has read it, and judged that it is harmless to repeat and writes nothing outside the project (S-68, RN-12). **The first one is the test command** (CG-A0): the script tries it as soon as it is accepted, and if it does not do what was said of it, that is a round, back to its author with what was seen; for a file of the project that it rewrites, once only (EN-39). Red tests are not a fault of the command. |
 | CG-20 | S | Without a file, or for an absent key, the default applies |
 | CG-21 | S | An unknown key, an unknown value or a combination that makes no sense is refused before anything is written, naming the key and what is allowed |
 | CG-22 | S | The launch may only choose the profile, the harness, the line at the end of commits and the label of the runner, or make a limit tighter (`--cost`; it also sets one when the settings give none) |

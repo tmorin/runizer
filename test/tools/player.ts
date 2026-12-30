@@ -34,7 +34,7 @@ const AT = "2026-12-27T10:00:00.000Z";
 export const lineAt = (n: number, one: LineContent) => ({ n, at: AT, ...one }) as Line;
 
 /** The actions whose lines depend on something else than the script. */
-type Outside = "launch" | "compare" | "judge" | "test" | "look-up" | "ask" | "put-back";
+type Outside = "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 export type World = (action: Of<Outside>, now: State, lines: readonly Line[]) => readonly LineContent[];
 
@@ -259,6 +259,26 @@ export function played(
             samples: scope === "complete" ? [sampleOf(seen.passed)] : [],
             ...(first && !wrong ? { known: { red: [], unstable: [] } } : {}),
             problem: scope !== "complete" ? null : now.known ? newlyRed(seen.failed, now.known) : wrong,
+          },
+        ];
+      }
+      case "command": {
+        const { tests, command } = action;
+        // Here, a command gives what it announced once the file that it names last is there.
+        const met = now_there.files.has(command.command.split(" ").at(-1) ?? "");
+        const cannot = command.command.startsWith("nothing ");
+        return [
+          { kind: "tests-started", tests, scope: "command", names: [command.id], restore: "x" },
+          {
+            ...{
+              ...exampleOf("tests-ended"),
+              tests,
+              command: true,
+              passed: 0,
+              failed: 0,
+              seen: met ? [command.id] : [],
+            },
+            problem: cannot ? "cannot run" : null,
           },
         ];
       }

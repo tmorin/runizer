@@ -32,6 +32,7 @@ import {
   beforeCode,
   checksOfTask,
   chosen,
+  commandsOfTask,
   decide,
   decided,
   directionOf,
@@ -101,7 +102,7 @@ import { isFolder, makeFolder, readInside } from "../files/index.ts";
 import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn, timeSaid } from "../report/index.ts";
-import { runTests } from "../shell/index.ts";
+import { runCommand, runTests } from "../shell/index.ts";
 import {
   between,
   changedSince,
@@ -277,7 +278,7 @@ export async function work(begun: Begun): Promise<void> {
       continue;
     }
     // The criteria are those of the project as the last run left it (WV-90); and nobody works elsewhere.
-    const looks = ["test", "launch"].includes(action.do) || (closing && action.do === "look-up");
+    const looks = ["test", "command", "launch"].includes(action.do) || (closing && action.do === "look-up");
     // Before an agent is paid for work that could not be undone.
     const moved = looks
       ? ((await movedSince(begun.top, now)) ??
@@ -317,6 +318,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doJudge(begun, state, results, action);
     case "test":
       return doTests(begun, state, action);
+    case "command":
+      return doCommand(begun, state, action);
     case "look-up": {
       const { check, tests } = action;
       const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
@@ -442,6 +445,32 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   });
 }
 
+/** The command of a check or of a fact, as a pass of tests: what it writes is seen and put back alike (EN-39). */
+async function doCommand(begun: Begun, state: State, { tests, command, twice: again }: Of<"command">) {
+  const { top, journal } = begun;
+  const before = await takePoint(top, state.what === "run" ? state.changed?.after : null);
+  journal.add({ kind: "tests-started", tests, scope: "command", names: [command.id], restore: before });
+  const elapsed = stopwatch();
+  const most_ms = longest(state);
+  const pass = () => runCommand(top, command, launchMark(top, begun.held.wave, tests), most_ms);
+  let ran = await pass();
+  if (again && ran.showed !== "met") ran = await pass();
+  const duration_ms = elapsed();
+  if (await pausedAway(begun, state)) return;
+  await doOthers(begun, state, { tests, before });
+  const { words } = journal.clean({ words: ran.words });
+  journal.keepRaw(tests, { passed: [], failed: [], words });
+  journal.leaveWords(ran.showed === "met" ? "" : words);
+  // What it said stays on the machine (FM-09).
+  const cannot = `cannot run (not found, stopped after its time, or no answer): ${command.command}`;
+  journal.add({
+    ...{ kind: "tests-ended", tests, command: true, duration_ms, exit: ran.exit, passed: 0, failed: 0 },
+    seen: ran.showed === "met" ? [command.id] : [],
+    problem: ran.showed === "cannot" ? cannot.slice(0, LONGEST_WORDS) : null,
+    files: await takePoint(top, before),
+  });
+}
+
 /** A command that an agent found, now or before: its tests may be green on what no commit has (EN-39). Said once for these files: a report of coverage
  * that the project follows does no harm. */
 function rewrites({ accepted, created, sample, tried }: State, put_back: readonly string[]): string | null {
@@ -515,6 +544,7 @@ async function doLaunch(
         : []),
       // What a cut wrote is undone: only what was compared is there.
       ...(begunBy.length > 0 ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
+      ...(state.unmet ? [{ title: "What the script saw of the commands", text: state.unmet }] : []),
       ...(run?.task && activity === "task" ? taskAgain(journal, run, results) : roundOf(activity, results)),
     ],
     refused: once && {
@@ -597,6 +627,12 @@ function stepsOf(activity: Activity, results: Results, { created, checks }: Stat
   return steps;
 }
 
+/** The checks of a task that the script answers. */
+const seenOf = (task: Parameters<typeof checksOfTask>[0], needs: Parameters<typeof checksOfTask>[1]) => [
+  ...checksOfTask(task, needs),
+  ...commandsOfTask(task, needs),
+];
+
 async function inputsOf(
   { top, journal }: Begun,
   run: Run,
@@ -608,7 +644,7 @@ async function inputsOf(
   const where = stuckOf(activity, results, journal, run);
   if (!needs) return where;
   const T = results.planning?.statements.T ?? [];
-  const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => checksOfTask(one, needs));
+  const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => seenOf(one, needs));
   const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
   const checks = { ...run.before, ...passed, ...run.checks };
   const asked = [
@@ -643,7 +679,7 @@ async function inputsOf(
       files,
       planned: mine.files,
       start,
-      tests: checksOfTask(mine, needs).length,
+      tests: seenOf(mine, needs).length,
       missing: [],
       must_stay,
     };
@@ -771,12 +807,12 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
   if (!run.task || !round || !needs || round.changed) return [];
   const { id, failed } = run.task;
   const checks = checksOfTask(taskNamed(id, run, results), needs);
-  const failures = failed.map(
-    ({ check, tests }): Failure => ({
-      ...{ check, name: checks.find((one) => one.id === check)?.name ?? "" },
-      seen: failedIn(journal.raw(tests)),
-    }),
-  );
+  const commands = commandsOfTask(taskNamed(id, run, results), needs);
+  const failures = failed.map(({ check, tests }): Failure => {
+    const command = commands.find((one) => one.id === check)?.command;
+    const name = checks.find((one) => one.id === check)?.name ?? "";
+    return { check, name, command, seen: failedIn(journal.raw(tests)) };
+  });
   const text = taskAgainText(round.mine, round.findings, failures);
   return [{ title: "The round before", text }];
 }

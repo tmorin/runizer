@@ -258,7 +258,9 @@ function evolveWave(before: Wave, line: Line): Wave {
   }
   if (isOfTests(line)) {
     // Before its first agent, then at its closing: nothing changes in between, but by its runs.
-    if (wave.state !== "closing" && (wave.state !== "analysing" || wave.accepted.findings))
+    // In its steps, only commands: of a fact, of a criterion.
+    const command = line.kind === "tests-started" ? line.scope === "command" : line.command === true;
+    if (wave.state !== "closing" && (wave.state !== "analysing" || (wave.accepted.findings && !command)))
       throw impossible(wave, line);
     return evolveTests(wave, line);
   }
@@ -268,7 +270,8 @@ function evolveWave(before: Wave, line: Line): Wave {
       if (line.phase === "diagnosis") return stuckAt(wave, line);
       if (!mayMove(wave, line)) throw impossible(wave, line);
       if (wave.stuck && line.to === "analysing") return turned(wave, line);
-      return line.to === "analysing" ? toStep(wave, line.step ?? 0) : further(wave, line);
+      if (line.to !== "analysing") return further(wave, line);
+      return { ...toStep(wave, line.step ?? 0), unmet: line.subject ?? null };
     case "noted":
       if (line.what === "commit-refused" || line.what === "commit-changed")
         return { ...wave, closing_commit: line.what === "commit-refused" ? "refused" : "changed" };
@@ -286,13 +289,14 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "resumed":
       return goneOn(wave, line);
     case "checked":
+      // Of a test at the objective; of a command, once the reader of the analysis has passed.
       if (
         wave.launch ||
-        wave.tests ||
-        (wave.state !== "closing" && (stepOf(wave) !== "objective" || awaited(wave)))
+        (wave.state !== "closing" &&
+          (awaited(wave) || (stepOf(wave) !== "objective" && !(stepOf(wave) === "solution" && wave.tests))))
       )
         throw impossible(wave, line);
-      return { ...wave, checks: { ...wave.checks, [line.check]: line.answer } };
+      return { ...wave, tests: null, checks: { ...wave.checks, [line.check]: line.answer } };
     case "created":
     case "statement-written":
       throw impossible(wave, line);

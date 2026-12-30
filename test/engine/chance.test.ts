@@ -127,6 +127,8 @@ const worldOf =
       }
       case "put-back":
         return [PUT_BACK];
+      case "command":
+        throw new Error("no check of this game is a command");
       case "launch": {
         const { launch, activity, attempt, why } = action;
         const may_change = ["task", "light-work"].includes(activity);

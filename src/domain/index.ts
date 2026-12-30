@@ -1,4 +1,5 @@
 export type { Around } from "./around.ts";
+export type { Command, Showed } from "./commands.ts";
 export { namesTaken, roundBefore } from "./document.ts";
 export { doubts } from "./evidence.ts";
 export { shortly } from "./form.ts";
@@ -88,7 +89,7 @@ export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, howToGoOn, notOurs, type Seen } from "./run/start.ts";
 export { beforeCode, lastReading, leavesFiles, type Run, readBefore } from "./run/state.ts";
-export { checksOfTask, plannedFiles, workOf } from "./run/tasks.ts";
+export { checksOfTask, commandsOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { namesOf, serving, type Within } from "./run/within.ts";
 export {

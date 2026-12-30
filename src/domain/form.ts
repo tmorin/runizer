@@ -18,13 +18,13 @@ export type JudgedAs<F extends Form> =
   { readonly errors: string[] } | Instead | { readonly result: Result; readonly returned: Read<F> };
 
 export const AUTHOR = ["done", "handed-back"] as const;
-/** The guide of every review asks for it (spec-06, section 8). Nothing reads it yet: whatever its form, a good
- * verdict is not lost for it. */
-export const notRead = { harmless: z.unknown().optional() };
+/** The guide of every review asks for it (spec-06, section 8). `judgedHarmless` reads the names in it: whatever its form,
+ * a good verdict is not lost for it. */
+export const anyHarmless = { harmless: z.unknown().optional() };
 export const REVIEW = {
   outcomes: ["pass", "rework"],
   kinds: ["F"],
-  fields: z.strictObject(notRead),
+  fields: z.strictObject(anyHarmless),
 } as const satisfies Form;
 
 /** How a task that serves no check is seen. */

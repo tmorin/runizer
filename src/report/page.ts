@@ -262,7 +262,7 @@ function notShown({ checks }: Run, needs: Needs | undefined): { said: string; te
   return (needs?.statements.K ?? []).flatMap(({ id, see, text }) => {
     if (!isTrue(checks[id]))
       return [{ said: `${id} ${checks[id] ? "is not true" : "was not answered"}`, text }];
-    return "test" in see ? [] : [{ said: `${id} is read by an agent, not by a test`, text }];
+    return "read" in see ? [{ said: `${id} is read by an agent, not by a test`, text }] : [];
   });
 }
 
@@ -343,19 +343,23 @@ function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> 
   const answer = `**${answered.replace("-", " ")}**${run.before[id] === "already-true" ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
   // The script knows the name of a test, not its file nor what it is worth.
   const how =
-    "test" in see
-      ? `the script ${isTrue(answered) ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
-      : `judged by an agent (${lastReading(run)?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
+    "command" in see
+      ? `the script ${isTrue(answered) ? "saw" : "did not see"} this command give what was announced: ${code(see.command)}`
+      : "test" in see
+        ? `the script ${isTrue(answered) ? "saw" : "did not see"} a test pass that has this name: ${code(nameOf(see.test))}`
+        : `judged by an agent (${lastReading(run)?.launch}), who read ${code(line.proof.replace(/^read: /, ""))}`;
   return `${answer}, ${how}`;
 }
 
 /** How many passed says nothing of one test: a runner may count each file that it opened. */
 const saidOf = (ended: LineOf<"tests-ended">, started: LineOf<"tests-started"> | undefined): string =>
-  started?.scope === "check"
-    ? started.names
-        .map((one) => `${code(one)}, ${ended.seen.includes(one) ? "" : "not "}seen to pass`)
-        .join("; ")
-    : `${started?.scope === "sample" ? "one test, to try" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
+  started?.scope === "command"
+    ? `the command of ${started.names.join(", ")}, ${ended.seen.length > 0 ? "" : "not "}as announced`
+    : started?.scope === "check"
+      ? started.names
+          .map((one) => `${code(one)}, ${ended.seen.includes(one) ? "" : "not "}seen to pass`)
+          .join("; ")
+      : `${started?.scope === "sample" ? "one test, to try" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
 
 /**
  * Of all that was launched, what each task took: its author, its reader, its tests. Of a wave, what each run took: the

@@ -1,6 +1,7 @@
 // The statements that agents write (spec-06, section 8): one form for each type.
 import { z } from "zod";
 import type { Result } from "./result.ts";
+import { inRepository, oneLine } from "./suite.ts";
 
 /** What an agent writes. Blanks or signs alone say nothing, and git would take the next line for the subject. */
 export const text = z.string().regex(/[\p{L}\p{N}]/u, "it says nothing: a letter or a figure at least");
@@ -14,20 +15,41 @@ const all = { text, from: texts.default([]) };
 const id = (type: string) => z.string().regex(new RegExp(`^${type}[1-9]\\d*$`), `${type} and a number`);
 const base = <T extends string>(type: T) => ({ type: z.literal(type), id: id(type), ...all });
 
-const source = z.strictObject({
-  resource: text,
-  quote: z.string().optional(),
-  in: z.string().optional(),
-  exit: z.int().optional(),
-  harmless: z.boolean().optional(),
-});
+const source = z
+  .strictObject({
+    resource: text,
+    quote: z.string().optional(),
+    in: inRepository.optional(),
+    exit: z.int().optional(),
+    /** Of a command: the words that matter in what it says. */
+    output: z.string().optional(),
+    harmless: z.boolean().optional(),
+  })
+  .refine(({ resource }) => !resource.startsWith("command:") || oneLine.safeParse(resource).success, {
+    message: "a command is one line, without any hidden character, nor any space but the usual one",
+    path: ["resource"],
+  });
 const sources = z.array(source).min(1);
 
 const byTest = z.strictObject({ test: text });
 const byReading = z.strictObject({ read: text, why: text });
 
-/** The way to observe: a test, or a reading. The script runs no command of an agent yet (S-162). */
-const see = z.union([byTest, byReading], { error: 'one of {"test"}, {"read", "why"}; no command' });
+const byCommand = z.strictObject({
+  command: oneLine,
+  in: inRepository.default("."),
+  expects: z.strictObject({ exit: z.int().min(0).max(255), output: z.string().optional() }),
+  harmless: z.literal(
+    true,
+    "true: one that cannot be repeated, or writes outside the project, is not a check",
+  ),
+  /** Too long to be tried before the work (RN-12). */
+  lasts: z.boolean().optional(),
+});
+
+/** The way to observe: a test, a command, or a reading. */
+const see = z.union([byTest, byCommand, byReading], {
+  error: 'one of {"test"}, {"command", "in", "expects", "harmless"}, {"read", "why"}',
+});
 export type See = z.infer<typeof see>;
 
 /** The kinds of work that an agent names; the script draws the rest from them (CG-30). */
@@ -38,7 +60,9 @@ export const taskForm = z.strictObject({
   ...base("T"),
   files: z.array(path).min(1),
   /** The checks that it makes true, or its own way to be seen when it serves none, as a preparation does. */
-  check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
+  check: z.union([texts.min(1), see], {
+    error: 'a list of checks (K), or {"test"}, {"command", "expects", "harmless"}, or {"read", "why"}',
+  }),
   after: texts.default([]),
   work: z.enum(WORKS),
   /** The items of knowledge that it needs, by their names (KN-41). */

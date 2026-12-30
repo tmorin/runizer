@@ -104,10 +104,10 @@ export function criteriaText({ findings, objective }: Results, checks: Run["chec
   // What was true before the work would mislead who looks at it now.
   const C = all.map(({ today: _, ...one }) => one);
   const read = C.filter(({ see }) => "read" in see);
-  const seen = C.filter(({ see }) => "test" in see);
+  const seen = C.filter(({ see }) => !("read" in see));
   return [
     `**To be answered, by reading the project as it is now:**\n\n${lines(read)}`,
-    `**Answered by the script,** which looked for the test of each one among those that pass:\n\n${lines(seen.map((one) => ({ ...one, answer: checks[one.id] })))}`,
+    `**Answered by the script,** which looked for the test of each one among those that pass, or ran its command:\n\n${lines(seen.map((one) => ({ ...one, answer: checks[one.id] })))}`,
     `**The demands and the choices they come from:**\n\n${lines([...(findings?.statements.N ?? []), ...D.filter(({ id }) => C.some((one) => one.from.includes(id)))])}`,
     `**Left out, and not to be tried:**\n\n${lines(X)}`,
   ].join("\n\n");
@@ -128,10 +128,15 @@ export const leftText = (findings: Statements["F"]): string =>
 export interface Failure {
   readonly check: string;
   readonly name: string;
+  readonly command?: string | undefined;
   readonly seen: { readonly failed: readonly string[]; readonly words: string };
 }
-const failureText = ({ check, name, seen }: Failure): string =>
-  `${check}: the script ran the test ${JSON.stringify(name)} alone, by its name. ${seen.failed.includes(name) ? "It fails" : "No test that passes has this name"}. The end of what the command said:\n\n${quoted(seen.words)}`;
+const failureText = ({ check, name, command, seen }: Failure): string => {
+  const what = command
+    ? `the command ${JSON.stringify(command)}. It does not give what was announced`
+    : `the test ${JSON.stringify(name)} alone, by its name. ${seen.failed.includes(name) ? "It fails" : "No test that passes has this name"}`;
+  return `${check}: the script ran ${what}. The end of what the command said:\n\n${quoted(seen.words)}`;
+};
 
 /** What the author of a task receives to do it again (CG-32). */
 export const taskAgainText = (
@@ -342,8 +347,8 @@ export interface Changed {
 
 const seenBy = (tests: number | null): string =>
   tests !== null
-    ? `${tests > 0 ? "The tests of its checks were run by their names, and pass" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
-    : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.";
+    ? `${tests > 0 ? "The tests of its checks were run by their names, and pass; its commands gave what was announced" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
+    : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names, and those that are commands gave what was announced. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.";
 
 /** What the author says that it did, and what the script saw: the second wins (RN-51). */
 export function changeText(
@@ -418,4 +423,4 @@ export const cutText = (files: readonly { readonly path: string; readonly how: s
   ].join("\n\n");
 
 export const NOTHING_CHANGED =
-  "None. Before any code, the script saw a test pass for each check, by its name: nothing was left to do. Say if these checks, and what these tests really do, are what was asked: look at them, as nobody else has. If they are not, that is a serious finding.";
+  "None. Before any code, the script saw a test pass for each check, by its name, or its command give what was announced: nothing was left to do. Say if these checks, and what these tests and commands really do, are what was asked: look at them, as nobody else has. If they are not, that is a serious finding.";

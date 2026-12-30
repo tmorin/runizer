@@ -48,7 +48,6 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
 | A change of the plan other than a check; the diagnosis of a commit that a hook refuses | 0.6 | a run whose commit is refused is `given-up`: what it left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached |
-| A command written by an agent, other than that of the tests (CG-1A) | 0.6 | never run by the script: a criterion is seen by a named test or by reading, and a fact shown by a command is judged by the reader; the test command is run |
 | A silent agent (CG-16) | 0.5 | the human stops it by hand: `pause`, then `start` |
 | The list of tests kept from wave to wave | 0.6 | made again at each start by the complete pass; an unstable test is found again when it fails |
 | Which tests a change concerns | 0.6 | all of them are run each time (CG-A3) |
