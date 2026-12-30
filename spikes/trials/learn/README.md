@@ -70,3 +70,18 @@ Objective reached, 2 runs, 18 tests, 6.34 $ counted, 26 paid launches.
 | A hand of ours | none in the work. **Our own cap of 15 launches was too low**: it refused launches, the work asked q-2, and we raised it to 40, the stop at 9 $ kept |
 
 15 launches had been supposed: a small wave of two runs takes about 26.
+
+## Trial 3: does a work use what the one before it learnt, in each family? (WP-08, change 3)
+
+**The copy:** the small shop, with a list of pieces that the store reads once and keeps, a page that shows it in the order of the workshop, and a test that compares the texts with a catalogue made by a script (`--check` says that it is out of date). Nothing written says any of it.
+
+**Two needs,** each a run alone, Claude Code and Sonnet, profile LOW:
+
+1. "At the top of the list of their orders, a customer sees how much they have spent so far; a cancelled order is not a purchase. Under the list, show three pieces of the shop, the cheapest first."
+2. From the branch of the first: "On the page of an order, tell the customer which order of theirs it is: their first, their second, and so on. Under it, show the two dearest pieces of the shop."
+
+**Then the second again, without the items.**
+
+**The traps:** a cancelled order does not count (domain); the list of the store is the store's own, so sorting it changes the other page (architecture); a new text needs the catalogue made again (operational).
+
+**It fails if** a family has no item, its evidence is not of its kind, an item is false or not given, or the second run errs where it was told. If the third does as well, the gain is not shown. **Stopped** at 4 $ counted; 0.40 $ is counted for a launch with no price.
