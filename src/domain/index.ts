@@ -4,6 +4,21 @@ export { doubts } from "./evidence.ts";
 export { shortly } from "./form.ts";
 export { failedIn, fromJson, fromJsonOrNothing, listOfChanges, listOfTexts, passedIn } from "./json.ts";
 export {
+  AGE_DAYS,
+  FAMILIES,
+  INDEX,
+  type Item,
+  indexOf,
+  itemHeaderForm,
+  KNOWLEDGE,
+  lineOfIndex,
+  nameOfItem,
+  type Shelved,
+  selected,
+  shelve,
+  type ToGive,
+} from "./knowledge.ts";
+export {
   type Activity,
   documentOf,
   isSearch,

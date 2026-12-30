@@ -5,7 +5,7 @@ import type { Launched, LaunchOrder } from "../domain/index.ts";
 import { write } from "../files/index.ts";
 
 export { installed as harnessesInstalled, KNOWN as HARNESSES_KNOWN, SET_UP } from "../adapter/index.ts";
-export { briefOf, type Job } from "./brief.ts";
+export { briefOf, type Job, knowledgeText } from "./brief.ts";
 export {
   answerText,
   changeText,

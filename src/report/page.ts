@@ -123,7 +123,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "No retrospective, no knowledge. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "No retrospective: nothing is learnt by itself. An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",

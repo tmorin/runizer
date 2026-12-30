@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 14;
+export const JOURNAL_FORM = 15;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -208,6 +208,9 @@ const contents = [
     model_asked: z.string(),
     inputs_bytes: count,
     may_change: z.boolean(),
+    /** The items of knowledge whose text was given, and the size of all that was given of it (KN-44). */
+    knowledge: z.array(z.string()).optional(),
+    knowledge_bytes: count.optional(),
     /** The state of all the files before it, or before the one that it does once more (CG-85). */
     restore: z.string(),
   }),
@@ -241,6 +244,8 @@ const contents = [
     undone: z.boolean(),
     /** Changed by the code, and named by nobody: put back, what the author said being whole (RN-51). */
     taken_out: z.array(z.string()).optional(),
+    /** Knowledge written by an agent: put back (KN-20). */
+    knowledge: z.array(z.string()).optional(),
     /** Where copies are: of what was undone or taken out, or of files of the human as they were. */
     saved: z.string().nullable(),
     /** An agent has made a commit, or changed branch. */
@@ -395,6 +400,7 @@ const contents = [
       "set-up-changed",
       "tests-gone",
       "origin",
+      "knowledge",
     ]),
     text: z.string(),
     /** Where the work of a run given up is: its reference in git, or a folder if it is not there (WV-51). */

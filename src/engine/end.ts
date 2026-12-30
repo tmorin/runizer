@@ -64,6 +64,7 @@ import {
   setUpChanged,
   setUpOf,
 } from "./compare.ts";
+import { makeIndex } from "./knowledge.ts";
 
 type ResultsOf = (state: State) => Results;
 
@@ -316,7 +317,9 @@ async function commitWith(
 ) {
   const { top, journal } = begun;
   const item = await keptTest(begun);
-  const ours = [...(await toKeep(begun)), ...item.paths];
+  // With the item just written, and only in a commit that is made anyway.
+  const index = await makeIndex(top, item.paths);
+  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const keeps = keepsTried(begun);
@@ -324,7 +327,10 @@ async function commitWith(
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
   if ("commit" in made && !("other" in made)) journal.keepVerified(made.commit);
   if ("commit" in made) await afterCommit(begun, ours);
-  else await item.undo();
+  else {
+    await item.undo();
+    index.undo();
+  }
   journal.putBack();
   return made;
 }

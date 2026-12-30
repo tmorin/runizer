@@ -14,6 +14,8 @@ export interface Seen {
   readonly answerOf: (question: string) => string | undefined;
   /** The knowledge, and what sets up Runizer or a harness: no task may name them (RN-30). */
   readonly closed: (path: string) => boolean;
+  /** The names of the items of knowledge. */
+  readonly items: readonly string[];
   /** The tests that were not green before the work. */
   readonly known: Known | null;
 }

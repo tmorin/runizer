@@ -10,6 +10,7 @@ import {
   type Given,
   type Held,
   isShown,
+  KNOWLEDGE,
   type Line,
   LOCAL,
   lastFiles,
@@ -379,6 +380,9 @@ export async function doCompare(
   );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
+  // Knowledge changes nowhere else than by the script (KN-20): what this launch wrote there goes, whoever named it.
+  const written = mayUndo || moved ? [] : changes.filter((one) => one.path.startsWith(`${KNOWLEDGE}/`));
+  changes = changes.filter((one) => !written.includes(one));
   const unnamed = mayUndo
     ? []
     : namedByNobody(top, changes, [
@@ -403,8 +407,10 @@ export async function doCompare(
   );
   const copies = journal.copiesOf(name);
   const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
-  if (out.length > 0) {
-    await putBack(top, began?.restore ?? restore, out, copies);
+  if (out.length > 0) await putBack(top, began?.restore ?? restore, out, copies);
+  // As before this launch: what the human wrote there meanwhile stays.
+  if (written.length > 0) await putBack(top, restore, written, copies);
+  if (out.length + written.length > 0) {
     after = await takePoint(top, restore);
     changes = changes.filter((one) => !out.includes(one));
   }
@@ -422,6 +428,7 @@ export async function doCompare(
   const copied = undo
     ? changes.some((one) => one.how !== "removed")
     : yours.length > 0 || out.some((one) => one.how !== "removed");
+  const kept_back = written.some((one) => one.how !== "removed");
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
   const shown = seen?.shown.slice(0, 20).join(", ");
@@ -442,8 +449,11 @@ export async function doCompare(
       after: undo || moved ? restore : after,
       undone: undo && changes.length > 0,
       ...(out.length > 0 ? { taken_out: firstOf(out, (one) => one.path).map((one) => one.path) } : {}),
+      ...(written.length > 0
+        ? { knowledge: firstOf(written, (one) => one.path).map((one) => one.path) }
+        : {}),
     },
-    saved: copied ? relative(top, copies) : null,
+    saved: copied || kept_back ? relative(top, copies) : null,
     // CG-87: what is written there is neither seen nor put back.
     moved:
       moved ??

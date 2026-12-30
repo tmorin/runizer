@@ -7,6 +7,7 @@ import {
   filesAtStop,
   type Given,
   type Held,
+  INDEX,
   isAsking,
   isOver,
   type Line,
@@ -43,6 +44,7 @@ import {
   takePoint,
 } from "../workspace/index.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
+import { makeIndex, placeOfIndex, shelfOf } from "./knowledge.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
 export async function begin({ place, asked, answer, close }: Given): Promise<{
@@ -177,7 +179,12 @@ const justTaken = () =>
   ]);
 
 async function beginNew(place: string, asked: Asked): Promise<Begun> {
-  const [project, harnesses] = await Promise.all([look(place), harnessesInstalled(place)]);
+  const [found, harnesses] = await Promise.all([look(place), harnessesInstalled(place)]);
+  // The index is made by the script, at each start: its change is nobody's work (KN-02, CG-83).
+  const project = {
+    ...found,
+    changed: found.changed.filter((path) => path !== INDEX || !placeOfIndex(found.top ?? place)),
+  };
   const { top } = project;
   const settled = settle(top === null ? undefined : read(join(top, SETTINGS)));
   let settings = "settings" in settled ? settled.settings : null;
@@ -223,7 +230,9 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   // What a crash or a work that was dropped left there (CG-85).
   forgetRestore(top);
   keepSetUp(begun);
+  await makeIndex(top);
   journal.add({ ...created, files: await takePoint(top) });
+  for (const text of (await shelfOf(top)).problems) journal.add({ kind: "noted", what: "knowledge", text });
   if (project.submodules)
     journal.add({
       kind: "noted",

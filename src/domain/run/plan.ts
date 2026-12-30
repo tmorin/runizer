@@ -33,7 +33,8 @@ export const PLAN_FORMS = {
       rejected: z.array(z.strictObject({ way: text, why: text })),
       architecture_document: path.nullable(),
       other_needs: otherNeeds,
-      ...later("items_false"),
+      /** The items of knowledge that the change makes false (KN-41). */
+      items_false: texts.optional(),
     }),
   },
   planning: {

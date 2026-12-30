@@ -203,9 +203,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-197 | **The plan of the MCP server is accepted** (`dev/version-0.6.md`): the tool `follow` completes the tools of S-95; the package is proved on a run, not a wave; one real trial of about 1.50 $, stopped at 4 $ |
 | S-198 | **The plan of the dashboard is accepted, with its way B** (`dev/version-0.6.md`): `runizer dashboard` writes one HTML file in `.runizer/local/`, and ends; there is no server. The works side by side and the command `measures` wait |
 | S-199 | **What is learnt is made the full way** (WP-08): an agent writes what was learnt, another reads it, the agents of the next works receive it. Its plan is to be accepted |
+| S-200 | **The plan of what is learnt is accepted, with its four choices** (`dev/version-0.6.md`): for knowledge, the specifications win, so choices 1 to 5 of S-188 no longer apply and S-4, S-37, S-55, S-56 and S-57 hold again; from change 2, the script runs a command of an agent once another agent has judged it harmless, which ends choice 6 then; the two changes of the specifications (guide 12, KN-27) are made with change 3; the trial comes after change 3, stopped at 4 $ |
 
 **How they replace one another**
 
+- S-200 ends choices 1 to 5 of S-188 for knowledge (S-4, S-37, S-55, S-56 and S-57 hold again), and its choice 6 once change 2 of its plan is made; choices 7 and 8 stay.
 - S-198 changes S-93 (no web server: `dashboard` writes one file and ends; it does not follow the work) and S-102 (nothing listens: the page is a file of this machine, in `local/`, until the human or an assistant shows it; still no button and no secret). The works side by side and `measures` are put off.
 - S-188 changes S-4, S-37, S-55, S-56 and S-57 once knowledge is built; now S-38 (no limit of duration), S-45 and S-101 (a new limit of cost is an ordinary answer) and S-185 (when typed answers come); it decides what S-181 left, and puts off S-82.
 - S-196 changes S-76 (OpenCode leaves the first version), S-188 (knowledge is no longer made only if missed), and in S-191 and S-194 what was left for a need is kept, with its plan to come.

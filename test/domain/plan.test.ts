@@ -110,6 +110,20 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
     { files: [file] },
     /T1: files\.0: a file of the project/,
   ]),
+  [
+    "an unknown item of knowledge to a task",
+    "planning",
+    {},
+    { items: ["domain/x"] },
+    /items: domain\/x is not an item/,
+  ],
+  [
+    "an unknown item declared false",
+    "design",
+    { items_false: ["domain/x"] },
+    {},
+    /items_false: domain\/x is not/,
+  ],
   ["a link to nothing", "design", {}, { from: ["K9"] }, /D2: from: K9 does not exist/],
   ["a name of the needs given again", "design", {}, { id: "K1", type: "D" }, /K1: id: D and a number/],
   [
@@ -126,7 +140,7 @@ for (const [what, activity, fields, statement, expected] of REFUSED)
 test("FM-40 a task may have its own way to be seen, and what a later version reads is not refused", () => {
   for (const check of [["K1", "K2"], { test: "a.js › one name" }, { read: "a.md", why: "it is a text" }])
     assert.equal(said("planning", { partial: ["a"], effect: "known" }, { check }), "");
-  assert.equal(said("planning", {}, { items: ["operational/audit"], skills: [] }), "");
+  assert.equal(said("planning", {}, { items: [], skills: [] }), "");
   assert.equal(said("design", { items_false: [] }), "");
   assert.doesNotMatch(said("task", { files_added: undefined }), /files_added/);
 });

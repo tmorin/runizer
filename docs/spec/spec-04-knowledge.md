@@ -22,7 +22,7 @@ docs/knowledge/
 | Id | Who | Requirement |
 | --- | --- | --- |
 | KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens; `index` and `log` are not allowed. A folder is created with its first item. A project starts with none |
-| KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict |
+| KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict. A file or a link there that Runizer did not make is left as it is, and said |
 | KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are |
 | KN-04 | S | Every link leads somewhere. When an item is renamed or merged, the script corrects the links to it |
 
@@ -102,7 +102,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines in all, in this order: not doubtful before doubtful, then the most often given, then by name; beyond, the index is enough. A light run receives the families of all the phases of each call; the diagnosis of a loop and a repair, those of the phase or step where the work stopped, code for a merge; a validator, those of what it judges |
+| KN-40 | S | Every launch of an agent on a step or a phase receives the text of the rules in force and the index. It also receives the items of the family of this table, up to 200 lines in all, in this order: not doubtful before doubtful, then the most often given, then by name; for one that does not fit, the index is enough, and the next is tried. A light run receives the families of all the phases of each call; the diagnosis of a loop and a repair, those of the phase or step where the work stopped, code for a merge; a validator, those of what it judges |
 
 | Family | Steps of the wave | Phases of the run |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-50 | S | As long as documents of the project are not indexed (README, contribution guide, `docs/`, ADR, instruction files for agents), the script gives their list with their titles: 50 lines at most, by folder beyond. Nothing is created |
 | KN-51 | A | A retrospective adds a `Reference` for a document the run read and found useful. No documentation campaign |
 | KN-52 | H | May edit, add or remove anything at any time |
-| KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. Its text is not changed |
+| KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. One that git does not follow is shown and not given either: an agent or a test may have written it (CG-1A). Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
 | KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project |
 

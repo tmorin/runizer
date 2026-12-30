@@ -2,12 +2,16 @@
 import {
   type Activity,
   isSearch,
+  KNOWLEDGE,
   type Known,
+  lineOfIndex,
   mayChange,
+  nameOfItem,
   ofPlan,
   ofWave,
   reads,
   type SettingsRead,
+  type Shelved,
   TRIES_IN,
 } from "../domain/index.ts";
 import { asForm } from "./example.ts";
@@ -32,6 +36,8 @@ export interface Job {
   readonly inputs: readonly { readonly title: string; readonly text: string }[];
   /** What the same launch gave the first time, if its form was wrong (CG-15). */
   readonly refused?: { readonly errors: readonly string[]; readonly result: unknown } | null;
+  /** The text of `knowledgeText`, if the project has any. */
+  readonly knowledge?: string | undefined;
 }
 
 export function briefOf(job: Job): string {
@@ -160,7 +166,7 @@ const OUTER = `One JSON object, with these five keys and no other:
 - \`fields\`: the rest, as below.
 - \`question\`: always \`null\` here.`;
 
-function jobText({ activity, need, settings, known, from, inputs, refused }: Job): string {
+function jobText({ activity, need, settings, known, from, inputs, refused, knowledge }: Job): string {
   return [
     "## This launch",
     ...(isSearch(activity) ? [] : [`**The need, as the human wrote it:**\n\n${quoted(need)}`]),
@@ -171,8 +177,34 @@ function jobText({ activity, need, settings, known, from, inputs, refused }: Job
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]
       : []),
+    ...(knowledge ? [knowledge] : []),
     ...inputs.map(({ title, text }) => `### ${title}\n\n${text}`),
     ...(refused ? [`### A first try was refused\n\n${refusedText(activity, refused)}`] : []),
+  ].join("\n\n");
+}
+
+/** The rules in force, the index, the items given, and those that the design declared soon false (AG-04). */
+export function knowledgeText(
+  shelf: readonly Shelved[],
+  { rules, items }: { readonly rules: readonly Shelved[]; readonly items: readonly Shelved[] },
+  soon_false: readonly string[],
+): string {
+  const given = (one: Shelved) =>
+    [
+      `#### ${nameOfItem(one)}`,
+      quoted([one.title, one.text].join("\n")),
+      ...(one.sources.length > 0
+        ? [`Evidence: ${one.sources.map((source) => JSON.stringify(source)).join(", ")}`]
+        : []),
+    ].join("\n\n");
+  return [
+    `### Knowledge of the project\n\nWhat stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw.`,
+    ...(rules.length > 0 ? [`**Rules in force:**`, ...rules.map(given)] : []),
+    `**Index:**\n\n${shelf.map((one) => lineOfIndex(one, `${KNOWLEDGE}/${one.id}.md`)).join("\n")}`,
+    ...(items.length > 0 ? [`**Items given:**`, ...items.map(given)] : []),
+    ...(soon_false.length > 0
+      ? [`**The design says that this work makes these items false:** ${soon_false.join(", ")}.`]
+      : []),
   ].join("\n\n");
 }
 

@@ -155,11 +155,15 @@ function saidFound({ result }: LineOf<"accepted">): string {
   return each.join("\n");
 }
 function saidChanged(line: LineOf<"changed">): string | null {
-  const { launch, count, files, undone, saved, taken_out } = line;
+  const { launch, count, files, undone, saved, taken_out, knowledge } = line;
   const copies = saved ? `; a copy is in ${saved}` : "";
-  const out = taken_out
-    ? `  ${launch}: named by nobody, and put back: ${shown(taken_out.join(", "))}${copies}`
-    : null;
+  const back = [
+    ...(taken_out ? [`named by nobody, and put back: ${shown(taken_out.join(", "))}`] : []),
+    ...(knowledge
+      ? [`knowledge, which only the script writes, put back: ${shown(knowledge.join(", "))}`]
+      : []),
+  ];
+  const out = back.length > 0 ? back.map((one) => `  ${launch}: ${one}${copies}`).join("\n") : null;
   if (count === 0) return out;
   const names =
     shown(

@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.6
 type: plan
-status: draft
+status: accepted
 concern: How does Runizer acquire knowledge of a project rationally, in its three families, as the specifications say?
 ---
 
@@ -13,9 +13,9 @@ The plan of WP-08 (`../roadmap.md`, section 4). **The specifications are made as
 
 ## 1. S-188 and the specifications
 
-S-188 left the specifications of knowledge as they were, and made five choices for the day it is built. They reached `../vision.html`, never `../spec/spec-04-knowledge.md`. S-196 and S-199 then made knowledge kept, and the full way chosen, without a word on these five. The last instruction of the operator, **the specifications are authoritative,** contradicts them; as a decision wins over a specification, **it has to be written in `../decisions.md` first** (section 7, line 1).
+S-188 left the specifications of knowledge as they were, and made five choices for the day it is built. They reached `../vision.html`, never `../spec/spec-04-knowledge.md`. S-196 and S-199 then made knowledge kept, and the full way chosen, without a word on these five. The last instruction of the operator, **the specifications are authoritative,** contradicts them; as a decision wins over a specification, **it is written in `../decisions.md`** (S-200).
 
-**No longer apply, once this is written:** 1. one retrospective at the end of the work: there is one for each run, and the closing of the wave; 2. facts and rules only: decisions and references too; 3. no index, everything to everybody: the index and the rules to all, and the families of the step or phase (KN-40); 4. add, correct, remove: the eight operations, documents included; 5. no command, no confirmation, no age: `confirm`, `remove`, 180 days, and an agent may correct a rule that the human has not confirmed, but never removes one. The 13 requirements that they took away stay, and S-4, S-37, S-55, S-56 and S-57, which S-188 changed for that day, hold again as they were. **Still apply:** 6. no command of an agent is run but that of the tests, **until change 2,** which the roadmap plans for 0.6 (CG-1A); 7 and 8, the limit of cost and the quota, unchanged.
+**No longer apply:** 1. one retrospective at the end of the work: there is one for each run, and the closing of the wave; 2. facts and rules only: decisions and references too; 3. no index, everything to everybody: the index and the rules to all, and the families of the step or phase (KN-40); 4. add, correct, remove: the eight operations, documents included; 5. no command, no confirmation, no age: `confirm`, `remove`, 180 days, and an agent may correct a rule that the human has not confirmed, but never removes one. The 13 requirements that they took away stay, and S-4, S-37, S-55, S-56 and S-57, which S-188 changed for that day, hold again as they were. **Still apply:** 6. no command of an agent is run but that of the tests, **until change 2,** which the roadmap plans for 0.6 (CG-1A); 7 and 8, the limit of cost and the quota, unchanged.
 
 ## 2. How knowledge is acquired
 
@@ -78,11 +78,11 @@ By default, the specification stands. One requirement and one guide only, correc
 
 **Finished** when the trial is good, SC-12 is played whole, and `npm run check:all` is green, within its 6 minutes, with Node 24 and 26.
 
-## 7. What the operator decides
+## 7. What was decided (S-200)
 
-| # | Choice | Advice |
-| --- | --- | --- |
-| 1 | Written as a decision: the specifications win for knowledge, choices 1 to 5 of S-188 no longer apply, and S-4, S-37, S-55, S-56 and S-57 hold again | yes: it is your instruction. You lose the lighter way: about 420 lines, supposed, and a single retrospective for a whole wave |
-| 2 | From change 2, the script runs a command of an agent once another agent has judged it harmless (ends choice 6) | yes: without it, no operational fact is proved as the specification asks |
-| 3 | The two changes of section 5: guide 12 and KN-27 | yes to both |
-| 4 | The trial after change 3: about 3 $, stopped at 4 $ | yes |
+1. The specifications win for knowledge: choices 1 to 5 of S-188 no longer apply, and S-4, S-37, S-55, S-56 and S-57 hold again.
+2. From change 2, the script runs a command of an agent once another agent has judged it harmless: choice 6 ends then.
+3. The two changes of section 5 are accepted: guide 12 and KN-27, made with change 3.
+4. The trial comes after change 3: about 3 $, stopped at 4 $.
+
+**Made with change 1, not yet accepted:** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given).

@@ -55,7 +55,7 @@ function inNeeds(needs: Needs, within: Within | undefined, seen: Seen): string[]
 
 /** Every check is answered by the approach (RN-20). */
 function inDesign(
-  { statements, fields: { answers, architecture_document: document } }: Planned<"design">,
+  { statements, fields: { answers, architecture_document: document, items_false = [] } }: Planned<"design">,
   { statements: { K } }: Needs,
   seen: Seen,
 ): string[] {
@@ -68,6 +68,7 @@ function inDesign(
       answers.map((one) => one.check),
       K,
     ).map((one) => `fields.answers: ${one}`),
+    ...unknownItems("fields.items_false", items_false, seen),
     // Seen here: the planning could not correct it.
     ...(document && (seen.closed(document) || seen.textOf(document) === undefined)
       ? [
@@ -87,7 +88,8 @@ function inPlanning(
   const document = design?.fields.architecture_document;
   return [
     ...(T.length === 0 ? ["no task (T)"] : []),
-    ...T.flatMap(({ id, after, check, files }, place) => [
+    ...T.flatMap(({ id, after, check, files, items = [] }, place) => [
+      ...unknownItems(`${id}: items`, items, seen),
       ...after
         .filter((name) => !T.slice(0, place).some((one) => one.id === name))
         .map((name) => `${id}: after: ${name} is not a task listed before it`),
@@ -106,6 +108,11 @@ const closedIn = (where: string, files: readonly string[], seen: Seen): string[]
     .map(
       (path) => `${where}: files: ${path} sets up Runizer or a harness, or is knowledge: no run may touch it`,
     );
+
+const unknownItems = (where: string, names: readonly string[], { items }: Seen): string[] =>
+  names
+    .filter((name) => !items.includes(name))
+    .map((name) => `${where}: ${name} is not an item of knowledge, by its name in the index`);
 
 const unknownChecks = (names: readonly string[], K: readonly Named[]): string[] =>
   names

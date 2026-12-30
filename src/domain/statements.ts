@@ -41,8 +41,9 @@ export const taskForm = z.strictObject({
   check: z.union([texts.min(1), see], { error: 'a list of checks (K), or {"test"}, or {"read", "why"}' }),
   after: texts.default([]),
   work: z.enum(WORKS),
-  /** Read once knowledge and skills are given (0.5, 0.6). */
-  items: z.unknown().optional(),
+  /** The items of knowledge that it needs, by their names (KN-41). */
+  items: texts.optional(),
+  /** Read once skills are given. */
   skills: z.unknown().optional(),
 });
 export const findingForm = z.strictObject({

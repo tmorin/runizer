@@ -16,6 +16,7 @@ export {
 } from "./branch.ts";
 export { type Committed, commit, madeSince } from "./commit.ts";
 export {
+  asWritten,
   files,
   follows,
   hideLocal,

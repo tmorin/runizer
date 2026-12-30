@@ -176,3 +176,20 @@ export async function hideLocal(top: string): Promise<void> {
   if (text.split("\n").includes(line)) return;
   append(file, `${text === "" || text.endsWith("\n") ? "" : "\n"}${line}\n`);
 }
+
+/** Each file of this folder as the last commit of Runizer that touched it holds it (KN-53). */
+export async function asWritten(top: string, folder: string): Promise<Map<string, string>> {
+  const texts = new Map<string, string>();
+  const log = await git(top, ["log", "--grep=^Runizer: ", "--format=%x01%H", "--name-only", "--", folder]);
+  // A project without any commit has none.
+  if (log.exit !== 0) return texts;
+  let commit = "";
+  for (const row of log.out.split("\n")) {
+    if (row.startsWith("\u0001")) commit = row.slice(1);
+    else if (row && !texts.has(row)) {
+      const held = await git(top, ["cat-file", "blob", `${commit}:${row}`]);
+      texts.set(row, held.exit === 0 ? held.out : "");
+    }
+  }
+  return texts;
+}

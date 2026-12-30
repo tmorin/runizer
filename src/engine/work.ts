@@ -48,6 +48,7 @@ import {
   isReadAlone,
   isSearch,
   judge,
+  KNOWLEDGE,
   type Known,
   type Line,
   type LineContent,
@@ -82,6 +83,7 @@ import {
   sampleOf,
   shortNames,
   stateAfter,
+  stepOf,
   stopsIn,
   type TestsSeen,
   TRIES_IN,
@@ -149,6 +151,7 @@ import {
   pushWork,
   sayOrigin,
 } from "./end.ts";
+import { givenTo, shelfOf } from "./knowledge.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
 /**
@@ -484,8 +487,16 @@ async function doLaunch(
     journal.keepRaw(name, yours, YOURS);
   }
   const tried = [state.tried, ...(activity === "test-command" ? [journal.words] : [])].filter(Boolean);
+  const task = run?.task ? taskNamed(run.task.id, run, results) : null;
+  const asked = {
+    activity,
+    stuck: results.stuck?.phase ?? (state.what === "wave" ? stepOf(state) : undefined),
+  };
+  const soon_false = AFTER_DESIGN.includes(activity) ? (results.design?.fields.items_false ?? []) : [];
+  const knowledge = await givenTo(top, { ...asked, named: task?.items ?? [] }, soon_false);
   const brief = briefOf({
     activity,
+    knowledge: knowledge.text,
     ...{ need, settings, known: state.known, within: Boolean(results.within) },
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
@@ -511,14 +522,22 @@ async function doLaunch(
       result: journal.raw(once.started.launch),
     },
   });
-  const task = run?.task ? taskNamed(run.task.id, run, results) : null;
   const work = task?.work ?? hardest(run, results);
   // Its readers keep theirs.
   const enlarged = state.enlarged && !reads(activity) && activity !== "diagnosis";
-  const asked = modelFor(activity, settings.profile, work, enlarged);
-  const model = models[asked.size];
+  const sized = modelFor(activity, settings.profile, work, enlarged);
+  const model = models[sized.size];
   journal.add({
-    ...{ kind: "launch-started", launch: name, activity, why, attempt, ...asked, model_asked: model },
+    ...{
+      kind: "launch-started",
+      launch: name,
+      activity,
+      why,
+      attempt,
+      ...sized,
+      model_asked: model,
+      ...knowledge.line,
+    },
     ...(task ? { task: task.id } : {}),
     ...(work ? { work } : {}),
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: mayChange(activity), restore },
@@ -530,7 +549,7 @@ async function doLaunch(
     brief,
     mark: launchMark(top, begun.held.wave, name),
     model,
-    effort: asked.effort,
+    effort: sized.effort,
     silent_ms: SILENT_MS,
     tool_ms: longestTool(state),
   };
@@ -781,8 +800,13 @@ function roundOf(activity: Activity, results: Results): Input[] {
   return [{ title: "The round before", text }];
 }
 
+/** The phases that follow the design (KN-41). */
+const AFTER_DESIGN: readonly Activity[] = [
+  ...(["planning", "review-plan", "task", "read-task", "verification", "diagnosis"] as const),
+];
+
 /** What no task may name (RN-30). */
-const CLOSED = ["docs/knowledge", ".runizer", ...SET_UP.files];
+const CLOSED = [KNOWLEDGE, ".runizer", ...SET_UP.files];
 
 export async function doJudge(
   {
@@ -799,6 +823,7 @@ export async function doJudge(
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
     answerOf: (question) => answerIn(journal.read().lines, question),
     known: state.known,
+    items: (await shelfOf(top)).shelf.map((one) => one.id),
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];

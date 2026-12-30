@@ -10,6 +10,7 @@ const seen = {
   textOf: (path: string) => (path === "src/total.js" ? "export  const\n total = 1" : undefined),
   answerOf: () => undefined,
   closed: () => false,
+  items: [],
   known: null,
 };
 /** The results of the steps before this one. */

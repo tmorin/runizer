@@ -230,6 +230,7 @@ export function played(
           },
           known: now.known,
           closed: () => false,
+          items: [],
         });
         const errors = "errors" in said ? said.errors : [];
         const instead = "instead" in said ? { instead: said.instead } : {};

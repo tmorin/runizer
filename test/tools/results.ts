@@ -11,6 +11,7 @@ export const NOWHERE = {
   answerOf: () => undefined,
   closed: () => false,
   known: null,
+  items: [],
 };
 export const N = {
   ...{ type: "N", id: "N1", text: "The total has two decimals", from: [] },
