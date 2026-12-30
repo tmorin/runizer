@@ -32,7 +32,7 @@ export function serve(place: string): void {
       [
         ...(began.goes_on === null ? [] : [began.goes_on]),
         ...lines.map(saidOf).filter((one) => one !== null),
-        `In the folder ${began.top}. Call \`follow\` now: it replies when the work stops.`,
+        `In the folder ${began.top}. First tell the human what is above, in a few words; then call \`follow\`: it replies when the work stops.`,
       ].join("\n"),
     );
   }

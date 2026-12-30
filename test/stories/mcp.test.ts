@@ -30,7 +30,7 @@ test("WP-14 CG-94 CG-B7 by MCP: start replies at once, follow tells the question
   assert.equal(tools.map((one) => one.name).join(), "start,follow,answer,pause,close,status");
 
   const started = await mcp.call("start", { need: "x", run: true });
-  assert.match(started, /^Run \S+\n {2}harness[\s\S]*cost {8}no limit[\s\S]*Call `follow` now/);
+  assert.match(started, /^Run \S+\n {2}harness[\s\S]*cost {8}no limit[\s\S]*call `follow`/);
   assert.match(await mcp.call("follow"), /waits for an answer[\s\S]*q-1: How many decimals\?/);
   assert.match(await mcp.call("answer", { question: "q-1", option: "a" }), /q-1 is answered: a/);
   assert.match(await mcp.call("follow"), /Done\.\nOne commit/);
