@@ -11,6 +11,7 @@ export {
   pushCommit,
   pushTarget,
   setAside,
+  tipOf,
   unstage,
 } from "./branch.ts";
 export { type Committed, commit, madeSince } from "./commit.ts";

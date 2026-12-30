@@ -234,6 +234,14 @@ export class Journal {
     return read(join(this.folder, "words.txt")) ?? "";
   }
 
+  /** The last commit that this work made and compared with what was verified: the only one that is pushed. */
+  keepVerified(commit: string): void {
+    write(join(this.folder, "verified.txt"), commit);
+  }
+  get verified(): string {
+    return read(join(this.folder, "verified.txt")) ?? "";
+  }
+
   /** What became of the push: after the last commit, so not a line (CG-03). */
   leavePush(text: string): void {
     write(join(this.folder, "push.txt"), text);

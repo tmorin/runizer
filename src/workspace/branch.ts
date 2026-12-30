@@ -66,8 +66,8 @@ const config = async (top: string, key: string) => (await git(top, ["config", "-
 
 /**
  * Where a push of the work of `origin` goes: the remote of its upstream, and `target`, its push addresses as git
- * resolves them, with the command of ssh. Null if there is no such remote, ".", a branch of this repository, included.
- * `target` may hold a login: it is only compared, by its hash.
+ * resolves them, and every entry of the config of git that may change a push. Null if there is no such remote, ".", a
+ * branch of this repository, included. `target` may hold a login: it is only compared, by its hash.
  */
 export async function pushTarget(
   top: string,
@@ -77,8 +77,17 @@ export async function pushTarget(
   if (remote === "" || remote === ".") return null;
   const urls = await git(top, ["remote", "get-url", "--push", "--all", "--", remote]);
   if (urls.exit !== 0) return null;
-  return { remote, target: JSON.stringify([urls.out, await config(top, "core.sshCommand")]) };
+  // Each entry: its key, a new line, its value.
+  const entries = (await said(top, "config", "--list", "--includes", "-z")).split("\0");
+  return { remote, target: JSON.stringify([urls.out, entries.filter((one) => OF_A_PUSH.test(one))]) };
 }
+/** git writes in small letters the names of the sections and of the keys. */
+const OF_A_PUSH =
+  /^(?:(?:remote|url|http|credential|ssh|protocol|push|include|includeif)\.|core\.(?:sshcommand|gitproxy|hookspath)\n|branch\..*\.(?:remote|pushremote)\n)/;
+
+/** The commit of this branch, and of nothing else of the same name, a tag for instance. */
+export const tipOf = async (top: string, branch: string): Promise<string> =>
+  (await git(top, ["rev-parse", "-q", "--verify", `refs/heads/${branch}^{commit}`])).out.trim();
 
 /**
  * Sends this commit to this branch of the remote, and nothing else, never forced (WV-81, CG-81). Nothing may wait for
@@ -174,7 +183,7 @@ export async function indexLock(top: string): Promise<string | null> {
 }
 
 /** The commit of this mark (CG-84), wherever the branch is now. */
-export async function markedCommit(top: string, mark: string, from = "HEAD"): Promise<string | null> {
-  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`, from, "--");
+export async function markedCommit(top: string, mark: string): Promise<string | null> {
+  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`);
   return found.trim() || null;
 }

@@ -39,13 +39,13 @@ import {
   kept,
   lacked,
   madeSince,
-  markedCommit,
   position,
   pushCommit,
   pushTarget,
   putBack,
   setAside,
   takePoint,
+  tipOf,
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
@@ -322,6 +322,7 @@ async function commitWith(
   const keeps = keepsTried(begun);
   const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file, keeps });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
+  if ("commit" in made && !("other" in made)) journal.keepVerified(made.commit);
   if ("commit" in made) await afterCommit(begun, ours);
   else await item.undo();
   journal.putBack();
@@ -377,7 +378,8 @@ function writePages({ journal }: Begun, resultsOf: ResultsOf): void {
 }
 
 /** The branch of a work whose objective is reached, if the settings asked for it at the start (WV-81). */
-export async function pushWork({ top, journal }: Begun): Promise<void> {
+export async function pushWork(begun: Begun): Promise<void> {
+  const { journal } = begun;
   const state = stateAfter(journal.read().lines);
   if (state?.created.settings.exit !== "push") return;
   const reached =
@@ -385,30 +387,28 @@ export async function pushWork({ top, journal }: Begun): Promise<void> {
       ? state.state === "closed" && state.result === "reached" && state.runs.some((one) => one.committed)
       : state.state === "done" && state.committed;
   if (!reached) return;
-  journal.leavePush(await pushed(top, journal.read().lines, state));
+  journal.leavePush(await pushed(begun, state));
   // A hook of the push may have written there.
   journal.putBack();
 }
 
 /** Only what was verified, and only where it would have gone at the start (WV-81). */
-async function pushed(top: string, lines: readonly Line[], state: State): Promise<string> {
+async function pushed({ top, journal }: Begun, state: State): Promise<string> {
   const { origin, branch, push_to } = state.created.repositories.main;
   const to = await pushTarget(top, origin);
   if ((to ? hashOf(to.target) : undefined) !== push_to) return pushHeld("moved", to?.remote ?? null, branch);
   if (!to) return pushHeld("nowhere", null, branch);
   // Alone, or in a run of the wave: what the commit holds is not what was read.
-  const altered = lines.some(
-    (one) =>
-      (one.kind === "noted" && one.what === "commit-changed") ||
-      (one.kind === "state" && one.of === "run" && one.why === "commit-changed"),
-  );
+  const altered = journal
+    .read()
+    .lines.some(
+      (one) =>
+        (one.kind === "noted" && one.what === "commit-changed") ||
+        (one.kind === "state" && one.of === "run" && one.why === "commit-changed"),
+    );
   if (altered) return pushHeld("altered", to.remote, branch);
-  const last = state.what === "wave" ? state.runs.findLast((one) => one.committed) : state;
-  // The closing has its commit, or the last run has the last one.
-  const commit =
-    (state.what === "wave" ? await markedCommit(top, markOf(state.created, "closing"), branch) : null) ??
-    (last ? await markedCommit(top, markOf(last.created, "run"), branch) : null);
-  if (!commit) return pushHeld("altered", to.remote, branch);
+  const commit = journal.verified;
+  if (!commit || (await tipOf(top, branch)) !== commit) return pushHeld("tip", to.remote, branch);
   const { failed, unconfirmed } = await pushCommit(top, to.remote, commit, branch);
   return pushSaid(branch, to.remote, failed, unconfirmed);
 }

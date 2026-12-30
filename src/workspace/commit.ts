@@ -50,7 +50,7 @@ export async function commit(
     await unstage(top, named);
     return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
   }
-  return seen(top, now, paths, { verified, apart, mark, keeps }, wanted);
+  return seen(top, { before, now }, paths, { verified, apart, mark, keeps }, wanted);
 }
 
 /** As they are on disk. New files must be known to git before it can commit them alone. */
@@ -63,7 +63,7 @@ async function staged(top: string, paths: readonly string[]): Promise<ReadonlyMa
 /** What the commit just made holds is what was verified, or it is said. `wanted`: what was staged for it. */
 async function seen(
   top: string,
-  now: string,
+  { before, now }: { before: string | null; now: string },
   paths: readonly string[],
   { verified, apart, mark, keeps }: { verified: Point; apart: readonly string[]; mark: string; keeps: Keeps },
   wanted: ReadonlyMap<string, string>,
@@ -82,6 +82,8 @@ async function seen(
     // As any page, the item may be put in form; its command is run by the next work, and is the one tried (KN-27).
     ...(paths.includes(TEST_ITEM) && !(await holdsTried(top, keeps)) ? [TEST_ITEM] : []),
     ...((await endsWith(top, mark)) ? [] : ["the last line of its message"]),
+    // Ours is the one made on the commit that was there: another one is a hook's, whatever it says.
+    ...((await done(top, ["rev-parse", `${now}^`])).trim() === before ? [] : ["a commit of its own"]),
   ];
   // A hook may have changed our files and left them so: they are here as the commit holds them.
   const held = apart.filter((path) => made.has(path));

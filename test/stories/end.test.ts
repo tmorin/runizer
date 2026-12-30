@@ -367,7 +367,7 @@ test("WV-81 a push that the remote refuses is said, and undoes nothing", (t) => 
   const { stdout } = project.runizer("start", "--run", "x");
   assert.match(
     stdout,
-    /Not pushed, and nothing is undone:[\s\S]*not here[\s\S]*To push it: git push up runizer\//,
+    /Not pushed, and nothing is undone:[\s\S]*not here[\s\S]*To push it: git push up refs\/heads\/runizer\//,
   );
   assert.match(project.git("log", "-1", "--format=%B"), /Runizer/i);
   assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
@@ -401,5 +401,43 @@ git log -1 --format=%B | grep -q ' closing$' && git commit -q --allow-empty -m t
     result: PASS,
   });
   assert.match(project.wave().stdout, /^Not pushed: a hook changed a commit/m);
+  assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
+});
+
+/** A run alone, whose author runs `script` in the project while it writes. */
+function meddled(project: Project, script: string): string {
+  const [asked, wrote, read] = ALL_WELL;
+  const runs = ["sh", "-c", script];
+  project.agentsAnswer(asked as Answer, { ...(wrote as Answer), runs }, read as Answer);
+  return project.runizer("start", "--run", "x").stdout;
+}
+
+test("WV-81 a tag of the name of the branch changes nothing of what is pushed", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  assert.match(meddled(project, 'git tag "$(git branch --show-current)" main'), /^Pushed: the branch/m);
+  const branch = project.git("branch", "--show-current");
+  assert.equal(there("rev-parse", `refs/heads/${branch}`), project.git("rev-parse", "HEAD"));
+});
+
+test("WV-81 a git config of a push that changed during the work holds it back", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  const said = meddled(project, "git config http.proxy http://elsewhere.invalid");
+  assert.match(said, /^Not pushed: where a push would go is not what it was at the start/m);
+  assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
+});
+
+test("WV-81 a commit that a hook made with the same last line is not pushed", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  hook(
+    project,
+    "post-commit",
+    `unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+[ -e .git/done ] || { touch .git/done; git commit -q --allow-empty -C HEAD; }`,
+  );
+  project.agentsAnswer(...ALL_WELL);
+  project.toTheEnd("--run", "x");
   assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
 });
