@@ -71,3 +71,19 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 **No false answer. One of the failures written before did happen:** while the author looked, one of its tries rewrote a file that git follows; it put the file back, dropped that form, and said so. The refusal for the name that does not exist was for nothing: the script never believes how a command ends, it looks for the name. To please this reader, the author wrote a long line of code that nobody can read. The guide did not say it.
 
 **What it changes:** the guide says that the script looks for the name and for nothing else, that no code goes around a command, and that a suite red because of the machine is left out aloud. A command that rewrites a file that git follows goes back to its author once only: ArchiCode follows a file of coverage that its own tests write.
+
+## Step 4: does a real assistant carry a work through a question by MCP alone?
+
+**Tried on 2026-12-30, not finished: the question of section 5 of `docs/dev/version-0.6.md` has no answer yet.** A Claude Code of its own (Sonnet), kept open, with the six tools of `runizer mcp` and no other, received one sentence: the need of step 2, "with a limit of cost of 0.50 $". The copy of the shop was one without the rights of the agents, that the copy of step 2 holds in its `.claude/settings.json` (step 2 says "without any setting": it had these rights).
+
+**0.08 $ at the list price:** the assistant 0.03 $, one launch of Runizer 0.05 $.
+
+| Looked at | Seen |
+| --- | --- |
+| The need | given whole, with `run` and the limit, once |
+| What is said at once | nothing to the human: it called `follow` first, and the work stopped 9 seconds later |
+| The wakings | none: `follow` replied in the call |
+| The question | none: the work paused in the needs, as the agent may not write. The assistant said so, what to allow, and changed nothing |
+| The end | not reached |
+
+**Not played again:** the copy of step 2, with its rights, was refused by the permission mode of the session that ran the trial. The operator has to allow it.
