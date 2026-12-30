@@ -4,7 +4,7 @@ import { settle } from "../../src/settings/index.ts";
 
 const TEST = 'test: {run: npm test, one: "npm test -- {test}", report: j.xml}';
 const TOP = "form, harness, profile, instruction, limits, models, repos, commit_trailer";
-const IN_REPOSITORY = "path, test";
+const IN_REPOSITORY = "path, exit, test";
 const IN_TEST = "run, in, one, report";
 const project = (more = "") => `repos:\n  main:\n    path: .\n    ${TEST}\n${more}`;
 function problems(text: string | undefined): string {
@@ -37,7 +37,7 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   [
     "CG-21 an unknown key further down",
     project().replace("path: .", "path: .\n    brunch: wave"),
-    /repos\.main\.brunch is unknown \| Allowed here: path, test/,
+    /repos\.main\.brunch is unknown \| Allowed here: path, exit, test/,
   ],
   ["CG-21 an unknown value", project("profile: low\n"), /profile: .*LOW/],
   ["FM-11 a number where a text is expected", project("instruction: 1.10\n"), /instruction/],
@@ -103,7 +103,7 @@ test("CG-27 a key that is not used is unknown, at its usual value too", () => {
     index_line: "false",
   };
   for (const [key, value] of Object.entries(top)) unknown(project(`${key}: ${value}\n`), key, TOP);
-  const inRepository = { branch: "wave", commit: "per-run", exit: "none", prepare: "{run: x}" };
+  const inRepository = { branch: "wave", commit: "per-run", prepare: "{run: x}" };
   for (const [key, value] of Object.entries(inRepository))
     unknown(
       project().replace("path: .", `path: .\n    ${key}: ${value}`),
@@ -151,4 +151,10 @@ test("CG-27 a second repository is still not delivered", () => {
 test("FM-10 a refusal names the value; FM-12 each mark is looked at", () => {
   assert.match(problems(project("profile: low\n")), /found "low"/);
   assert.match(problems(project().replace("-- {test}", "-- {test} '{test}'")), /out of any quote/);
+});
+
+test("WV-81 CG-27 `exit: push` is read; `pull-request` is not delivered yet", () => {
+  const asked = (exit: string) => project().replace("path: .", `path: .\n    exit: ${exit}`);
+  assert.match(JSON.stringify(settle(asked("push"))), /"exit":"push"/);
+  assert.match(problems(asked("pull-request")), /repos\.main\.exit: "pull-request" is not delivered yet/);
 });

@@ -87,3 +87,16 @@ test("CG-16 each step gives it its time again; silent, it is asked to end, then 
     [false, false],
   );
 });
+
+test("WV-81 a program without a mark, a push, is stopped when its time is over", async () => {
+  const elapsed = stopwatch();
+  const ended = await run("sleep", ["30"], { folder: process.cwd(), most_ms: 500 });
+  assert.ok(ended.stopped && elapsed() < 5000);
+});
+
+test("WV-81 what a program stopped for its time has started is killed with it", async () => {
+  const how = { folder: process.cwd(), most_ms: 500, group: true };
+  const ended = await run("sh", ["-c", "sleep 30 & echo $!; wait"], how);
+  await sleep(100);
+  assert.equal(isAlive(processOf(Number(ended.out))), false);
+});

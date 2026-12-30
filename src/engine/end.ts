@@ -16,9 +16,18 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { remove, write } from "../files/index.ts";
+import { hashOf, remove, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
-import { closingMessage, commitMessage, markOf, originSaid, pageOfWave, pagesOf } from "../report/index.ts";
+import {
+  closingMessage,
+  commitMessage,
+  markOf,
+  originSaid,
+  pageOfWave,
+  pagesOf,
+  pushHeld,
+  pushSaid,
+} from "../report/index.ts";
 import {
   between,
   type Change,
@@ -30,7 +39,10 @@ import {
   kept,
   lacked,
   madeSince,
+  markedCommit,
   position,
+  pushCommit,
+  pushTarget,
   putBack,
   setAside,
   takePoint,
@@ -362,6 +374,43 @@ function writePages({ journal }: Begun, resultsOf: ResultsOf): void {
   if (!state) return;
   const last = state.what === "run" ? [state] : state.runs.slice(-1);
   for (const [name, text] of everyPage(lines, state, resultsOf, last)) journal.keepPage(name, text);
+}
+
+/** The branch of a work whose objective is reached, if the settings asked for it at the start (WV-81). */
+export async function pushWork({ top, journal }: Begun): Promise<void> {
+  const state = stateAfter(journal.read().lines);
+  if (state?.created.settings.exit !== "push") return;
+  const reached =
+    state.what === "wave"
+      ? state.state === "closed" && state.result === "reached" && state.runs.some((one) => one.committed)
+      : state.state === "done" && state.committed;
+  if (!reached) return;
+  journal.leavePush(await pushed(top, journal.read().lines, state));
+  // A hook of the push may have written there.
+  journal.putBack();
+}
+
+/** Only what was verified, and only where it would have gone at the start (WV-81). */
+async function pushed(top: string, lines: readonly Line[], state: State): Promise<string> {
+  const { origin, branch, push_to } = state.created.repositories.main;
+  const to = await pushTarget(top, origin);
+  if ((to ? hashOf(to.target) : undefined) !== push_to) return pushHeld("moved", to?.remote ?? null, branch);
+  if (!to) return pushHeld("nowhere", null, branch);
+  // Alone, or in a run of the wave: what the commit holds is not what was read.
+  const altered = lines.some(
+    (one) =>
+      (one.kind === "noted" && one.what === "commit-changed") ||
+      (one.kind === "state" && one.of === "run" && one.why === "commit-changed"),
+  );
+  if (altered) return pushHeld("altered", to.remote, branch);
+  const last = state.what === "wave" ? state.runs.findLast((one) => one.committed) : state;
+  // The closing has its commit, or the last run has the last one.
+  const commit =
+    (state.what === "wave" ? await markedCommit(top, markOf(state.created, "closing"), branch) : null) ??
+    (last ? await markedCommit(top, markOf(last.created, "run"), branch) : null);
+  if (!commit) return pushHeld("altered", to.remote, branch);
+  const { failed, unconfirmed } = await pushCommit(top, to.remote, commit, branch);
+  return pushSaid(branch, to.remote, failed, unconfirmed);
 }
 
 /** The pages; then nothing is left to go back to (CG-85), and the folder is free (CG-06). */

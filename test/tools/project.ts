@@ -77,6 +77,9 @@ export class Project {
     this.agentsAnswer();
   }
 
+  after(done: () => void): void {
+    this.#t.after(done);
+  }
   /** What the agents will answer, one launch after the other. */
   agentsAnswer(...answers: Answer[]): void {
     const folder = mkdtempSync(join(tmpdir(), "runizer-agents-"));

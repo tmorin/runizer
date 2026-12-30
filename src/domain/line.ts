@@ -35,6 +35,8 @@ export const settingsRead = z.strictObject({
   instruction: z.string().nullable(),
   /** Empty: nobody gave it, and it is looked for first (CG-A0). */
   test: z.array(suite),
+  /** Said by the human in the settings: the branch of a reached work is pushed (CG-82). */
+  exit: z.literal("push").optional(),
   commit_trailer: z.string().nullable(),
   /** The limit of cost, in dollars (CG-75). */
   cost: z.number().positive().nullable(),
@@ -181,6 +183,8 @@ const contents = [
         /** The first ones; `foreign_count` says how many there are. */
         foreign: z.array(z.string()),
         foreign_count: count,
+        /** With `exit: push`: the hash of where a push would go at the start (WV-81). */
+        push_to: z.string().optional(),
       }),
     }),
     /** The state of all the files: a cut goes back to the last one that a line holds (FM-52). */

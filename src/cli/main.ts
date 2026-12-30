@@ -70,7 +70,7 @@ program
 function end(outcome: Outcome): void {
   if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
   else if (outcome.outcome === "ended")
-    say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words));
+    say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words, outcome.pushed));
   else if (outcome.outcome === "question") say(awaited(outcome.state, outcome.lines));
   else if (outcome.outcome === "paused") say(paused(outcome.state, outcome.lines, outcome.words));
   else say(stopped(outcome.state, outcome.defect));

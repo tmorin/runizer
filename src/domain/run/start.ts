@@ -24,6 +24,8 @@ export interface Seen {
   readonly commit: string | null;
   readonly changed: readonly string[];
   readonly unknown: readonly string[];
+  /** With `exit: push`, if there is somewhere to push: its hash. */
+  readonly push_to?: string;
   readonly author: boolean;
   readonly local_not_ours: boolean;
   /** What no restore point can hold: other repositories inside, names that are not UTF-8. */
@@ -132,6 +134,7 @@ export function acceptStart(
           branch: `runizer/${id}`,
           foreign: seen.unknown.filter((path) => path.length <= 300).slice(0, 50),
           foreign_count: seen.unknown.length,
+          ...(seen.push_to === undefined ? {} : { push_to: seen.push_to }),
         },
       },
     },

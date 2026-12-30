@@ -8,6 +8,8 @@ export {
   onNewBranch,
   type Position,
   position,
+  pushCommit,
+  pushTarget,
   setAside,
   unstage,
 } from "./branch.ts";

@@ -59,7 +59,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | Waves without commits | 1.1 | `commit: never` is refused |
 | Knowledge, but the test command (KN-27) | 0.6, only if missed (S-188) | neither read nor written, and no retrospective; the page says so. The advice of a run already goes to the next ones |
 | A limit of cost | 0.5 | refused in the settings |
-| Origin taken in, conflict repaired, push | its need is seen (S-192) | not taken in, nothing pushed; the end says how many commits of the origin, as known on this machine, the work lacks (WV-47) |
+| Origin taken in, conflict repaired | its need is seen (S-192) | not taken in; the end says how many commits of the origin, as known on this machine, the work lacks (WV-47) |
 | Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |
 | Which run broke a test | 0.6 | all the tests pass at each verification, so the run under way is the one |
 | Skills of the project | 0.6 | not listed; agents may still read them as files |
@@ -93,7 +93,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.6 A living project** | | |
 | WP-08 | **What is learnt,** only if missed (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
 | WP-16 | **Only the tests that serve** (in part: no state tested twice, the slowest named; the rest waits for a need, S-191) | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
-| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks; the rest waits for a need, S-192) | origin taken in, conflict repaired, push | SC-07, its last rows |
+| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, and `exit: push` pushes the branch of a reached work, S-193; the rest waits for a need, S-192) | origin taken in, conflict repaired | SC-07, its last rows |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses. Sooner if a trial meets one | SC-05 whole |
 | WP-07 | **What cannot be undone** | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |

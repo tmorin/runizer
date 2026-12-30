@@ -234,6 +234,14 @@ export class Journal {
     return read(join(this.folder, "words.txt")) ?? "";
   }
 
+  /** What became of the push: after the last commit, so not a line (CG-03). */
+  leavePush(text: string): void {
+    write(join(this.folder, "push.txt"), text);
+  }
+  get pushed(): string {
+    return read(join(this.folder, "push.txt")) ?? "";
+  }
+
   /** A new folder for copies: a stop may have left one half full. */
   copiesOf(name: string): string {
     return this.#copies(name, this.copies(name).length + 1);

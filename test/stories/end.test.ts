@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
-import { Project } from "../tools/project.ts";
+import type { Answer } from "../tools/false-claude.ts";
+import { Project, SETTINGS } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
-import { END, ONLY, SHORT } from "../tools/wave.ts";
+import { C2_READ, END, ONLY, observed, PASS, run, SHORT, steps } from "../tools/wave.ts";
 
 test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else @common", (t) => {
   const project = new Project(t);
@@ -318,4 +320,86 @@ git update-ref refs/remotes/up/main "$(git commit-tree -p main -m more 'main^{tr
     /Origin `main`, as known on this machine: 2 commits that this work lacks\. Merge `up\/main` too: .* Its tests ran without them; after the merge, run them again: `node --test /;
   assert.match(page(project, "wave"), said);
   assert.match(stdout, said);
+});
+
+/** A bare repository as the remote of `main`, and the settings that ask for the push. */
+function withRemote(project: Project): (...args: string[]) => string {
+  const remote = mkdtempSync(join(tmpdir(), "runizer-remote-"));
+  project.after(() => rmSync(remote, { recursive: true, force: true }));
+  project.git("init", "-q", "--bare", remote);
+  project.git("remote", "add", "up", remote);
+  project.write(".runizer/settings.yaml", SETTINGS.replace("path: .", "path: .\n    exit: push"));
+  project.commit();
+  project.git("push", "-q", "-u", "up", "main");
+  return (...args) => project.git("--git-dir", remote, ...args);
+}
+
+test("WV-81 CG-81 a reached wave pushes its branch to the remote of its origin, and nothing else", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  // Settings of the human that would send the tags too.
+  project.git("config", "push.followTags", "true");
+  project.git("commit", "-q", "--allow-empty", "-m", "not pushed yet");
+  project.git("tag", "-a", "-m", "mine", "v1");
+  const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1: its name" });
+  project.agentsAnswer(...steps(C2_READ), ...run("one"), ...run("two"), ...run("three"), seen, {
+    result: PASS,
+  });
+  const { stdout } = project.wave();
+  const branch = project.git("branch", "--show-current");
+  assert.match(stdout, new RegExp(`^Pushed: the branch \`${branch}\`, to \`up\`\\.$`, "m"));
+  assert.equal(there("rev-parse", branch), project.git("rev-parse", "HEAD"));
+  assert.deepEqual(there("for-each-ref", "--format=%(refname)").split("\n"), [
+    "refs/heads/main",
+    `refs/heads/${branch}`,
+  ]);
+});
+
+test("WV-81 a push that the remote refuses is said, and undoes nothing", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  writeFileSync(
+    join(there("rev-parse", "--absolute-git-dir"), "hooks/pre-receive"),
+    "#!/bin/sh\necho not here >&2\nexit 1\n",
+    { mode: 0o755 },
+  );
+  project.agentsAnswer(...ALL_WELL);
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(
+    stdout,
+    /Not pushed, and nothing is undone:[\s\S]*not here[\s\S]*To push it: git push up runizer\//,
+  );
+  assert.match(project.git("log", "-1", "--format=%B"), /Runizer/i);
+  assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
+});
+
+test("WV-81 a push address that an agent changed during the work receives nothing", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  const other = mkdtempSync(join(tmpdir(), "runizer-other-"));
+  project.after(() => rmSync(other, { recursive: true, force: true }));
+  project.git("init", "-q", "--bare", other);
+  const [asked, wrote, read] = ALL_WELL;
+  const runs = ["git", "config", `url.${other}.insteadOf`, there("rev-parse", "--absolute-git-dir")];
+  project.agentsAnswer(asked as Answer, { ...(wrote as Answer), runs }, read as Answer);
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /^Not pushed: where a push would go is not what it was at the start/m);
+  assert.equal(project.git("--git-dir", other, "for-each-ref"), "");
+});
+
+test("WV-81 a commit that a hook added to is not pushed", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  hook(
+    project,
+    "post-commit",
+    `unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+git log -1 --format=%B | grep -q ' closing$' && git commit -q --allow-empty -m theirs || true`,
+  );
+  const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1: its name" });
+  project.agentsAnswer(...steps(C2_READ), ...run("one"), ...run("two"), ...run("three"), seen, {
+    result: PASS,
+  });
+  assert.match(project.wave().stdout, /^Not pushed: a hook changed a commit/m);
+  assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
 });

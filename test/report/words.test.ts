@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { originSaid, statusOf } from "../../src/report/index.ts";
+import { originSaid, pushSaid, statusOf } from "../../src/report/index.ts";
 import { seconds, told } from "../../src/report/words.ts";
 import { exampleOf } from "../tools/lines.ts";
 
@@ -41,4 +41,19 @@ test("WV-47 the origin: no test is claimed without a test command, and no comman
     );
   assert.doesNotMatch(said(), /tests/);
   assert.match(said({ run: "a", in: "web" }, { run: "b", in: "." }), /again: `a` \(in `web`\), `b`\.$/);
+});
+
+test("WV-81 no login nor token of a URL is shown with a push that fails", () => {
+  const said = pushSaid(
+    "runizer/x",
+    "https://me:s3cret@example.invalid/r.git",
+    "fatal: unable to access 'https://tok3n@example.invalid/r.git?key=k3y': refused",
+  );
+  assert.doesNotMatch(said, /s3cret|tok3n|k3y|me:/);
+  assert.match(said, /https:\/\/\*\*\*@example\.invalid/);
+  const slash = pushSaid("runizer/x", "up", "unable to access 'https://me:pa/ss w@rd@host/r.git'");
+  assert.doesNotMatch(slash, /me:|pa\/ss|rd@/);
+  // Stopped for its time, it may have arrived.
+  const late = pushSaid("runizer/x", "up", "no answer in 2 minutes", true);
+  assert.match(late, /^Push not confirmed/);
 });

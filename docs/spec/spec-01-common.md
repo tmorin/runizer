@@ -64,6 +64,7 @@ A requirement of S is tested by running it. Of A and V only the exchange is test
     waves/<wave>/
       raw/<launch>/             inputs and raw outputs
       words.txt                 what the last program said, when it did not do well
+      push.txt                  what became of the push (WV-81)
       saved/<launch>/           copies of what was put back
 docs/knowledge/                 see the specification of knowledge
 ```

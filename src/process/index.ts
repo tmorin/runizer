@@ -52,8 +52,10 @@ export interface How {
   readonly plus?: Readonly<Record<string, string>>;
   /** Given to all that it starts, in their environment: what still bears it when the program ends is killed (EN-39). */
   readonly mark?: string;
-  /** With a mark: killed, with all that bears it, if it lasts more. */
+  /** Killed, with all that bears its mark if it has one, if it lasts more. */
   readonly most_ms?: number;
+  /** Apart in a group of processes, all killed with it when it is stopped. */
+  readonly group?: boolean;
   /** Asked of each line that it writes: a number of milliseconds gives it that long from there, instead of what was left.
    * One stopped then is first asked to end (CG-16). */
   readonly step?: (line: string) => number | undefined;
@@ -78,6 +80,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
       cwd: how.folder,
       env: environment(how),
       stdio: ["pipe", "pipe", "pipe"],
+      detached: how.group === true,
     });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
@@ -85,7 +88,10 @@ export function run(program: string, args: readonly string[], how: How): Promise
     const stop = () => {
       if (marked) killMarked(mark);
       // One that has emptied its environment does not bear the mark any more.
-      child.kill("SIGKILL");
+      const { pid } = child;
+      // A negative number: the whole group, which may be gone already.
+      if (how.group && pid !== undefined) orGone(() => process.kill(-pid, "SIGKILL"));
+      else child.kill("SIGKILL");
     };
     if (pausable) moving.add(stop);
     let longest: NodeJS.Timeout | undefined;
@@ -98,7 +104,7 @@ export function run(program: string, args: readonly string[], how: How): Promise
         longest = setTimeout(stop, TO_END_MS);
       }, duration_ms);
     };
-    if (marked && most_ms !== undefined) allow(most_ms);
+    if (most_ms !== undefined) allow(most_ms);
     let unfinished = "";
     child.stdout.on("data", (part: Buffer) => {
       out.push(part);

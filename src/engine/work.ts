@@ -150,6 +150,7 @@ import {
   everyPage,
   findCommit,
   finish,
+  pushWork,
   sayOrigin,
 } from "./end.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
@@ -291,6 +292,8 @@ export async function work(begun: Begun): Promise<void> {
   }
   // Already over and freed once: its end was told then.
   const ending = isFolder(join(begun.top, RESTORE));
+  // Before the folder is freed: cut meanwhile, the next start does it again.
+  if (ending) await pushWork(begun);
   finish(begun, resultsOf);
   if (ending) await tell(begun, "ended");
 }

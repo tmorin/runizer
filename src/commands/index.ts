@@ -29,6 +29,7 @@ export type Outcome =
       readonly lines: readonly Line[];
       readonly defect: string | null;
       readonly words: string;
+      readonly pushed: string;
     }
   | { readonly outcome: "question"; readonly state: State; readonly lines: readonly Line[] }
   | {
@@ -98,7 +99,14 @@ function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {
   if (how === "question") return { outcome: "question", state, lines };
   if (how === "paused") return { outcome: "paused", state, lines, words: journal.words };
   if (how === "cut") return { outcome: "stopped", state, defect: journal.defect ?? null };
-  return { outcome: "ended", state, lines, defect: journal.defect ?? null, words: journal.words };
+  return {
+    outcome: "ended",
+    state,
+    lines,
+    defect: journal.defect ?? null,
+    words: journal.words,
+    pushed: journal.pushed,
+  };
 }
 
 /** Stops the work that moves, and waits until its process has ended (CG-93). */

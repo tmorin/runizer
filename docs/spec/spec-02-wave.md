@@ -179,8 +179,8 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch (and a second one in the project when it changed another repository, CG-8I), and the push, if any, follows each run |
-| WV-81 | S | A push refused because someone else pushed on the branch of the wave is a foreign change of its files: the wave is paused (CG-89). A push that fails for another reason changes nothing: it is tried again after the next run and at the closing, then shown |
+| WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch (and a second one in the project when it changed another repository, CG-8I) |
+| WV-81 | S | With `exit: push`, a wave or a run alone whose objective is reached pushes the branch of its work, and nothing else, no tag and never forced, once it is over, after its last commit (S-193). It goes to the remote of the upstream of the origin branch; without one, it is said that nothing can be pushed. Only the commit that was verified is sent: none if a hook changed a commit, nor if the push addresses of the remote, as git resolves them, or the command of ssh, are not those of the start, kept as a hash. The push asks for nothing (no terminal, no window, ssh in batch mode) and is stopped after 2 minutes, with all that it started, and then said not confirmed; the hooks of the project run. Pushed or not, the screen says it, with no login nor token of a URL, and nothing is undone. Neither the journal nor the page says it, as the commit holds them (CG-03). Stopped before the end of the work, it is pushed again (EN-37) |
 | WV-82 | S | **[later]** With `exit: pull-request` and `branch: wave`, it is opened at the closing. Its text is the page of the wave |
 | WV-83 | S | **[later]** With `branch: run`, a run starts from the origin, or from the branch of the run it depends on. If it depends on several, the script joins their branches in a new one, from which the run starts; its pull request targets the origin and names those that must be merged before |
 
@@ -197,7 +197,7 @@ In this order:
 | Id | Who | Requirement |
 | --- | --- | --- |
 | WV-90 | S | The observation is made again whatever the runs said, including when runs were given up. Two cases have nothing to look at, and each criterion left is "not observed", with the reason: the wave stopped before the end of its runs, and what is in the folder is not what it made; no run is done, and only the tests of the start say something. The same for one criterion whose test passes while no run that promises it is done: nobody has accepted this proof |
-| WV-91 | S | **Nothing blocks a closing.** A loop that stops there calls no diagnosis: its result is dropped and noted. An origin that does not fit, a test still red, a push that fails are shown on the page. During the closing a foreign change or a refused push is shown, not asked, and a file so changed is left out of the commit |
+| WV-91 | S | **Nothing blocks a closing.** A loop that stops there calls no diagnosis: its result is dropped and noted. An origin that does not fit and a test still red are shown on the page, a push that fails on the screen (WV-81). During the closing a foreign change is shown, not asked, and a file so changed is left out of the commit |
 | WV-92 | S | The wave closes even when the objective is not reached. What is missing is filed as a need |
 | WV-94 | S | A rule that a validator judges to loosen a protection (CG-68) is not written: it is filed as a need, and the human is told. The yes is asked by the run or the wave that takes this need |
 | WV-95 | S | The commit of the closing holds only knowledge, the documents changed with it, needs, and the folder of the wave (CG-07). A wave whose runs made no commit makes none: its folder waits for the next one |

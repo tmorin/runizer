@@ -32,7 +32,7 @@ import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
 export { messageOf } from "./message.ts";
-export { closingMessage, commitMessage, markOf, originSaid, pagesOf } from "./page.ts";
+export { closingMessage, commitMessage, markOf, originSaid, pagesOf, pushHeld, pushSaid } from "./page.ts";
 export { readingsIn } from "./readings.ts";
 export { timeSaid } from "./suites.ts";
 export { pageOfWave } from "./wave.ts";
@@ -52,7 +52,7 @@ export function willDo({
     `${what === "run" ? "Run" : "Wave"} ${id}`,
     `  harness     ${harness}, profile ${settings.profile}: the model ${shown(models[size])}, with ${effort === "high" ? "a high" : "a medium"} effort`,
     `  branch      ${main.branch}, from ${shown(main.origin)} at ${main.commit.slice(0, 7)}`,
-    `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; nothing is pushed`,
+    `  commits     ${what === "run" ? "one, at the end" : "one for each run, then one for the closing"}; ${settings.exit ? "the branch is pushed if the objective is reached" : "nothing is pushed"}`,
     `  written     ${WAVES}/, with each commit; ${LOCAL}/, never committed`,
     ...(settings.test.length === 0
       ? ["  tests       not known: looked for first, by an agent, then judged by another and tried"]
@@ -182,7 +182,13 @@ export const lastWords = (last: string): string =>
   last.trim() ? ["\nThe last program said:", ...last.trim().split("\n").map(shown)].join("\n  ") : "";
 
 /** How the work ended (CG-B1). `last`: what the last program said, that this screen alone shows (FM-09). */
-export function ending(run: State, every: readonly Line[], defect: string | null, last: string): string {
+export function ending(
+  run: State,
+  every: readonly Line[],
+  defect: string | null,
+  last: string,
+  pushed = "",
+): string {
   const { id } = run.created;
   const over = run.what === "wave" ? run.result === "reached" : run.reason === null;
   const heard = over ? "" : lastWords(last);
@@ -200,7 +206,7 @@ export function ending(run: State, every: readonly Line[], defect: string | null
           `The page: ${WAVES}/${id}/result.md`,
         ];
   const lines = [...afterwards(run, every), ...toSettle(run)];
-  return [...rows, ...lines.filter((row) => row !== "")].join("\n") + heard + words(defect);
+  return [...rows, ...lines, pushed].filter((row) => row !== "").join("\n") + heard + words(defect);
 }
 
 /** A refusal shows all that is wrong, each with what to type (CG-B6). */

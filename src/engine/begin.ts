@@ -25,7 +25,7 @@ import {
   WAVES,
   whyNotAnswered,
 } from "../domain/index.ts";
-import { isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
+import { hashOf, isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { rememberedTest } from "../knowledge/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, sleep, stopwatch, system } from "../process/index.ts";
@@ -39,6 +39,7 @@ import {
   indexLock,
   isKept,
   look,
+  pushTarget,
   takePoint,
 } from "../workspace/index.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
@@ -186,7 +187,12 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
   const kept = asked_here ? rememberedTest(top) : [];
   const test_remembered = top !== null && kept.length > 0 && (await wrongReports(top, kept)).length === 0;
   if (settings && test_remembered) settings = { ...settings, test: kept };
+  const push =
+    top !== null && settings?.exit === "push" && project.branch !== null
+      ? await pushTarget(top, project.branch)
+      : null;
   const seen: Seen = {
+    ...(push ? { push_to: hashOf(push.target) } : {}),
     ...system,
     place,
     ...project,

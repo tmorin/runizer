@@ -12,6 +12,7 @@ const text = z.string().min(1);
 const suite = suiteForm.partial();
 const repository = z.strictObject({
   path: text,
+  exit: z.enum(["none", "push", "pull-request"]).optional(),
   /** One suite, or a list. */
   test: z
     .preprocess(
@@ -73,6 +74,7 @@ export function settle(content: string | undefined): Settled {
       profile: given.data.profile ?? "LOW",
       instruction: given.data.instruction ?? null,
       test,
+      ...(project?.exit === "push" ? { exit: "push" as const } : {}),
       commit_trailer: given.data.commit_trailer ?? null,
       cost: given.data.limits?.cost ?? null,
       models: given.data.models ?? {},
@@ -90,6 +92,7 @@ function delivered(read: File): { problems: Problem[]; project: z.infer<typeof r
       found: `${SETTINGS}: repos: one repository, and only one, has the path \`.\`: the project`,
     });
   const asked: [string, unknown, unknown][] = [
+    [`repos.${name}.exit`, project?.exit === "pull-request" ? project.exit : undefined, "none"],
     ...repositories
       .filter(([other]) => other !== name)
       .map(([other]): [string, unknown, unknown] => [`repos.${other}`, "a second repository", undefined]),

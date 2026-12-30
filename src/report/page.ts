@@ -518,6 +518,35 @@ export function originSaid({ created }: State, count: number, remote: string | n
   return `${lacks}${first} Its tests ran without them; after the merge, run them again: ${tests.join(", ")}.`;
 }
 
+/** A URL may carry a login or a token: neither is shown. All that stands before an `@` goes, whatever it holds. */
+const masked = (text: string): string =>
+  text.replace(/(:\/\/)[^\n]*@/g, "$1***@").replace(/(:\/\/[^\s'"?]*)\?[^\s'"]*/g, "$1?***");
+
+const toPush = (remote: string, branch: string): string =>
+  `git push ${typed(masked(shown(remote)))} ${typed(branch)}`;
+
+/** Why nothing was sent (WV-81). */
+export function pushHeld(
+  why: "nowhere" | "moved" | "altered",
+  remote: string | null,
+  branch: string,
+): string {
+  if (why === "nowhere") return "Not pushed: the origin has no upstream remote, so nothing can be pushed.";
+  if (why === "moved")
+    return "Not pushed: where a push would go is not what it was at the start. Look at `git remote -v` and at the git config before you push.";
+  return `Not pushed: a hook changed a commit after it was verified, or it is not found. Look at it, then: ${toPush(remote ?? "", branch)}`;
+}
+
+/** What became of a push. Said on the screen only: the commit is made. */
+export function pushSaid(branch: string, remote: string, failed: string | null, unconfirmed = false): string {
+  const to = masked(shown(remote));
+  if (failed === null) return `Pushed: the branch ${code(branch)}, to ${code(to)}.`;
+  if (unconfirmed)
+    return `Push not confirmed: no answer in 2 minutes, and it may have arrived. To see: git ls-remote ${typed(to)} ${typed(branch)}`;
+  const why = masked(failed).slice(-500).split("\n").map(shown).join("\n  ");
+  return `Not pushed, and nothing is undone:\n  ${why}\nTo push it: ${toPush(remote, branch)}`;
+}
+
 /** The lines to type, once all is over. Runizer types none of them. */
 export function afterwards(work: State, lines: readonly Line[]): string[] {
   const origin = lines.findLast((one) => one.kind === "noted" && one.what === "origin");

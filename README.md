@@ -26,7 +26,7 @@ Then, in the folder of a project that has tests, on the branch to start from:
 node <folder of runnizer>/dist/cli/main.js start --run "<one small change>"
 ```
 
-It works on a branch of its own and pushes nothing. At the end, it says which lines keep the work, and which drop it.
+It works on a branch of its own, and pushes it only if the settings say `exit: push`. At the end, it says which lines keep the work, and which drop it.
 
 **The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose.
 

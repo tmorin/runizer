@@ -400,7 +400,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Kind | Holds | Changes |
 | --- | --- | --- |
-| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), the state of the files, and the state of their tests as read at the start (FM-55) | first line, once |
+| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), with `exit: push` the hash of where a push would go (WV-81), the state of the files, and the state of their tests as read at the start (FM-55) | first line, once |
 | `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
 | `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a wave that closes after its runs: `commit`, where they left the project, and `untested` if its files are not those of the last complete pass (CG-A4). For a wave `closed`: its `result`. For a run of a wave that begins: its name in the roadmap, `run`, and `commit`, where it starts; until 0.7, when runs go side by side, the lines that follow are of this run, down to its end | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
@@ -420,7 +420,6 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run, the reference, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
-| `pushed` | repository, branch, refused or not | git |
 | `knowledge-changed` | the operations applied, dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
@@ -438,7 +437,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24).
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `push.txt` what became of the push (WV-81); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

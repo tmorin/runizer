@@ -9,19 +9,31 @@ const MARK = { [MARK_OF_GIT]: `${pid}-${since}` };
 
 /**
  * Git, told nothing by the variables of the one who launched us (a hook of git sets `GIT_DIR`, for instance),
- * and answering in English. No program that the project names runs by the way, but the hooks of a commit:
+ * and answering in English. No program that the project names runs by the way, but the hooks of a commit and of a push:
  * they find the language of the human, and nothing of ours but the mark by which it is waited for after a stop.
  */
 export async function git(
   folder: string,
   args: readonly string[],
-  how: { input?: string; plus?: Record<string, string> } = {},
+  how: {
+    input?: string;
+    plus?: Record<string, string>;
+    hooks?: boolean;
+    most_ms?: number;
+    group?: boolean;
+  } = {},
 ): Promise<Ended> {
   const isCommit = args[0] === "commit";
-  const quiet = ["-c", "core.fsmonitor=false", ...(isCommit ? [] : ["-c", "core.hooksPath=/dev/null"])];
+  const quiet = [
+    "-c",
+    "core.fsmonitor=false",
+    ...(isCommit || how.hooks ? [] : ["-c", "core.hooksPath=/dev/null"]),
+  ];
   const once = () =>
     run("git", [...quiet, ...args], {
       folder,
+      ...(how.most_ms === undefined ? {} : { most_ms: how.most_ms }),
+      ...(how.group ? { group: true } : {}),
       ...(how.input === undefined ? {} : { input: how.input }),
       without: (name) => name.startsWith("GIT_") && !/^GIT_(AUTHOR|COMMITTER|CONFIG)_/.test(name),
       plus: { ...MARK, ...(isCommit ? {} : { LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", ...how.plus }) },

@@ -1,4 +1,4 @@
-// The branch of a run. Nothing is fetched, and nothing is pushed.
+// The branch of a run. Nothing is fetched.
 import { join, resolve } from "node:path";
 import { LOCAL } from "../domain/index.ts";
 import { kindOf } from "../files/index.ts";
@@ -58,6 +58,58 @@ export async function lacked(
     count: await counted(...theirs),
     remote: only ? (await said(top, "rev-parse", "--abbrev-ref", `${origin}@{upstream}`)).trim() : null,
   };
+}
+
+const PUSH_AT_MOST_MS = 120_000;
+
+const config = async (top: string, key: string) => (await git(top, ["config", "--get", key])).out.trim();
+
+/**
+ * Where a push of the work of `origin` goes: the remote of its upstream, and `target`, its push addresses as git
+ * resolves them, with the command of ssh. Null if there is no such remote, ".", a branch of this repository, included.
+ * `target` may hold a login: it is only compared, by its hash.
+ */
+export async function pushTarget(
+  top: string,
+  origin: string,
+): Promise<{ readonly remote: string; readonly target: string } | null> {
+  const remote = await config(top, `branch.${origin}.remote`);
+  if (remote === "" || remote === ".") return null;
+  const urls = await git(top, ["remote", "get-url", "--push", "--all", "--", remote]);
+  if (urls.exit !== 0) return null;
+  return { remote, target: JSON.stringify([urls.out, await config(top, "core.sshCommand")]) };
+}
+
+/**
+ * Sends this commit to this branch of the remote, and nothing else, never forced (WV-81, CG-81). Nothing may wait for
+ * somebody: no login is asked. `failed`: what git said. `unconfirmed`: stopped for its time, it may have arrived.
+ */
+export async function pushCommit(
+  top: string,
+  remote: string,
+  commit: string,
+  branch: string,
+): Promise<{ readonly failed: string | null; readonly unconfirmed: boolean }> {
+  const ssh = (await config(top, "core.sshCommand")) || "ssh";
+  const ended = await git(
+    top,
+    // With an empty `core.askPass`, git asks no program, and the terminal is refused below.
+    [
+      ...["-c", "core.askPass=", "push", "--no-follow-tags", "--recurse-submodules=no"],
+      ...["--", remote, `${commit}:refs/heads/${branch}`],
+    ],
+    {
+      hooks: true,
+      most_ms: PUSH_AT_MOST_MS,
+      group: true,
+      plus: {
+        ...{ GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", SSH_ASKPASS_REQUIRE: "never" },
+        GIT_SSH_COMMAND: `${ssh} -o BatchMode=yes`,
+      },
+    },
+  );
+  const why = ended.stopped ? "no answer in 2 minutes" : ended.err.trim() || "git failed";
+  return { failed: ended.exit === 0 ? null : why, unconfirmed: ended.stopped };
 }
 
 /** A merge that somebody has begun and not committed: no commit of ours can be made through it. */
@@ -122,7 +174,7 @@ export async function indexLock(top: string): Promise<string | null> {
 }
 
 /** The commit of this mark (CG-84), wherever the branch is now. */
-export async function markedCommit(top: string, mark: string): Promise<string | null> {
-  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`);
+export async function markedCommit(top: string, mark: string, from = "HEAD"): Promise<string | null> {
+  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`, from, "--");
   return found.trim() || null;
 }
