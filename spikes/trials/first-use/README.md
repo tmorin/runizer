@@ -94,3 +94,9 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 | The limit | 0.33 $ spent when 0.20 $ was set: it is looked at between two launches |
 
 **Seen by accident:** the assistant of a try still open received the sentence meant for the next one. It saw that the question was of a work it had not started, and asked before answering.
+
+## Step 5: from the page of the dashboard alone, does the human know where the work is?
+
+**2026-12-30, the operator: the page is seen, and "the trial is good".** Two pages of one wave played by the false harness (0 $), at its question and at its end. The four questions of the plan were not answered one by one.
+
+**Seen by its readers, left until it hinders:** the question has no heading of its own; the last lines are long and technical; a task refused then done again does not show.
