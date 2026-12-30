@@ -254,9 +254,11 @@ export function dashboardOf(work: Seen, at: string): string {
     where(work.words, work.defect) === clean
       ? ""
       : "\n`runizer status` says more: what stays on this machine only.";
+  // The words of the end do not say what it took.
+  const took = clean.includes("In all:") ? "" : `\n${inAll(lines)}`;
   const said = lines.flatMap((one) => saidOf(one) ?? []);
   const title = `${headOf(state, lines, works, locked)}: ${state?.created.title ?? work.id}`;
-  return pageOfDashboard(title, at, `${clean}${more}`, said.slice(-LAST_LINES), state, lines);
+  return pageOfDashboard(title, at, `${clean}${took}${more}`, said.slice(-LAST_LINES), state, lines);
 }
 function headOf(state: State | null, lines: readonly Line[], works: boolean, locked: boolean): string {
   if (works) return pausedBy(lines) ? "paused" : "works";

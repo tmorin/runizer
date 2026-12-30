@@ -37,7 +37,7 @@ test("CG-95 dashboard writes the page of a work stopped at its question, and onl
   // Given up, it has freed the folder: its page is still written.
   project.runizer("close");
   project.runizer("dashboard");
-  assert.match(project.read(".runizer/local/dashboard.html"), /<title>over: [\s\S]*Given up:/);
+  assert.match(project.read(".runizer/local/dashboard.html"), /<title>over: [\s\S]*Given up:[\s\S]*In all: /);
   // Nothing is written where a link leads.
   renameSync(join(project.top, ".runizer/local"), join(project.top, "elsewhere"));
   symlinkSync("../elsewhere", join(project.top, ".runizer/local"));

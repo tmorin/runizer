@@ -56,7 +56,7 @@ export function pageOfDashboard(
     el("h1", title),
     el(
       "p",
-      `As it was at ${at.slice(0, 10)} ${at.slice(11, 19)} UTC: \`runizer dashboard\` writes it again.`,
+      `As it was at ${at.slice(0, 10)} ${at.slice(11, 19)} UTC: the command runizer dashboard writes it again.`,
     ),
     el("pre", where),
     ...(state ? sectionsOf(state, lines, resultsOf) : []),
