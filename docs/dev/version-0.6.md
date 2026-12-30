@@ -13,7 +13,7 @@ The plan of WP-07 (`../roadmap.md`, section 4). WP-16 and WP-15 are done in part
 
 ## 1. What was really seen
 
-**The need was never met.** No action that cannot be undone in the 33 real works counted for S-185, nor in the trials told since. This proves little: all ran on copies with nothing live behind them.
+**The need was never met.** No action that cannot be undone in the 33 real works counted for S-185, nor in the trials told since. This proves little: the trials ran on copies with nothing live behind them.
 
 | Today | |
 | --- | --- |
