@@ -239,7 +239,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 Also decided then, and still true:
 
 - The product is named Runizer, is open source (Apache 2.0), and everything in the repository is in English.
-- The first version works with Claude Code and OpenCode.
+- The first version works with Claude Code and OpenCode (changed by S-196: OpenCode is parked).
 - Agents are plain processes of the harness (`claude -p`, `opencode run`), with the set-up of the operator and without a sandbox. **Accepted risk:** an agent has the rights of the operator on the machine; the
   deny rules of the harness are the protection. A technical analysis installs and runs packages that nobody has read (S-142): the same risk.
 
