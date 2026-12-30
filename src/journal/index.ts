@@ -55,6 +55,8 @@ export class Journal {
   readonly #top: string;
   /** The number of the last line, once this process has written one. */
   #last: number | undefined;
+  /** In memory only: a file of the folder could be written by an agent. */
+  #verified = "";
   /** What the file holds, once this process has written: nobody else changes it (FM-53). */
   #held: string | undefined;
   /** The pages that this process wrote beside it, and as they are now: there is nothing else in this folder. */
@@ -236,10 +238,10 @@ export class Journal {
 
   /** The last commit that this work made and compared with what was verified: the only one that is pushed. */
   keepVerified(commit: string): void {
-    write(join(this.folder, "verified.txt"), commit);
+    this.#verified = commit;
   }
   get verified(): string {
-    return read(join(this.folder, "verified.txt")) ?? "";
+    return this.#verified;
   }
 
   /** What became of the push: after the last commit, so not a line (CG-03). */

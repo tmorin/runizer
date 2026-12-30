@@ -83,7 +83,7 @@ async function seen(
     ...(paths.includes(TEST_ITEM) && !(await holdsTried(top, keeps)) ? [TEST_ITEM] : []),
     ...((await endsWith(top, mark)) ? [] : ["the last line of its message"]),
     // Ours is the one made on the commit that was there: another one is a hook's, whatever it says.
-    ...((await done(top, ["rev-parse", `${now}^`])).trim() === before ? [] : ["a commit of its own"]),
+    ...((await done(top, ["rev-parse", `${now}^@`])).trim() === before ? [] : ["a commit of its own"]),
   ];
   // A hook may have changed our files and left them so: they are here as the commit holds them.
   const held = apart.filter((path) => made.has(path));
