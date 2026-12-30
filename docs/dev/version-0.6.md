@@ -19,7 +19,7 @@ The plan of WP-07 (`../roadmap.md`, section 4). WP-16 and WP-15 are done in part
 | --- | --- |
 | The briefs of the plan hand back if the work needs such an action; every brief says that a light run has none | Runizer does none itself, but the push of S-193 |
 | An agent has the rights of the operator, without a sandbox (`../decisions.md`, end) | **no script of Runizer can stop it.** The deny rules of the harness are the protection, and they do not see what a script run by `node` or `npm` does |
-| When the harness refuses, Runizer says to allow it in its settings (CG-B9) | for an action that cannot be undone, this is bad advice |
+| When the harness refuses, Runizer says to allow it in its settings (CG-B9); it knows the tool and the program only, not what the action does | for an action that cannot be undone, this is bad advice |
 
 ## 2. The change
 
@@ -27,7 +27,7 @@ One change, one reading by a fresh agent, one commit (DR-20, DR-21).
 
 | # | Change | Main rules | Seen when |
 | --- | --- | --- | --- |
-| 1 | **The advice on a refusal says too:** if it cannot be undone, do not allow it, do it yourself. One paragraph for the user says that the deny rules of the harness are the protection, and what they miss | CG-B9 | a test on the text |
+| 1 | **The advice on a refused command says too:** if it cannot be undone, do not allow it: do it yourself, `close` this work, and start again saying that it is done (a paused work takes no answer). The README says in one sentence that the deny rules of the harness are the protection, and what they miss | CG-B9 | a test on the text |
 
 **Put off, until a real work meets such an action:**
 
