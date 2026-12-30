@@ -112,3 +112,20 @@ Objective reached, 2 runs, 18 tests, 6.34 $ counted, 26 paid launches.
 **Then the second again, without the items.** Nothing in the first need has to count an order: only the items can carry the words to the second.
 
 **It fails if** a family has no item, its evidence is not of its kind, an item is false or not given, or the second work counts a cancelled order. **The gain is shown** if the third counts it and the second does not. Each work has `--cost 2.3`; all **stopped** at 7 $.
+
+### Result (2026-12-30): the trial is good, the gain is shown
+
+3 works, 32 launches, 6.32 $ counted.
+
+| Looked at | Seen |
+| --- | --- |
+| Domain | written, its evidence the words of the human, marked "keep"; given to the second work |
+| The second work, with the items | counted the orders that are not cancelled, and said so in the code |
+| The third, without them | **counted all of them,** and asked the human to confirm it |
+| Architecture | written, true, its passage quoted |
+| Operational | no item from the first work: the catalogue was not met, its need adding no text that failed a test |
+| Cost | 2.25 $, 1.94 $, 2.13 $. The second work skipped its retrospective whole, the limit not paying its reader |
+
+**By the rule written before,** one family has no item from the first work: the operational one, shown in trial 3. Its trap was not met here.
+
+**The limits:** one pair, one model, a trap made for it. The third work saw in git the names of the removed files, not their words. The architecture item gained nothing: the code of the first work already shows the copy.
