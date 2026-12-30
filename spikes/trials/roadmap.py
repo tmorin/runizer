@@ -1,4 +1,4 @@
-"""Trial tool: does the roadmap give one version, and one only, to each requirement, and one or more to each story?"""
+"""Trial tool: does the roadmap give one version, or parked, and one only, to each requirement, and one or more to each story?"""
 import glob, re, sys
 from pathlib import Path
 root = Path(__file__).resolve().parents[2] / "docs"
@@ -8,7 +8,7 @@ for f in sorted(glob.glob(str(root / "spec/spec-0[1-8]*.md"))):
 text = (root / "roadmap.md").read_text()
 part = text[text.index("## 6."):]
 bad, given = [], {}
-for version, cell in re.findall(r"^\| ([01]\.\d) \| (.+) \|$", part, re.M):
+for version, cell in re.findall(r"^\| ([01]\.\d|Parked) \| (.+) \|$", part, re.M):
     for a, b in re.findall(r"([A-Z]{2}-[0-9A-Z]+)(?: to ([A-Z]{2}-[0-9A-Z]+))?", cell):
         if a not in order or (b and b not in order): bad.append(f"unknown: {a} {b}"); continue
         ids = [a]

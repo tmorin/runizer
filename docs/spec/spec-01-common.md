@@ -14,7 +14,7 @@ choose by itself.
 **Reading a requirement.** Each has an identifier, never reused, and one actor, or two when the work is shared: **S** script, **A** agent, author, **V** agent, validator, **H** human.
 A requirement of S is tested by running it. Of A and V only the exchange is tested, never the judgement.
 
-**First version or later (S-46).** The first version is 1.0; `docs/roadmap.md` says in which order it is made, and what comes meanwhile. A requirement belongs to the first version, unless it is marked **[later]**. Later: waves without commits, pull requests, one branch per run (S-58).
+**First version or later (S-46).** The first version is 1.0; `docs/roadmap.md` says in which order it is made, and what comes meanwhile. A requirement belongs to the first version, unless it is marked **[later]** or parked (S-196; list in the roadmap, section 6). Later: waves without commits, pull requests, one branch per run (S-58).
 
 ## 1. Words
 
