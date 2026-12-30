@@ -221,7 +221,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 ## 7. What Runizer answers
 
-**The commands.** With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
+**The commands.** By MCP, the text of the command line, never JSON (CG-94). With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
 
 `kind` and `who` come with 0.5, `waits` and `goes_on_meanwhile` with 0.7.
 

@@ -2,8 +2,7 @@
 import { Command } from "commander";
 import { answer, askedFor, close, pause, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
-import { type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
-import { HELP } from "./help.ts";
+import { HELP, type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
 
 /** Spec-06, section 7. */
 const EXIT = { defect: 1, refused: 2, stopped: 4 };
@@ -62,6 +61,11 @@ program
   .action(() => {
     say(status(process.cwd()));
   });
+
+program
+  .command("mcp")
+  .description("Serves these commands as tools, by MCP, on the standard input: a harness starts it.")
+  .action(async () => (await import("../mcp/index.ts")).serve(process.cwd()));
 
 function end(outcome: Outcome): void {
   say(told(outcome));

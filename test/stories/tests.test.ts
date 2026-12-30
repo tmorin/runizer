@@ -3,7 +3,7 @@ import { existsSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { hook } from "../tools/ends.ts";
-import { Project, SETTINGS } from "../tools/project.ts";
+import { PROGRAM, Project, SETTINGS } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, verdict, work } from "../tools/results.ts";
 import { command, PASSED as pass, REFUSAL as refusal, SEARCHED, SUITE } from "../tools/search.ts";
 
@@ -179,7 +179,12 @@ test("KN-27 KN-01 KN-03 CG-A0 the command found is kept with the work, read and 
   };
   const bring = (from: string) => project.git("checkout", "-q", from, "--", item);
 
-  const one = work(...searching());
+  // Nobody reads again the first lines of a work followed by tools: `status` names them too.
+  project.env["RUNIZER_CLI"] = PROGRAM;
+  const [find, judge, author, ...after] = searching();
+  const looks = ["sh", "-c", 'node "$RUNIZER_CLI" status > .git/status.txt'];
+  const one = work(...[find, judge, { ...author, runs: looks }, ...after].filter((one) => one !== undefined));
+  assert.match(project.read(".git/status.txt"), /tests found: node --test/);
   assert.ok(one.stdout.indexOf("tests found: node --test") > 0);
   assert.ok(one.stdout.indexOf("tests found: node --test") < one.stdout.indexOf("tests: all"));
   assert.match(one.said, /\*\*Left out:\*\* the browser\. none here/);

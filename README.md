@@ -30,6 +30,16 @@ It works on a branch of its own, and pushes it only if the settings say `exit: p
 
 **The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose. What protects from a command that cannot be undone is what Claude Code is not allowed to run (its deny rules), and accounts and keys that are not on the machine; a rule on a command does not see what a script run by `node` or `npm` does.
 
+## Drive it by MCP
+
+So that your assistant drives it by tools, without a shell, add it once, for all your projects (with Claude Code; Runizer never does it for you):
+
+```sh
+claude mcp add --scope user runizer -- node <folder of runnizer>/dist/cli/main.js mcp
+```
+
+The assistant calls `start`, then `follow`, which replies when the work stops. **An assistant can answer a question and raise the limit of cost:** keep the approval of your harness on the tool `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). A time limit that you set on the calls of MCP (`MCP_TOOL_TIMEOUT`, or `timeout` of the server) cuts `follow`: the work goes on, and the assistant calls it again.
+
 ## To read
 
 - [The vision](docs/vision.html), one page, to be opened in a browser

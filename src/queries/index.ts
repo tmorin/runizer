@@ -6,20 +6,23 @@ import {
   isOver,
   isPaused,
   type Line,
+  LOCAL,
   leavesNothing,
   moving,
+  pausedBy,
   RESTORE,
-  type State,
   stateAfter,
 } from "../domain/index.ts";
-import { exists } from "../files/index.ts";
+import { exists, lastWritten, names } from "../files/index.ts";
 import { Journal, lockOf, works } from "../journal/index.ts";
-import { now, sleep } from "../process/index.ts";
+import { now, sleep, stopwatch } from "../process/index.ts";
 
-import { statusOf } from "../report/index.ts";
+import { lastWords, statusOf } from "../report/index.ts";
+import { asOutcome, type Followed, type Outcome, saidOf } from "./outcome.ts";
 
 export { goesOn, lastWords, refused, whereIs } from "../report/index.ts";
-export { type Outcome, saidOf, told } from "./outcome.ts";
+export { HELP } from "./help.ts";
+export { asOutcome, failed, type Outcome, saidOf, told } from "./outcome.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;
@@ -44,23 +47,18 @@ export function status(place: string): string {
   return statusOf({ id: held.wave, lines, works: works(top, held), defect, words: journal.words });
 }
 
-export interface Followed {
-  readonly state: State;
-  readonly lines: readonly Line[];
-  /** The working process is gone. `cut`: its work is not over, and nothing says why. */
-  readonly how: "over" | "question" | "paused" | "cut";
-}
-
-/** Shows each line after `from` as it comes, until the working process is gone (CG-B1). */
+/** Shows each line after `from` as it comes, until the working process is gone (CG-B1). At each look, look is called. */
 export async function follow(
   top: string,
   journal: Journal,
   worker: Held,
   from: number,
   show: (line: Line) => void,
+  look: () => void = () => undefined,
 ): Promise<Followed> {
   let up_to = from;
   for (;;) {
+    look();
     // The process is looked at before the lines: what it wrote just before its end is still seen.
     const gone = !works(top, worker);
     const lines = linesOf(journal, gone);
@@ -81,6 +79,51 @@ export async function follow(
     }
     await sleep(LOOK_EVERY_MS);
   }
+}
+
+/** A harness may cut a call that is silent for too long: it is given a sign more often than that. */
+const SIGN_EVERY_MS = 10 * 60_000;
+
+/** Another work has written here since: the end of this one is no longer that of this folder. */
+function followedBy(top: string, id: string): boolean {
+  const waves = join(top, LOCAL, "waves");
+  const written = (one: string) => lastWritten(join(waves, one, "next.json"));
+  return names(waves).some((one) => written(one) > written(id));
+}
+
+/**
+ * Waits for the work of this folder to stop, and only looks. It reads from the first line: a work already
+ * stopped is said at once. `last`: the one that was followed here before, as a work that ended frees the folder.
+ */
+export async function awaitStop(
+  place: string,
+  last: { readonly top: string; readonly held: Held } | null,
+  sign: (text: string) => void,
+  cancelled: () => boolean,
+): Promise<Outcome | string> {
+  const work = workAt(place) ?? (last && !followedBy(last.top, last.held.wave) ? last : null);
+  if (!work) return status(place);
+  const { top, held } = work;
+  const journal = new Journal(top, held.wave, now);
+  const before = journal.read().lines;
+  if (!works(top, held) && !stateAfter(before)) return status(place);
+  let silent = stopwatch();
+  const beat = (text: string) => {
+    sign(text);
+    silent = stopwatch();
+  };
+  // It waits for the harness, and this call with it: the sign holds its words (CG-92).
+  if (works(top, held) && pausedBy(before)?.reason === "harness-unavailable") beat(status(place));
+  const show = (line: Line) => {
+    const text = line.n > (before.at(-1)?.n ?? 0) ? saidOf(line) : null;
+    const waits = line.kind === "paused" && line.reason === "harness-unavailable";
+    if (text !== null) beat(waits ? `${text}${lastWords(journal.words)}` : text);
+  };
+  const look = () => {
+    if (cancelled()) throw new Error("the call was cancelled");
+    if (silent() >= SIGN_EVERY_MS) beat(`${held.wave} works`);
+  };
+  return asOutcome(journal, await follow(top, journal, held, 0, show, look));
 }
 
 /** While somebody else's line is in the journal, nothing is shown: the working process is about to take it out (FM-53). */

@@ -11,13 +11,13 @@ concern: How does the human use Runizer, and how do the systems talk to each oth
 
 ## 1. One CLI command to follow, a work apart
 
-**`start` stays open and shows the work, as an ordinary program.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95).
+**`start` stays open and shows the work, as an ordinary program.** The harness leaves it in the background. It ends when there is something to say: a question, a pause, the end. Its end tells the assistant (S-95). **By MCP, `start` replies at once, and the tool `follow` does the waiting** (S-197, CG-94).
 
 **Inside, the work is a process apart,** the working process. If `start` is cut, the work goes on, and `start` again follows it. If the work were inside `start`, this would be lost:
 
 | What would be lost | Why |
 | --- | --- |
-| **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, none in a session open on the machine; in one without anybody, or in the cloud, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call is shorter still |
+| **A wave of hours, alone, at night** | a harness limits its shell commands: in Claude Code, none in a session open on the machine; in one without anybody, or in the cloud, 30 minutes by default in the background, 2 hours at most (its documentation, not tried). By MCP, a call has limits of its own |
 
 A service always there, for all projects, was set aside: to install, to watch, to update, for no need here.
 
@@ -65,7 +65,7 @@ flowchart LR
 | # | Between | By | What passes | Who waits | If it breaks |
 | --- | --- | --- | --- | --- | --- |
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
-| 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text or JSON | the assistant, about a second; `start` lasts until there is something to say; by MCP it answers at once (CG-94). Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
+| 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text | the assistant, about a second; `start` lasts until there is something to say; by MCP it answers at once, and `follow` lasts (CG-94). Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
 | 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection (CG-67) | the human, about a second | typed again |
 | 4 | Runizer, human | a page in the browser | waves, runs, tasks, rounds, questions; each criterion with its state, its run and its proof (S-110). Reads only | nobody | started again; nothing is lost |
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
@@ -183,7 +183,7 @@ N2 "It must stay quick with many invoices"
 
 ## 4. What a CLI command answers
 
-The same content in two forms: text for a human, JSON for a program (`--json`, and always by MCP).
+The same content in two forms: text for a human, JSON for a program (`--json`, to come). By MCP, the text, never JSON.
 
 The fields and the exit codes are in `../spec/spec-06-formats.md`, section 7.
 
@@ -197,7 +197,7 @@ This is the weak point: **no way to wake an assistant is both stable and common 
 | --- | --- |
 | `start`, by the command line, in the background | the usual one. The whole path was tried with Claude Code (`../ana/ana-20261222-trials.md`). The harness says only that it ended: the assistant then reads its output. If the harness cuts it, the assistant starts it again: it follows the same work. When the human types an answer themselves, the assistant must start it again too; it knows it when the human speaks |
 | the message to the human (5 in the table) | if they set one. The only one left when the conversation is closed, or when the quota shared by the assistant and the agents is used up |
-| MCP | the assistant asks for the state when the human speaks. A call cannot last for hours |
+| MCP | `follow`, after `start`. A call that lasts goes to the background after 2 minutes, and its result wakes the assistant (tried with Claude Code, free: a false tool held 33 minutes). It is cut after 30 minutes without a sign, so signs are given; the human may have set a shorter limit, which cuts it all the same: `follow` again, or `status` |
 
 Harnesses and MCP are preparing better ways (messages sent to a conversation, tasks, events), all experimental on 2026-12-23. They would be added for one harness, never required.
 

@@ -114,6 +114,7 @@ flowchart TB
   adapter["<b>adapter</b><br/>the only one that knows a harness"]
 
   cli --> commands
+  cli -.->|"mcp: serves"| mcp
   mcp --> commands
   cli --> queries
   mcp --> queries
@@ -144,7 +145,8 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 
 | Piece | May use |
 | --- | --- |
-| `cli`, `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
+| `cli` | `commands`, `queries`, `domain`; `mcp`, to serve it |
+| `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
 | `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine`, to stop it by a signal and for the clock |
 | `queries` | `domain`, `journal`, `report`, `settings`, `files`; `process`, for the clock |
 | `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock only |

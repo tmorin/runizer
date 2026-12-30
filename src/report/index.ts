@@ -301,7 +301,7 @@ export function statusOf(
         : isPaused(lines)
           ? paused(state, lines, work.words)
           : stopped(state, work.defect);
-    return [where, ...stopsSaid(lines), inAll(lines)].join("\n");
+    return [where, ...testsFound(lines), ...stopsSaid(lines), inAll(lines)].join("\n");
   }
   const by = pausedBy(lines);
   if (by?.reason === "harness-unavailable")
@@ -320,10 +320,16 @@ export function statusOf(
   const flies = Boolean(launch && !launch.ended && !launch.cut);
   return [
     `${id} works, ${placeOf(state)}. To follow it: runizer start. To stop it: runizer pause.`,
+    ...testsFound(lines),
     ...(moves ? [`Moving: ${moves}.`] : []),
     inAll(lines, flies),
   ].join("\n");
 }
+/** By MCP nobody reads again the first lines that showed them. */
+const testsFound = (lines: readonly Line[]): string[] =>
+  lines.flatMap((one) =>
+    one.kind === "accepted" && one.activity === "test-command" ? [saidFound(one)] : [],
+  );
 /** The stop where it is now, and those before at the same place (CG-91). */
 const stopsSaid = (lines: readonly Line[]): string[] => {
   const before = stopsHere(lines);

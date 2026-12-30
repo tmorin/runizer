@@ -25,7 +25,7 @@ Read in the documentation of Claude Code, then tried on 2026-12-30 with the real
 | The server is started in the folder of the project, and killed by a signal with the session (tried) | it needs no folder as an argument, and holds no work (S-92) |
 | The instructions of the server reach the model at the start (tried), up to 4,096 characters (read) | they hold what `--help` says to an assistant, from the same text |
 
-**Not known:** whether a real call holds beyond 30 minutes with its signs, once in the background: change 2 waits for this proof. `status` always works.
+**The proof of the long call passed** on 2026-12-30, free (a simulated model, Claude Code 2.1.358, limits by default): a call was held 33 minutes, with a sign every 10; it was moved to the background at 120 s, and its result woke the assistant. `status` always works.
 
 ## 2. The design
 
