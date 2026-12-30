@@ -111,9 +111,11 @@ export {
 } from "./tests.ts";
 export { VERSION } from "./version.ts";
 export { byReading, isInVain, makesCommit, notMade } from "./wave/closing.ts";
+export { goneRuns, stateOfCriterion } from "./wave/criterion.ts";
 export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
+export { readAll, resultsOf } from "./wave/results.ts";
 export {
   endedWell,
   filesAtStop,

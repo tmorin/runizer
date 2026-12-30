@@ -201,9 +201,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-195 | **The MCP server and the dashboard are real needs of the operator** (WP-14, WP-20): the first is the way between the harness that the human drives and Runizer, the second follows a work on the screen. The MCP server comes first |
 | S-196 | **What remains is sorted.** Kept: what is learnt (WP-08), the plan that changes (WP-29), measure before choosing (WP-19), the tests that serve (WP-16), what cannot be undone (WP-07), runs side by side (WP-22), several repositories (WP-21), for everybody (WP-24), pull requests (WP-25). Parked, until a need shows: the project that moves (the rest of WP-15), the skills of the project (WP-18), OpenCode (WP-23), so that the first versions work with Claude Code only. The order of what is kept is that of `roadmap.md`, section 4; each still gets its plan. The GitHub issues follow them, with the label `kept` or `parked` and the version as milestone |
 | S-197 | **The plan of the MCP server is accepted** (`dev/version-0.6.md`): the tool `follow` completes the tools of S-95; the package is proved on a run, not a wave; one real trial of about 1.50 $, stopped at 4 $ |
+| S-198 | **The plan of the dashboard is accepted, with its way B** (`dev/version-0.6.md`): `runizer dashboard` writes one HTML file in `.runizer/local/`, and ends; there is no server. The works side by side and the command `measures` wait |
 
 **How they replace one another**
 
+- S-198 changes S-93 (no web server: `dashboard` writes one file and ends; it does not follow the work) and S-102 (nothing listens: the page is a file of this machine, in `local/`, until the human or an assistant shows it; still no button and no secret). The works side by side and `measures` are put off.
 - S-188 changes S-4, S-37, S-55, S-56 and S-57 once knowledge is built; now S-38 (no limit of duration), S-45 and S-101 (a new limit of cost is an ordinary answer) and S-185 (when typed answers come); it decides what S-181 left, and puts off S-82.
 - S-196 changes S-76 (OpenCode leaves the first version), S-188 (knowledge is no longer made only if missed), and in S-191 and S-194 what was left for a need is kept, with its plan to come.
 - S-185 replaces S-99 and S-100, and in S-101 the names and the number to give; it puts off S-12 to 0.7, S-44 and S-45 to 0.5, S-71 to 0.6.

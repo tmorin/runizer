@@ -2,7 +2,7 @@
 import { Command } from "commander";
 import { answer, askedFor, close, pause, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
-import { HELP, type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
+import { dashboard, HELP, type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
 
 /** Spec-06, section 7. */
 const EXIT = { defect: 1, refused: 2, stopped: 4 };
@@ -60,6 +60,15 @@ program
   .description("Where the work is, and what to type. It changes nothing.")
   .action(() => {
     say(status(process.cwd()));
+  });
+
+program
+  .command("dashboard")
+  .description(
+    "Writes where the work is, its criteria and runs, as one page in .runizer/local/. It only reads.",
+  )
+  .action(() => {
+    say(dashboard(process.cwd()));
   });
 
 program

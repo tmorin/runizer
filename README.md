@@ -40,6 +40,10 @@ claude mcp add --scope user runizer -- node <folder of runnizer>/dist/cli/main.j
 
 The assistant calls `start`, then `follow`, which replies when the work stops. **An assistant can answer a question and raise the limit of cost:** keep the approval of your harness on the tool `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). A time limit that you set on the calls of MCP (`MCP_TOOL_TIMEOUT`, or `timeout` of the server) cuts `follow`: the work goes on, and the assistant calls it again.
 
+## Follow it on a page
+
+`runizer dashboard`, typed in the folder of the project (`node <folder of runnizer>/dist/cli/main.js dashboard`), writes `.runizer/local/dashboard.html` and ends: whether you are awaited, what moves, each criterion with its proof, the runs. Open it in a browser. It does not change by itself: type the command again. It stays on your machine, never committed, until you or your assistant show it.
+
 ## To read
 
 - [The vision](docs/vision.html), one page, to be opened in a browser

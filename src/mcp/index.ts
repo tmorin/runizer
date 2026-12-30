@@ -13,6 +13,7 @@ the tool <name>. These differ:
   then call \`follow\`, which replies when the work stops. Do not call \`status\` again and again instead.
 - If the reply says that the tests are not known, \`status\` names them once found: look once, minutes later.
 - If \`follow\` is cut, the work goes on: call \`follow\` again, or \`status\` when the human asks.
+- \`dashboard\` is no tool: type it in the folder if you have a shell, otherwise tell the human to.
 - An answer is the human's alone, and so is a new limit of cost: call \`answer\` only with what they said.
 `;
 

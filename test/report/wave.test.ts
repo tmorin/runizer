@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Results, type Run, shortly, type Wave } from "../../src/domain/index.ts";
+import { type Results, type Run, shortly, stateOfCriterion, type Wave } from "../../src/domain/index.ts";
+import { sectionsOf } from "../../src/report/dashboard.ts";
 import { sourcesOf } from "../../src/report/documents.ts";
 import { pageOfWave } from "../../src/report/wave.ts";
 
@@ -69,7 +70,7 @@ const F = [{ id: "F1", status: "open", text: "a word", severity: "noted", place:
 const r01 = (more: object = {}): Run =>
   ({
     ...{ what: "run", state: "done", within: { run: "r01" }, checks: { K1: "yes", K2: "yes" }, reason: null },
-    ...{ full: false, committed: true, created, added: [] },
+    ...{ full: false, committed: true, created, added: [], question: null },
     ...more,
   }) as unknown as Run;
 const its = (more: object = {}): Results =>
@@ -113,7 +114,7 @@ test("CG-CA what has not been done, or seen, is not said to be", () => {
   });
   // Its needs were being done again.
   const said = page(given_up, { earlier: its() }, { state: "supervising" });
-  assert.match(said, /- C1, \*\*not looked at yet\*\*/);
+  assert.match(said, /- C1, \*\*not started\*\*/);
   assert.match(said, /given up: K1 not yet, K2 not answered\n/);
   assert.match(said, /- r01\. first(\n {2}- .*)*\n {2}- full\n/);
   assert.doesNotMatch(said, /its commit|in the runs done/);
@@ -122,6 +123,57 @@ test("CG-CA what has not been done, or seen, is not said to be", () => {
   ];
   const last = pageOfWave(lines as never, wave({ checks: { C1: "cannot-tell" } }), steps, []);
   assert.match(last, /at the end: the script saw no test at all, among/);
+});
+
+test("CG-CA each state of a criterion: the first that applies", () => {
+  const [C1, C2] = C as never as Parameters<typeof stateOfCriterion>[0][];
+  const of = (begun: Run[], more: object = {}, one = C1) =>
+    stateOfCriterion(
+      one as never,
+      wave({ runs: begun, state: "supervising", ...more }),
+      steps,
+      begun.map((run) => [run, its()] as const),
+    );
+  const under = (more: object = {}) => r01({ state: "running", checks: {}, ...more });
+  const r02 = r01({ within: { run: "r02" } });
+  assert.deepEqual(
+    [
+      of([], { checks: { C1: "yes" } }),
+      of([r01(), r02], { checks: { C1: "no" } }),
+      of([], { checks: { C1: "no" } }),
+      of([], { checks: { C1: "cannot-tell" } }),
+      of([r01({ state: "given-up" })], {}, C2),
+      of([under({ checks: { K1: "no" } })]),
+      of([under({ question: { closed: null } })]),
+      of([], { checks: { C1: "already-true" } }),
+      of([r01()]),
+      of([r01(), r02]),
+      of([r01()], {}, C2),
+    ],
+    [
+      ...["confirmed", "false", "not reached", "not observed", "no run", "seen false", "waiting"],
+      ...["not started", "under way", "seen true", "checks passed"],
+    ],
+  );
+});
+
+test("CG-95 the dashboard gives each criterion its runs and their proof, and the tasks of the run that moves", () => {
+  const moves = r01({ state: "running", phase: "code", task: { id: "T2" }, tasks: { T1: {} }, added: [] });
+  const planning = { statements: { T: ["T1", "T2", "T3"].map((id) => ({ id, text: id })) } };
+  const task = { kind: "state", of: "task", task: "T2", to: "running" };
+  const lines = [{ kind: "state", run: "r01" }, task, task];
+  const said = sectionsOf(wave({ runs: [moves], state: "supervising" }), lines as never, (state) =>
+    state.what === "wave" ? steps : its({ planning }),
+  );
+  const html = said.map((one) => one.html).join("");
+  assert.match(html, /<strong>under way<\/strong>: C1\. one\. To be seen by the test t › one\./);
+  assert.match(html, /r01, in code<ul><li>K1 yes, by the test one: it holds<\/li>/);
+  assert.match(html, /<li>r02, not started<\/li>/);
+  assert.match(html, /T1 passed\. T1.*T2 under way, asked 2 times\. T2.*T3 not begun/);
+  // The closing has answered, the wave is not over: its proof is there, as it is written.
+  const checked = { kind: "checked", check: "C1", answer: "yes", proof: "my_file.ts" };
+  const closing = sectionsOf(wave({ checks: { C1: "yes" } }), [checked] as never, () => steps);
+  assert.match(closing.map((one) => one.html).join(""), /<li>at the end: my_file\.ts<\/li>/);
 });
 
 test("a long command is cut on the pages, a short one is not", () => {

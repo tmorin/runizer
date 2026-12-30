@@ -56,7 +56,7 @@ Counted from the specifications, without rework: 4 to 5 launches for a light run
 | Can commands write straight into the journal while the work goes on, without that folder (P-9)? | yes: six writers at once, some killed, 3 rounds: every line said written is kept, in order; a line cut by a crash spoils only itself. Seen by the work in less than 1 ms. **Simpler: preferred** | `journal_writers.mjs` |
 | Can Runizer tell an assistant from a human at the terminal (CG-67)? | yes here: no terminal is attached to a command of the assistant. A convention, not a barrier | same |
 | Does the real Claude Code drive it by an MCP server (S-92)? | yes: connected, tools seen, `start` called (simulated model). **The work went on after Claude Code had ended** | `mcp.py`, `mcp_server.mjs` |
-| Can a dashboard follow the work without a dependency (S-93)? | yes: a change is on the screen in 0.2 s; another host and any writing are refused | `dashboard/` |
+| Can a dashboard follow the work without a dependency (S-93)? | yes: a change is on the screen in 0.2 s; another host and any writing are refused | `dashboard/`, removed since: there is no server (S-198) |
 
 **The assistant is woken** (Claude Code, cloud session, 2026-12-23): a command left in the background ended about 100 seconds later, after the turn of the assistant was over; the harness called the assistant again, without the human. The simulated work had failed to start (wrong arguments): the command ended by its limit of time, so only the waking is shown, not the whole chain from the work to the assistant. Not tried in a terminal, nor with OpenCode.
 

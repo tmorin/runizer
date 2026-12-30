@@ -25,6 +25,7 @@ import {
   TEST_ITEM,
   WAVES,
 } from "../domain/index.ts";
+import { pageOfDashboard } from "./dashboard.ts";
 import { answerLine } from "./message.ts";
 import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
 import { completePasses, notGreen, toSettle } from "./suites.ts";
@@ -73,6 +74,10 @@ function leftAlone({ foreign, foreign_count }: LineOf<"created">["repositories"]
   const more = foreign_count - 10;
   return shown(foreign.slice(0, 10).join(", ")) + (more > 0 ? `, and ${more} more` : "");
 }
+
+/** What is said of a line as it comes, if anything. */
+export const saidOf = (line: Line): string | null =>
+  line.kind === "created" ? willDo(line) : followed(line);
 
 /** One line of the journal for someone who follows, or nothing if it is of no use to them. */
 export function followed(line: Line): string | null {
@@ -227,6 +232,38 @@ export function ending(
         ];
   const lines = [...afterwards(run, every), ...toSettle(run)];
   return [...rows, ...lines, pushed].filter((row) => row !== "").join("\n") + heard + words(defect);
+}
+
+/** The lines of `start` that the page of the dashboard keeps. */
+const LAST_LINES = 30;
+type Seen = Parameters<typeof statusOf>[0] & {
+  /** The lock of this folder still holds it: it has not ended well. */
+  readonly locked: boolean;
+};
+
+/** The page of the dashboard, of the work of this folder or of its last one (CG-95). */
+export function dashboardOf(work: Seen, at: string): string {
+  const { lines, locked, works } = work;
+  const state = stateAfter(lines);
+  const ended = state !== null && !locked && isOver(state);
+  // What stays in `local/` is on the screen only (FM-09).
+  const where = (words: string, defect: string | null) =>
+    ended ? ending(state, lines, defect, words) : statusOf({ ...work, words, defect });
+  const clean = where("", null);
+  const more =
+    where(work.words, work.defect) === clean
+      ? ""
+      : "\n`runizer status` says more: what stays on this machine only.";
+  const said = lines.flatMap((one) => saidOf(one) ?? []);
+  const title = `${headOf(state, lines, works, locked)}: ${state?.created.title ?? work.id}`;
+  return pageOfDashboard(title, at, `${clean}${more}`, said.slice(-LAST_LINES), state, lines);
+}
+function headOf(state: State | null, lines: readonly Line[], works: boolean, locked: boolean): string {
+  if (works) return pausedBy(lines) ? "paused" : "works";
+  if (!state) return "stopped";
+  if (isOver(state) && (!locked || !leavesNothing(state, lines))) return "over";
+  if (isAsking(moving(state))) return "awaited";
+  return isPaused(lines) ? "paused" : "stopped";
 }
 
 /** A refusal shows all that is wrong, each with what to type (CG-B6). */

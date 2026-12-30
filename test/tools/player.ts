@@ -17,6 +17,7 @@ import {
   newlyRed,
   type Results,
   type Run,
+  resultsOf,
   type State,
   saidBy,
   sampleOf,
@@ -25,7 +26,6 @@ import {
   whyNotGreen,
 } from "../../src/domain/index.ts";
 import { everyPage } from "../../src/engine/end.ts";
-import { resultsOf } from "../../src/engine/work.ts";
 import { awaited, ending, followed } from "../../src/report/index.ts";
 import type { Answer } from "./false-claude.ts";
 import { exampleOf } from "./lines.ts";

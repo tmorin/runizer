@@ -39,7 +39,7 @@ The working process ends by itself when the work is over or stopped (CG-91). Whi
 flowchart LR
   human(["<b>Human</b>"])
   assistant["<b>Assistant</b><br/>in a harness"]
-  screen["<b>Dashboard</b><br/>in the browser"]
+  screen["<b>Dashboard</b><br/>a page in the browser"]
   runizer["<b>Runizer</b>"]
   agent["<b>Agents</b><br/>in a harness"]
   project["<b>Project</b><br/>git, files, tests"]
@@ -67,7 +67,7 @@ flowchart LR
 | 1 | human, assistant | the harness | words | — | Runizer goes on |
 | 2 | assistant, Runizer | a CLI command, or a tool of `runizer mcp` | a command or a query; an answer in text | the assistant, about a second; `start` lasts until there is something to say; by MCP it answers at once, and `follow` lasts (CG-94). Two callers at once: the first answer wins, the second is refused by name | the work goes on; `status` says where it is |
 | 3 | human, Runizer | a CLI command typed in a real terminal | the same commands and queries; and the answers that only they may give: a yes to what cannot be undone, to a weaker protection (CG-67) | the human, about a second | typed again |
-| 4 | Runizer, human | a page in the browser | waves, runs, tasks, rounds, questions; each criterion with its state, its run and its proof (S-110). Reads only | nobody | started again; nothing is lost |
+| 4 | Runizer, human | one HTML file, written when asked (`dashboard`, S-198) | waves, runs, tasks, rounds, questions; each criterion with its state, its run and its proof (S-110). Reads only | nobody | written again; nothing is lost |
 | 5 | Runizer, human | a shell command chosen by the human: mail, phone, sound (CG-6A) | which wave, why, where to answer | Runizer, 10 seconds at most | noted, nothing else changes |
 | 6 | Runizer, agent | the harness, launched without a conversation, through the adapter | what a launch receives, in files (CG-10); one result in JSON (CG-12); what it does meanwhile | Runizer, without being blocked: other launches go on | no result or a bad one: once more, then the loop stops (CG-15) |
 | 7 | Runizer, project | `git`, the shell command of the tests | restore points, commits, results of the tests | Runizer, with a limit of time | the state is found again from the journal and the disk |
@@ -158,7 +158,7 @@ sequenceDiagram
 
 ### Which run met which criterion?
 
-The screen of a wave in the dashboard, and `runizer trace` without a name (CG-CA, CG-CC), which has no version yet: until then the page of the wave says it (S-177). Here, during the wave:
+The page of `dashboard` and that of the wave say it (CG-CA); `runizer trace` without a name (CG-CC) comes later (S-177). Here, during the wave:
 
 | Criterion | State | Runs | Proof |
 | --- | --- | --- | --- |

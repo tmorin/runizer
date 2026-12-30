@@ -9,20 +9,22 @@ import {
   LOCAL,
   leavesNothing,
   moving,
+  notOurs,
   pausedBy,
   RESTORE,
   stateAfter,
+  WAVES,
 } from "../domain/index.ts";
-import { exists, lastWritten, names } from "../files/index.ts";
+import { exists, isNoFolder, lastWritten, names, write } from "../files/index.ts";
 import { Journal, lockOf, works } from "../journal/index.ts";
 import { now, sleep, stopwatch } from "../process/index.ts";
 
-import { lastWords, statusOf } from "../report/index.ts";
-import { asOutcome, type Followed, type Outcome, saidOf } from "./outcome.ts";
+import { dashboardOf, lastWords, saidOf, statusOf } from "../report/index.ts";
+import { asOutcome, type Followed, type Outcome } from "./outcome.ts";
 
-export { goesOn, lastWords, refused, whereIs } from "../report/index.ts";
+export { goesOn, lastWords, refused, saidOf, whereIs } from "../report/index.ts";
 export { HELP } from "./help.ts";
-export { asOutcome, failed, type Outcome, saidOf, told, toldAfter } from "./outcome.ts";
+export { asOutcome, failed, type Outcome, told, toldAfter } from "./outcome.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;
@@ -45,6 +47,34 @@ export function status(place: string): string {
   const { lines } = journal.read();
   const defect = journal.defect ?? null;
   return statusOf({ id: held.wave, lines, works: works(top, held), defect, words: journal.words });
+}
+
+/** Writes the page of the work of this folder, or of its last one, and says where (CG-95). */
+export function dashboard(place: string): string {
+  const work = workAt(place);
+  const top = work?.top ?? topAt(place);
+  const id = work?.held.wave ?? (top && lastWork(top));
+  if (!top || !id) return statusOf(null);
+  // As at `start`: nothing is written where a link leads (CG-05).
+  if ([".runizer", LOCAL].some((folder) => isNoFolder(join(top, folder)))) throw notOurs();
+  const journal = new Journal(top, id, now);
+  const { lines } = journal.read();
+  const seen = { id, lines, works: work !== null && works(top, work.held), locked: work !== null };
+  const path = join(top, LOCAL, "dashboard.html");
+  const said = { ...seen, defect: journal.defect ?? null, words: journal.words };
+  write(path, dashboardOf(said, now()));
+  return `The page of ${id}: ${path}\nIt does not change by itself: \`runizer dashboard\` writes it again.`;
+}
+const topAt = (place: string): string | null =>
+  exists(join(place, ".git")) ? place : dirname(place) === place ? null : topAt(dirname(place));
+/** When a work of this machine last went on. */
+const writtenAt = (top: string, id: string) => lastWritten(join(top, LOCAL, "waves", id, "next.json"));
+/** The last one, among those whose journal is there: another branch may not hold it. */
+function lastWork(top: string): string | undefined {
+  const there = names(join(top, LOCAL, "waves")).filter((id) =>
+    exists(join(top, WAVES, id, "journal.jsonl")),
+  );
+  return there.toSorted((one, other) => writtenAt(top, one).localeCompare(writtenAt(top, other))).at(-1);
 }
 
 /** Shows each line after `from` as it comes, until the working process is gone (CG-B1). At each look, look is called. */
@@ -86,9 +116,8 @@ const SIGN_EVERY_MS = 10 * 60_000;
 
 /** Another work has written here since: the end of this one is no longer that of this folder. */
 function followedBy(top: string, id: string): boolean {
-  const waves = join(top, LOCAL, "waves");
-  const written = (one: string) => lastWritten(join(waves, one, "next.json"));
-  return names(waves).some((one) => written(one) > written(id));
+  const mine = writtenAt(top, id);
+  return names(join(top, LOCAL, "waves")).some((one) => writtenAt(top, one) > mine);
 }
 
 /**

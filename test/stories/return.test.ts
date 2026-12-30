@@ -53,7 +53,8 @@ test("RN-51 CG-15 what a wrong form left stays, for the reader", (t) => {
 
 test("RN-51 CG-24 a test hidden in the folder of Runizer is said, as what git ignores is", (t) => {
   const project = new Project(t);
-  const hidden = ".runizer/local/hidden.test.js";
+  // Under the name of the page of the dashboard: that file is ours, not what is in a folder of its name.
+  const hidden = ".runizer/local/dashboard.html/hidden.test.js";
   project.agentsAnswer(
     { result: needs() },
     { result: work(), files: { ...FILES, [hidden]: "" }, unnamed: [hidden] },
@@ -62,7 +63,7 @@ test("RN-51 CG-24 a test hidden in the folder of Runizer is said, as what git ig
   project.runizer("start", "--run", "x");
   assert.match(
     project.launches()[2]?.brief ?? "",
-    /ignored by git, so never in the commit.*hidden\.test\.js/,
+    /ignored by git, so never in the commit.*dashboard\.html\/hidden\.test\.js/,
   );
 });
 

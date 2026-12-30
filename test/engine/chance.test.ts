@@ -7,10 +7,10 @@ import {
   judge,
   type Line,
   type LineOf,
+  resultsOf,
   type State,
   stateAfter,
 } from "../../src/domain/index.ts";
-import { resultsOf } from "../../src/engine/work.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
 import { needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";

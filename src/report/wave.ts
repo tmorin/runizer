@@ -7,7 +7,6 @@ import {
   linesOf,
   missing,
   type Named,
-  notMade,
   passOf,
   type Results,
   type Run,
@@ -16,6 +15,7 @@ import {
   type Statement,
   serving,
   shortly,
+  stateOfCriterion,
   type Wave,
   workOf,
 } from "../domain/index.ts";
@@ -169,9 +169,8 @@ function criterion(
   });
   const seen = "test" in one.see ? `the test ${code(one.see.test)}` : `reading ${code(one.see.read)}`;
   const answer = wave.checks[one.id];
-  const lost = answer === "no" && notMade(wave, all, one.id).length > 0;
   return [
-    `- ${one.id}, **${lost ? "not reached" : (SEEN[answer ?? ""] ?? (wave.state === "closed" ? "not observed" : "not looked at yet"))}**. ${told(one.text)}`,
+    `- ${one.id}, **${stateOfCriterion(one, wave, all, made)}**. ${told(one.text)}`,
     askedBy(one, all),
     `to be seen by ${seen}`,
     `before: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}`,
@@ -179,11 +178,6 @@ function criterion(
     ...(answer ? [`at the end: ${proofAtTheEnd(one, wave, lines)}`] : []),
   ].join("\n  - ");
 }
-const SEEN: Partial<Record<string, string>> = {
-  yes: "confirmed",
-  no: "false",
-  "cannot-tell": "not observed",
-};
 /** What the tests passed at the start said of a criterion. */
 const TODAY: Record<string, string> = {
   "already-true": "; **already true**, the script saw this test pass",
@@ -191,7 +185,12 @@ const TODAY: Record<string, string> = {
 };
 
 /** Seen by the script, or judged by an agent (CG-CA). */
-function proofAtTheEnd({ id }: Named, { checks, accepted, runs }: Wave, lines: readonly Line[]): string {
+export function proofAtTheEnd(
+  { id }: Named,
+  { checks, accepted, runs }: Wave,
+  lines: readonly Line[],
+  say = told,
+): string {
   const line = lines.findLast((one) => one.kind === "checked" && one.check === id);
   const proof = line?.kind === "checked" ? line.proof : "";
   if (proof.startsWith("test: ")) {
@@ -201,8 +200,8 @@ function proofAtTheEnd({ id }: Named, { checks, accepted, runs }: Wave, lines: r
     return `the script ${said}, among all the tests${when}`;
   }
   return proof.startsWith("read: ")
-    ? `judged by an agent (${accepted.observation?.launch}), and by the one that read it (${accepted["review-observation"]?.launch}), ${told(proof.replace("read: ", ""))}`
-    : told(proof);
+    ? `judged by an agent (${accepted.observation?.launch}), and by the one that read it (${accepted["review-observation"]?.launch}), ${say(proof.replace("read: ", ""))}`
+    : say(proof);
 }
 
 /** What rests on the word of an agent (CG-C2). Each criterion says it for itself. */

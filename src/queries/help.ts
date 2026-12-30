@@ -37,6 +37,9 @@ To stop everything:  runizer close     what is not finished is kept aside in git
 To go on, whatever stopped it:  runizer start     without a need
 Where it is, and what to type:  runizer status    it changes nothing
 
+To show it on a page:  runizer dashboard    writes one HTML file, and ends. Show that file to the
+human, or give them its path; type it again to bring it up to date.
+
 Lines to paste in the instruction file of your harness, if you want them (Runizer never does it):
   When I say "with runizer", read \`runizer --help\`, then start it with my own words, in the
   background. Tell me at once what it says it will do, and at the end what it says it did.

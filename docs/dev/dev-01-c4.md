@@ -47,9 +47,8 @@ flowchart TB
 flowchart TB
   caller["<b>Assistant or human</b>"]
   subgraph rz["Runizer, on the machine of the human (Linux)"]
-    door["<b>Command line</b><br/>start, status, answer, pause...<br/>start follows the work"]
+    door["<b>Command line</b><br/>start, status, answer, pause...<br/>start follows the work;<br/>dashboard writes one page"]
     mcp["<b>MCP server</b><br/>runizer mcp: same CLI commands,<br/>as long as the harness lives"]
-    dash["<b>Dashboard</b><br/>runizer dashboard: local web<br/>server, reads only"]
     work["<b>Working process</b><br/>apart from the harness; the only one<br/>that decides and acts"]
     local[("<b>.runizer/local/</b><br/>lock, set-up files,<br/>restore points, raw answers")]
     kept[("<b>Committed files</b><br/>settings, journals and<br/>pages, needs, knowledge")]
@@ -59,10 +58,7 @@ flowchart TB
 
   caller --> door
   caller --> mcp
-  caller --> dash
   mcp -->|"does the same as"| door
-  dash -->|"reads"| local
-  dash -->|"reads"| kept
   door -->|"reads"| kept
   door -->|"start: starts it"| work
   door -->|"adds what is asked,<br/>reads the outcome"| local
@@ -76,12 +72,12 @@ flowchart TB
   classDef store fill:#2f7d5b,stroke:#1f5a40,color:#fff
   classDef other fill:#6b6b6b,stroke:#4a4a4a,color:#fff
   class caller person
-  class door,mcp,dash,work run
+  class door,mcp,work run
   class local,kept,account store
   class agent other
 ```
 
-- **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server and the dashboard are doors, which may be closed at any time. No database. The working process ends when the work ends, is stopped or waits for an answer; it stays, asleep, while the harness is unavailable.
+- **`start` starts the working process apart, and follows it** (S-95, CG-B1, CG-B2). The work goes on if `start` is cut (tried, `../ana/ana-20261222-trials.md`). **The work depends on no server:** the MCP server is a door, which may be closed at any time. No database. The working process ends when the work ends, is stopped or waits for an answer; it stays, asleep, while the harness is unavailable.
 - **Only the working process writes in the journal.** How a command reaches it is in `dev-05-interfaces.md`, section 1. With a need there is no journal yet: refused, nothing is written (CG-21, WV-02).
 - **How the assistant knows that it is awaited:** `start` ends, and the harness tells the assistant (`dev-05-interfaces.md`, section 5).
 - **One lock per working folder, and one in each repository declared** (CG-06, CG-8D, S-97) say who works there. Tried: when several processes find the lock of a dead one, a simple file gave several winners, 12 times out of 40. Taking over is therefore done under a second file, created by one process only. Before a wave has a journal, it is what decides between two `start`.
@@ -95,10 +91,9 @@ flowchart TB
   subgraph doors["Doors"]
     cli["<b>cli</b>"]
     mcp["<b>mcp</b>"]
-    dash["<b>dashboard</b><br/>reads only"]
   end
   commands["<b>commands</b><br/>start, answer, pause, close..."]
-  queries["<b>queries</b><br/>status, trace, measures, screens"]
+  queries["<b>queries</b><br/>status, trace, measures, dashboard"]
   engine["<b>engine</b><br/>the working process"]
   subgraph acts["Pieces that act"]
     agents["<b>agents</b>"]
@@ -118,7 +113,6 @@ flowchart TB
   mcp --> commands
   cli --> queries
   mcp --> queries
-  dash --> queries
   commands -->|"adds what is asked"| journal
   commands -.->|"starts"| engine
   commands -->|"start follows"| queries
@@ -137,7 +131,7 @@ flowchart TB
   classDef piece fill:#1168bd,stroke:#0b4884,color:#fff
   classDef edge fill:#6b3fa0,stroke:#482a6d,color:#fff
   class domain,report pureC
-  class cli,mcp,dash,commands,queries,engine,agents,workspace,shell,knowledge,journal piece
+  class cli,mcp,commands,queries,engine,agents,workspace,shell,knowledge,journal piece
   class adapter edge
 ```
 
@@ -146,7 +140,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | May use |
 | --- | --- |
 | `cli` | `commands`, `queries`, `domain`; `mcp`, to serve it |
-| `mcp`, `dashboard` | `commands` (not `dashboard`), `queries`, `domain` |
+| `mcp` | `commands`, `queries`, `domain` |
 | `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine`, to stop it by a signal and for the clock |
 | `queries` | `domain`, `journal`, `report`, `settings`, `files`; `process`, for the clock |
 | `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock only |
@@ -166,9 +160,9 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
-| **cli**, **mcp**, **dashboard** | doors: names, help, exit codes; tools for an assistant (CG-94); screens (CG-95). They add no rule | yes |
+| **cli**, **mcp** | doors: names, help, exit codes; tools for an assistant (CG-94). They add no rule | yes |
 | **commands** | one per change that may be asked. Each one: is it possible (`accept`)? start the working process, or stop it (CG-B4). `start` then follows the work, as a query does. `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. How a work that moves is told is settled with them (0.5) | the working process; `confirm`, `remove`: one item |
-| **queries** | what only shows: journal, state, `report` | reads only |
+| **queries** | what only shows: journal, state, `report` | reads only, but the page of `dashboard` (CG-95) |
 | **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |
 | **report** | from a state to a page, a status, measures, a message | **no** |

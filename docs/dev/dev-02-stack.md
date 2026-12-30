@@ -21,7 +21,7 @@ Rule of choice: LTS first (S-94, DP-07); what the platform provides first; a dep
 | Settings | **`yaml` 2.9** | loses no key; needs no other package | a reader of our own |
 | Forms of data | **`zod` 4.6** | one description gives the type, the check and the JSON Schema that a harness asks for; needs no other package | checks written by hand: three descriptions of the same thing, which end up differing |
 | MCP server | **`@modelcontextprotocol/server` 2.6** | the official kit; brings two more packages, and `zod`, already there: three packages, 14 MB on the disk. Tried with Claude Code | version 1 of the kit (95 packages); a protocol written by hand |
-| Dashboard | **`node:http`, one page without a framework** | tried: three screens, live, no dependency (`spikes/trials/dashboard/`) | React and others, Express |
+| Dashboard | **One HTML file made by the program, without a script** (S-198) | no server: it serves from a session in the cloud and on a machine, with less to maintain | a local server (`node:http`), a framework |
 | Storage | **text files** (JSON lines, Markdown, YAML) | readable without Runizer | SQLite |
 | Git | **the `git` command** | what the human has, with their set-up | libraries that write git again |
 

@@ -83,7 +83,8 @@ async function hiddenEdits(top: string, followed: readonly Followed[]): Promise<
   return edits;
 }
 
-/** What Runizer writes there while an agent works. Anything else is of nobody: a test could hide in it. */
+/** What Runizer writes there while an agent works. But for it and the page of the dashboard,
+ * what is there is of nobody: a test could hide in it. */
 const OURS = [WAVES, ...["waves", "restore", "try", "lock", "set-up.json"].map((name) => `${LOCAL}/${name}`)];
 
 /** The files written after this time that the restore point does not hold (CG-85). */
@@ -98,6 +99,8 @@ export async function unseenSince(top: string, time: string, point: Point): Prom
   const known = new Set(await namesIn(top, point));
   const recent = (await unknownTo(top)).filter(
     (path) =>
+      // The page is one file: nothing under its name is ours.
+      path !== `${LOCAL}/dashboard.html` &&
       !OURS.some((one) => path === one || path.startsWith(`${one}/`)) &&
       (hidden.has(path) || !known.has(path)) &&
       changedAfter(join(top, path), time),

@@ -18,10 +18,10 @@ const uses = usesAllowed();
 const one = (path: string, text: string) => faults(path, text, uses);
 
 test("DR-04 the table of the pieces is read whole", () => {
-  assert.equal(uses.size, 17);
+  assert.equal(uses.size, 16);
   assert.deepEqual([...(uses.get("report") ?? [])], ["domain"]);
   assert.ok(uses.get("engine")?.has("shell"));
-  assert.ok(!uses.get("dashboard")?.has("commands"));
+  assert.ok(!uses.get("mcp")?.has("engine"));
   assert.deepEqual([...(uses.get("commands") ?? [])].sort(), [
     "domain",
     "journal",

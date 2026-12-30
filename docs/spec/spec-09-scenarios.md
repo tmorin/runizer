@@ -231,7 +231,7 @@ The human uses OpenCode, with `runizer mcp`. OpenCode launches the agents too.
 | # | What happens | Rules |
 | --- | --- | --- |
 | 1 | The assistant calls `start`: the answer comes at once, with what will be done. The work goes on by itself | CG-94, CG-B7 |
-| 2 | The human follows on `runizer dashboard`: runs, tasks, criteria and their proof. It only reads | CG-95 |
+| 2 | The human looks at the page of `runizer dashboard`: runs, tasks, criteria and their proof. It only reads | CG-95 |
 | 3 | An agent returns its JSON between two lines of three backquotes: read. Another adds a sentence around it: no result, once more | HA-21, CG-15 |
 | 4 | The rules of the human ask before a command: nobody can answer, the launch ends there without a result: the human is asked at once, with the right missing | spec-08 §1, CG-B9 |
 | 5 | The model is busy and says nothing: after 30 minutes, paused as `unavailable`, tried again later | spec-08 §2, CG-92 |
