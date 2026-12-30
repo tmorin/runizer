@@ -1,7 +1,7 @@
 ---
 id: PLAN-0.6
 type: plan
-status: draft
+status: accepted
 concern: What is the least that lets the harness of the human drive Runizer by MCP, and hear from it?
 ---
 
@@ -86,9 +86,6 @@ The small shop, one need by `start` with `run`, and a limit of 0.50 $, so that a
 
 The trial is good, and the checks are green with Node 24 and 26. **Its proof changes in the roadmap:** a run (SC-02) and a question driven by MCP, not a wave (SC-03): a wave passes by the same tools and costs several times more. The first real wave of the operator will show it.
 
-## 7. For the operator to decide
+## 7. What the operator decided
 
-| # | Choice | Advised | Otherwise |
-| --- | --- | --- | --- |
-| 1 | The tool `follow` (completes S-95: no such wait exists) | yes | `status` only: nothing wakes the assistant |
-| 2 | The proof on a run | yes | a whole wave: more money, the same tools |
+Accepted as written (S-197): the tool `follow`, which completes S-95, and the proof on a run.
