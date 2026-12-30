@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { answer, close, type Outcome, pause, start } from "../commands/index.ts";
+import { answer, askedFor, close, pause, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
-import { awaited, ending, followed, paused, refused, status, stopped, willDo } from "../queries/index.ts";
+import { type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
 import { HELP } from "./help.ts";
 
 /** Spec-06, section 7. */
@@ -26,14 +26,10 @@ program
   .option("--title <title>", "a short name for this work")
   .option("--cost <dollars>", "a limit of cost, or a tighter one than that of the settings")
   .action(async (need: string | undefined, options: { run?: true; title?: string; cost?: string }) => {
-    const { run } = options;
-    const title = options.title ?? null;
-    const cost = options.cost === undefined ? null : Number(options.cost);
-    if (need === undefined && (run || title !== null || cost !== null))
-      program.error("error: --run, --title and --cost go with a need", { exitCode: EXIT.refused });
-    if (cost !== null && !(cost > 0 && Number.isFinite(cost)))
-      program.error("error: --cost is a number of dollars above 0", { exitCode: EXIT.refused });
-    const asked = need === undefined ? null : ({ what: run ? "run" : "wave", need, title, cost } as const);
+    const cost = options.cost === undefined ? undefined : Number(options.cost);
+    const read = askedFor(need, { ...options, cost });
+    if ("wrong" in read) return program.error(`error: ${read.wrong}`, { exitCode: EXIT.refused });
+    const { asked } = read;
     end(await start({ place: process.cwd(), asked, answer: null, close: null }, show, say));
   });
 
@@ -68,12 +64,7 @@ program
   });
 
 function end(outcome: Outcome): void {
-  if (outcome.outcome === "refused") say(refused(outcome.id, outcome.problems));
-  else if (outcome.outcome === "ended")
-    say(ending(outcome.state, outcome.lines, outcome.defect, outcome.words, outcome.pushed));
-  else if (outcome.outcome === "question") say(awaited(outcome.state, outcome.lines));
-  else if (outcome.outcome === "paused") say(paused(outcome.state, outcome.lines, outcome.words));
-  else say(stopped(outcome.state, outcome.defect));
+  say(told(outcome));
   if ("defect" in outcome && outcome.defect !== null) process.exitCode = EXIT.defect;
   else
     process.exitCode =
@@ -81,7 +72,7 @@ function end(outcome: Outcome): void {
 }
 
 function show(line: Line): void {
-  const text = line.kind === "created" ? willDo(line) : followed(line);
+  const text = saidOf(line);
   if (text !== null) say(text);
 }
 

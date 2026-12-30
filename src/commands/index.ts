@@ -1,17 +1,16 @@
 // What may be asked of Runizer (DR-0B).
 import {
   type Given,
+  type Held,
   isAsking,
   type Line,
   moving,
-  type Problem,
   readAnswered,
-  type State,
   stateAfter,
 } from "../domain/index.ts";
 import { Journal, works } from "../journal/index.ts";
 import { askToPause, isAlive, isInside, isTyped, now, startApart } from "../process/index.ts";
-import { type Followed, follow, goesOn, lastWords, whereIs, workAt } from "../queries/index.ts";
+import { type Followed, follow, goesOn, lastWords, type Outcome, whereIs, workAt } from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
 const ENGINE = new URL(
@@ -19,34 +18,41 @@ const ENGINE = new URL(
   import.meta.url,
 );
 
-/** How a `start` ends (CG-B1). */
-export type Outcome =
-  | { readonly outcome: "refused"; readonly id: string; readonly problems: readonly Problem[] }
-  /** `defect`: the work is over, but its page could not be written (DR-08). */
-  | {
-      readonly outcome: "ended";
-      readonly state: State;
-      readonly lines: readonly Line[];
-      readonly defect: string | null;
-      readonly words: string;
-      readonly pushed: string;
-    }
-  | { readonly outcome: "question"; readonly state: State; readonly lines: readonly Line[] }
-  | {
-      readonly outcome: "paused";
-      readonly state: State;
-      readonly lines: readonly Line[];
-      readonly words: string;
-    }
-  /** The work stopped before its end: `defect`, if it could say why. */
-  | { readonly outcome: "stopped"; readonly state: State | null; readonly defect: string | null };
+/** A new work, as a door was asked for it, or what is wrong in that. Without a need, none. */
+export function askedFor(
+  need: string | undefined,
+  {
+    run,
+    title,
+    cost,
+  }: {
+    readonly run?: boolean | undefined;
+    readonly title?: string | undefined;
+    readonly cost?: number | undefined;
+  },
+): { readonly asked: Given["asked"] } | { readonly wrong: string } {
+  if (need === undefined && (run || title !== undefined || cost !== undefined))
+    return { wrong: "--run, --title and --cost go with a need" };
+  if (cost !== undefined && !(cost > 0 && Number.isFinite(cost)))
+    return { wrong: "--cost is a number of dollars above 0" };
+  if (need === undefined) return { asked: null };
+  return { asked: { what: run ? "run" : "wave", need, title: title ?? null, cost: cost ?? null } };
+}
 
-/** Starts a work, or goes on with the one that is there, with the answer that it waited for if there is one, then follows it until nothing works any more. The work itself is apart (CG-B2). */
-export async function start(
-  given: Given,
-  show: (line: Line) => void,
-  say: (text: string) => void,
-): Promise<Outcome> {
+/** A working process that has taken what was given, and works. */
+interface Began {
+  readonly outcome: "began";
+  readonly top: string;
+  readonly held: Held;
+  readonly journal: Journal;
+  /** The number of the last line written before it. */
+  readonly from: number;
+  /** What is said of a work that was there already. */
+  readonly goes_on: string | null;
+}
+
+/** Starts a work, or goes on with the one that is there, with the answer that it waited for if there is one. The work itself is apart (CG-B2). */
+async function begin(given: Given): Promise<Began | Outcome> {
   const inside = fromInside(given.place);
   if (inside) return inside;
   const apart = await startApart(ENGINE, given.place, JSON.stringify(given));
@@ -54,45 +60,72 @@ export async function start(
   const said = readAnswered(apart.answer);
   if (said.outcome === "refused") return said;
   if (said.outcome === "defect") return { outcome: "stopped", state: null, defect: said.text };
-  const journal = new Journal(said.top, said.held.wave, now);
-  if (!given.asked) {
-    const before = journal.read().lines.filter((one) => one.n <= said.from);
-    const state = stateAfter(before);
-    const waits = state && isAsking(moving(state)) && !given.answer;
-    if (!waits)
-      say(said.goes_on ? goesOn(said.held.wave, before) : `${said.held.wave} works: followed here.`);
-  }
+  const { top, held, from } = said;
+  const journal = new Journal(top, held.wave, now);
+  return { outcome: "began", top, held, journal, from, goes_on: goingOn(given, journal, said) };
+}
+
+function goingOn(given: Given, journal: Journal, said: { from: number; goes_on: boolean; held: Held }) {
+  if (given.asked) return null;
+  const before = journal.read().lines.filter((one) => one.n <= said.from);
+  const state = stateAfter(before);
+  if (state && isAsking(moving(state)) && !given.answer) return null;
+  return said.goes_on ? goesOn(said.held.wave, before) : `${said.held.wave} works: followed here.`;
+}
+
+/** Begins, then follows until nothing works any more. */
+export async function start(
+  given: Given,
+  show: (line: Line) => void,
+  say: (text: string) => void,
+): Promise<Outcome> {
+  const began = await begin(given);
+  if (began.outcome !== "began") return began;
+  const { top, held, journal, from, goes_on } = began;
+  if (goes_on !== null) say(goes_on);
   const tell = (line: Line) => {
     show(line);
     // Nobody types anything: these words are all that says how long it may last (CG-92).
     if (line.kind === "paused" && line.reason === "harness-unavailable") say(lastWords(journal.words).trim());
   };
-  return asOutcome(journal, await follow(said.top, journal, said.held, said.from, tell));
+  return asOutcome(journal, await follow(top, journal, held, from, tell));
 }
 
-/** Gives the answer to the program that goes on with the work (CG-64, CG-B4). */
-export const answer = (
-  place: string,
-  given: Omit<NonNullable<Given["answer"]>, "by">,
-  show: (line: Line) => void,
-  say: (text: string) => void,
-): Promise<Outcome> =>
-  start({ place, asked: null, close: null, answer: { ...given, by: came() } }, show, say);
+/** An answer, as it is given to the program that goes on with the work (CG-64, CG-B4). */
+const answering = (place: string, given: Omit<NonNullable<Given["answer"]>, "by">): Given => ({
+  place,
+  asked: null,
+  close: null,
+  answer: { ...given, by: came() },
+});
 const came = () => (isTyped() ? "typed" : "passed-on");
 
-/** Closes the work: what moves is stopped first, then what is not finished is put aside (CG-B4, WV-13). */
-export async function close(
-  place: string,
-  show: (line: Line) => void,
-  say: (text: string) => void,
-): Promise<Outcome> {
+/** What moves is stopped first: then a program may close (CG-B4, WV-13). */
+async function closing(place: string): Promise<Given | Outcome> {
   const work = workAt(place);
   if (!work) return no("CG-B4", "Nothing to close in this folder", 'runizer start "<what you need>"');
   if (works(work.top, work.held)) {
     const paused = await pause(place);
     if (paused.outcome === "refused") return paused;
   }
-  return start({ place, asked: null, answer: null, close: came() }, show, say);
+  return { place, asked: null, answer: null, close: came() };
+}
+
+export const answer = (
+  place: string,
+  given: Omit<NonNullable<Given["answer"]>, "by">,
+  show: (line: Line) => void,
+  say: (text: string) => void,
+): Promise<Outcome> => start(answering(place, given), show, say);
+
+/** Closes the work: what is not finished is put aside. */
+export async function close(
+  place: string,
+  show: (line: Line) => void,
+  say: (text: string) => void,
+): Promise<Outcome> {
+  const given = await closing(place);
+  return "outcome" in given ? given : start(given, show, say);
 }
 
 function asOutcome(journal: Journal, { state, lines, how }: Followed): Outcome {

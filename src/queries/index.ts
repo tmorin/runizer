@@ -18,18 +18,8 @@ import { now, sleep } from "../process/index.ts";
 
 import { statusOf } from "../report/index.ts";
 
-export {
-  awaited,
-  ending,
-  followed,
-  goesOn,
-  lastWords,
-  paused,
-  refused,
-  stopped,
-  whereIs,
-  willDo,
-} from "../report/index.ts";
+export { goesOn, lastWords, refused, whereIs } from "../report/index.ts";
+export { type Outcome, saidOf, told } from "./outcome.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;
