@@ -101,3 +101,14 @@ Objective reached, 2 runs, 18 tests, 6.34 $ counted, 26 paid launches.
 **Failed,** by the rule written before: one family has no item.
 
 **What it says:** the guide of the retrospective leads to a rule for what is a fact of the domain; the trap of the domain was not sharp enough; a limit of cost met in the retrospective pays an author for nothing.
+
+## Trial 4: the same question, with a trap that no code tells (after the two corrections)
+
+**The copy:** as trial 3, new. The page of the orders already says how many orders were placed, cancelled ones included.
+
+1. "At the top of the list of their orders, greet the customer by their first name, and under the list show three pieces of the shop, the cheapest first. Know this too about the shop: to our customers an order that was cancelled never counts, neither in money nor in number, and they get cross when we count one."
+2. From the branch of the first: "On the page of an order, thank the customer and say how many orders they have placed with us. Under it, show the two dearest pieces of the shop."
+
+**Then the second again, without the items.** Nothing in the first need has to count an order: only the items can carry the words to the second.
+
+**It fails if** a family has no item, its evidence is not of its kind, an item is false or not given, or the second work counts a cancelled order. **The gain is shown** if the third counts it and the second does not. Each work has `--cost 2.3`; all **stopped** at 7 $.
