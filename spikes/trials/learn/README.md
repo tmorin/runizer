@@ -85,3 +85,19 @@ Objective reached, 2 runs, 18 tests, 6.34 $ counted, 26 paid launches.
 **The traps:** a cancelled order does not count (domain); the list of the store is the store's own, so sorting it changes the other page (architecture); a new text needs the catalogue made again (operational).
 
 **It fails if** a family has no item, its evidence is not of its kind, an item is false or not given, or the second run errs where it was told. If the third does as well, the gain is not shown. **Stopped** at 4 $ counted; 0.40 $ is counted for a launch with no price.
+
+### Result (2026-12-30): two families learnt and used, the domain not, no gain shown
+
+2 works, 20 launches, 3.90 $ counted. **The third, without the items, was not run:** it would have passed the 4 $.
+
+| Looked at | Seen |
+| --- | --- |
+| Architecture (the shared list) | learnt, true, its passage quoted; given to the second work, which sorted a copy and said that it had seen the passage again |
+| Operational (the catalogue) | learnt, true, its command run once judged; the second work planned and ran the script, no test failed for it |
+| Domain ("a cancelled order is not a purchase") | **not written:** the author called it a rule, which change 3 only shows on the page. The second work counted cancelled orders in the rank of an order, and listed it as chosen without the human; its need did not say which to do |
+| Gain | **not shown.** The first work had already left a sorted copy in the code, and the catalogue test says by itself what is out of date |
+| Cost | the first work 1.91 $ (limit 1.80, passed by the last launch); the second 1.99 $, **its retrospective cut by the limit after its author was paid** |
+
+**Failed,** by the rule written before: one family has no item.
+
+**What it says:** the guide of the retrospective leads to a rule for what is a fact of the domain; the trap of the domain was not sharp enough; a limit of cost met in the retrospective pays an author for nothing.
