@@ -33,7 +33,11 @@ test("WP-14 CG-94 CG-B7 by MCP: start replies at once, follow tells the question
   assert.match(started, /^Run \S+\n {2}harness[\s\S]*cost {8}no limit[\s\S]*call `follow`/);
   assert.match(await mcp.call("follow"), /waits for an answer[\s\S]*q-1: How many decimals\?/);
   assert.match(await mcp.call("answer", { question: "q-1", option: "a" }), /q-1 is answered: a/);
-  assert.match(await mcp.call("follow"), /Done\.\nOne commit/);
+  // Nobody read the lines on the way: what changed and what the tests gave are said before the end.
+  assert.match(
+    await mcp.call("follow"),
+    /files changed: src\/total\.js[\s\S]*P\d+: 3 passed, 0 failed[\s\S]*Done\.\nOne commit/,
+  );
   // Over, it has freed the folder: its end is still told.
   assert.equal(project.held(), null);
   assert.match(await mcp.call("follow"), /Done\.\nOne commit/);
@@ -81,7 +85,12 @@ test("follow ends when its call is cancelled, and a call that waits gives a sign
   const waits = mcp.begin("follow");
   // Both are under way once this is replied to.
   await mcp.call("status");
+  // A sign sent before the cancellation arrived is not wrong: only what comes now tells.
+  const before = mcp.signs.length;
   release();
   await waits.reply;
-  assert.deepEqual([...new Set(mcp.signs.map((one) => one.progressToken))], [`follow-${waits.id}`]);
+  assert.deepEqual(
+    [...new Set(mcp.signs.slice(before).map((one) => one.progressToken))],
+    [`follow-${waits.id}`],
+  );
 });

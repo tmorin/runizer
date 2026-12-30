@@ -56,11 +56,13 @@ export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =
     )
     .join("");
 
+/** The names of the passes of all the tests. */
+export const completePasses = (lines: readonly Line[]): string[] =>
+  lines.flatMap((one) => (one.kind === "tests-started" && one.scope === "complete" ? [one.tests] : []));
+
 /** The complete passes that proved something: all of them, or those of this run. */
 function goodPasses(lines: readonly Line[], run?: Run) {
-  const complete = lines.flatMap((one) =>
-    one.kind === "tests-started" && one.scope === "complete" ? [one.tests] : [],
-  );
+  const complete = completePasses(lines);
   const own = run && linesOf(lines, run);
   return lines.flatMap((one) =>
     one.kind === "tests-ended" &&

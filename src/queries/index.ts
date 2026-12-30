@@ -22,7 +22,7 @@ import { asOutcome, type Followed, type Outcome, saidOf } from "./outcome.ts";
 
 export { goesOn, lastWords, refused, whereIs } from "../report/index.ts";
 export { HELP } from "./help.ts";
-export { asOutcome, failed, type Outcome, saidOf, told } from "./outcome.ts";
+export { asOutcome, failed, type Outcome, saidOf, told, toldAfter } from "./outcome.ts";
 
 /** How long a new line may wait before it is seen. */
 const LOOK_EVERY_MS = 100;

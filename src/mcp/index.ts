@@ -4,7 +4,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { answering, askedFor, type Began, begin, closing, pause } from "../commands/index.ts";
 import { type Given, Refusal, VERSION } from "../domain/index.ts";
-import { awaitStop, failed, HELP, type Outcome, saidOf, status, told } from "../queries/index.ts";
+import { awaitStop, failed, HELP, type Outcome, saidOf, status, told, toldAfter } from "../queries/index.ts";
 
 /** Said before the text of `--help`: what differs with tools. A harness cuts what is longer than 4096 characters. */
 const BY_TOOLS = `Runizer by tools. What follows is its help for the command line: each \`runizer <name>\` in it is
@@ -86,7 +86,7 @@ export function serve(place: string): void {
           mcpReq.notify({ method: "notifications/progress", params }).catch(() => undefined);
         };
         const stop = await awaitStop(place, last, sign, () => mcpReq.signal.aborted);
-        return typeof stop === "string" ? text(stop) : reply(stop);
+        return typeof stop === "string" ? text(stop) : text(toldAfter(stop), failed(stop));
       },
     );
     tool(

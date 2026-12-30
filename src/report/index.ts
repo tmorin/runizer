@@ -27,7 +27,7 @@ import {
 } from "../domain/index.ts";
 import { answerLine } from "./message.ts";
 import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
-import { notGreen, toSettle } from "./suites.ts";
+import { completePasses, notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
@@ -105,7 +105,7 @@ function sayContent(line: LineContent): string | null {
     case "tests-started":
       return `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
     case "tests-ended":
-      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}${notGreen(line)}`;
+      return `  ${line.tests}: ${line.passed} passed, ${line.failed} failed, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
     case "checked":
       return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
     case "accepted":
@@ -117,6 +117,26 @@ function sayContent(line: LineContent): string | null {
     default:
       return null;
   }
+}
+/** A harness keeps out of the conversation a reply that is too long: a long work has hundreds of such lines. */
+const SAID_AGAIN = 20;
+/** The lines of `followed` that say what changed and what the tests and checks gave, each run of a wave named: its
+ * checks start at K1 again. "not yet" is left out, as it is answered again after the work. */
+export function saidAgain(lines: readonly Line[]): string[] {
+  const all = new Set(completePasses(lines));
+  const rows = lines
+    .filter(
+      (one) =>
+        (one.kind === "state" && one.run) ||
+        one.kind === "changed" ||
+        (one.kind === "checked" && one.answer !== "not-yet") ||
+        (one.kind === "tests-ended" && all.has(one.tests)),
+    )
+    .flatMap((one) => followed(one) ?? []);
+  const left = rows.length - SAID_AGAIN;
+  return left > 0
+    ? [`${left} earlier lines of changes, tests and checks are left out.`, ...rows.slice(left)]
+    : rows;
 }
 const under = (rows: readonly string[]): string => rows.map((one) => `\n  ${shown(one)}`).join("");
 const waits = ({ reason }: LineOf<"paused">): string =>

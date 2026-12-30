@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Line, LineOf } from "../../src/domain/index.ts";
+import { saidAgain } from "../../src/report/index.ts";
 import { figures } from "../../src/report/page.ts";
 import { slowestSaid, timeSaid } from "../../src/report/suites.ts";
 
@@ -58,4 +59,41 @@ test("CG-AH the slowest tests are those of the last good complete pass, on a wav
   assert.equal(slowestSaid(lines), "Slowest tests: `last`, 12 s.");
   assert.equal(slowestSaid(lines, undefined, "P1"), "Slowest tests: `kept`, 12 s.");
   assert.equal(slowestSaid([{ kind: "tests-ended", tests: "P1", problem: null } as Line]), null);
+});
+
+test("CG-94 of a long work, only the last lines are said again, and no pass that only tries a test", () => {
+  const at = "2026-12-22T10:00:00.000Z";
+  const check = (n: number) =>
+    ({ at, kind: "checked", check: `K${n}`, answer: "yes", proof: "read" }) as Line;
+  const sample = [
+    { kind: "tests-started", tests: "P1", scope: "sample" } as Line,
+    { at, kind: "tests-ended", tests: "P1", duration_ms: 1000, passed: 1, failed: 0 } as Line,
+  ];
+  const run = {
+    at,
+    kind: "state",
+    of: "wave",
+    from: "supervising",
+    to: "running",
+    run: "R2",
+    phase: "code",
+    why: "next",
+  } as Line;
+  const early = { at, kind: "checked", check: "K0", answer: "not-yet", proof: "read" } as Line;
+  const broke = { at, kind: "tests-ended", tests: "P2", duration_ms: 1000, passed: 0, failed: 0 } as Line;
+  const whole = { kind: "tests-started", tests: "P2", scope: "complete" } as Line;
+  const checks = Array.from({ length: 21 }, (_, n) => check(n));
+  const said = saidAgain([
+    ...sample,
+    early,
+    ...checks,
+    run,
+    whole,
+    { ...broke, problem: "no report" } as Line,
+  ]);
+  assert.equal(said.length, 21);
+  assert.match(
+    said.join("\n"),
+    /^3 earlier lines[\s\S]*R2 begins[^\n]*\n[^\n]*P2: 0 passed[^\n]*\n\s+no report$/,
+  );
 });
