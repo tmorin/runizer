@@ -132,6 +132,15 @@ test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neit
     [/lower case/, move("domain/a", "domain/../../c")],
     [/kind that the operational asks/, move("domain/a", "operational/a")],
     [/test command/, move("domain/a", "operational/test-command")],
+    // A document that the work made proves nothing of the domain, whatever its name is (KN-12).
+    [
+      /kind that the domain asks/,
+      move("architecture/made", "domain/made"),
+      {
+        shelf: [...shelf, item("architecture/made", { sources: [{ resource: "document:made.md" }] })],
+        allowed: new Set(["architecture/made"]),
+      },
+    ],
     [/not shorter/, { id: "P1", do: "shorten", item: "domain/a", text: "a longer line", why: "w" }],
     [
       /the human's/,

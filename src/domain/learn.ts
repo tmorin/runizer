@@ -140,9 +140,7 @@ function evidence(family: string, all: z.infer<typeof sources>, world: World): s
         return `${command} did not say these words the last time: ${output}`;
     } else return `${resource}: resource: human, human:<question>, repo:, document: or command:`;
   }
-  const said = all.some(({ resource }) =>
-    proves(family, resource, (document) => DOCUMENT.test(document) && world.since_start.has(document)),
-  );
+  const said = all.some(({ resource }) => proves(family, resource, world));
   return said
     ? null
     : {
@@ -154,11 +152,14 @@ function evidence(family: string, all: z.infer<typeof sources>, world: World): s
 }
 
 /** Whether a source of this name is evidence of the kind that the family asks (spec-04, section 3). */
-function proves(family: string, resource: string, isDocument: (path: string) => boolean): boolean {
+function proves(family: string, resource: string, world: World): boolean {
   if (family === "operational") return resource.startsWith("command:");
   const path = fileOf(resource);
   if (family === "architecture") return path !== undefined;
-  return resource.startsWith("human") || isDocument(inside(path ?? "") ?? "");
+  if (resource.startsWith("human")) return true;
+  // A document only as the starting commit holds it: another may be the word of an agent (KN-12).
+  const document = inside(path ?? "") ?? "";
+  return DOCUMENT.test(document) && !document.startsWith(`${KNOWLEDGE}/`) && world.since_start.has(document);
 }
 
 const familyOf = (id: string) => id.split("/")[0] ?? "";
@@ -237,7 +238,7 @@ function refusedOrder(
   if (one.do === "shorten")
     return one.text.trim().length < (items[0]?.text.length ?? 0) ? null : "the new text is not shorter";
   if (one.do === "move") return refusedMove(one.to, items[0] as Shelved, world);
-  return refusedMerge(one, items);
+  return refusedMerge(one, items, world);
 }
 
 /** An item that links to what goes away is written too, to correct the link (KN-04): it must be one that may be. */
@@ -260,17 +261,27 @@ function refusedMove(to: string, item: Shelved, world: World): string | null {
   if (!ITEM_ID.test(to)) return `${to}: <family>/<a-name>, in lower case with hyphens`;
   if (world.shelf.some((other) => other.id === to) || world.headless.includes(to))
     return `${to} is there already`;
-  const stays = familyOf(to) === familyOf(item.id);
-  return stays ||
-    item.sources.some(({ resource }) =>
-      proves(familyOf(to), resource, () => resource.startsWith("document:")),
-    )
-    ? null
-    : `its evidence is not of the kind that the ${familyOf(to)} asks`;
+  return familyOf(to) === familyOf(item.id) ? null : unfit(familyOf(to), [item], world);
+}
+
+/** What is taken into another family rests there as if it were written there: its words seen again (KN-12). */
+function unfit(family: string, items: readonly Shelved[], world: World): string | null {
+  const rests = items
+    .flatMap((item) => item.sources)
+    .some(({ resource, "x-runizer-quote": quote = "" }) => {
+      const file = fileOf(resource);
+      if (!proves(family, resource, world)) return false;
+      return !file || (!!flat(quote) && flat(world.textOf(file) ?? "").includes(flat(quote)));
+    });
+  return rests ? null : `its evidence is not of the kind that the ${family} asks`;
 }
 
 /** What only the human removes is never taken into another one; a confirmation is never lost by it (KN-33). */
-function refusedMerge(one: Extract<Operation, { do: "merge" }>, items: readonly Shelved[]): string | null {
+function refusedMerge(
+  one: Extract<Operation, { do: "merge" }>,
+  items: readonly Shelved[],
+  world: World,
+): string | null {
   if (new Set(one.items).size < one.items.length || !one.items.includes(one.into))
     return "items: each once, and `into` is one of them";
   if (new Set(items.map((item) => item.type)).size > 1) return "they are not of the same type";
@@ -278,6 +289,9 @@ function refusedMerge(one: Extract<Operation, { do: "merge" }>, items: readonly 
     return "one is marked keep: only the human removes it; it is the one that stays";
   if (items.some(confirmed) && !items.every(confirmed))
     return "the human confirmed one and not all: its confirmation would be lost (KN-33)";
+  const from = items.some((item) => familyOf(item.id) !== familyOf(one.into));
+  const wrong = from ? unfit(familyOf(one.into), items, world) : null;
+  if (wrong) return wrong;
   return linesOfText(one.text) > MOST.lines ? TOO_LONG : null;
 }
 

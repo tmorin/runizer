@@ -210,10 +210,16 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
                   description: one.description,
                 }
               : {}),
-            sources: before["sources"] ?? written(one.sources),
+            // With the evidence seen again, which was judged: what was there stays.
+            sources: joined(written(one.sources), before["sources"]),
             verified,
           };
   return fileText(header, one.do === "check" ? textIn(unix(old)) : one.text.trim());
+}
+
+function joined(seen: readonly object[], there: unknown): unknown[] {
+  const all: unknown[] = [...seen, ...(Array.isArray(there) ? there : [])];
+  return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()];
 }
 
 const textIn = (file: string) => file.replace(ITEM, "").trim().replace(/\r/g, "");
