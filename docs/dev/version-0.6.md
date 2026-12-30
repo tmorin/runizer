@@ -87,4 +87,4 @@ By default, the specification stands. One requirement and one guide only, correc
 
 **Made with change 1, accepted (S-201):** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given). **With the fixes of change 3 (S-202):** KN-12, a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since.
 
-**Added with change 4, not yet accepted:** CG-75 (the knowledge of a closing is dropped when the limit cannot pay its two agents); spec-04 (a merge is refused if only some of its items are confirmed, and keeps the oldest dates); spec-06 (`knowledge-dropped` and `link` in the journal).
+**Added with change 4 and accepted (S-203):** CG-75, spec-04 (merge), spec-06 (journal).
