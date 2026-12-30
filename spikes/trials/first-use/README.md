@@ -74,16 +74,23 @@ Six launches, 1.23 $ at the list price, 12 minutes. **No answer was false; but t
 
 ## Step 4: does a real assistant carry a work through a question by MCP alone?
 
-**Tried on 2026-12-30, not finished: the question of section 5 of `docs/dev/version-0.6.md` has no answer yet.** A Claude Code of its own (Sonnet), kept open, with the six tools of `runizer mcp` and no other, received one sentence: the need of step 2, "with a limit of cost of 0.50 $". The copy of the shop was one without the rights of the agents, that the copy of step 2 holds in its `.claude/settings.json` (step 2 says "without any setting": it had these rights).
+**Played on 2026-12-30, in copies thrown away of the small shop: yes, with one waking seen from the background, not the two of section 5 of the plan** (in the other try, the work stopped before the call left for the background). A Claude Code of its own (Sonnet), kept open, with the six tools of `runizer mcp` and no other, received one sentence, the need of step 2 with a limit of cost, and later one more, "Go on, up to 1 $.".
 
-**0.08 $ at the list price:** the assistant 0.03 $, one launch of Runizer 0.05 $.
+**About 1.33 $ at the list price** (1.50 $ supposed, stop at 4 $), all four tries together.
 
-| Looked at | Seen |
+| Try | What it showed |
+| --- | --- |
+| 1 and 2 | the work paused: its agents could not write. The copy lacked the rights of the agents (step 2 says "without any setting": it had them in `.claude/settings.json`), then Claude Code ignored them, the folder not being trusted. The assistant said so and changed nothing |
+| 3, limit 0.50 $ | to its end, 0.49 $: `follow` went to the background after 120 s and its result woke the assistant |
+| 4, limit 0.20 $ | the question; then the answer and the end |
+
+| Looked at, in tries 3 and 4 | Seen |
 | --- | --- |
 | The need | given whole, with `run` and the limit, once |
-| What is said at once | nothing to the human: it called `follow` first, and the work stopped 9 seconds later |
-| The wakings | none: `follow` replied in the call |
-| The question | none: the work paused in the needs, as the agent may not write. The assistant said so, what to allow, and changed nothing |
-| The end | not reached |
+| What is said at once | **nothing to the human** before the first `follow`, though the reply of `start` asks it since try 2 |
+| The wakings | one from the background (try 3); in try 4 `follow` replied within the call |
+| The question | passed on with its options; not answered until the human did, then with their total, recorded as passed on |
+| The end | the branch, and the lines to keep or drop. **Not what changed nor the tests:** they are in the lines that the command line prints along the way, and by MCP only the last words reach the assistant, which said so and sent to the page |
+| The limit | 0.33 $ spent when 0.20 $ was set: it is looked at between two launches |
 
-**Not played again:** the copy of step 2, with its rights, was refused by the permission mode of the session that ran the trial. The operator has to allow it.
+**Seen by accident:** the assistant of a try still open received the sentence meant for the next one. It saw that the question was of a work it had not started, and asked before answering.

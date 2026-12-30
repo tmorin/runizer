@@ -90,7 +90,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-13 | **It lasts for hours** (finished, `ana/ana-20261229-wp-13.md`, S-190) | the test command kept in knowledge; a limit of cost; the message to the human; a silent agent (CG-16) | a real wave of a whole night |
 | | **To decide: does a wave hold?** | | |
 | | **0.6 A living project** | | |
-| WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
+| WP-14 | **MCP server** (finished, `../spikes/trials/first-use/README.md`, step 4) | the same commands through another door | a run (SC-02) and a question driven by MCP |
 | WP-20 | **To see** | dashboard; the figures from one wave to the next | a wave followed on the screen |
 | WP-08 | **What is learnt** (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses | SC-05 whole |
