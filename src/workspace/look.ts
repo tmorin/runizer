@@ -1,7 +1,16 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
 import { LOCAL, WAVES } from "../domain/index.ts";
-import { append, changedAfter, exists, isNoFolder, kindOf, makePrivate, read } from "../files/index.ts";
+import {
+  append,
+  blobId,
+  changedAfter,
+  exists,
+  isNoFolder,
+  kindOf,
+  makePrivate,
+  read,
+} from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, said } from "./git.ts";
 import { isClosed, isOurs, namesIn, type Point } from "./point.ts";
@@ -177,17 +186,24 @@ export async function hideLocal(top: string): Promise<void> {
   append(file, `${text === "" || text.endsWith("\n") ? "" : "\n"}${line}\n`);
 }
 
-/** The files that this commit holds, and that are still the same on disk. Not a link: what it leads to may have changed. */
-export async function unchangedSince(top: string, commit: string): Promise<ReadonlySet<string>> {
-  const those = async (...args: string[]) => (await said(top, ...args)).split("\0").filter(Boolean);
-  const held = new Set(
-    (await those("ls-tree", "-r", "-z", commit)).flatMap(
-      (one) => /^100\d+ blob \w+\t([\s\S]+)$/.exec(one)?.[1] ?? [],
-    ),
-  );
-  for (const path of await those("diff", "--no-renames", "--name-only", "-z", commit, "--"))
-    held.delete(path);
-  return held;
+/**
+ * Whether this commit holds that file with the very bytes that are on disk. Git is not asked what changed: a
+ * mark in its index, or a filter, would hide it. Not a link: what it leads to may have changed.
+ */
+export async function unchangedSince(top: string, commit: string): Promise<{ has(path: string): boolean }> {
+  const listed = (await said(top, "--no-replace-objects", "ls-tree", "-r", "-z", commit)).split("\0");
+  const held = new Map<string, string>();
+  for (const one of listed) {
+    const [, id, path] = /^100\d+ blob (\w+)\t([\s\S]+)$/.exec(one) ?? [];
+    if (id && path) held.set(path, id);
+  }
+  return {
+    has: (path) => {
+      const id = held.get(path);
+      if (!id || [null, "link"].includes(kindOf(join(top, path))) || isClosed(join(top, path))) return false;
+      return blobId(join(top, path), id) === id;
+    },
+  };
 }
 
 /** A file as the last commit holds it, or nothing. */

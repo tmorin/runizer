@@ -35,6 +35,13 @@ export const hashOf = (text: string): string => createHash("sha256").update(text
 
 /** Larger, a file is not a text that somebody quotes. */
 const LONGEST_TEXT = 2_000_000;
+/** The id that git gives these very bytes, in a repository whose ids are as long as `like`. */
+export function blobId(path: string, like: string): string {
+  const bytes = readFileSync(path);
+  const made = createHash(like.length === 40 ? "sha1" : "sha256").update(`blob ${bytes.length}\0`);
+  return made.update(bytes).digest("hex");
+}
+
 /** The text of a file of this folder, links included, or nothing: never what is outside, nor in the folders `but`. */
 export function readInside(top: string, path: string, but: readonly string[]): string | undefined {
   const whole = join(top, path);

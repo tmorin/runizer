@@ -71,9 +71,11 @@ test("KN-12 a document that git ignores, or that changed since the start, is not
   project.commit();
   const start = (await position(project.top)).commit ?? "";
   for (const name of ["changed.md", "ignored.md", "new.md"]) project.write(name, "of an agent");
+  // Git then says nothing of a change to it.
+  project.git("update-index", "--assume-unchanged", "changed.md");
   const same = await unchangedSince(project.top, start);
   assert.deepEqual(
-    [...same].filter((path) => path.endsWith(".md")),
+    ["changed.md", "ignored.md", "new.md", "link.md", "same.md"].filter((path) => same.has(path)),
     ["same.md"],
   );
 });

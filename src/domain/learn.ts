@@ -69,7 +69,7 @@ export interface World {
   readonly need: string;
   readonly answerOf: (question: string) => string | undefined;
   /** The files that the starting commit holds as they are now: another document may be the word of an agent (KN-12). */
-  readonly since_start: ReadonlySet<string>;
+  readonly since_start: { has(path: string): boolean };
   /** The commands of the tests, and what the last pass said (KN-12). */
   readonly tested: ReadonlyMap<string, { readonly exit: number | null; readonly words: string }>;
 }
