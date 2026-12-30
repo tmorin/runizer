@@ -197,6 +197,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-191 | **The plan of the tests that serve is accepted** (`dev/version-0.6.md`): a state already tested is not tested again, and the page names the slowest tests. Partial passes, the clock, the debt and which run broke a test wait for a project that shows the need |
 | S-192 | **The plan of the project that moves is accepted** (`dev/version-0.6.md`): the end says how many commits of the origin, as known on this machine, the work lacks. Taking them in, repairing a conflict and pushing wait for the need to be seen |
 | S-193 | **Runizer pushes itself, when the settings say so** (changes S-192). With `exit: push`, a wave or a run alone whose objective is reached pushes the branch of its work; without the setting nothing leaves the machine (CG-82), never forced (CG-81), and a refused push is said and undoes nothing |
+| S-194 | **The plan of what cannot be undone is accepted** (`dev/version-0.6.md`): the advice on a refused command says not to allow one that cannot be undone, and the README says where the protection is. The question, the yes typed and the action done by the script wait for a real work that meets such an action |
 
 **How they replace one another**
 

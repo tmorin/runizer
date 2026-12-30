@@ -28,7 +28,7 @@ node <folder of runnizer>/dist/cli/main.js start --run "<one small change>"
 
 It works on a branch of its own, and pushes it only if the settings say `exit: push`. At the end, it says which lines keep the work, and which drop it.
 
-**The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose.
+**The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose. What protects from a command that cannot be undone is what Claude Code is not allowed to run (its deny rules), and accounts and keys that are not on the machine; a rule on a command does not see what a script run by `node` or `npm` does.
 
 ## To read
 

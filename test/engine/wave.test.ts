@@ -266,6 +266,13 @@ test("CG-A4 WV-90 SC-11 the closing runs no test, and sees in the last pass that
   assert.match(pageOf(played), /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/);
 });
 
+test("CG-B9 WV-91 a right missing at a closing: nothing is left to close, and the page does not say to", () => {
+  const refused: Told = { tools_refused: [{ to: "run", what: "Bash make" }] };
+  const made = pageOf(wave(...SHORT, ...ONLY, refused, refused));
+  assert.match(made, /does not let an agent run \(Bash make\)/);
+  assert.doesNotMatch(made, /runizer close/);
+});
+
 test("AG-23 a reader never satisfied: what it refuses is not observed, and nothing is asked", () => {
   const round = [C2("yes"), refuses("C2")];
   const played = wave(...SHORT, ...ONLY, ...round, ...round, ...round);

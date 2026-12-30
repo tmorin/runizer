@@ -99,6 +99,7 @@ export type Told = Answer & {
   readonly red?: readonly string[];
   readonly cost?: number;
   readonly silent?: boolean;
+  readonly tools_refused?: LineOf<"launch-ended">["tools_refused"];
 };
 
 export interface Played {
@@ -188,7 +189,7 @@ export function played(
         return [
           { ...exampleOf("launch-started"), launch, activity, attempt, why, may_change },
           {
-            ...{ ...exampleOf("launch-ended"), launch, ended, tools_refused: [] },
+            ...{ ...exampleOf("launch-ended"), launch, ended, tools_refused: last.tools_refused ?? [] },
             figures: {
               duration_ms: 0,
               tokens: {},

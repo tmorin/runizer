@@ -95,7 +95,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-16 | **Only the tests that serve** (in part: no state tested twice, the slowest named; the rest waits for a need, S-191) | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
 | WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, and `exit: push` pushes the branch of a reached work, S-193; the rest waits for a need, S-192) | origin taken in, conflict repaired | SC-07, its last rows |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses. Sooner if a trial meets one | SC-05 whole |
-| WP-07 | **What cannot be undone** | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
+| WP-07 | **What cannot be undone** (in part: the advice on a refusal, the rest waits for a need, S-194) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
 | WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
 | WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |

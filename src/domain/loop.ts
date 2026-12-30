@@ -277,7 +277,8 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
     state.refused
       ? stop(why, `${activity}, asked twice, gave ${gave}`)
       : launch(state, activity, started.attempt, "malformed");
-  const missing = rightMissing(ended);
+  // A closing closes all the same: there is nothing left to close and start again.
+  const missing = rightMissing(ended, state.state !== "closing");
   if (ended.ended === "no-result")
     return missing
       ? halted(state, "right-missing", missing)
@@ -291,9 +292,15 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
 }
 
 /** The agent did not end its work, and the harness stopped it (CG-B9). */
-function rightMissing({ launch, tools_refused }: LineOf<"launch-ended">): string | null {
+function rightMissing({ launch, tools_refused }: LineOf<"launch-ended">, pauses: boolean): string | null {
   const what = tools_refused.filter((one) => one.to !== "other").map((one) => `${one.to} (${one.what})`);
   if (what.length === 0) return null;
-  const whole = tools_refused.some((one) => one.to === "run") ? ` (whole in raw/${launch}/output.jsonl)` : "";
-  return `the harness does not let an agent ${what.join(", ")}${whole}: allow it in its settings`;
+  const run = tools_refused.some((one) => one.to === "run");
+  const whole = run ? ` (whole in raw/${launch}/output.jsonl)` : "";
+  // The script knows the program only, not what the command does: the human judges.
+  const unless =
+    run && pauses
+      ? " (a command that cannot be undone: do not; do it yourself, `runizer close`, and start again saying that it is done)"
+      : "";
+  return `the harness does not let an agent ${what.join(", ")}${whole}: allow it in its settings${unless}`;
 }
