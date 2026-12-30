@@ -289,8 +289,11 @@ function refusedMerge(
     return "one is marked keep: only the human removes it; it is the one that stays";
   if (items.some(confirmed) && !items.every(confirmed))
     return "the human confirmed one and not all: its confirmation would be lost (KN-33)";
-  const from = items.some((item) => familyOf(item.id) !== familyOf(one.into));
-  const wrong = from ? unfit(familyOf(one.into), items, world) : null;
+  // Each one that comes from another family, by its own evidence: that of the one that stays says nothing of it.
+  const wrong = items
+    .filter((item) => familyOf(item.id) !== familyOf(one.into))
+    .map((item) => unfit(familyOf(one.into), [item], world))
+    .find(Boolean);
   if (wrong) return wrong;
   return linesOfText(one.text) > MOST.lines ? TOO_LONG : null;
 }

@@ -210,17 +210,14 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
                   description: one.description,
                 }
               : {}),
-            // With the evidence seen again, which was judged: what was there stays.
-            sources: joined(written(one.sources), before["sources"]),
+            // Its evidence stays as it was: another one added here would clear a doubt (spec-04, section 2).
+            sources: asArray(before["sources"]) ?? written(one.sources),
             verified,
           };
   return fileText(header, one.do === "check" ? textIn(unix(old)) : one.text.trim());
 }
 
-function joined(seen: readonly object[], there: unknown): unknown[] {
-  const all: unknown[] = [...seen, ...(Array.isArray(there) ? there : [])];
-  return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()];
-}
+const asArray = (there: unknown) => (Array.isArray(there) && there.length > 0 ? there : undefined);
 
 const textIn = (file: string) => file.replace(ITEM, "").trim().replace(/\r/g, "");
 
