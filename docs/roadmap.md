@@ -93,10 +93,10 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.6 A living project** | | |
 | WP-08 | **What is learnt,** only if missed (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
 | WP-16 | **Only the tests that serve** (in part: no state tested twice, the slowest named; the rest waits for a need, S-191) | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
-| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, and `exit: push` pushes the branch of a reached work, S-193; the rest waits for a need, S-192) | origin taken in, conflict repaired | SC-07, its last rows |
+| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, and `exit: push` pushes the branch of a reached work, S-193; the rest waits for a need, S-192) (parked, S-196) | origin taken in, conflict repaired | SC-07, its last rows |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses. Sooner if a trial meets one | SC-05 whole |
 | WP-07 | **What cannot be undone** (in part: the advice on a refusal, the rest waits for a need, S-194) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
-| WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
+| WP-18 | **Skills of the project** (parked, S-196) | listed, named by the planning | the stories of `spec-05`, section 8 |
 | WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
 | WP-14 | **MCP server** | the same commands through another door | SC-03 driven by MCP |
 | WP-20 | **To see** | dashboard; the figures from one wave to the next | a wave followed on the screen |
@@ -104,7 +104,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins; what goes on beside a question, and how its answer reaches a work that moves (S-12) | SC-09 |
 | | **0.8 OpenCode** | | |
-| WP-23 | **OpenCode** | its adapter, and nothing else (PR-16); the simulated model written again to play the facts of `spec-08` (HA-02) | SC-13, then SC-02 and SC-03 with the real OpenCode |
+| WP-23 | **OpenCode** (parked, S-196) | its adapter, and nothing else (PR-16); the simulated model written again to play the facts of `spec-08` (HA-02) | SC-13, then SC-02 and SC-03 with the real OpenCode |
 | | **1.0 For everybody** | | |
 | WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, npm, one file for those without Node | someone who does not know Runizer does SC-01 alone |
 | | **1.1 Pull requests** | | |
