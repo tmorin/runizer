@@ -42,6 +42,10 @@ export const asks = (
   },
 });
 
+/** Does what remains under the limit pay two launches, each at the mean cost of those priced? (CG-75) */
+export const paysTwo = ({ limit, spent, priced }: Common): boolean =>
+  limit === null || (limit - spent) * priced >= 2 * spent;
+
 /** Asked before a launch: once what the harness has priced reaches the limit, the human says (CG-75). */
 export function atLimit(state: Common, phase: Opened["phase"]): LoopAction | null {
   const { limit, spent, launches, priced } = state;

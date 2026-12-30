@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { dollars } from "../../src/domain/index.ts";
 import { messageOf } from "../../src/report/index.ts";
 import { inAll } from "../../src/report/page.ts";
+import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { played, type Told } from "../tools/player.ts";
 import { NEED, needs, verdict, work } from "../tools/results.ts";
 import { ROADMAP } from "../tools/wave.ts";
@@ -52,6 +53,14 @@ test("CG-75 WV-13 given up in a run of a wave, the wave is closed, and its closi
   assert.match(run.said, /closed by the human/);
   assert.equal(run.launched.length, ROADMAP.length);
   assert.match(run.pages.get("wave.md") ?? "", /Limit: 5\.00 \$\./);
+});
+
+test("CG-75 the author of a retrospective is not paid when the limit cannot pay its reader too", () => {
+  const [first, second, last] = LIGHT as [Told, Told, Told];
+  const learning = { result: NOTHING_LEARNT, cost: 2 };
+  const run = played({ limit: 9 }, first, second, { ...last, cost: 2 }, learning);
+  assert.deepEqual(run.launched, ["needs 1", "light-work 1", "verification 1"]);
+  assert.match(run.pages.get("result.md") ?? "", /cannot pay it and its reader/);
 });
 
 test("CG-75 a sum of floats that reaches the limit is seen as reached", () => {

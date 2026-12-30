@@ -18,7 +18,7 @@ A decision has three parts: **context, decision, rejected.** A rule is one sente
 > **Rule, domain: An invoice sent is never changed**
 > *Read before touching an invoice.*
 > A correction is a new invoice that cancels it. The law asks for it.
-> *Evidence: `docs/legal.md`: "a sent invoice is final"*
+> *Evidence: `docs/legal.md`: "never edit a sent invoice"*
 
 A **correction** names the item, the new text, the evidence and why. The usual answer is **none:** "the code and the README say it all". With them, apart: advice for the next runs of this wave; needs met on the way. Usual size of an item: 3 to 15 lines.
 
@@ -43,7 +43,7 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 | Would an agent go wrong without it? Will it be true after this wave? | no: refuse it |
 | Is it true, no further than its evidence? If it names a cause, was it tested? | an agent would do the wrong thing |
 | Is it said elsewhere? | two places will disagree one day |
-| Is a rule only what the code does today? Is what may be a rule written as a fact? | it would freeze an accident; or pass unseen |
+| Is a rule only what the code does today? Is what may be a rule written as a fact? A rule is what the human or the project says to do; what a word means, or what is true for the users, is a fact of the domain, not a doubt, even if an instruction follows from it | it would freeze an accident; or pass unseen |
 | Is it in the right family (domain: what it means; architecture: how it is built, and why; operational: how to work on it), and of the right kind? | it would not be given to whom it serves |
 | Does shortening or joining lose a condition or a "never"? Does it loosen a protection? | always |
 | Did the human remove it before? | nothing new speaks for it |

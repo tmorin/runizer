@@ -5,7 +5,7 @@ import { shortly } from "../form.ts";
 import { closes, DROPPED } from "../learn.ts";
 import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
-import { atLimit, chosen } from "../question.ts";
+import { atLimit, chosen, paysTwo } from "../question.ts";
 import { type Action, decide as decideRun } from "../run/decide.ts";
 import {
   askedBy,
@@ -34,8 +34,12 @@ export function decide(state: State, resultsOf: (one: State) => Results): Action
   const at = now.stuck?.phase ?? (now.what === "run" ? now.phase : stepOf(now));
   if (!at || at === "closing" || at === "diagnosis") throw new Error("an agent is launched from nowhere");
   const asked = atLimit(now, at === "retrospective" ? "verification" : at);
-  // Nothing is asked for what is only learnt.
-  if (asked && at === "retrospective") return write(closes(DROPPED, "the limit of cost is reached"));
+  // Nothing is asked for what is only learnt, and its author is not paid without its reader.
+  if (at === "retrospective") {
+    if (asked) return write(closes(DROPPED, "the limit of cost is reached"));
+    if (action.activity === "retrospective" && !paysTwo(now))
+      return write(closes(DROPPED, "what remains under the limit of cost cannot pay it and its reader"));
+  }
   return asked ?? action;
 }
 

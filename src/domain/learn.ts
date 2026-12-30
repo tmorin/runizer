@@ -1,11 +1,13 @@
 // The retrospective of a run alone (spec-03, section 7): the operations on knowledge that an agent asks for, what the
 // script refuses of them, and what comes next. An agent writes no file: the script does (KN-10, RN-61).
+
 import { z } from "zod";
 import { commandsOfFacts, judgedHarmless, seenByCommand } from "./commands.ts";
 import { AUTHOR, anyHarmless, type Form, isAgainst, REVIEW } from "./form.ts";
 import { FAMILIES, ITEM_TYPES, KNOWLEDGE, type Shelved } from "./knowledge.ts";
 import { type LineContent, TEST_ITEM } from "./line.ts";
 import { afterLaunch, launch, write } from "./loop.ts";
+import { paysTwo } from "./question.ts";
 import type { Action } from "./run/decide.ts";
 import type { Returned } from "./run/judge.ts";
 import type { Run } from "./run/state.ts";
@@ -280,8 +282,8 @@ export function learning(run: Run, results: Returned): Action {
   if (operations.every(isOnlyShown)) return write(closes("learnt"));
   const said = results["review-knowledge"];
   if (!said) return launch(run, "review-knowledge", run.readings + 1);
-  // Corrected once (RN-63).
-  if (run.readings < 2 && said.statements.F.some(isAgainst))
+  // Corrected once (RN-63), if the limit pays it: otherwise what its reader accepted is still written (CG-75).
+  if (run.readings < 2 && paysTwo(run) && said.statements.F.some(isAgainst))
     return write({
       kind: "state",
       of: "run",

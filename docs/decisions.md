@@ -205,6 +205,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-199 | **What is learnt is made the full way** (WP-08): an agent writes what was learnt, another reads it, the agents of the next works receive it. Its plan is to be accepted |
 | S-200 | **The plan of what is learnt is accepted, with its four choices** (`dev/version-0.6.md`): for knowledge, the specifications win, so choices 1 to 5 of S-188 no longer apply and S-4, S-37, S-55, S-56 and S-57 hold again; from change 2, the script runs a command of an agent once another agent has judged it harmless, which ends choice 6 then; the two changes of the specifications (guide 12, KN-27) are made with change 3; the trial comes after change 3, stopped at 4 $ |
 | S-201 | **The three rewordings made with change 1 of what is learnt are accepted:** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried) and KN-53 (an item that git does not follow is not given) |
+| S-202 | **The rewording of KN-12 made with the fixes of change 3 of what is learnt is accepted:** a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since |
 
 **How they replace one another**
 

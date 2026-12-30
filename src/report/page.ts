@@ -3,6 +3,7 @@ import {
   amountIn,
   answersIn,
   beforeCode,
+  DROPPED,
   directionOf,
   dollars,
   isOfLimit,
@@ -119,7 +120,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ]),
     ...section("Where it did not pass, and the direction taken", directionsOf(run)),
     ...section("Refused on the way, and noted by the readers", readingsIn(lines)),
-    ...section("Knowledge", knowledgeSaid(run, all)),
+    ...section("Knowledge", knowledgeSaid(lines, run, all)),
     ...section("Met on the way, not done when it was said", other),
     ...section("Put back after an agent that had to change nothing, or was stopped", undone),
     ...section("Also", [...theirs, ...noted]),
@@ -136,7 +137,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
 }
 
 /** What was written of knowledge and what was not, with what is only shown (RN-70, KN-33, KN-36, KN-37). */
-function knowledgeSaid({ learnt }: Run, { retrospective }: Results): string[] {
+function knowledgeSaid(lines: readonly Line[], { learnt }: Run, { retrospective }: Results): string[] {
   const fields = retrospective?.fields;
   const each = (title: string, rows: readonly string[] | undefined) =>
     (rows ?? []).map((one) => `- ${title}: ${told(one)}`);
@@ -144,7 +145,11 @@ function knowledgeSaid({ learnt }: Run, { retrospective }: Results): string[] {
     .filter(isOnlyShown)
     .map((one) => (one.do === "add" ? `${one.title}. ${one.text}` : ""));
   const written = { add: "added", correct: "corrected", check: "seen again", remove: "removed" };
+  const why = lines.flatMap((one) =>
+    one.kind === "state" && one.why === DROPPED ? [one.subject ?? ""] : [],
+  );
   return [
+    ...why.map((one) => `- Nothing is learnt: ${told(one)}`),
     ...(learnt?.applied ?? []).map(
       (one) => `- ${code(one.item)}: ${written[one.do]}${one.why ? `, ${told(one.why)}` : ""}`,
     ),
