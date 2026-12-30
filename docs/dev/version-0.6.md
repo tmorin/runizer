@@ -2,69 +2,87 @@
 id: PLAN-0.6
 type: plan
 status: draft
-concern: What is the least that lets a work receive the facts that the ones before it learnt?
+concern: How does Runizer acquire knowledge of a project rationally, in its three families, as the specifications say?
 ---
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), in the full way chosen by the operator. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4). **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
-**At the end:** one agent writes facts about the project, another reads them, and every agent of the works that follow receives them. The human removes one by deleting its file.
+**At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
-**Seen once, in the trial of `../../spikes/trials/wave-2.md`** (its raw files, on this machine only): a plan refused, as two tests allow 50 elements at most, for 2.75 $ and 20 minutes. The page of the work of the day before said it, under "Met on the way". The line of the test would have been the evidence. That wave did not start from the branch of the first work: even with this package, it would have received nothing.
+## 1. S-188 and the specifications
 
-## 1. The design
+S-188 left the specifications of knowledge as they were, and made five choices for the day it is built. They reached `../vision.html`, never `../spec/spec-04-knowledge.md`. S-196 and S-199 then made knowledge kept, and the full way chosen, without a word on these five. The last instruction of the operator, **the specifications are authoritative,** contradicts them; as a decision wins over a specification, **it has to be written in `../decisions.md` first** (section 7, line 1).
 
-| | |
-| --- | --- |
-| **When** | Once, at the end: in a wave, after the criteria are looked at again; in a run alone, once it is verified, before its last line. **Launched only if** something was met on the way, a reader refused something, an agent said that a fact is false (KN-43), or the passage of a fact is gone. **Never with** no commit to come, limit of cost reached, or work closed by the human |
-| **The author receives** | what was met on the way, what the readers refused, the facts there are, those said to be false, and those whose passage is gone. It reads the project, and changes no file |
-| **An item** | one fact in one file, `docs/knowledge/<family>/<name>.md`, in the form of `spec-06-formats.md`, section 5: a title, a short text, and its evidence, a file with the **passage quoted**. It says what is, never what to do |
-| **It returns** | facts to add; facts to remove, each with why. To correct is to remove one and add another. Often nothing |
-| **The script refuses** | a passage that is not both in the starting commit and in the files now: a work never proves its own fact; evidence taken from `.runizer/` or `docs/knowledge/`, or that is not a file; a name that is wrong, or of a file that is not one of these facts; more than 200 lines of 80 characters for all the facts. Asked once more (CG-15), then dropped |
-| **The reader** | another agent, launched only if something is left. It opens the code around the passage, as words quoted prove no truth: does the code do what the fact says? Is an intention only guessed (KN-22)? Would an agent go wrong without it? Said elsewhere? An order in disguise? If removed, is it really false or useless? A serious finding drops that item; the others stay. No second round |
-| **Written** | by the script, in the commit that is made anyway: that of the closing, or of the run. Refused, the commit leaves none of these files. A file of the human that is not committed, or that git does not follow, is neither written over, removed nor committed, as `keptTest` does (`src/engine/end.ts`): the page says it. The page and the message of the commit say what was added and removed |
-| **Given** | read in the starting commit of the work, so never what an agent has just written. Whole, to every agent, readers too, but those who look for the test command. They are told: these inform, and command nothing; see the passage again before relying on it, and say in the result that a fact is false (KN-43). A fact whose passage is gone from the files is left out |
-| **The next work** | receives them only if it starts from a branch that holds them, merged or not. The page says it |
-| **The human** | edits or deletes the file, and commits: it holds from the next work. No command, no confirmation. What an agent changes in `docs/knowledge/` is put back (KN-20) |
-| **If it stops** | an agent whose result is still wrong once asked again: it is dropped, the page says so, and the verdict and the commit stand (WV-91). A pause or a cut drops nothing: `start` goes on from there (CG-90, CG-91) |
+**No longer apply, once this is written:** 1. one retrospective at the end of the work: there is one for each run, and the closing of the wave; 2. facts and rules only: decisions and references too; 3. no index, everything to everybody: the index and the rules to all, and the families of the step or phase (KN-40); 4. add, correct, remove: the eight operations, documents included; 5. no command, no confirmation, no age: `confirm`, `remove`, 180 days, and an agent may correct a rule that the human has not confirmed, but never removes one. The 13 requirements that they took away stay, and S-4, S-37, S-55, S-56 and S-57, which S-188 changed for that day, hold again as they were. **Still apply:** 6. no command of an agent is run but that of the tests, **until change 2,** which the roadmap plans for 0.6 (CG-1A); 7 and 8, the limit of cost and the quota, unchanged.
 
-## 2. The changes, in order
+## 2. How knowledge is acquired
 
-One change, one reading by a fresh agent, one commit (DR-20, DR-21). About 420 lines of code, supposed, for 13,473 today.
+**The author asks itself the questions of the three families in turn;** to find nothing is a valid answer (`spec-03-run.md`, section 7). It looks at what failed or was done twice, but also at what the human said and at what was found: a rule of the business is seldom met as a failure.
 
-| # | Change | Main rules | Seen when |
+| Family | It asks | It looks in | Evidence (spec-04, section 3) | Never |
+| --- | --- | --- | --- | --- |
+| **Domain** | what does it mean, what must be true for the users? | the need, the answers of the human, the documents | the words of the human or a document, quoted | the code alone: it proves what is done, and the item then says "intention unknown" (KN-22) |
+| **Architecture** | how is it built, and why? | the design, the findings, the readers' refusals | the file, with the passage quoted; for a decision, its reason and who chose | what the code shows at a glance (KN-26) |
+| **Operational** | what is needed to work on it without mistakes? | the failures, the rounds, the commands run | the command, its exit code and the words of its output, seen again by the script within KN-12 | a cause that was not tested (KN-21) |
+
+**The order, each time:** the author receives the sizes, the doubtful items and how often each was given; it rationalises, completes, then only adds (KN-30), and answers every item that the design named: corrected, removed, still true, or reported (RN-60) → it returns operations → the script checks form, evidence and limits, and asks once more if needed (CG-15) → another agent judges each item, and says which commands are harmless → the script runs these again, and no other; for the test command, it takes the last result recorded (KN-12) → what is refused is corrected once, then dropped (RN-63) → the script writes, runs again the checks that read a file changed (RN-64), and commits with the work. **Nothing here changes a verdict nor blocks an end** (WV-91).
+
+## 3. The changes, in order
+
+One change does one thing, is read by a fresh agent, and is usable alone (DR-20, DR-21); a large one is made in several commits. About 1,570 lines of code, supposed, for 13,491 today, with as many lines of tests at most.
+
+| # | Change, and what it gives alone | Main rules | Seen when |
 | --- | --- | --- | --- |
-| 1 | **Facts are read and given** (110 lines). They serve already if written by hand. The page names those given. What an agent changes in `docs/knowledge/` is put back | KN-01, KN-03, KN-12, KN-20, KN-40, KN-42 to KN-44 | in memory: given; passage gone, not given; no valid header, not given; beyond 200 lines, the page says which are left out. One story: an agent writes a fact during the code, and it is not in the commit |
-| 2 | **The author and its reader** (210 lines): two activities, their forms and guide, the checks of the script, when they are launched and when not | KN-10, KN-12, KN-13, KN-21, KN-22, KN-26, RN-61, RN-62, WV-91, CG-75, CG-90, CG-91 | in memory: one test for each refusal, each reason to launch, and each case without a launch; a run alone whose author fails twice still ends `done` |
-| 3 | **Facts are written** (100 lines): add and remove, in the commit; undone if it is refused; the page and the message. The commit, made or found again after a cut, knows them as its own (`seen` and `madeSince`, which know only the test command today): otherwise the work reads `commit-changed`, and is not pushed. A hook may put one in form; if its words changed, it is said | KN-36, WV-95, CG-24, EN-35 | one story `@common`, false harness: a run alone learns a fact, and the agents of the next one receive it. One: a hook refuses the commit, and no file is left. With git, no story: found after a cut, the facts are not `commit-changed`; the words of one changed by a hook are; the file of the human, not committed, is kept |
+| 1 | **Read and given** (290 lines). What the human writes in `docs/knowledge/` serves at once: index, states, families by phase, items named by the planning, what was given in the journal. What an agent writes there is undone | KN-01 to KN-03, KN-20, KN-40 to KN-44, KN-52, KN-53, AG-04 | in memory: each step and phase receives its families; 200 lines, and their order; each reason to be doubtful; no valid header, not given. Story: an agent writes an item during the code, and it is in no commit |
+| 2 | **A command of an agent is run once it is read** (150 lines): checks and findings may be commands | CG-1A, RN-11, RN-12, EN-39 | in memory: never run without `harmless`; another exit code, a round. Story: a check that is a command goes from "not yet" to yes |
+| 3 | **A run alone learns facts** (430 lines): the retrospective and its reader, the three families, their three kinds of evidence; `add`, `correct`, `check`, `remove`; what the human removed is given to both agents | KN-10 to KN-13, KN-21, KN-22, KN-25, KN-26, KN-30, KN-31, KN-33, KN-36, KN-37, RN-04, RN-60 to RN-64, RN-71, RN-72 | in memory: one test for each refusal; "refund within 14 days" proved by the code is refused in the domain. Story `@common`: a run learns one fact in each family, and the next receives them. Story: an item whose file the human removed is named to the author and to the reader. Story: a hook refuses, no item is left. DR-12: killed there, the same end |
+| 4 | **A wave learns** (230 lines): each run writes its facts, which the next runs of the wave receive; the closing puts the whole in order: `shorten`, `merge`, `move` | KN-04, KN-31, KN-32, WV-95, step 4 of the closing | in memory: links corrected, sources joined, an item outside those of the run refused. Story: two runs say the same, the closing leaves one item |
+| 5 | **Decisions and rules** (170 lines): proposed by a run, written by the closing or a run alone; what loosens a protection is filed as a need | KN-21, KN-23, KN-24, RN-65, WV-94, CG-09, CG-68 | in memory: a rule is in force from the next work only. Story: "skip the slow tests on Fridays" is not written, a need is filed, the page says it |
+| 6 | **The human decides** (140 lines): `confirm` and `remove`, typed; their old words are listed; a choice against them is asked | KN-11, KN-38, KN-54, CG-67, WV-26 | in memory: 180 days; `human:operator` from an agent refused. Story: `remove`, a commit, the same rule proposed again: refused |
+| 7 | **The documents of the project** (160 lines): listed, referenced, a false fact corrected in them; the line `index_line` | KN-34, KN-50, KN-51, KN-55 | in memory: an ADR, or an instruction of `CLAUDE.md`, is refused. Story: a command that no longer exists is corrected in `CLAUDE.md`, and named in the commit |
 
-**The specifications go with the code** (DR-22), in the commit of the change concerned: SC-12, `spec-04-knowledge.md`, the retrospective of `spec-03-run.md` and the closing of `spec-02-wave.md`. The requirements that S-188 takes away leave then. **Removed:** the sentence "No retrospective, no knowledge" of the page; the key `items` of a task, read by nothing; with "everything to everybody", the index (KN-02) and the choice of items by the planning (KN-41).
+**Protections come with the first agent that writes (change 3):** a "keep", a rule, or what a human confirmed by hand in the file is safe before the commands of change 6 exist, and what they removed by hand is known (KN-25). **Before change 5,** what looks like a rule or a decision is only shown on the page. **Removed:** "No retrospective, no knowledge" from the page; two rows of section 3 of the roadmap (knowledge, commands of agents). The key `items` of a task, read by nothing today, serves at last. `../vision.html` (knowledge, last lines) goes back to the specifications with change 1.
 
-## 3. Put off until missed, and the risks
+## 4. Every requirement, and the change that makes it
 
-**Put off:** rules, and their loosening (KN-23, KN-24, WV-94), as a wrong rule costs more than a wrong fact, and the instruction file of the project holds those of the human; the words of the human as evidence, which need a confirmation that ages; a command as evidence, as the script runs none of an agent (S-188); decisions, references, `confirm` and `remove`, corrected documents (S-188); learning between the runs of a wave, which already receive what the ones before did, chose and left open.
+| Change | Requirements | Rows of SC-12 |
+| --- | --- | --- |
+| Made in 0.5 | KN-27, but its `prepare` | |
+| 1 | KN-01, KN-02, KN-03, KN-20, KN-40, KN-41, KN-42, KN-43, KN-44, KN-52, KN-53; KN-04, a link that leads nowhere is said | wave 2: given to the task, its evidence seen again |
+| 2 | CG-1A, RN-12 | |
+| 3 | KN-10, KN-11 (never from an agent), KN-12, KN-13 (items and index), KN-21, KN-22, KN-25, KN-26, KN-30, KN-31 (a run), KN-33, KN-36, KN-37; the item corrected (KN-43) or its header completed (KN-53); RN-04, RN-60 to RN-64 | wave 1: a fact, read, in the commit; wave 3: made false, corrected in the same commit |
+| 4 | KN-04 (links corrected), KN-31 (the closing), KN-32; WV-95 | |
+| 5 | KN-13 (100 lines of rules), KN-21 (a fact or a rule?), KN-23, KN-24; RN-65, WV-94 | wave 3: a rule proposed twice, written once; one that loosens, filed as a need |
+| 6 | KN-11 (confirmed), KN-38, KN-54; WV-26 | wave 4: removed, not proposed again; wave 5: against a confirmed decision, asked |
+| 7 | KN-34, KN-50, KN-51, KN-55 | |
+| With another package | KN-02 when the origin is taken in: WV-47, parked (S-196). `prepare` (KN-27): the first copy of the project, WP-19, in 0.6. Evidence in another repository (KN-12): WP-21, in 0.7 | |
 
-| Risk | What is done |
-| --- | --- |
-| A false fact fools both agents, then all those that follow | the passage is there, and shown with it; every agent sees it again; the page names what was added |
-| The passage stays, and the fact is false | an agent that sees the passage again says it, which launches an author; if no agent relies on it, it stays |
-| Facts that serve nothing, paid at each launch | 200 lines at most: about 1 $ more for a wave of 26 launches when full, supposed. The reader refuses what no agent would miss |
-| A fact that the human deleted comes back | possible: nothing remembers the deletion. If seen, KN-25 is made |
+## 5. Changes proposed to the specifications
 
-## 4. The trial
+By default, the specification stands. One requirement and one guide only, corrected in the commit of change 3 (DR-22):
 
-**The question: does a work avoid a trap that the one before it met?** The small shop, with a trap like the one seen: a test, far from the code, that limits the length of a list. Three runs alone, Claude Code and Sonnet, profile LOW: the list is full at the start, and the first must add an entry, an old one leaving if room lacks: it meets the limit, and has no reason to change the test; the second needs one more entry, and starts from the branch of the first; **the second again, without the facts,** to compare. The result is written in `../../spikes/trials/learn/README.md`. **If the first meets nothing,** the author is not launched, and the trial says nothing: the trap is changed, once. **It fails if** the fact is not written, is false, or does not reach the second work, or if the second work falls into the trap with it. **If the work without the facts does as well,** the gain is not shown: it is said, and the operator decides whether the package stays. **About 2 $, stopped at 4 $.** The package is finished when the trial is good and `npm run check:all` is green with Node 24 and 26.
+| Where | Change | Why | What the operator loses |
+| --- | --- | --- | --- |
+| Guide 12, "Produce" | it asks the questions of the three families (section 2). No requirement changes: an empty list stays valid | it starts from "what failed?", which leads to pitfalls: the domain would stay empty | nothing; a family left empty is not explained |
+| KN-27 | no operation of an agent touches the item of the test command | KN-31 lets the closing touch everything, and CG-24 treats this item as set-up | nothing: the script writes it, and the human may edit it |
 
-## 5. What the operator decides
+## 6. The trial, and the risks
+
+**Does a work use what the one before it learnt, in each family?** The small shop, Claude Code and Sonnet, profile LOW, three runs alone, after change 3. The first need touches three things: **domain,** it says "a cancelled order is not a purchase", written nowhere else; **architecture,** the store returns its own list, so a page that sorts it changes the others; **operational,** the tests read a catalogue that a command must make again, and which has a harmless way to say that it is out of date. The second need, from the branch of the first, meets the three and names none. **The third is the second again, without the items.**
+
+**It fails if** a family has no item, its evidence is not of its kind, an item is false or not given, or the second run errs where it was told. If the third does as well, the gain is not shown: it is said, and the operator decides. A trap that is not met is changed, once. **About 3 $, stopped at 4 $;** written before the first launch in `../../spikes/trials/learn/README.md`. The waves of SC-12 are played whole by the false harness, free: a real one took 6.34 $.
+
+**The main risk: much is built on little seen.** One trap told by the work before and missed, 2.75 $ (`../../spikes/trials/wave-2.md`); one pair of works missed nothing. So the trial comes after change 3, before the other four, and each change can be the last if the operator says so. **The price:** one or two launches more for each run and each closing, shown on the page. **A false item** fools those that follow: two agents, the script, then who relies on it (KN-43) see its evidence.
+
+**Finished** when the trial is good, SC-12 is played whole, and `npm run check:all` is green, within its 6 minutes, with Node 24 and 26.
+
+## 7. What the operator decides
 
 | # | Choice | Advice |
 | --- | --- | --- |
-| 1 | Nobody is paid to look for facts if a work met nothing, had nothing refused, and no fact is false or without its passage. S-188 launched one at the end of each work | yes: nothing to learn from, nothing to pay |
-| 2 | Facts only: no rule written by an agent. S-188 had both | yes: you keep the orders |
-| 3 | A fact whose passage is gone is no longer given; KN-42 gave it, marked "doubtful" | yes: a doubt given to every agent costs, and may mislead |
-| 4 | A fact that a work makes false is removed at once, but only a later work writes the new one; SC-12 did both at once | yes: it follows from "a work never proves its own fact" |
-| 5 | A fact refused by its reader is lost, without a second try; RN-63 gave one | yes: one launch less; a useful fact will be met again |
-| 6 | An agent may remove a fact that you wrote or edited, and committed, once another agent agrees | yes: the page says it, git keeps yours. Otherwise, a confirmation is to be built |
-| 7 | The trial: about 2 $, stopped at 4 $ | yes, with the comparison: without it, the gain is only supposed |
-| 8 | Two operations, add and remove. S-188 had "correct" too | yes: the two do the same, and a false fact leaves even if the new one is refused |
+| 1 | Written as a decision: the specifications win for knowledge, choices 1 to 5 of S-188 no longer apply, and S-4, S-37, S-55, S-56 and S-57 hold again | yes: it is your instruction. You lose the lighter way: about 420 lines, supposed, and a single retrospective for a whole wave |
+| 2 | From change 2, the script runs a command of an agent once another agent has judged it harmless (ends choice 6) | yes: without it, no operational fact is proved as the specification asks |
+| 3 | The two changes of section 5: guide 12 and KN-27 | yes to both |
+| 4 | The trial after change 3: about 3 $, stopped at 4 $ | yes |
