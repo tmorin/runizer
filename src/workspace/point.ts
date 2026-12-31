@@ -205,6 +205,10 @@ export async function namesIn(top: string, point: Point, part = "files"): Promis
   return (await always(top, args)).split("\0").filter((path) => path !== "");
 }
 
+/** A file as a point holds it: one of `namesIn`. */
+export const textAt = (top: string, point: Point, path: string): Promise<string> =>
+  always(top, ["cat-file", "blob", `${point}:files/${path}`]);
+
 /** We may not read it. A link is kept as a link: what it leads to is not read. */
 export const isClosed = (path: string): boolean => {
   const kind = kindOf(path);

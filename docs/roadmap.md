@@ -55,7 +55,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | A message to the human | 0.5 | `start` ends and says it: whoever closed the conversation is not told |
 | Actions that cannot be undone; an answer that must be typed | 0.6 | Runizer does none: the agent hands back, the diagnosis may ask, the human does it and answers "done" |
 | Waves without commits | 1.1 | `commit: never` is refused |
-| Knowledge from the runs of a wave; rules and decisions written by a run | 0.6 | a run alone learns facts; a rule or a decision is shown on its page. The advice of a run goes to nobody (a run alone has none after it) |
+| The advice of a run for the next ones | 0.6 | it goes to nobody, and is shown on its page |
 | A limit of cost | 0.5 | refused in the settings |
 | Origin taken in, conflict repaired | parked | not taken in; the end says how many commits of the origin, as known on this machine, the work lacks (WV-47) |
 | Partial tests | 0.6 | all the tests, at the start and at each verification: slow, and safe. `start` says how long they last once it is known |

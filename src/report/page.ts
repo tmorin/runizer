@@ -9,7 +9,6 @@ import {
   type Filed,
   filedOfRun,
   isOfLimit,
-  isOnlyShown,
   isOver,
   itemsOf,
   type Line,
@@ -158,9 +157,6 @@ export function knowledgeSaid(
     : [];
   const each = (title: string, rows: readonly string[] | undefined) =>
     (rows ?? []).map((one) => `- ${title}: ${told(one)}`);
-  const shownOnly = (fields?.operations ?? [])
-    .filter(isOnlyShown)
-    .map((one) => (one.do === "add" ? `${one.title}. ${one.text}` : ""));
   const written = {
     ...{ add: "added", correct: "corrected", check: "seen again", remove: "removed" },
     ...{ shorten: "shortened", merge: "merged", move: "moved", link: "its links corrected" },
@@ -176,11 +172,8 @@ export function knowledgeSaid(
     ),
     ...(learnt?.dropped ?? []).map((one) => `- ${code(one.item)}: not written, ${told(one.why)}`),
     ...unanswered.map((id) => `- ${code(id)}: said false by the design, and left as it is`),
-    ...each("A rule or a decision seen, not written", [
-      ...shownOnly,
-      ...(fields?.rules ?? []),
-      ...(fields?.decisions ?? []),
-    ]),
+    ...each("A rule proposed", fields?.rules),
+    ...each("A decision proposed", fields?.decisions),
     ...each(
       "Reported",
       fields?.reported?.map((one) => `${one.item ? `${one.item}: ` : ""}${one.text}`),

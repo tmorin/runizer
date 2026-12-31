@@ -78,6 +78,12 @@ const fileText = (header: object, text: string) =>
   `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
 const unix = (file: string | undefined) => (file ?? "").replace(/\r/g, "");
 
+/** What a rule says in this file; nothing if it is none. */
+export function ruleIn(file: string): Pick<Item, "title" | "text" | "sources"> | undefined {
+  const { type, title, sources } = itemHeaderForm.safeParse(headerOf(unix(file))).data ?? {};
+  return type === "Rule" && title && sources ? { title, text: textIn(unix(file)), sources } : undefined;
+}
+
 const listIn = (header: Record<string, unknown>, field: string): unknown[] => {
   const found = header[field];
   return Array.isArray(found) ? found : [];
@@ -184,7 +190,7 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
   const verified = checked(before, stamp);
   const written = (sources: Written["sources"]) =>
     sources.map(({ resource, quote, exit, output, in: folder, harmless }) => ({
-      resource: resource === "human" ? `human:${stamp.wave}` : resource,
+      resource: resource === "human" || resource === "choice" ? `${resource}:${stamp.wave}` : resource,
       ...(quote === undefined ? {} : { "x-runizer-quote": quote }),
       ...(exit === undefined ? {} : { "x-runizer-exit": exit }),
       ...(output === undefined ? {} : { "x-runizer-output": output }),

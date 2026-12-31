@@ -2,17 +2,20 @@ import assert from "node:assert/strict";
 import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { makeIndex } from "../../src/engine/knowledge.ts";
-import { hook } from "../tools/ends.ts";
+import { givenTo, makeIndex } from "../../src/engine/knowledge.ts";
+import { takePoint } from "../../src/workspace/index.ts";
+import { hook, page } from "../tools/ends.ts";
 import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
 import { F, FILES, needs, verdict, work } from "../tools/results.ts";
 import { ONLY, observed, PASS, ROADMAP, run, SHORT } from "../tools/wave.ts";
 
 const ITEM = "---\ntype: Fact\ntitle: The total is in one file\ndescription: Read before changing it.\n---\n";
 
-test("KN-20 KN-02 KN-44 an item is given; what an agent writes there is in no commit, and the index is", (t) => {
+test("KN-20 KN-02 KN-40 KN-44 an item and a rule are given; what an agent writes there is in no commit, and the index is", (t) => {
   const project = new Project(t);
   project.write("docs/knowledge/domain/total.md", `${ITEM}Said by the human.\n`);
+  const rule = ITEM.replace("Fact", "Rule");
+  project.write("docs/knowledge/domain/cents.md", `${rule}Count in cents.\n`);
   // Of an older version: it counts for nothing, and stops nothing.
   project.write(".runizer/waves/20260101-old/journal.jsonl", '{"n":1,"kind":"created","form":1}\n');
   project.commit();
@@ -27,7 +30,10 @@ test("KN-20 KN-02 KN-44 an item is given; what an agent writes there is in no co
   project.agentsAnswer({ result: needs() }, { result: work(), files, unnamed }, { result: verdict() });
   const run = project.runizer("start", "--run", "Two decimals");
   assert.match(run.stdout, /knowledge, which only the script writes, put back/);
-  assert.match(project.launches()[0]?.brief ?? "", /> Said by the human\./);
+  assert.match(
+    project.launches()[0]?.brief ?? "",
+    /Rules in force:[\s\S]*> Count in cents\.[\s\S]*Index:[\s\S]*> Said by the human\./,
+  );
   assert.equal(project.has("docs/knowledge/domain/added.md"), false);
   assert.equal(project.has("src/unnamed.js"), false);
   assert.match(project.read("docs/knowledge/domain/total.md"), /Said by the human/);
@@ -39,7 +45,7 @@ test("KN-20 KN-02 KN-44 an item is given; what an agent writes there is in no co
   assert.match(project.read("docs/knowledge/index.md"), /\(domain\/total\.md\): Read before.*not confirmed/);
   assert.equal(project.status(), "");
   const launched = project.journal().find((one) => one.kind === "launch-started");
-  assert.deepEqual(launched?.["knowledge"], ["domain/total"]);
+  assert.deepEqual(launched?.["knowledge"], ["domain/cents", "domain/total"]);
 });
 
 test("KN-02 an index that Runizer did not make is left as it is, in no commit", async (t) => {
@@ -49,6 +55,20 @@ test("KN-02 an index that Runizer did not make is left as it is, in no commit", 
   project.commit();
   assert.deepEqual((await makeIndex(project.top)).paths, []);
   assert.equal(project.read("docs/knowledge/index.md"), "# Written by hand\n");
+});
+
+test("KN-24 a rule written since the start is not even in the index, where an agent would follow it", async (t) => {
+  const project = new Project(t);
+  const rule = (name: string) =>
+    project.write(`docs/knowledge/domain/${name}.md`, `${ITEM.replace("Fact", "Rule")}Said.\n`);
+  rule("old");
+  project.commit();
+  const start = await takePoint(project.top);
+  rule("new");
+  project.commit();
+  const { text = "" } = await givenTo(project.top, { activity: "task", named: [], start }, []);
+  assert.match(text, /domain\/old\.md/);
+  assert.doesNotMatch(text, /domain\/new/);
 });
 
 const fact = (id: string, family: string, title: string, source: object) => ({
@@ -64,9 +84,10 @@ const BUILT = fact("P2", "architecture", "One function makes the total", {
 const RUN = fact("P3", "operational", "The tests need Node alone", {
   ...{ resource: "command:node -e 0", exit: 0, harmless: true },
 });
-const learnt = (...operations: object[]) => ({
-  result: { outcome: "done", reason: "", statements: [], fields: { operations }, question: null },
+const learntWith = (fields: object, ...operations: object[]) => ({
+  result: { outcome: "done", reason: "", statements: [], fields: { operations, ...fields }, question: null },
 });
+const learnt = (...operations: object[]) => learntWith({}, ...operations);
 const agreed = (...harmless: string[]) => ({ result: verdict({ fields: { harmless } }) });
 
 test("RN-60 RN-61 KN-10 KN-11 a run learns one fact in each family, in its commit, and the next receives them @common", (t) => {
@@ -147,7 +168,7 @@ const SAID_AGAIN = "each-file-has-a-name";
 const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1" });
 const reviewed = { result: PASS };
 
-test("KN-04 KN-31 KN-32 WV-95 EN-35 two runs of a wave say the same, the next receives it, and the closing leaves one item", (t) => {
+test("KN-04 KN-23 KN-24 KN-31 KN-32 RN-65 WV-94 WV-95 EN-35 two runs of a wave say the same, the next receives it, and the closing leaves one item; a rule that they propose is written once, one that loosens a protection is a need", (t) => {
   const project = new Project(t);
   const linker = `---\ntype: Fact\ntitle: Notes\ndescription: Read them.\nsources:\n  - resource: item:architecture/${SAID_AGAIN}\n---\nSee [it](../architecture/${SAID_AGAIN}.md).\n`;
   project.write("docs/knowledge/domain/notes.md", linker);
@@ -159,12 +180,19 @@ test("KN-04 KN-31 KN-32 WV-95 EN-35 two runs of a wave say the same, the next re
       text: "Each file says its name.",
     },
   };
+  const NEVER = "Never call the bank in a test";
+  const LOOSE = "Skip the slow tests on Fridays";
+  const rule = (id: string, title: string) => ({
+    ...fact(id, "operational", title, { resource: "repo:src/one.js", quote: "export const name" }),
+    type: "Rule",
+  });
   project.agentsAnswer(
     ...ROADMAP,
-    ...[...run("one"), learnt(same("A file says its name", "one")), agreed()],
-    ...[...run("two"), learnt(same("Each file has a name", "two")), agreed()],
+    ...[...run("one"), learntWith({ rules: [NEVER] }, same("A file says its name", "one")), agreed()],
+    ...[...run("two"), learntWith({ rules: [NEVER, LOOSE] }, same("Each file has a name", "two")), agreed()],
     ...run("three"),
-    ...[observed(), reviewed, learnt(merge), agreed()],
+    ...[observed(), reviewed, learnt(merge, rule("P2", NEVER), rule("P3", LOOSE))],
+    { result: verdict({ fields: { loosens: ["P3"] } }) },
   );
   // Killed once, during the commit of the closing: its page is of the last line all the same.
   const kill = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
@@ -187,6 +215,17 @@ test("KN-04 KN-31 KN-32 WV-95 EN-35 two runs of a wave say the same, the next re
   );
   assert.equal(project.has(`docs/knowledge/architecture/${SAID_AGAIN}.md`), false);
   assert.match(project.read(`${KEPT}.md`), /src\/one\.js[\s\S]*src\/two\.js[\s\S]*Each file says its name/);
+  assert.match(briefs.at(-2) ?? "", /proposed as rules[\s\S]*Never call the bank[\s\S]*Skip the slow tests/);
+  const written = project.git("ls-tree", "-r", "--name-only", "HEAD").split("\n");
+  assert.ok(written.includes("docs/knowledge/operational/never-call-the-bank-in-a-test.md"));
+  const about = written.filter((one) => one.includes("skip-the-slow-tests"));
+  assert.equal(about.length, 1);
+  assert.match(about[0] ?? "", /^\.runizer\/needs\//);
+  assert.match(project.read(about[0] ?? ""), /why: rule-proposed\n---\nSkip the slow tests on Fridays/);
+  assert.match(
+    page(project, "wave"),
+    /Skip the slow tests on Fridays.*runizer start needs\/[\s\S]*not written, it loosens a protection/,
+  );
   const notes = project.read("docs/knowledge/domain/notes.md");
   assert.match(
     notes,

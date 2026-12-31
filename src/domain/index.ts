@@ -35,7 +35,6 @@ export {
   DROPPED,
   dropped,
   gone,
-  isOnlyShown,
   itemOf,
   itemsOf,
   LEARN_FORMS,

@@ -1,5 +1,6 @@
 // The needs found on the way, and what a wave did not reach: each one is a file from which a new work starts (CG-09).
-import { slugOf } from "./learn.ts";
+import { KNOWLEDGE } from "./knowledge.ts";
+import { itemOf, loosening, slugOf } from "./learn.ts";
 import { STEPS } from "./line.ts";
 import type { Run } from "./run/state.ts";
 import { workOf } from "./run/tasks.ts";
@@ -8,7 +9,7 @@ import type { Wave } from "./wave/state.ts";
 
 export interface Filed {
   readonly name: string;
-  readonly why: "found-on-the-way" | "missing";
+  readonly why: "found-on-the-way" | "missing" | "rule-proposed";
   readonly from: string;
   readonly title: string;
   readonly text: string;
@@ -30,19 +31,35 @@ const found = (from: string, parts: readonly ({ readonly fields: object } | unde
     return other_needs.map((one) => filed(from, "found-on-the-way", one.title, one.text));
   });
 
+/** What a reader said to loosen a protection (WV-94). */
+const loose = (from: string, results: Results): Filed[] =>
+  loosening(results).map((one) => {
+    const title = one.do === "add" ? one.title : `${one.do} ${itemOf(one)}`;
+    const text = [
+      ...("text" in one ? [one.text] : []),
+      ...("why" in one ? [`Why: ${one.why}`] : []),
+      ...("sources" in one ? one.sources.map((source) => `Evidence: ${JSON.stringify(source)}`) : []),
+      `It loosens a protection: it was not written. Only the human may, by hand, in \`${KNOWLEDGE}/\`.`,
+    ].join("\n\n");
+    return filed(from, "rule-proposed", title, text);
+  });
+
 export function filedOfRun({ created, within }: Run, results: Results): Filed[] {
   // What a rework had not done again yet is still met.
   const { needs, design, planning, ...its }: Results = { ...results.earlier, ...results };
   const from = within ? `${within.wave}-${within.run}` : created.id;
-  return found(from, [needs, design, planning, workOf(its), its.retrospective]);
+  return [...found(from, [needs, design, planning, workOf(its), its.retrospective]), ...loose(from, results)];
 }
 
 /** What its steps met, and, once it is closed, what it did not reach (WV-24, WV-92). */
 export function filedOfWave({ created, state, checks }: Wave, results: Results): Filed[] {
-  const met = found(
-    created.id,
-    STEPS.map((step) => results[step]),
-  );
+  const met = [
+    ...found(
+      created.id,
+      STEPS.map((step) => results[step]),
+    ),
+    ...loose(created.id, results),
+  ];
   const left =
     state === "closed"
       ? (results.objective?.statements.C ?? []).filter((one) => checks[one.id] !== "yes")

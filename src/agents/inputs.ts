@@ -38,7 +38,7 @@ export function retrospectText({
   readonly named: readonly string[];
   readonly items: readonly { id: string; lines: number; given: number; doubtful: boolean }[];
   readonly headless: readonly { readonly id: string; readonly text: string }[];
-  readonly limits: { readonly lines: number; readonly entries: number; readonly operations: number };
+  readonly limits: Readonly<Record<"lines" | "rules" | "entries" | "operations", number>>;
 }): string {
   const sizes = items
     .slice(0, limits.entries)
@@ -46,7 +46,7 @@ export function retrospectText({
       (one) => `${one.id}: ${one.lines} lines, given ${one.given} times${one.doubtful ? ", doubtful" : ""}`,
     );
   return [
-    `**Limits:** ${limits.lines} lines for an item, ${limits.entries} entries in the index, ${limits.operations} operations.`,
+    `**Limits:** ${limits.lines} lines for an item, ${limits.rules} for all the rules together, ${limits.entries} entries in the index, ${limits.operations} operations.`,
     `**What was refused on the way, and what failed,** in order:\n\n${quoted(cut(rounds.join("\n"), 20_000, IN_JOURNAL) || "nothing")}`,
     `**Files changed outside the plan:**\n\n${quoted(some(outside, 50, "which `git status` shows").join("\n") || "none")}`,
     `**Named by the design as made false,** each to be answered: ${named.join(", ") || "none"}`,

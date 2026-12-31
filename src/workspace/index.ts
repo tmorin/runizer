@@ -38,11 +38,13 @@ export {
   changedSince,
   isKept,
   namesFollowed,
+  namesIn,
   type Point,
   putBack,
   saveAsBefore,
   saveAsNow,
   saveStaged,
   takePoint,
+  textAt,
   withThose,
 } from "./point.ts";

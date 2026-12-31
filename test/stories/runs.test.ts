@@ -213,14 +213,18 @@ test("CG-A2 a criterion that an earlier run met is run again: a run that breaks 
   assert.match(repair.join(), /C4: this command does not give what was announced/);
 });
 
-test("CG-09 a work starts from a need filed, which the human may complete or delete", (t) => {
+test("CG-09 KN-11 a work starts from a need filed, which the human may complete or delete; its words are not theirs", (t) => {
   const project = new Project(t);
   const filed = ".runizer/needs/20261231-total-0001.md";
-  project.write(filed, '---\nform: 1\ntitle: "Taxes"\n---\nThey are not counted.\n');
+  project.write(
+    filed,
+    '---\nform: 1\ntitle: "Taxes"\nfrom: 20261230-total-0001\n---\nThey are not counted.\n',
+  );
   project.commit();
   project.write(filed, project.read(filed).replace("counted.", "counted. Ask the price list."));
   const started = project.toTheEnd("--run", "needs/20261231-total-0001.md");
   assert.doesNotMatch(started.stdout, /Refused/);
   assert.match(project.launches()[0]?.brief ?? "", /Taxes[\s\S]*price list/);
+  assert.equal(project.journal()[0]?.["need_filed"], true);
   assert.match(project.runizer("start", "--run", "needs/none.md").stdout, /No need is filed as none\.md/);
 });

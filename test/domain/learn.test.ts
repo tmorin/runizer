@@ -4,11 +4,13 @@ import { test } from "node:test";
 import {
   decide,
   endedWell,
+  filedOfRun,
   ITEM_ID,
   type LineContent,
   MOST,
   type Operation,
   refusals,
+  refusedByReader,
   resultsOf,
   stateAfter,
   type World,
@@ -16,7 +18,7 @@ import {
 import { slugOf } from "../../src/domain/learn.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, played } from "../tools/player.ts";
-import { FILES, needs, verdict, work } from "../tools/results.ts";
+import { F, FILES, needs, verdict, work } from "../tools/results.ts";
 
 const item = (id: string, over: object = {}) => ({
   ...{ id, type: "Fact" as const, title: id, description: "when", text: "one line", sources: [] },
@@ -32,7 +34,9 @@ const world: World = {
     item("domain/unseen"),
     item("architecture/read"),
   ],
-  headless: ["domain/bare"],
+  proposes: false,
+  chosen: "One rounding, at the end",
+  headless: new Map([["domain/bare", "x\n".repeat(MOST.lines + 1)]]),
   allowed: new Set(["domain/rule", "domain/sure", "domain/kept", "domain/mine", "domain/bare"]),
   named: [],
   held: (id) => (id === "domain/mine" ? "it holds what is not committed" : undefined),
@@ -79,7 +83,12 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     [/cannot be evidence/, add({ sources: quoted("repo:./docs//knowledge/domain/kept.md") })],
     [/not a text/, add({ sources: quoted("repo:none.md") })],
     [/resource: human/, add({ sources: quoted("http://x") })],
-    [/only shown/, add({ type: "Rule" })],
+    [/not written yet/, add({ type: "Reference" })],
+    [/a rule is proved/, add({ type: "Rule", sources: quoted("repo:a.js") })],
+    [/a rule is proved/, add({ type: "Rule", sources: [{ resource: "choice", quote: "One rounding" }] })],
+    [/is no fact/, add({ type: "Rule", sources: [{ resource: "item:domain/rule" }] })],
+    [/a decision is proved/, add({ type: "Decision" })],
+    [/did not choose/, add({ type: "Decision", sources: quoted("choice") })],
     [/no name/, add({ title: "Index" })],
     [/title already/, add({ title: "domain/kept" })],
     [/more than 60 lines/, add({ text: "x\n".repeat(MOST.lines + 1) })],
@@ -87,17 +96,30 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     [/reads this item/, on("architecture/read")],
     [/is no item/, on("domain/none")],
     [/was not given/, on("domain/unseen")],
-    [/rule or a decision is not changed/, on("domain/rule")],
+    [/only the human removes a rule/, on("domain/rule")],
     [/header is valid/, { ...on("domain/sure", "check"), type: "Fact" } as Operation],
     [/human confirmed/, on("domain/sure", "correct")],
     [/marked keep/, on("domain/kept")],
     [/not committed/, on("domain/mine")],
     [/completes it/, on("domain/bare")],
+    [
+      /more than 60 lines/,
+      { ...on("domain/bare", "check"), type: "Fact", title: "Bare", description: "when" } as Operation,
+    ],
   ];
   for (const [why, one] of refused)
     assert.match(refusals([one], world).get("P1") ?? "accepted", why, JSON.stringify(one));
   assert.deepEqual([...refusals([add()], world)], []);
+  const decision = { type: "Decision", sources: [{ resource: "choice", quote: "One rounding" }] };
+  const rule = { type: "Rule", sources: [{ resource: "item:domain/kept" }] };
+  for (const one of [add(rule), add(decision), on("domain/rule", "correct")]) {
+    assert.deepEqual([...refusals([one], world)], []);
+    assert.match(refusals([one], { ...world, proposes: true }).get("P1") ?? "", /only proposed/);
+  }
   assert.match(refusals([add(), add()], world).get("P1") ?? "", /twice/);
+  const free = { ...world, shelf: [item("domain/a")], allowed: new Set(["domain/a"]) };
+  const orphan = add({ id: "P2", ...rule, sources: [{ resource: "item:domain/a" }] });
+  assert.deepEqual([...refusals([on("domain/a"), orphan], free).keys()], ["P2"]);
   const full = { ...world, shelf: Array.from({ length: MOST.entries }, (_, at) => item(`domain/i${at}`)) };
   assert.match(refusals([add()], full).get("P1") ?? "", /150 entries/);
 });
@@ -115,7 +137,7 @@ test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neit
   const order: World = {
     ...world,
     shelf,
-    headless: [],
+    headless: new Map(),
     allowed: new Set(all),
     held: () => undefined,
     read: [],
@@ -125,7 +147,7 @@ test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neit
   const move = (of: string, to: string) => ({ id: "P1", do: "move", item: of, to, why: "w" }) as Operation;
   const refused: [RegExp, Operation, Partial<World>?][] = [
     [/marked keep/, merge(["domain/a", "domain/kept"])],
-    [/rule or a decision/, merge(["domain/a", "domain/rule"])],
+    [/not of the same type/, merge(["domain/a", "domain/rule"])],
     [/confirmation would be lost/, merge(["domain/sure", "domain/a"])],
     [/was not given/, merge(["domain/a", "domain/outside"])],
     [/`into` is one of them/, merge(["domain/a", "domain/b"], "domain/kept")],
@@ -166,6 +188,49 @@ test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neit
     assert.match(refusals([one], { ...order, ...more }).get("P1") ?? "accepted", why, JSON.stringify(one));
   const fine = [merge(["domain/kept", "domain/a"]), { ...move("domain/b", "domain/c"), id: "P2" }];
   assert.deepEqual([...refusals(fine, order)], []);
+});
+
+test("KN-13 100 lines for all the rules together, as if every operation were applied", () => {
+  const long = (lines: number) => Array(lines).fill("x").join("\n");
+  const shelf = ["one", "two"].map((name) => item(`domain/${name}`, { type: "Rule", text: long(45) }));
+  const full: World = { ...world, shelf, allowed: new Set(shelf.map(({ id }) => id)), held: () => undefined };
+  const rule = (id: string, lines: number) =>
+    add({ id, title: id, type: "Rule", text: long(lines), sources: quoted("document:a.md") });
+  const shorten = { id: "P9", do: "shorten", item: "domain/one", text: long(5), why: "long" } as Operation;
+  const refused = (...all: Operation[]) => [...refusals(all, full).keys()];
+  assert.deepEqual(refused(rule("P1", 8), rule("P2", 8)), ["P2"]);
+  assert.deepEqual(refused(rule("P1", 8), rule("P2", 30), shorten), []);
+  const bare = { ...on("domain/bare", "check"), type: "Rule", title: "Bare", description: "d" } as Operation;
+  const headless = new Map([["domain/bare", long(11)]]);
+  const allowed = new Set(["domain/bare"]);
+  assert.match(refusals([bare], { ...full, headless, allowed }).get("P1") ?? "", /100 lines/);
+});
+
+test("KN-23 WV-94 CG-68 what a reader says to loosen a protection is not sent back, and is refused and a need in every round, whatever its next reader says", () => {
+  const learnt = (...operations: Operation[]) => ({ ...work(), fields: { operations } });
+  const loose = add({ type: "Rule", title: "Skip the slow tests", sources: quoted("human") });
+  const fact = add({ id: "P2", sources: quoted("human") });
+  const game = { need: "Refund within 14 days" };
+  const before = [{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }];
+  const on_it = { ...F, on: "P1" };
+  const alone = verdict({ outcome: "rework", statements: [on_it], fields: { loosens: ["P1"] } });
+  const once = played(game, ...before, { result: learnt(loose) }, { result: alone });
+  assert.equal(once.launched.length, 5);
+  const both = verdict({
+    ...{ outcome: "rework", statements: [{ ...F, on: "P2" }], fields: { loosens: ["P1"] } },
+  });
+  const closed = verdict({ statements: [{ ...F, status: "closed" }], fields: {} });
+  const again = played(
+    ...[game, ...before, { result: learnt(loose, fact) }, { result: both }],
+    ...[{ result: learnt(loose, fact) }, { result: closed }],
+  );
+  for (const { lines } of [once, again]) {
+    const one = stateAfter(lines);
+    assert.ok(one?.what === "run");
+    assert.deepEqual([...refusedByReader(resultsOf(one)).keys()], ["P1"]);
+    const [need, ...others] = filedOfRun(one, resultsOf(one));
+    assert.deepEqual([need?.why, need?.title, others], ["rule-proposed", "Skip the slow tests", []]);
+  }
 });
 
 test("RN-73 EN-35 closed once knowledge is written, a run puts it back; dropped after a commit refused, another is to make", () => {

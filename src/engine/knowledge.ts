@@ -7,6 +7,7 @@ import {
   indexOf,
   KNOWLEDGE,
   LOCAL,
+  type Shelved,
   selected,
   shelve,
   type ToGive,
@@ -14,9 +15,9 @@ import {
 } from "../domain/index.ts";
 import { exists, hashOf, names, readInside, remove, write } from "../files/index.ts";
 import { Journal } from "../journal/index.ts";
-import { placeOf, readKnowledge } from "../knowledge/index.ts";
+import { placeOf, readKnowledge, ruleIn } from "../knowledge/index.ts";
 import { minutesAgo, now } from "../process/index.ts";
-import { asWritten, ignores, isUncommitted, namesFollowed } from "../workspace/index.ts";
+import { asWritten, ignores, isUncommitted, namesFollowed, namesIn, textAt } from "../workspace/index.ts";
 
 /** `ours`: what Runizer has just written, that git does not follow yet. */
 export async function shelfOf(top: string, ours: readonly string[] = []) {
@@ -46,13 +47,33 @@ export function timesGiven(top: string): Map<string, number> {
 }
 
 /** The text for the brief, and what its line records (KN-44): nothing for a project without knowledge. */
-export async function givenTo(top: string, asked: Omit<ToGive, "times">, soon_false: readonly string[]) {
+export async function givenTo(
+  top: string,
+  { start, ...asked }: Omit<ToGive, "times" | "rules_then"> & { readonly start: string },
+  soon_false: readonly string[],
+) {
   const { shelf } = await shelfOf(top);
   if (shelf.length === 0) return { text: undefined, line: {} };
-  const chosen = selected(shelf, { ...asked, times: timesGiven(top) });
-  const text = knowledgeText(shelf, chosen, soon_false);
+  const rules_then: ToGive["rules_then"] = await rulesAt(top, start, shelf);
+  const chosen = selected(shelf, { ...asked, rules_then, times: timesGiven(top) });
+  // A rule written since is not in the index either: it would be read there, and followed.
+  const in_force = shelf.filter((one) => one.type !== "Rule" || rules_then.has(one.id));
+  const text = knowledgeText(in_force, chosen, soon_false);
   const knowledge = [...chosen.rules, ...chosen.items].map((one) => one.id);
   return { text, line: { knowledge, knowledge_bytes: Buffer.byteLength(text) } };
+}
+
+/** What the rules said in the files of the start (KN-24). */
+async function rulesAt(top: string, start: string, shelf: readonly Shelved[]) {
+  const rules = new Map<string, NonNullable<ReturnType<typeof ruleIn>>>();
+  const now = shelf.filter((one) => one.type === "Rule");
+  const then = now.length > 0 ? await namesIn(top, start) : [];
+  for (const { id } of now) {
+    const path = `${KNOWLEDGE}/${id}.md`;
+    const rule = then.includes(path) ? ruleIn(await textAt(top, start, path)) : undefined;
+    if (rule) rules.set(id, rule);
+  }
+  return rules;
 }
 
 /** Where our index is, or goes; nothing if what is there is not ours. */

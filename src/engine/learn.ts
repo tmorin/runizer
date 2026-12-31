@@ -22,9 +22,7 @@ import {
   itemOf,
   itemsOf,
   KNOWLEDGE,
-  LEARN_FORMS,
   LEARNING,
-  type Line,
   type LineContent,
   type LineOf,
   LOCAL,
@@ -35,11 +33,13 @@ import {
   type Run,
   refusals,
   refusedByReader,
+  resultsOf,
   type State,
   TEST_ITEM,
   WAVES,
   type Wave,
   type World,
+  workOf,
 } from "../domain/index.ts";
 import { exists, hashOf, readInside, remove, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
@@ -94,8 +94,8 @@ async function headlessOf(top: string) {
 export async function worldOf({ top, journal }: Reading, run: State, results: Results): Promise<World> {
   const { shelf } = await shelfOf(top);
   const bare = await headlessOf(top);
-  const headless = bare.map((one) => one.id);
-  const files = [...shelf.map((one) => one.id), ...headless].map(
+  const headless = new Map(bare.map((one) => [one.id, one.text]));
+  const files = [...shelf.map((one) => one.id), ...headless.keys()].map(
     (id) => [id, placeOf(top, pathOf(id))?.old ?? ""] as const,
   );
   const { named, given } = await touchable({ top, journal }, run, results);
@@ -107,9 +107,10 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
     run.complete && lines.find((one) => one.kind === "tests-ended" && one.tests === run.complete?.tests);
   return {
     shelf,
+    proposes: run.what === "run" && run.within !== null,
     headless,
     named,
-    allowed: new Set([...given, ...headless]),
+    allowed: new Set([...given, ...headless.keys()]),
     held: (id) => {
       const path = pathOf(id);
       const place = placeOf(top, path);
@@ -123,11 +124,12 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
       files.filter(([from, file]) => from !== id && linksTo(file, from, id)).map(([from]) => from),
     read: checks.flatMap(({ see }) => ("read" in see ? [see.read] : [])),
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
-    need: run.created.need,
+    need: run.created.need_filed ? "" : run.created.need,
     answerOf: (name) => {
       const asked = answersIn(lines).find((one) => one.opened.question === name);
       return asked ? decided(asked) : undefined;
     },
+    chosen: [results, ...doneIn(run)].flatMap(choicesIn).join("\n"),
     // In a wave, an agent of an earlier run may have written it: the start is that of the wave (KN-12).
     since_start: await unchangedSince(
       top,
@@ -143,6 +145,22 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
         : [],
     ),
   };
+}
+
+/** Of a wave, the results of its runs that are kept. */
+const doneIn = (work: State): Results[] =>
+  work.what === "wave" ? work.runs.filter((one) => one.state === "done").map(resultsOf) : [];
+
+/** What was chosen without the human: what was set aside proves nothing. */
+function choicesIn(results: Results): string[] {
+  const { objective, solution, design, tasks = {} } = results;
+  const work = workOf(results);
+  return [
+    ...[objective, solution, design, work, ...Object.values(tasks)]
+      .flatMap((one) => one?.statements.D ?? [])
+      .map((one) => one.text),
+    ...[work?.fields.design, design?.fields.approach].filter((one) => one !== undefined),
+  ];
 }
 
 /** What the script gives the author and its reader (spec-03, section 7; KN-25, KN-30, KN-53). */
@@ -178,8 +196,7 @@ export async function learnInputs(
   });
   const { needs, design } = results;
   return [
-    // At the closing of a wave: what its runs could not change, and only said (KN-37).
-    ...(run.what === "wave" ? reportedBy(lines) : []),
+    ...saidByRuns(run),
     ...(needs
       ? [{ title: "The needs", text: needsText(needs, run.checks, { full: true, frozen: true }) }]
       : []),
@@ -194,13 +211,18 @@ export async function learnInputs(
   ];
 }
 
-function reportedBy(lines: readonly Line[]) {
-  const all = lines.flatMap((one) =>
-    one.kind === "accepted" && one.activity === "retrospective"
-      ? (LEARN_FORMS.retrospective.fields.safeParse(one.result["fields"]).data?.reported ?? [])
-      : [],
+/** At the closing of a wave: what its runs could not change, and only said (KN-37), and what they propose (RN-65). */
+function saidByRuns(work: State) {
+  const all = doneIn(work).map(({ retrospective }) => retrospective?.fields);
+  return (
+    [
+      ["reported", all.flatMap((one) => one?.reported ?? [])],
+      ["proposed as rules", all.flatMap((one) => one?.rules ?? [])],
+      ["proposed as decisions", all.flatMap((one) => one?.decisions ?? [])],
+    ] as const
+  ).flatMap(([what, said]) =>
+    said.length > 0 ? [{ title: `What the runs of the wave ${what}`, text: quotedJson(said) }] : [],
   );
-  return all.length > 0 ? [{ title: "What the runs of the wave reported", text: quotedJson(all) }] : [];
 }
 
 /** The operations to be judged, and what the script will refuse of them whatever is said. */

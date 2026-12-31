@@ -547,7 +547,7 @@ async function doLaunch(
   const soon_false = AFTER_DESIGN.includes(activity) ? (results.design?.fields.items_false ?? []) : [];
   // Those who learn receive by name all that the run may touch.
   const named = learns ? (await touchable(begun, state, results)).given : (task?.items ?? []);
-  const knowledge = await givenTo(top, { ...asked, named }, soon_false);
+  const knowledge = await givenTo(top, { ...asked, named, start: state.created.files }, soon_false);
   const brief = briefOf({
     activity,
     knowledge: knowledge.text,

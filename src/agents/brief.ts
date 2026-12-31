@@ -17,7 +17,7 @@ import {
 import { asForm } from "./example.ts";
 import { formOfRun } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
-import { LEARN_EXAMPLES, LEARN_RULES } from "./learn-forms.ts";
+import { LEARN_EXAMPLES, learnRules } from "./learn-forms.ts";
 import { PLAN_EXAMPLES, PLAN_RULES } from "./plan-forms.ts";
 import { cut, quoted } from "./quoted.ts";
 import { formOf } from "./wave-forms.ts";
@@ -61,15 +61,15 @@ const formOfAny = (activity: Activity, within: boolean): string =>
   ofWave(activity)
     ? formOf(activity)
     : activity === "retrospective" || activity === "knowledge" || activity === "review-knowledge"
-      ? learnForm(activity)
+      ? learnForm(activity, within)
       : ofPlan(activity)
         ? asForm(activity, PLAN_EXAMPLES[activity], PLAN_RULES[activity])
         : formOfRun(activity, within);
 
 /** The knowledge of a closing is returned in the form of a retrospective. */
-function learnForm(activity: "retrospective" | "knowledge" | "review-knowledge"): string {
+function learnForm(activity: "retrospective" | "knowledge" | "review-knowledge", within: boolean): string {
   const name = activity === "knowledge" ? "retrospective" : activity;
-  return asForm(activity, LEARN_EXAMPLES[name], LEARN_RULES[name]);
+  return asForm(activity, LEARN_EXAMPLES[name], learnRules(within)[name]);
 }
 
 const ASKED: Record<Activity, string> = {

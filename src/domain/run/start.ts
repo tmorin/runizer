@@ -53,7 +53,7 @@ export interface Asked {
 
 /** `today` and `chance` are given: this piece knows neither the clock nor chance (DR-02). */
 export function acceptStart(
-  asked: Asked,
+  asked: Asked & { readonly need_filed?: true },
   seen: Seen,
   today: string,
   chance: string,
@@ -122,6 +122,7 @@ export function acceptStart(
     id,
     title,
     need: asked.need,
+    ...(asked.need_filed ? { need_filed: true as const } : {}),
     settings: { ...seen.settings, cost: asked.cost ?? limit },
     ...(seen.test_remembered ? { test_remembered: true as const } : {}),
     harness: harness.name,

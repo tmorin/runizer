@@ -24,7 +24,7 @@ test("KN-40 each step and phase receives its families, a validator those of what
     proofs,
   );
   const families = (activity: Activity, stuck?: "design") =>
-    selected(shelf, { activity, stuck, named: [], times: new Map() })
+    selected(shelf, { activity, stuck, named: [], rules_then: new Map(), times: new Map() })
       .items.map((one) => one.id[0])
       .sort()
       .join("");
@@ -41,7 +41,7 @@ test("KN-40 each step and phase receives its families, a validator those of what
   assert.equal(families("diagnosis", "design"), "a");
 });
 
-test("KN-40 KN-41 200 lines at most: those named, then not doubtful, the most given, by name", () => {
+test("KN-24 KN-40 KN-41 200 lines at most: those named, then not doubtful, the most given, by name; the rules as at the start", () => {
   const long = { text: Array(90).fill("x").join("\n") };
   const shelf = shelve(
     [
@@ -51,7 +51,8 @@ test("KN-40 KN-41 200 lines at most: those named, then not doubtful, the most gi
       item("operational/c", long),
       item("operational/d", long),
       item("domain/named", { text: "x" }),
-      item("domain/rule", { type: "Rule" }),
+      item("domain/rule", { type: "Rule", text: "corrected since" }),
+      item("domain/written-since", { type: "Rule" }),
     ],
     proofs,
   );
@@ -59,14 +60,15 @@ test("KN-40 KN-41 200 lines at most: those named, then not doubtful, the most gi
     ["operational/big", 3],
     ["operational/c", 2],
   ]);
-  const { rules, items } = selected(shelf, { activity: "task", named: ["domain/named"], times });
+  const rules_then = new Map([["domain/rule", { title: "Rule", text: "as at the start", sources: [] }]]);
+  const { rules, items } = selected(shelf, { activity: "task", named: ["domain/named"], rules_then, times });
   assert.deepEqual(
     items.map((one) => one.id),
     ["domain/named", "operational/c", "operational/b"],
   );
   assert.deepEqual(
-    rules.map((one) => one.id),
-    ["domain/rule"],
+    rules.map((one) => [one.id, one.text]),
+    [["domain/rule", "as at the start"]],
   );
 });
 

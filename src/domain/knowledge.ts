@@ -183,15 +183,20 @@ export interface ToGive {
   readonly stuck?: Place | undefined;
   /** By the planning, for this task (KN-41). */
   readonly named: readonly string[];
+  /** The rules as they were when the work started: one written or corrected since is for the next work (KN-24). */
+  readonly rules_then: ReadonlyMap<string, Pick<Item, "title" | "text" | "sources">>;
   /** How many times each was given before. */
   readonly times: ReadonlyMap<string, number>;
 }
 
 /** The rules in force, then the items whose text is given: those named, then those of the families (KN-40). */
-export function selected(shelf: readonly Shelved[], { activity, stuck, named, times }: ToGive) {
+export function selected(shelf: readonly Shelved[], { activity, stuck, named, rules_then, times }: ToGive) {
   const places = activity === "diagnosis" ? [stuck ?? "code"] : (PLACES_OF[activity] ?? [activity as Place]);
   const families: readonly string[] = places.flatMap((one) => OF_PLACE[one]);
-  const rules = shelf.filter((one) => one.type === "Rule");
+  const rules = shelf.flatMap((one) => {
+    const then = one.type === "Rule" && rules_then.get(one.id);
+    return then ? [{ ...one, ...then }] : [];
+  });
   const others = shelf.filter((one) => one.type !== "Rule");
   const count = (one: Shelved) => times.get(one.id) ?? 0;
   const items = others.filter((one) => named.includes(one.id));

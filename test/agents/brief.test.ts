@@ -234,7 +234,7 @@ test("AG-05 a text and a list that are cut say so, and where the rest is", () =>
     rounds: ["x".repeat(20_100)],
     outside: Array.from({ length: 60 }, (_, at) => `file-${at}`),
     ...{ named: [], items: [], headless: [] },
-    limits: { lines: 1, entries: 1, operations: 1 },
+    limits: { lines: 1, rules: 1, entries: 1, operations: 1 },
   });
   assert.match(said, /\[cut: 100 characters more, in the journal of the work\]/);
   assert.match(said, /and 10 more, which `git status` shows/);

@@ -183,7 +183,7 @@ const justTaken = () =>
   ]);
 
 /** `needs/<need>.md` stands for the text of the need that was filed there (CG-09). */
-function filedNeed(top: string | null, asked: Asked): Asked {
+function filedNeed(top: string | null, asked: Asked): Asked & { need_filed?: true } {
   const name = /^(?:\.runizer\/)?needs\/([^/\\\s]+\.md)$/.exec(asked.need.trim())?.[1];
   if (name === undefined || top === null) return asked;
   const text = placeOf(top, `${NEEDS}/${name}`)?.old;
@@ -193,7 +193,9 @@ function filedNeed(top: string | null, asked: Asked): Asked {
   // As Runizer writes it, or as a human does.
   const said = /^title: (.*)$/m.exec(head)?.[1] ?? "";
   const title = String(fromJsonOrNothing(said) ?? said);
-  return { ...asked, need: [title, body.trim()].filter(Boolean).join("\n\n") };
+  const need = [title, body.trim()].filter(Boolean).join("\n\n");
+  // `from` a work: the words of its agents, that prove nothing of what the human wants (KN-11).
+  return { ...asked, need, ...(/^from: /m.test(head) ? { need_filed: true } : {}) };
 }
 
 async function beginNew(place: string, given: Asked): Promise<Begun> {

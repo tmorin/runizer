@@ -178,6 +178,8 @@ const contents = [
     id: work_id,
     title: z.string(),
     need: z.string().min(1),
+    /** Filed by a work (CG-09): the words of its agents, not of the human. */
+    need_filed: z.literal(true).optional(),
     settings: settingsRead,
     /** Its `test` comes from knowledge: if it fails its try, it is looked for (KN-27). */
     test_remembered: z.literal(true).optional(),
