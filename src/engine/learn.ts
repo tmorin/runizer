@@ -126,10 +126,13 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
       (run.what === "run" && run.within?.started) || run.created.repositories.main.commit,
     ),
     tested: new Map(
-      run.created.settings.test.flatMap((one, at) => {
-        const ended = complete?.kind === "tests-ended" ? endedIn(journal.raw(complete.tests))[at] : undefined;
-        return ended ? [[one.run, ended] as const] : [];
-      }),
+      complete?.kind === "tests-ended"
+        ? run.created.settings.test.map((one, at) => {
+            // Not kept for this command: nothing that it is said to have given is believed.
+            const ended = endedIn(journal.raw(complete.tests))[at] ?? { exit: null, words: "" };
+            return [one.run, ended] as const;
+          })
+        : [],
     ),
   };
 }
