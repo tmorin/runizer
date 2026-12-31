@@ -92,6 +92,22 @@ test("RN-60 RN-61 KN-10 KN-11 a run learns one fact in each family, in its commi
   for (const said of [DOMAIN, BUILT, RUN]) assert.match(given, new RegExp(said["title"] as string));
 });
 
+test("RN-72 a hook that formats a learnt item with the code: the item is still in the commit that is made", (t) => {
+  const project = new Project(t);
+  const format = "for f in src/total.js docs/knowledge/*/*.md; do test -e $f && ! grep -q FMT $f &&";
+  hook(project, "pre-commit", `${format} { echo '// FMT' >> $f; git add $f; }; done; exit 0`);
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(RUN), agreed("P3"), { result: verdict() }],
+  );
+  assert.match(project.runizer("start", "--run", "Two decimals").stdout, /Done\./);
+  assert.match(
+    project.git("log", "-1", "--name-only", "--format="),
+    /operational\/the-tests-need-node-alone/,
+  );
+  assert.equal(project.status(), "");
+});
+
 test("KN-25 RN-63 RN-72 what the human removed is named to the author and the reader; a commit that a hook refuses for an item is made without it", (t) => {
   const project = new Project(t);
   project.write("docs/knowledge/domain/old.md", `${ITEM}Prices are in cents.\n`);

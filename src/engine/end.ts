@@ -8,6 +8,7 @@ import {
   leavesNothing,
   listOfChanges,
   makesCommit,
+  REFORMATTED,
   type Results,
   type Run,
   type State,
@@ -177,6 +178,7 @@ async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<vo
   const commitAs = async (of: Run) => {
     writePages(begun, resultsOf);
     return commitWith(begun, paths, {
+      again: !run.reformatted,
       verified: changed?.after ?? (await takePoint(top)),
       message: commitMessage(of, needs, work),
       mark: markOf(created, "run"),
@@ -185,16 +187,30 @@ async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<vo
   };
   let made = await commitAs(run);
   // Without its commit, what was learnt would be nobody's; refused, perhaps because of it, it is dropped (RN-72).
-  if (!("commit" in made) && learnt?.applied.length) {
+  if (!("commit" in made) && !("reformatted" in made) && learnt?.applied.length) {
     const refused = "refused" in made;
     journal.add(await dropLearnt(begun, learnt, "the project refuses the commit that holds it"));
     if (refused && paths.length === 0) return;
     if (refused) made = await commitAs({ ...run, learnt: null });
   }
+  if ("reformatted" in made) {
+    journal.add(backToVerify(made.reformatted, await takePoint(top)));
+    return;
+  }
   saidOfRun(begun, made);
 }
 
-function saidOfRun({ journal }: Begun, made: Committed): void {
+/** Nothing that a hook wrote enters a commit before it was verified (CG-8B, RN-72). */
+const backToVerify = (files: readonly string[], after: string): LineContent => ({
+  ...{ kind: "state", of: "run", from: "done", to: "running", phase: "verification", why: REFORMATTED },
+  subject: `a hook changed at the commit: ${files.join(", ")}`.slice(0, LONGEST_WORDS),
+  after,
+});
+
+/** A commit that was not made again: `again` was not asked, so nothing is taken back. */
+type Final = Exclude<Committed, { reformatted: string[] }>;
+
+function saidOfRun({ journal }: Begun, made: Final): void {
   const refused = (why: string, subject: string) => journal.add(givenUp(why, subject, "done"));
   if ("moved" in made) refused("changed-since", `changed after they were verified: ${made.moved.join(", ")}`);
   else if ("refused" in made) {
@@ -258,10 +274,11 @@ async function makeWave(begun: Begun, wave: Wave, resultsOf: ResultsOf): Promise
     await drop("the project refuses the commit that holds it");
     if ("refused" in made) made = await commitAs({ ...wave, learnt: null });
   }
-  saidOfWave(begun, made);
+  // Its `again` was not asked.
+  if (!("reformatted" in made)) saidOfWave(begun, made);
 }
 
-function saidOfWave({ journal }: Begun, made: Committed): void {
+function saidOfWave({ journal }: Begun, made: Final): void {
   if ("refused" in made) {
     journal.leaveWords(made.refused);
     journal.add(noClosing("the project refuses it"));
@@ -344,7 +361,11 @@ function holdItem(begun: Begun): void {
 async function commitWith(
   begun: Begun,
   paths: readonly string[],
-  { message, learnt = [], ...how }: { verified: string; message: string; mark: string; learnt?: string[] },
+  {
+    message,
+    learnt = [],
+    ...how
+  }: { verified: string; message: string; mark: string; learnt?: string[]; again?: boolean },
 ) {
   const { top, journal } = begun;
   const item = await keptTest(begun);
@@ -354,7 +375,10 @@ async function commitWith(
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const keeps = keepsTried(begun);
-  const made = await commit(top, [...paths, ...ours], { ...how, apart: ours, message: file, keeps });
+  const made = await commit(top, [...paths, ...ours], {
+    ...{ again: false, ...how },
+    ...{ apart: ours, message: file, keeps },
+  });
   // A hook may have written there: what goes in the commit was compared, and what is here is ours again.
   if ("commit" in made && !("other" in made)) journal.keepVerified(made.commit);
   if ("commit" in made) await afterCommit(begun, ours);

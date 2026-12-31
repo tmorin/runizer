@@ -25,7 +25,7 @@ exit 0
   project.write("message", "a commit\n\nRunizer: x run");
   const made = await commit(project.top, ["src/total.js", "src/*.txt"], {
     ...{ verified: await takePoint(project.top), apart: [] },
-    ...{ message: join(project.top, "message"), mark: "Runizer: x run", keeps: () => true },
+    ...{ message: join(project.top, "message"), mark: "Runizer: x run", keeps: () => true, again: false },
   });
   assert.deepEqual(made, { commit: (await position(project.top)).commit });
   const { LC_ALL } = process.env;

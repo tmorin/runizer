@@ -118,7 +118,7 @@ const GAMES: Readonly<Record<string, Game>> = {
     page: "result.md",
     ends: /the project refuses the commit/,
     answers: ALL_WELL,
-    prepare: (project) => hook(project, "pre-commit", "echo x > src/total.js; exit 1"),
+    prepare: (project) => hook(project, "pre-commit", "echo x > src/total.js; echo x > beside.txt; exit 1"),
     cuts: ["during git commit", "^line state run given-up", "renameSync .*restore\\.over$"],
   },
   "a wave that is done": {

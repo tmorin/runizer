@@ -90,6 +90,30 @@ test("RN-72 a hook of the project that refuses is not passed by: no commit, its 
   assert.deepEqual(status(project).split("\n").sort(), ["M src/total.js", " M test/total.test.js"].sort());
 });
 
+test("RN-72 a hook that reformats a file, and lets the commit be or refuses it once: verified again, then committed", (t) => {
+  const format = "grep -q formatted src/total.js || { echo '// formatted' >> src/total.js";
+  for (const then of ["git add src/total.js; }", "exit 1; }"]) {
+    const project = new Project(t);
+    hook(project, "pre-commit", `${format}; ${then}`);
+    project.agentsAnswer(...ALL_WELL, { result: verdict() });
+    assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
+    // Read again, once the file is as the hook left it.
+    assert.equal(project.launches().length, 4);
+    assert.match(project.git("show", "HEAD:src/total.js"), /formatted/);
+    assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
+    assert.equal(status(project), "");
+  }
+});
+
+test("RN-72 a hook that changes files at each commit: there is no third try", (t) => {
+  const project = new Project(t);
+  hook(project, "pre-commit", "echo '// again' >> src/total.js; git add src/total.js");
+  project.agentsAnswer(...ALL_WELL, { result: verdict() });
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /Given up: a hook changed the commit, or its files/);
+  assert.equal(project.launches().length, 4);
+});
+
 test("RN-72 a hook that changes the commit after the verification: it is said, and the run is not done", (t) => {
   const project = new Project(t);
   hook(

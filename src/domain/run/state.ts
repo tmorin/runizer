@@ -63,6 +63,8 @@ export interface Run extends Common, Tested {
   readonly branched: boolean;
   /** The tasks added before the last direction: the returns are counted from there (CG-54). */
   readonly added_before: number;
+  /** A hook changed its files at the commit, and they were verified once more: there is no third try (RN-72). */
+  readonly reformatted: boolean;
   /** Names of tasks made by the script, for a code that is undone: never given again. */
   readonly gone: readonly string[];
   /** What they answered before the code, and the complete pass that they were looked for in. */
@@ -93,7 +95,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     complete_before: null,
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
-  ...{ added_before: 0, gone: [] },
+  ...{ added_before: 0, gone: [], reformatted: false },
   ...{ looked: false, learnt: null },
 });
 
@@ -168,6 +170,22 @@ function withFiles(before: Run, run: Run, line: Line): Run {
   return run;
 }
 
+/** The `why` of a run that goes back to its verification after its commit. */
+export const REFORMATTED = "reformatted-by-hook";
+
+/** A hook changed them at the commit: nothing that was seen of them holds, and all is verified again, once (RN-72). */
+function reformatted(run: Run, line: LineOf<"state"> & Line): Run {
+  const { after } = line;
+  if (run.state !== "done" || !run.committed || !run.changed || run.reformatted || !after)
+    throw impossible(run, line);
+  const { verification: said, ...accepted } = run.accepted;
+  return {
+    ...{ ...run, accepted, complete: null, checks: {}, changed: { ...run.changed, after } },
+    read: said ? [...run.read, said] : run.read,
+    ...{ state: line.to, phase: "verification", committed: false, reformatted: true },
+  };
+}
+
 /** Somebody else changed its files, and they are its own now: what was said of them does not hold any more (CG-8B). */
 function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
   if (!others?.changed || !run.changed) return run;
@@ -203,6 +221,7 @@ function checked(run: Run, { check, answer }: LineOf<"checked">): Run {
 function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (isSearchedAgain(run, line)) return searchedAgain(run, line);
   if (line.of === "task") return movedTask(run, line);
+  if (line.of === "run" && line.why === REFORMATTED) return reformatted(run, line);
   // The project refused the commit, or changed it.
   if (line.of === "run" && run.committed && line.from === "done" && line.to === "given-up")
     return {

@@ -2,7 +2,7 @@
 
 import { join } from "node:path";
 import { INDEX, TEST_ITEM } from "../domain/index.ts";
-import { read } from "../files/index.ts";
+import { read, write } from "../files/index.ts";
 import { position } from "./branch.ts";
 import { git, words } from "./git.ts";
 import { changedSince, committedAs, isOurs, type Point } from "./point.ts";
@@ -14,10 +14,13 @@ export type Committed =
   /** The project refused, by one of its hooks for instance: nothing is committed. */
   | { readonly refused: string }
   /** A hook changed what goes in the commit: it is made, and is not what was verified. */
-  | { readonly commit: string; readonly other: string[] };
+  | { readonly commit: string; readonly other: string[] }
+  /** A hook changed these files of the change, and nothing else: no commit is left, to verify them again (RN-72). */
+  | { readonly reformatted: string[] };
 
 /** `verified`: the files must still be as they were then, but those `apart`, ours; `message`: a file; `mark`: its last line, by which
- * the commit is found again (CG-84). Hooks are never bypassed. */
+ * the commit is found again (CG-84). `again`: whether files changed by a hook may be verified once more. Hooks are never
+ * bypassed. */
 export async function commit(
   top: string,
   paths: readonly string[],
@@ -27,14 +30,22 @@ export async function commit(
     message,
     mark,
     keeps,
-  }: { verified: Point; apart: readonly string[]; message: string; mark: string; keeps: Keeps },
+    again,
+  }: {
+    verified: Point;
+    apart: readonly string[];
+    message: string;
+    mark: string;
+    keeps: Keeps;
+    again: boolean;
+  },
 ): Promise<Committed> {
   const named = paths.map((path) => `:(top,literal)${path}\0`).join("");
   const wanted = await staged(top, paths);
   // Looked at once they are staged: what is staged is what was verified.
-  const moved = (await changedSince(top, verified))
-    .map((one) => one.path)
-    .filter((path) => paths.includes(path) && !apart.includes(path));
+  const ours = (path: string) => paths.includes(path) && !apart.includes(path);
+  const found = (await changedSince(top, verified)).map((one) => one.path);
+  const moved = found.filter(ours);
   if (moved.length > 0) {
     await unstage(top, named);
     return { moved };
@@ -46,11 +57,39 @@ export async function commit(
     { input: named },
   );
   const { commit: now } = await position(top);
+  /** Those of its files that a hook rewrote; none if it did more: no formatter removes, adds, or writes elsewhere. */
+  const rewritten = async (): Promise<string[]> => {
+    const since = (await changedSince(top, verified)).filter(
+      ({ path }) => !apart.includes(path) && !found.includes(path),
+    );
+    return since.every(({ path, how }) => how === "changed" && ours(path))
+      ? since.map((one) => one.path)
+      : [];
+  };
+  /** What Runizer wrote is here as it wrote it, to be found again by the next try. */
+  const asWritten = async () => {
+    for (const path of apart.filter((one) => one.endsWith(".md"))) {
+      const blob = wanted.get(path)?.split(" ")[1];
+      if (blob) write(join(top, path), await done(top, ["cat-file", "blob", blob]));
+    }
+  };
   if (ended.exit !== 0 || now === null || now === before) {
+    const files = again ? await rewritten() : [];
     await unstage(top, named);
-    return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
+    if (files.length === 0)
+      return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
+    await asWritten();
+    return { reformatted: files };
   }
-  return seen(top, { before, now }, paths, { verified, apart, mark, keeps }, wanted);
+  const made = await seen(top, { before, now }, paths, { verified, apart, mark, keeps }, wanted);
+  // Anything else that a hook did stays said, and the commit with it.
+  if (!again || before === null || !("other" in made) || !made.other.every(ours)) return made;
+  if ((await rewritten()).length === 0) return made;
+  // The commit that was just made, on the one that was there: it is taken back, and the files stay.
+  await done(top, ["reset", "--quiet", "--soft", before]);
+  await unstage(top, named);
+  await asWritten();
+  return { reformatted: made.other };
 }
 
 /** As they are on disk. New files must be known to git before it can commit them alone. */

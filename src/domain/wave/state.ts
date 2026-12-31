@@ -170,6 +170,8 @@ function filesIn(line: Line): string | null {
       return line.why === "malformed" || line.why === "cut" ? null : line.restore;
     case "changed":
       return line.after;
+    case "state":
+      return line.after ?? null;
     case "knowledge-changed":
       return line.files;
     case "tests-started":

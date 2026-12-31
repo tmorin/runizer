@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 17;
+export const JOURNAL_FORM = 18;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -150,6 +150,8 @@ const state = z.strictObject({
   commit: z.string().optional(),
   /** Of a wave that closes: its files are not those of its last complete pass (CG-A4). */
   untested: z.literal(true).optional(),
+  /** Of a run whose commit a hook changed: the state of its files then, to verify them again (RN-72). */
+  after: z.string().optional(),
   from: anyState,
   to: anyState,
   phase: phase.optional(),
