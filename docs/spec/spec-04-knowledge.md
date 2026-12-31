@@ -94,7 +94,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
 | KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
-| KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, a command or a path for instance (S-57), and nothing that loosens a protection (KN-23) |
+| KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, and nothing that loosens a protection (KN-23). The script does so for one fact only: a command that fails, replaced by the test command of the work, seen to pass; any other is reported (S-206) |
 | KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
 | KN-37 | A | Two items or documents that disagree: corrects one with evidence, otherwise reports it |
 
@@ -155,7 +155,7 @@ Not settled before, open to correction:
 - The figures: 60, 100, 150 and 200 lines or entries, 180 days. Starting points, to be corrected from the measures.
 - A `shorten` keeps the confirmation of the human, once the validator agrees; OKF would ask for a new one.
 - The words of the human that have grown old are listed on the final page, without a question (KN-38).
-- In an instruction file for agents, an instruction counts as an intention, a command or a path as a fact (KN-34).
+- In an instruction file for agents, an instruction counts as an intention, a command or a path as a fact; the script corrects a failing test command only (KN-34, S-206).
 - The type `Reference`, one small file for each document of the project worth indexing: otherwise the script could not make the index again.
 - Agents return operations and do not edit the files (section 4).
 - A rule is removed only by the human; an agent proposes.

@@ -45,7 +45,8 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 | Is it said elsewhere? | two places will disagree one day |
 | Is a rule only what the code does today? Is what may be a rule written as a fact? A rule is what the human or the project says to do; what a word means, or what is true for the users, is a fact of the domain, not a doubt, even if an instruction follows from it | it would freeze an accident; or pass unseen |
 | Is it in the right family (domain: what it means; architecture: how it is built, and why; operational: how to work on it), and of the right kind? | it would not be given to whom it serves |
-| Does shortening or joining lose a condition or a "never"? Does it loosen a protection? | always |
+| Does shortening or joining lose a condition or a "never"? | always |
+| Does an operation, whatever it does, loosen a protection? | never a finding: name it in `loosens`; it is filed as a need |
 | Did the human remove it before? | nothing new speaks for it |
 | In a document: is it a fact proven false? | it is what a human wants, or instructions to agents: report it, change nothing |
 
