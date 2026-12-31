@@ -22,6 +22,8 @@ export interface Seen {
   readonly items: readonly Pick<Item, "id" | "verified">[];
   /** The tests that were not green before the work. */
   readonly known: Known | null;
+  /** The names that the last pass of all the tests gave. */
+  readonly tests?: readonly string[] | undefined;
   /** At a closing: what is false, and the runs that are done, one of which may be at fault. */
   readonly closing?: { readonly failures: readonly string[]; readonly done: readonly string[] } | undefined;
   /** For a retrospective; `strict` the first time only (RN-63). */

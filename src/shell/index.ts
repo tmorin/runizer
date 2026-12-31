@@ -15,16 +15,24 @@ import { readReport } from "./report.ts";
 /** What is looked at in an output is at its end. */
 const MOST_BYTES = 10_000_000;
 
-/** All the tests of a suite, or the one that has this name. `mark`: on all that they start; after `most_ms`, all of it is
- * killed (CG-AG). */
-export async function runTests(
+/** All the tests of a suite, or the one that has this name. */
+export const runTests = (
   top: string,
   suite: Suite,
   name: string | null,
   mark: string,
   most_ms: number,
+): Promise<TestsSeen> =>
+  runSuite(top, suite, name === null ? suite.run : withName(suite.one, name), mark, most_ms);
+
+/** One of the commands of a suite. `mark`: on all that it starts; after `most_ms`, all of it is killed (CG-AG). */
+export async function runSuite(
+  top: string,
+  suite: Suite,
+  command: string,
+  mark: string,
+  most_ms: number,
 ): Promise<TestsSeen> {
-  const command = name === null ? suite.run : withName(suite.one, name);
   // A report left by another pass would speak for this one.
   const before = removeResults(top, suite);
   if (before) return before;
@@ -105,10 +113,14 @@ export async function runTell(command: string, message: string, mark: string): P
 }
 
 /** `{test}` receives the name, quoted for the shell (FM-12). The settings have it out of any quote. */
-export function withName(command: string, name: string): string {
-  const quoted = `'${name.replaceAll("'", `'\\''`)}'`;
-  return command.replaceAll("{test}", () => quoted);
-}
+export const withName = (command: string, name: string): string =>
+  command.replaceAll("{test}", () => quoted(name));
+/** `{files}` receives the paths, from the folder where the command is run: a hyphen in front would make one an option. */
+export const withFiles = (command: string, files: readonly string[]): string =>
+  command.replaceAll("{files}", () =>
+    files.map((path) => quoted(path.startsWith("-") ? `./${path}` : path)).join(" "),
+  );
+const quoted = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
 
 /** Enough to see what happened; the whole output is the business of the runner. */
 const lastWords = ({ out, err }: Ended): string => `${out}\n${err}`.trim().slice(-300);

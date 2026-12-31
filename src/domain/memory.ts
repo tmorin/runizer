@@ -19,11 +19,15 @@ const memory = z.strictObject({
 });
 export type Memory = z.infer<typeof memory>;
 
+/** `related` and `fast` take no part in a complete pass: they change nothing of what it says. */
+const commandsOf = (test: readonly Suite[]): string =>
+  JSON.stringify(test.map(({ related: _, fast: __, ...one }) => one));
+
 /** Nothing if it is not there, is cut, is of another form or command, or does not agree with itself. */
 export function readMemory(text: string, test: readonly Suite[]): Memory | null {
   const { data } = memory.safeParse(fromJsonOrNothing(text));
   // Without a command yet, the one to be found needs its own pass.
-  if (!data || test.length === 0 || JSON.stringify(data.test) !== JSON.stringify(test)) return null;
+  if (!data || test.length === 0 || commandsOf(data.test) !== commandsOf(test)) return null;
   const { passed, failed } = data.names;
   const { red, unstable } = data.pass.known;
   const agrees =

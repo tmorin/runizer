@@ -8,6 +8,7 @@ import {
   filedOfWave,
   isOver,
   type Line,
+  lastSeen,
   leftRed,
   linesOf,
   missing,
@@ -255,7 +256,7 @@ const notProven = (made: Made): string[] =>
 const repaired = ({ runs }: Wave): string[] =>
   runs.flatMap((run) =>
     run.state === "done"
-      ? (run.complete?.fixed ?? []).map((one) => `- ${code(one)}, by ${toRun(nameOfRun(run))}`)
+      ? (lastSeen(run)?.fixed ?? []).map((one) => `- ${code(one)}, by ${toRun(nameOfRun(run))}`)
       : [],
   );
 

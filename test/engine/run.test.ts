@@ -388,7 +388,11 @@ test("RN-72 reformatted, refused, repaired, reformatted again: committed", () =>
 
 test("RN-72 a refused first line: the last one that a task gives is that of the commit, though no file changed", () => {
   const more = (subject: string) => [
-    ...[{ result: retry("code") }, { result: task({ subject }), files: {} }, { result: verdict() }],
+    ...[
+      { result: retry("code") },
+      { result: task({ subject, partial: [subject] }), files: {} },
+      { result: verdict() },
+    ],
   ];
   const run = played(
     { hooks: ["refuses", "refuses"] },
@@ -397,7 +401,9 @@ test("RN-72 a refused first line: the last one that a task gives is that of the 
     ...more("fix: two"),
   );
   assert.match(run.said, /Done\.\nOne commit/);
-  assert.equal(workOf(run.launches.at(-1)?.results ?? {})?.fields.subject, "fix: two");
+  const { subject, partial } = workOf(run.launches.at(-1)?.results ?? {})?.fields ?? {};
+  // A list of tests that was refused is corrected in the same way (CG-A5).
+  assert.deepEqual([subject, partial], ["fix: two", ["fix: two"]]);
   // Nothing was refused yet: the task of a plan has no say.
   const early = played(
     {},

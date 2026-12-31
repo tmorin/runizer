@@ -294,6 +294,9 @@ function foundBy(wave: Wave, run: string) {
   const { created, accepted, replaced, added, runs, launches, questions, passes, sample, lasted_ms } = wave;
   const { limit, spent, priced, waiting } = wave;
   const last_pass = passOf(wave);
+  // After a partial pass, the last complete one is still what the next is compared with (RN-51).
+  const done = runs.findLast((one) => one.state === "done");
+  const before = done ? (done.complete?.tests ?? done.departure) : created.tests ? PASS_BEFORE : null;
   const isDone = (id: string) => runs.some((one) => one.within?.run === id && one.state === "done");
   return {
     within: {
@@ -305,7 +308,7 @@ function foundBy(wave: Wave, run: string) {
     // Red at a closing, or since, in a copy, it says nothing of a check.
     complete: last_pass?.problem === null && !waiting ? last_pass : null,
     known: stillKnown(lastDone(wave) ?? wave),
-    departure: last_pass?.tests ?? (created.tests ? PASS_BEFORE : null),
+    departure: last_pass?.tests ?? before,
   };
 }
 

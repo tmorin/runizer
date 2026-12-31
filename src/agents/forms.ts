@@ -173,9 +173,14 @@ export const EXAMPLE_OF_WORK = {
     subject: "feat(export): give the invoices as CSV",
     files_added: [{ file: "src/columns.js", reason: "the list was inside the page, and is now used twice" }],
     not_light: "",
+    partial: ["test/list.test.js › stays sorted"],
+    effect: "known",
   },
   question: null,
 };
+
+/** The same for a light work and for a planning. */
+export const REACH = `- **\`partial\`:** the tests that exist and that this change can break, each \`<file> › <name>\`, as in a check; an empty list if there is none. Those of the checks are run anyway. **\`effect\`:** \`known\` if they are all there, \`wide\` if almost anything may use what is changed, \`unknown\` if you cannot tell.`;
 
 /** The same for a light work and for a task. */
 export const DID = `- **Facts:** each \`E\` always has its \`sources\`: the file with the words quoted, or the command that you ran. What you tried on the way and that supports no choice goes in \`did\`.
@@ -186,6 +191,7 @@ export const DID = `- **Facts:** each \`E\` always has its \`sources\`: the file
 const LIGHT_WORK = `- **Statements allowed:** \`D\`, the choices you made, and \`E\`, the facts they rest on.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
 - **\`not_light\`:** why the work is not small after all: an action outside the files, a contract, a data format, sensitive work, more than five files. An empty text otherwise.
+${REACH}
 ${DID}
 - **Hand back** if a real choice appears that the needs do not settle, or if the work cannot be done as asked.`;
 

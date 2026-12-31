@@ -2,14 +2,14 @@
 import { join } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { z } from "zod";
-import { type Problem, prepareForm, type SettingsRead, SIZES, suiteForm } from "../domain/index.ts";
+import { type Problem, prepareForm, type SettingsRead, SIZES, suiteGiven } from "../domain/index.ts";
 import { read } from "../files/index.ts";
 import { configHome } from "../process/index.ts";
 
 export const SETTINGS = ".runizer/settings.yaml";
 
 const text = z.string().min(1);
-const suite = suiteForm.partial();
+const suite = suiteGiven.partial();
 const repository = z.strictObject({
   path: text,
   exit: z.enum(["none", "push", "pull-request"]).optional(),
@@ -74,8 +74,10 @@ export function settle(content: string | undefined): Settled {
   const given = file.safeParse(document.toJS() ?? {}, { reportInput: true });
   if (!given.success) return { problems: given.error.issues.map((one) => sentence(one, document.toJS())) };
   const { problems, project } = delivered(given.data);
-  const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report }) =>
-    run && one && report ? [{ run, in: folder, one, report }] : [],
+  const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report, related, fast }) =>
+    run && one && report
+      ? [{ run, in: folder, one, report, ...(related ? { related } : {}), ...(fast ? { fast } : {}) }]
+      : [],
   );
   if (test.length < (project?.test?.length ?? 0)) {
     problems.push({

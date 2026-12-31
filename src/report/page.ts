@@ -16,9 +16,11 @@ import {
   type LineOf,
   LOCAL,
   lastReading,
+  lastSeen,
   leadsTo,
   leavesFiles,
   leavesNothing,
+  leftSaid,
   linesOf,
   type Named,
   type Needs,
@@ -232,20 +234,26 @@ function plannedBy(path: string, tasks: readonly Statement<"T">[]): string {
 
 /** A test that this command does not reach proves nothing here: the count says it. */
 function testsRun(lines: readonly Line[], run: Run): string[] {
-  const { created, departure, complete } = run;
+  const { created, departure, complete, partial } = run;
+  const fixed = lastSeen(run)?.fixed ?? [];
   const first = passesIn(lines).find((one) => one.tests === departure);
   if (!first) return [];
   const said = ({ passed, failed }: LineOf<"tests-ended">) => `${passed} passed, ${failed} failed`;
   const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
+  const some = complete ? null : partial;
   const time = timeSaid(lines, run);
   const slowest = slowestSaid(lines, run);
   return [
     `Before the change${departure === PASS_BEFORE ? ", from the last work" : ""}: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
+    ...(some
+      ? [
+          "",
+          `**On the change, not all the tests were run,** but those that it can break: ${said(some)}.${leftSaid(some, code)}`,
+        ]
+      : []),
     ...(time ? ["", time] : []),
     ...(slowest ? ["", slowest] : []),
-    ...(complete?.fixed?.length
-      ? ["", `Red before, and green now: ${complete.fixed.map(code).join(", ")}.`]
-      : []),
+    ...(fixed.length > 0 ? ["", `Red before, and green now: ${fixed.map(code).join(", ")}.`] : []),
   ];
 }
 

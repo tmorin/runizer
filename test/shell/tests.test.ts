@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { runCommand, runTests, withName } from "../../src/shell/index.ts";
+import { runCommand, runTests, withFiles, withName } from "../../src/shell/index.ts";
 import { readReport } from "../../src/shell/report.ts";
 
 const LONG = 60_000;
@@ -11,6 +11,8 @@ const LONG = 60_000;
 test("FM-12 the name is quoted for the shell, whatever it holds", () => {
   assert.equal(withName("t -n {test}", "a b"), "t -n 'a b'");
   assert.equal(withName("t --n={test}", "it's $(rm) $& `x`"), "t --n='it'\\''s $(rm) $& `x`'");
+  assert.equal(withFiles("t {files} -q", ["a b.js", "it's.js"]), "t 'a b.js' 'it'\\''s.js' -q");
+  assert.equal(withFiles("t {files}", ["--config=x"]), "t './--config=x'");
 });
 
 test("CG-A0 a report: the names that passed, those that failed, those left aside", () => {

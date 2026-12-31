@@ -1,7 +1,7 @@
 // What the second call of a light run returns: what it did, beside the files themselves (RN-90).
 import { z } from "zod";
 import { type Result, wrongFields } from "../result.ts";
-import { type Statements, statementsOf, text } from "../statements.ts";
+import { type Statements, statementsOf, text, texts } from "../statements.ts";
 import { otherNeeds } from "./needs.ts";
 
 /** The first line of the commit, in the form of those of the project. */
@@ -13,8 +13,13 @@ export const did = {
   files_added: z.array(z.strictObject({ file: z.string().min(1), reason: text })).default([]),
   other_needs: otherNeeds,
 };
+/** Which tests the change can break, and if its effect may go beyond them (CG-A5). An effect that is not said is unknown. */
+export const reach = { partial: texts, effect: z.enum(["known", "wide", "unknown"]) };
+export const reachSaid = { partial: texts.default([]), effect: reach.effect.default("unknown") };
+
 const fields = z.strictObject({
   ...did,
+  ...reachSaid,
   design: text,
   subject,
   /** Why this work is not light after all (RN-94). */

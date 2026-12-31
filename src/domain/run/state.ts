@@ -114,6 +114,9 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   ...{ looked: false, learnt: null },
 });
 
+/** The files are others: nothing that was seen of them holds. */
+const UNSEEN = { complete: null, partial: null, checks: {} };
+
 /** What the state is after this line. A line that this state cannot take is a damaged journal (DR-03). */
 export function evolve(run: Run, line: Line): Run {
   // Nothing moves until the human has answered.
@@ -189,7 +192,7 @@ function withFiles(before: Run, run: Run, line: Line): Run {
   }
   // Once the code is written, what the tests said before says nothing any more.
   if (code && line.kind === "accepted")
-    return { ...run, complete: null, checks: {}, task: run.task && { ...run.task, failed: [] } };
+    return { ...run, ...UNSEEN, task: run.task && { ...run.task, failed: [] } };
   return run;
 }
 
@@ -203,7 +206,7 @@ function reformatted(run: Run, line: LineOf<"state"> & Line): Run {
     throw impossible(run, line);
   const { verification: said, ...accepted } = run.accepted;
   return {
-    ...{ ...run, accepted, complete: null, checks: {}, changed: { ...run.changed, after } },
+    ...{ ...run, accepted, ...UNSEEN, changed: { ...run.changed, after } },
     read: said ? [...run.read, said] : run.read,
     ...{ state: line.to, phase: "verification", committed: false, reformatted: true, was_refused: true },
   };
@@ -233,7 +236,7 @@ function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
     ? { launch: null, refused: null }
     : { launch: launch && { ...launch, cut: true } };
   return {
-    ...{ ...now, accepted, complete: null, checks: {} },
+    ...{ ...now, accepted, ...UNSEEN },
     read: said ? [...run.read, said] : run.read,
     replaced: read ? [...run.replaced, read] : run.replaced,
     phase: run.phase === "closing" || run.phase === "retrospective" ? "verification" : run.phase,
@@ -379,7 +382,7 @@ export function setAside(run: Run, line: LineOf<"set-aside"> & Line): Run {
 export function takenAgain(run: Run, line: LineOf<"taken-again"> & Line): Run {
   const { began, changed, kept_in } = run;
   const { restore, at, unfit } = line;
-  const now: Run = { ...run, state: "running", complete: null, checks: {}, green_before: [] };
+  const now: Run = { ...run, state: "running", ...UNSEEN, green_before: [] };
   if (unfit !== undefined)
     return {
       ...{ ...now, phase: "diagnosis", put_back: true },
@@ -409,7 +412,7 @@ function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
     ...{ task: null, tasks: {}, read: last ? [last] : [], added: [], added_before: 0 },
     ...{ began: null, changed: null, put_back: false, before: {} },
     // The files are those of the start again: what was seen on them then holds, and is not run once more.
-    ...(began ? { complete: complete_before } : {}),
+    ...(began ? { complete: complete_before, partial: null } : {}),
     checks: {},
   };
 }

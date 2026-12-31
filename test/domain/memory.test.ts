@@ -70,6 +70,9 @@ test("CG-A3 FM-55 what is cut, of another test command, or does not agree with i
   const { test } = created.settings;
   const read = (change: object) => readMemory(JSON.stringify({ ...memory, ...change }), test);
   assert.deepEqual(read({}), memory);
+  // They run in no complete pass: once given, the memory still holds.
+  const more = test.map((one) => ({ ...one, related: "t {files}", fast: "t" }));
+  assert.ok(readMemory(JSON.stringify(memory), more));
   assert.equal(readMemory(JSON.stringify(memory).slice(0, -9), test), null);
   // Not even of none: the command to be found would get no pass of its own.
   assert.equal(readMemory(JSON.stringify({ ...memory, test: [] }), []), null);

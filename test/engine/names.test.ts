@@ -25,4 +25,11 @@ test("RN-51 a test that passed before and is left aside now is said skipped", ()
   const journal = { raw: (name: string) => (name === "P1" ? before : now) };
   const run = { departure: "P1", complete: { tests: "P2" } };
   assert.deepEqual(noLonger(journal as never, run as never), ["kept", "left (skipped)"]);
+  // What a run done since has added is in its partial pass only.
+  const added = { raw: (name: string) => ({ passed: name === "P2" ? ["added"] : ["kept"] }) };
+  const later = {
+    ...{ departure: "P1", complete: { tests: "P3" } },
+    within: { before: [{ state: "done", partial: { tests: "P2" } }] },
+  };
+  assert.deepEqual(noLonger(added as never, later as never), ["added"]);
 });

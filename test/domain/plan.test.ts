@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { judge, type PlanActivity, type Results } from "../../src/domain/index.ts";
-import { AROUND, E, K, N, NOWHERE } from "../tools/results.ts";
+import { AROUND, E, K, N, NOWHERE, task, work } from "../tools/results.ts";
 
 const seen = { ...NOWHERE, closed: (path: string) => path.startsWith(".claude") };
 /** What the examples of the design and of the planning cite. */
@@ -137,9 +137,37 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
 for (const [what, activity, fields, statement, expected] of REFUSED)
   test(`FM-40 ${what} is refused`, () => assert.match(said(activity, fields, statement), expected));
 
-test("FM-40 a task may have its own way to be seen, and what a later version reads is not refused", () => {
+test("CG-A5 the tests that a change can break are known, or are those of a check; an effect that is not said is unknown", () => {
+  const tests = ["stays sorted", "a+b"];
+  const plan = (fields: object) =>
+    judge(
+      "planning",
+      { ...PLAN_EXAMPLES.planning, fields: { ...PLAN_EXAMPLES.planning.fields, ...fields } },
+      before("planning"),
+      { ...seen, tests },
+    );
+  const errors = (...partial: string[]) => {
+    const judged = plan({ partial });
+    return "errors" in judged ? judged.errors.join() : "";
+  };
+  assert.equal(errors("l.js › stays sorted", "total has two decimals"), "");
+  for (const name of ["test/list*", "a+b"]) assert.match(errors(name), /no command may be given this name/);
+  assert.match(errors("l.js › other"), /^fields\.partial: "l\.js › other": no pass of the tests knows it/);
+  const silent = plan({ partial: undefined, effect: undefined });
+  assert.ok("returned" in silent);
+  assert.equal(silent.returned.planning?.fields.effect, "unknown");
+  for (const [activity, result] of [
+    ["light-work", work({ partial: ["other"] })],
+    ["task", task({ partial: ["other"] })],
+  ] as const) {
+    const judged = judge(activity, result, before("planning"), { ...seen, tests });
+    assert.match("errors" in judged ? judged.errors.join() : "", /no pass of the tests knows it/, activity);
+  }
+});
+
+test("FM-40 a task may have its own way to be seen", () => {
   for (const check of [["K1", "K2"], { test: "a.js › one name" }, { read: "a.md", why: "it is a text" }])
-    assert.equal(said("planning", { partial: ["a"], effect: "known" }, { check }), "");
+    assert.equal(said("planning", {}, { check }), "");
   assert.equal(said("planning", {}, { items: [], skills: [] }), "");
   assert.equal(said("design", { items_false: [] }), "");
   assert.doesNotMatch(said("task", { files_added: undefined }), /files_added/);

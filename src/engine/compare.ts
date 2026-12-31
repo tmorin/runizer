@@ -15,6 +15,7 @@ import {
   type Line,
   LOCAL,
   lastFiles,
+  lastSeen,
   listOfTexts,
   moving,
   type Pause,
@@ -29,6 +30,7 @@ import {
   stateAfter,
   TEST_ITEM,
   TRIES_IN,
+  touchedIn,
 } from "../domain/index.ts";
 import { allIn, imprint, isFolder, isLink, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
@@ -550,11 +552,21 @@ export const YOURS = "yours.json";
 export const CHANGES = "changes.json";
 
 /** By their names: removed, renamed, ignored, or not reached any more. One that the runner says it left aside is said so. */
-export function noLonger(journal: Journal, { departure, complete }: Run): string[] {
-  if (!departure || !complete) return [];
-  const now = new Set(passedIn(journal.raw(complete.tests)));
-  const skipped = new Set(skippedIn(journal.raw(complete.tests)));
-  return [...new Set(passedIn(journal.raw(departure)))]
-    .filter((name) => !now.has(name))
+export function noLonger(journal: Pick<Journal, "raw">, run: Run): string[] {
+  const { departure, complete, within } = run;
+  const last = lastSeen(run);
+  if (!departure || !last) return [];
+  const raw = journal.raw(last.tests);
+  const now = new Set(passedIn(raw));
+  const skipped = new Set(skippedIn(raw));
+  // Of a partial pass, those that it looked for: of the others, it says nothing.
+  const asked = complete ? null : new Set(touchedIn(raw).asked);
+  // A test that a run done since has added is only in its partial pass.
+  const since = (within?.before ?? []).flatMap(({ state, partial }) =>
+    state === "done" && partial && numberOf(partial.tests) > numberOf(departure) ? [partial.tests] : [],
+  );
+  return [...new Set([departure, ...since].flatMap((pass) => passedIn(journal.raw(pass))))]
+    .filter((name) => !now.has(name) && (!asked || asked.has(name)))
     .map((name) => (skipped.has(name) ? `${name} (skipped)` : name));
 }
+const numberOf = (pass: string): number => Number(pass.slice(1));

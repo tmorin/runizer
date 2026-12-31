@@ -12,6 +12,8 @@ export interface Tested {
   readonly tests: { readonly started: LineOf<"tests-started">; readonly ended: TestsEnded | null } | null;
   /** The last complete pass on the files as they are, and the try of the way to run one test. */
   readonly complete: TestsEnded | null;
+  /** The last one, on these files too, of the tests that the change can break only (CG-A5). */
+  readonly partial: TestsEnded | null;
   readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
   /** The tests that were not green before the work: red twice on the same files, or once only (CG-A7). `null`: not seen yet. */
   readonly known: Known | null;
@@ -27,6 +29,7 @@ export const UNTESTED: Tested = {
   passes: 0,
   tests: null,
   complete: null,
+  partial: null,
   sample: null,
   known: null,
   green_before: [],
@@ -50,8 +53,13 @@ export function testedBefore(created: Common["created"]): Tested {
 }
 
 /** What is left of it after a pass: one that was repaired counts like any other from then on. */
-export const stillKnown = ({ known, complete }: Pick<Tested, "known" | "complete">): Known | null =>
-  known && { ...known, red: known.red.filter((name) => !complete?.fixed?.includes(name)) };
+export const stillKnown = (state: Pick<Tested, "known" | "complete" | "partial">): Known | null =>
+  state.known && {
+    ...state.known,
+    red: state.known.red.filter((name) => !lastSeen(state)?.fixed?.includes(name)),
+  };
+/** What the tests say of the files as they are: all of them, or those that the change can break. */
+export const lastSeen = ({ complete, partial }: Pick<Tested, "complete" | "partial">) => complete ?? partial;
 
 const TEST_KINDS = ["tests-started", "tests-ended"] as const;
 type TestsLine = Extract<Line, { kind: (typeof TEST_KINDS)[number] }>;
@@ -65,13 +73,15 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   }
   if (state.tests?.started.tests !== line.tests || state.tests.ended) throw impossible(state, line);
   const { scope, names } = state.tests.started;
-  if (scope === "complete") {
-    // One that broke at once says nothing of how long they take.
-    const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
+  if (scope === "complete" || scope === "partial") {
     const { red = [], green = [] } = line.before ?? {};
     const known = line.known ?? (state.known && { ...state.known, red: [...state.known.red, ...red] });
     const green_before = [...state.green_before, ...green];
-    return { ...state, tests: null, complete: line, known, green_before, lasted_ms };
+    const now = { ...state, tests: null, known, green_before };
+    if (scope === "partial") return { ...now, partial: line };
+    // One that broke at once says nothing of how long they take.
+    const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
+    return { ...now, complete: line, partial: null, lasted_ms };
   }
   if (scope === "sample") {
     const tried = { ...state, tests: null, sample: { names, ended: line } };
@@ -297,25 +307,53 @@ export function apart(names: readonly string[], there: readonly string[], known:
 export function newlyRed(failed: readonly string[], known: Known) {
   const names = newNames(failed, known);
   if (names.length === 0) return null;
-  const more = names.length > 10 ? [`and ${names.length - 10} more`] : [];
-  return {
-    why: `tests are red: ${firstOnes(names)}`,
-    newly: [...names.slice(0, 10).map(shortName), ...more],
-  };
+  return { why: `tests are red: ${firstOnes(names)}`, newly: someNames(names) };
+}
+/** Ten names of tests at most, then how many more: `raw/` has them all. */
+export const someNames = (names: readonly string[]): string[] => [
+  ...names.slice(0, 10).map(shortName),
+  ...(names.length > 10 ? [`and ${names.length - 10} more`] : []),
+];
+
+/** What a partial pass did not look for: nobody knows how these tests are, nor if they are still there. */
+export function leftSaid(
+  { left = [], unnamed = [] }: Pick<TestsEnded, "left" | "unnamed">,
+  shown: (name: string) => string,
+): string {
+  const each = [
+    ...(left.length > 0 ? [`too slow for this pass: ${left.map(shown).join(", ")}`] : []),
+    ...(unnamed.length > 0
+      ? [`with a name that no command may be given: ${unnamed.map(shown).join(", ")}`]
+      : []),
+  ];
+  return each.length > 0
+    ? ` Not looked for in every suite, and left to the next complete pass, so they may be red, skipped or gone: ${each.join("; ")}.`
+    : "";
 }
 
 /** Why a complete pass of one suite proves nothing, or nothing; its red tests are looked at apart. The words of the command
  * stay on the machine (FM-09). */
-export function whyNotGreen({ exit, passed, failed, reported, stopped }: TestsSeen): string | null {
-  if (stopped) return stopped;
-  if (exit === null || exit === 126 || exit === 127) return "the test command cannot run";
+export function whyNotGreen(seen: TestsSeen): string | null {
+  const { exit, passed, failed, reported } = seen;
+  const not_run = whyNotRun(seen);
+  if (not_run) return not_run;
   if (!reported) return "the test command wrote no report";
   if (passed.length === 0 && failed.length > 0) return `${TOO_MANY}: none passes, ${firstOnes(failed)}`;
-  // From 128, it broke down: red tests do not explain it.
-  if (exit !== 0 && (failed.length === 0 || exit >= 128))
-    return `the test command ends with ${exit}, and no red test says why`;
-  return passed.length === 0 ? "the report names no test" : null;
+  if (exit !== 0 && failed.length === 0) return brokeDown(exit);
+  return whyCrashed(seen) ?? (passed.length === 0 ? "the report names no test" : null);
 }
+const whyNotRun = ({ exit, stopped }: TestsSeen): string | null =>
+  stopped ?? (exit === null || exit === 126 || exit === 127 ? "the test command cannot run" : null);
+const brokeDown = (exit: number | null) => `the test command ends with ${exit}, and no red test says why`;
+/** From 128, it broke down: red tests do not explain it. */
+export const whyCrashed = ({ exit }: TestsSeen): string | null =>
+  exit !== null && exit >= 128 ? brokeDown(exit) : null;
+/** The same of a command that runs some of the tests: all may be red, and none may be touched. */
+export const whyNotTouched = (seen: TestsSeen): string | null =>
+  whyNotRun(seen) ??
+  whyCrashed(seen) ??
+  (seen.exit !== 0 && seen.failed.length === 0 ? brokeDown(seen.exit) : null) ??
+  (seen.reported ? null : "`related` or `fast` wrote no report");
 
 /** A name that no project has. */
 export const ABSENT = "runizer looks for a test that does not exist";

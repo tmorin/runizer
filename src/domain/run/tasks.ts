@@ -39,12 +39,13 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
   const all = [...(work ? [{ ...work, name: "" }] : []), ...done];
   const [first] = all;
   const design_said = work?.fields.design ?? design?.fields.approach;
-  // Only a task that the script added may correct it: those of the plan come before any commit (RN-72).
+  // Only a task that the script added may correct them: those of the plan come before any commit (RN-72).
   const planned = planning?.statements.T.map((one) => one.id) ?? [];
-  const corrected = Object.entries(tasks).findLast(
-    ([id, { fields }]) => !planned.includes(id) && fields.subject !== undefined,
-  )?.[1];
-  const { subject } = (corrected ?? work ?? planning)?.fields ?? {};
+  const added = Object.entries(tasks).filter(([id]) => !planned.includes(id));
+  const last = <K extends "subject" | "partial" | "effect">(name: K) =>
+    added.findLast(([, { fields }]) => fields[name] !== undefined)?.[1].fields[name] ??
+    (work ?? planning)?.fields[name];
+  const subject = last("subject");
   if (!first || design_said === undefined || subject === undefined) return undefined;
   return {
     statements: {
@@ -58,6 +59,7 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
       files_added: all.flatMap((one) => one.fields.files_added),
       other_needs: all.flatMap((one) => one.fields.other_needs ?? []),
       ...{ design: design_said, subject },
+      ...{ partial: last("partial") ?? [], effect: last("effect") ?? "unknown" },
     },
   };
 }

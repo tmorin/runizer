@@ -7,7 +7,7 @@ import { type LineOf, ofPhase, PLACES, PLAN, type Place } from "../line.ts";
 import { AGAINST, type Common, type LoopAction, stopped, write } from "../loop.ts";
 import { asks, type Question } from "../question.ts";
 import { type Statements, text } from "../statements.ts";
-import { isShown, type Tested } from "../tests.ts";
+import { isShown, lastSeen, type Tested } from "../tests.ts";
 import type { Returned } from "./judge.ts";
 import type { Run } from "./state.ts";
 import { touched } from "./tasks.ts";
@@ -224,8 +224,9 @@ export interface WhereStuck extends Stuck {
   readonly open: Statements["F"];
 }
 /** Those that this run found red before it (CG-A9), while one more run may still repair them (WV-66). */
-export function brokenBefore({ complete, within, directions }: Run): WhereStuck["broken"] {
-  const { earlier: shown = [], unsure = [] } = complete?.before ?? {};
+export function brokenBefore(run: Run): WhereStuck["broken"] {
+  const { within, directions } = run;
+  const { earlier: shown = [], unsure = [] } = lastSeen(run)?.before ?? {};
   const may = within?.may_add && !directions.some((one) => one.refused);
   return may && shown.length + unsure.length > 0 ? { shown, unsure } : null;
 }

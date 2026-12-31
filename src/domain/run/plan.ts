@@ -5,12 +5,9 @@ import { z } from "zod";
 import { AUTHOR, type Form, REVIEW, type Read } from "../form.ts";
 import { path, text, texts } from "../statements.ts";
 import { prepareForm, suiteForm } from "../suite.ts";
-import { did, subject } from "./code.ts";
+import { did, reach, reachSaid, subject } from "./code.ts";
 import { directionFields } from "./direction.ts";
 import { otherNeeds } from "./needs.ts";
-
-/** Asked by a guide or by the specifications, and used by a later version: not refused, not read. */
-const later = (...names: string[]) => Object.fromEntries(names.map((name) => [name, z.unknown().optional()]));
 
 export const PLAN_FORMS = {
   "test-command": {
@@ -45,15 +42,20 @@ export const PLAN_FORMS = {
       subject,
       protected_tests: texts,
       other_needs: otherNeeds,
-      ...later("partial", "effect"),
+      ...reachSaid,
     }),
   },
   "review-plan": REVIEW,
   task: {
     outcomes: AUTHOR,
     kinds: ["D", "E"],
-    /** `subject`: corrected, once the project has refused the commit for it (RN-72). */
-    fields: z.strictObject({ ...did, subject: subject.optional() }),
+    /** Corrected, once the project has refused the commit for its `subject` (RN-72), or a reader the list of the tests. */
+    fields: z.strictObject({
+      ...did,
+      subject: subject.optional(),
+      partial: reach.partial.optional(),
+      effect: reach.effect.optional(),
+    }),
   },
   "read-task": REVIEW,
   diagnosis: { outcomes: ["done"], kinds: [], fields: directionFields },

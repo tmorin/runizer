@@ -10,6 +10,7 @@ import {
   faultText,
   KNOWLEDGE,
   type LineOf,
+  leftSaid,
   type Needs,
   type Question,
   type Results,
@@ -464,12 +465,23 @@ export interface Changed {
   /** One task among others, that have changed files too: how many of its checks are tests. `null`: the whole run,
    * seen green. Nothing: it is stuck, and why is said elsewhere. */
   readonly tests: number | null | undefined;
+  /** Only the tests that the change can break were run, and some were left to the next complete pass (CG-A6). */
+  readonly partial?: LineOf<"tests-ended"> | null;
+  /** Said by the author of a light work, that nobody has judged yet (CG-A5). */
+  readonly reach?: Pick<Work["fields"], "partial" | "effect"> | null;
 }
 
-const seenBy = (tests: number | null): string =>
-  tests !== null
+const NOT_SAID =
+  "That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.";
+const CHECKS_SEEN =
+  "The checks that are tests were seen by their names, and those that are commands gave what was announced.";
+const seenBy = (tests: number | null, partial: Changed["partial"]): string => {
+  if (tests === null && partial)
+    return `**Not all the tests were run on these files:** those that the change can break, by the names given and by the files changed, and none is red that was green before the change.${leftSaid(partial, (one) => JSON.stringify(one))} ${CHECKS_SEEN} ${NOT_SAID}`;
+  return tests !== null
     ? `${tests > 0 ? "The tests of its checks were run by their names, and pass; its commands gave what was announced" : "No test says that it is done: its check is a reading, and it is yours"}. All the tests are run after the last task.`
-    : "All the tests were run on these files, and none is red that was green before the change. The checks that are tests were seen by their names, and those that are commands gave what was announced. That says nothing of a test made weaker, or emptied: read each test changed. Nor of a file changed that the test command runs or reads, its settings too: if it no longer runs every test, and really, that is a serious finding.";
+    : `All the tests were run on these files, and none is red that was green before the change. ${CHECKS_SEEN} ${NOT_SAID}`;
+};
 
 /** What the author says that it did, and what the script saw: the second wins (RN-51). */
 export function changeText(
@@ -500,7 +512,12 @@ export function changeText(
         ]
       : []),
     `Nothing is committed: \`git diff ${changed.start}\` shows the files changed and removed${typeof changed.tests === "number" ? ", by the tasks before this one too" : ""}; read the files added.`,
-    ...(changed.tests === undefined ? [] : [seenBy(changed.tests)]),
+    ...(changed.tests === undefined ? [] : [seenBy(changed.tests, changed.partial)]),
+    ...(changed.reach
+      ? [
+          `**Tests that it can break, by its author:** ${changed.reach.partial.map((one) => JSON.stringify(one)).join(", ") || "none"}. **Its effect:** ${changed.reach.effect}. Nobody has judged it before you: a test that uses what is changed and is left out, or an effect that is wide and is not said so, is a serious finding.`,
+        ]
+      : []),
     ...(changed.missing.length > 0
       ? [
           `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${some(

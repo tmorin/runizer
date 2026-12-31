@@ -1,7 +1,7 @@
 // What a run in the full form asks between its needs and its verification.
 import type { PlanActivity } from "../domain/index.ts";
 import { OTHER, result, SOURCES } from "./example.ts";
-import { DID, EXAMPLE_OF_WORK } from "./forms.ts";
+import { DID, EXAMPLE_OF_WORK, REACH } from "./forms.ts";
 import { reviewRules } from "./wave-forms.ts";
 
 const separator = {
@@ -66,6 +66,8 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
     {
       subject: "feat(export): give the invoices as CSV",
       protected_tests: ["test/list.test.js › stays sorted"],
+      partial: ["test/list.test.js › stays sorted"],
+      effect: "known",
     },
   ),
   "review-plan": finding(
@@ -123,6 +125,7 @@ ${SOURCES}
 - **\`items\`:** the items of knowledge that the task needs, by their names in the index; may be left out.
 - **\`work\`:** \`mechanical\`, \`hard\`, \`sensitive\` or \`other\`. Another agent reads a sensitive one as soon as it is done; the others are read together at the end.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
+${REACH}
 - **\`protected_tests\`:** what must not be weakened; an empty list if nothing is at risk. **\`fields\`:** also ${OTHER}.
 - **Hand back** if the work needs an action that cannot be undone, or if the design cannot be cut into tasks that are each seen true.`,
   "review-plan": reviewRules(
@@ -130,6 +133,7 @@ ${SOURCES}
   ),
   task: `- **Statements allowed:** \`D\`, the choices that you made and that the design does not hold, and \`E\`, the facts they rest on. The change itself is in the files.
 - **\`subject\`:** only when the direction says that the project refused the first line of the commit: the one that it takes. Left out otherwise.
+- **\`partial\`, \`effect\`:** only when a reader refused what was said of the tests that the change can break: the whole list, \`<file> › <name>\`, and \`known\`, \`wide\` or \`unknown\`. Left out otherwise.
 ${DID}
 - **Hand back** if the task cannot be done as planned. Say what you saw.`,
   "read-task": reviewRules(""),

@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 21;
+export const JOURNAL_FORM = 22;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -31,7 +31,11 @@ const command = z.string().min(1);
 
 const size = z.enum(SIZES);
 /** Tests that one command runs, and that one names. */
-const suite = z.strictObject({ run: command, in: z.string(), one: command, report: z.string() });
+const suite = z.strictObject({
+  ...{ run: command, in: z.string(), one: command, report: z.string() },
+  /** The tests that these files concern, and some that are quick (CG-A5). */
+  ...{ related: command.optional(), fast: command.optional() },
+});
 export type Suite = z.infer<typeof suite>;
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
 export const settingsRead = z.strictObject({
@@ -306,9 +310,9 @@ const contents = [
   z.strictObject({
     kind: z.literal("tests-started"),
     tests: testsName,
-    /** All the tests; one known test, to try the way to run one; the test of a check; the command of a check or of a
+    /** All the tests; those that the change can break: `names` are then those of the checks alone; one known test, to try the way to run one; the test of a check; the command of a check or of a
      * fact: `names` holds its name, and `seen` too once it gave what was announced (CG-1A). */
-    scope: z.enum(["complete", "sample", "check", "command"]),
+    scope: z.enum(["complete", "partial", "sample", "check", "command"]),
     /** The names looked for. */
     names: z.array(z.string()),
     /** The state of the files before it: what it writes is put back, even if it is cut (EN-39). */
@@ -343,6 +347,10 @@ const contents = [
     newly: z.array(z.string()).optional(),
     /** Of a later one: those that were red, and pass. */
     fixed: z.array(z.string()).optional(),
+    /** Of a partial one: the first of those that it left to the next complete pass, then how many more (CG-A6). */
+    left: z.array(z.string()).optional(),
+    /** The same of those whose name no command may be given (FM-12). */
+    unnamed: z.array(z.string()).optional(),
     /** Of a complete pass (CG-AH). */
     slowest: timed.optional(),
     /** Why this pass proves nothing. */

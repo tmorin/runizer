@@ -8,7 +8,7 @@ import { ownWays } from "../form.ts";
 import { unnamedIn, wrongLearning } from "../learn.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type Part, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
-import { refusedInPlan } from "../run/chain.ts";
+import { refusedInPlan, unknownTests } from "../run/chain.ts";
 import { wrongDirection } from "../run/direction.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
 import { everyOne, findingForm } from "../statements.ts";
@@ -63,12 +63,16 @@ function disagrees(
   if (activity === "diagnosis" && returned.diagnosis)
     return wrongDirection(returned.diagnosis.fields, before);
   if (activity === "light-work")
-    return wrongNames(activity, everyOne(returned.work?.statements), before, cited(seen));
+    return [
+      ...wrongNames(activity, everyOne(returned.work?.statements), before, cited(seen)),
+      ...unknownTests(returned.work?.fields.partial, before, seen),
+    ];
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];
   const { C, K, T } = mine.statements;
   return [
     ...wrongNames(activity, everyOne(mine.statements), before, cited(seen)),
+    ...(activity === "task" ? unknownTests(returned.task?.fields.partial, before, seen) : []),
     ...namesUnstable([...C, ...K, ...ownWays(T)], seen.known),
     ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ...(ofPhase(activity) ? refusedInPlan(activity, returned, before, seen) : []),

@@ -10,7 +10,7 @@ import { isReadAlone } from "../model.ts";
 import { asks, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
-import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
+import { type Check, lastSeen, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
 import {
   askedBy,
@@ -344,22 +344,23 @@ function afterFiles({ changed, full }: Run): Action | null {
   );
 }
 
-/** All the tests on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
+/** The tests, all of them or those that the change can break, on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
 function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
-  const { complete, checks, before, changed } = run;
+  const { checks, before, changed } = run;
+  const pass = lastSeen(run);
   if (changed && changed.files.length < changed.count) return tooLong;
   const { planning } = results;
   const own = planning?.statements.T.filter((one) => !("length" in one.check)) ?? [];
   const asked = [...checksByTest(needs), ...own.flatMap((one) => checksOfTask(one, needs))];
-  if (!complete)
+  if (!pass)
     return tests(
       run,
       "complete",
       asked.map((one) => one.name),
     );
   // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).
-  const next = complete.problem ? undefined : asked.find((one) => !checks[one.id]);
-  if (next) return write(checked(next.id, complete.seen.includes(next.name) ? "yes" : "no", next.test));
+  const next = pass.problem ? undefined : asked.find((one) => !checks[one.id]);
+  if (next) return write(checked(next.id, pass.seen.includes(next.name) ? "yes" : "no", next.test));
   const commands = commandsOfRun(results);
   const command = commands.find((one) => !checks[one.id]);
   if (command) return tryOn(run, results, command);
@@ -377,16 +378,16 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   );
   // Nothing that this run may touch would repair them: a finished one broke them (CG-A9).
   const { shown = [] } = brokenBefore(run) ?? {};
-  if (complete.problem && shown.length > 0)
+  if (pass.problem && shown.length > 0)
     return givenUp(
       BROKEN_BEFORE,
-      `after the change, ${complete.problem}. Red before this run already, and green where the wave began: ${shown.join(", ")}`.slice(
+      `after the change, ${pass.problem}. Red before this run already, and green where the wave began: ${shown.join(", ")}`.slice(
         0,
         1000,
       ),
     );
-  if (complete.problem)
-    return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`, ...notSeen]);
+  if (pass.problem)
+    return returned(run, results, "tests-not-green", [`after the change, ${pass.problem}`, ...notSeen]);
   const strange =
     changed?.count === 0 ? [...asked, ...commands].filter((one) => before[one.id] === "not-yet") : [];
   if (missing.length + failed.length + strange.length === 0) return null;

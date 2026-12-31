@@ -93,7 +93,8 @@ export const PLAN_OF_RUN = {
     fields: { run_form: "full", not_light: "a contract changes", files: [], around: AROUND },
   }),
   design: PLAN_EXAMPLES.design,
-  planning: PLAN_EXAMPLES.planning,
+  // The project of the stories has none of the tests of the example.
+  planning: { ...PLAN_EXAMPLES.planning, fields: { ...PLAN_EXAMPLES.planning.fields, partial: [] } },
   "review-plan": { ...PLAN_EXAMPLES["review-plan"], outcome: "pass", statements: [] as object[] },
 };
 const [T1, T2] = PLAN_EXAMPLES.planning.statements;

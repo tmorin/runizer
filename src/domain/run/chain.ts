@@ -1,9 +1,10 @@
 // What the script sees by itself in the plan of a run, before a reader is paid (spec-03, sections 2 to 4; CG-C1).
 import { withoutAnswer } from "../around.ts";
 import { cited, type Seen, withoutEvidence } from "../evidence.ts";
+import { ownWays } from "../form.ts";
 import type { PLAN } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
-import { namesRefused } from "../tests.ts";
+import { nameOf, namesRefused, SPEAKABLE, seenByTest } from "../tests.ts";
 import type { Returned } from "./judge.ts";
 import type { Needs } from "./needs.ts";
 import type { Planned } from "./plan.ts";
@@ -18,7 +19,33 @@ export function refusedInPlan(
   if (activity === "needs") return needs ? inNeeds(needs, before.within, seen) : [];
   if (!before.needs) throw new Error(`a ${activity} without the needs`);
   if (activity === "design") return design ? inDesign(design, before.needs, seen) : [];
-  return planning ? inPlanning(planning, before.needs, before.design, seen) : [];
+  if (!planning) return [];
+  return [
+    ...inPlanning(planning, before.needs, before.design, seen),
+    ...unknownTests(planning.fields.partial, { ...before, planning }, seen),
+  ];
+}
+
+/** A test that no pass knows, and that no check names, would never be found by its name (CG-A5). */
+export function unknownTests(
+  partial: readonly string[] = [],
+  { needs, planning }: Returned,
+  { tests }: Seen,
+): string[] {
+  const checks = seenByTest([...(needs?.statements.K ?? []), ...ownWays(planning?.statements.T ?? [])]).map(
+    (one) => one.name,
+  );
+  return partial.flatMap((one) => {
+    const name = nameOf(one);
+    const said = `fields.partial: ${JSON.stringify(one)}:`;
+    if (!SPEAKABLE.test(name))
+      return [`${said} no command may be given this name: leave it out, and say an effect that is wide`];
+    return !tests || tests.includes(name) || checks.includes(name)
+      ? []
+      : [
+          `${said} no pass of the tests knows it: "<file> › <name>", its name being whole, as the report writes it. A new test is here only if a check names it`,
+        ];
+  });
 }
 
 /** From the need to the proof: those of a run alone start from the need, those of a run of a wave from its criteria. */

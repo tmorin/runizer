@@ -102,6 +102,14 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
   assert.equal(second_run?.created.repositories.main.commit, "c2");
   assert.match(second_run?.created.id ?? "", /-91bd-r02$/);
   assert.ok(!second_run?.accepted.needs && first_run?.accepted.needs);
+  // After a partial pass, the next run is still compared with the last complete one (RN-51).
+  const pass = (tests: string, scope: "complete" | "partial"): LineContent[] => [
+    { ...exampleOf("tests-started"), tests, scope, names: [] },
+    { ...exampleOf("tests-ended"), tests, problem: null, known: { red: [], unstable: [] } },
+  ];
+  const coded = [...pass("P1", "complete"), code, ...by("light-work", "L8"), ...pass("P2", "partial")];
+  const third = after(created, ...roadmap, begins("r01"), ...coded, ends("done"), begins("r02"));
+  assert.equal(third?.what === "wave" && third.runs[1]?.departure, "P1");
   const ending = [...roadmap, moves("supervising", "closing")];
   const again = moves("closing", "closing", { why: "rework" });
   const closed = moves("closing", "closed", { result: "partly" });

@@ -75,7 +75,12 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   [
     "CG-27 a key that is not used, in a suite given alone,",
     project().replace("{run:", "{share: 5, run:"),
-    /repos\.main\.test\.share is unknown \| Allowed here: run, in, one, report$/,
+    /repos\.main\.test\.share is unknown \| Allowed here: run, in, one, report, related, fast$/,
+  ],
+  [
+    "FM-12 the files joined to another word",
+    project().replace("{run:", "{related: 'make F={files}', run:"),
+    /related.*a word of its own/,
   ],
   ["a file that is not YAML", "repos: [", /settings\.yaml/],
   ["spec-06 no repository at `.`", project().replace("path: .", "path: ../api"), /has the path/],
@@ -118,17 +123,29 @@ test("spec-06 each key that is used is read", () => {
     'commit_trailer: "Run: x"',
     "",
   ].join("\n");
-  assert.deepEqual(settle(top + project().replace("{run:", "{in: sub, run:")), {
-    settings: {
-      harness: "claude-code",
-      profile: "HIGH",
-      instruction: "be brief",
-      test: [{ run: "npm test", in: "sub", one: "npm test -- {test}", report: "j.xml" }],
-      commit_trailer: "Run: x",
-      cost: null,
-      models: { "claude-code": { medium: "sonnet" } },
+  assert.deepEqual(
+    settle(top + project().replace("{run:", "{in: sub, related: 'r {files}', fast: f, run:")),
+    {
+      settings: {
+        harness: "claude-code",
+        profile: "HIGH",
+        instruction: "be brief",
+        test: [
+          {
+            run: "npm test",
+            in: "sub",
+            one: "npm test -- {test}",
+            report: "j.xml",
+            related: "r {files}",
+            fast: "f",
+          },
+        ],
+        commit_trailer: "Run: x",
+        cost: null,
+        models: { "claude-code": { medium: "sonnet" } },
+      },
     },
-  });
+  );
 });
 
 test("CG-27 a second repository is still not delivered", () => {

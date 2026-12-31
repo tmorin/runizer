@@ -18,11 +18,12 @@ export const inRepository = oneLine.refine(
 );
 
 /** Without its mark, the command would run something else than what is asked. */
-const withTest = oneLine
-  .refine((command) => command.includes("{test}"), { message: "it must hold {test}" })
-  .refine((command) => !command.includes("{test}") || outOfQuotes(command, "{test}"), {
-    message: "{test} must be out of any quote, and come after no backquote nor $(: Runizer adds the quotes",
-  });
+const withMark = (mark: string) =>
+  oneLine
+    .refine((command) => command.includes(mark), { message: `it must hold ${mark}` })
+    .refine((command) => !command.includes(mark) || outOfQuotes(command, mark), {
+      message: `${mark} must be out of any quote, and come after no backquote nor $(: Runizer adds the quotes`,
+    });
 
 /** Inside quotes or a command inside the command, what replaces the mark could be read by the shell. */
 function outOfQuotes(command: string, mark: string): boolean {
@@ -40,7 +41,17 @@ export const prepareForm = z.strictObject({ run: oneLine, in: inRepository });
 export const suiteForm = z.strictObject({
   run: oneLine,
   in: inRepository,
-  one: withTest,
+  one: withMark("{test}"),
   /** Removed at each pass: a `*` may not take more than result files. */
   report: inRepository.refine((path) => path.endsWith(".xml"), { message: "a name that ends with .xml" }),
+});
+/** What only the human gives (CG-A5): the tests that the files changed concern, and those that are always worth their time. */
+export const suiteGiven = suiteForm.extend({
+  related: withMark("{files}")
+    // Several files are several words: joined to another one, only the first would be.
+    .refine((command) => !/\S\{files\}|\{files\}\S/.test(command), {
+      message: "{files} must be a word of its own",
+    })
+    .optional(),
+  fast: oneLine.optional(),
 });

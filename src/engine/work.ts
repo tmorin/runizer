@@ -62,6 +62,7 @@ import {
   type Line,
   type LineContent,
   LOCAL,
+  lastSeen,
   linesOf,
   longest,
   longestTool,
@@ -91,6 +92,7 @@ import {
   saidBy,
   sampleOf,
   shortNames,
+  someNames,
   stateAfter,
   stepOf,
   stopsIn,
@@ -170,6 +172,7 @@ import {
 import { givenTo, shelfOf } from "./knowledge.ts";
 import { besideOld, doLearn, learnInputs, touchable, worldOf } from "./learn.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
+import { namesKnown, runTouched } from "./partial.ts";
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git; after a cut, the files go back to the last state
@@ -345,7 +348,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "judge":
       return doJudge(begun, state, results, action);
     case "test":
-      return doTests(begun, state, action);
+      return doTests(begun, state, results, action);
     case "command":
       return doCommand(begun, state, action);
     case "learn":
@@ -407,7 +410,12 @@ type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 
 const NOT_TRIED: TestsSeen = { exit: 0, passed: [], failed: [], reported: true, words: "" };
 
-async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"test">) {
+export async function doTests(
+  begun: Begun,
+  state: State,
+  results: Results,
+  { tests, scope, names }: Of<"test">,
+) {
   const { top, journal } = begun;
   // As they are now: a cut goes back there, and what the tests write is seen from there.
   const before = await takePoint(top, state.what === "run" ? state.changed?.after : null);
@@ -418,7 +426,9 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const most_ms = longest(state);
   let absent: string | null = null;
   const mark = launchMark(top, begun.held.wave, tests);
-  for (const [index, suite] of state.created.settings.test.entries()) {
+  const touched = scope === "partial" ? await runTouched(begun, asRun(state), results, names, mark) : null;
+  ran.push(...(touched?.ran ?? []));
+  for (const [index, suite] of touched ? [] : state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
     const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
     // CG-AE: a suite with no test that can be named is not tried by one, only by the absent name.
@@ -447,21 +457,33 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const words = [bad?.stopped, bad?.words].filter(Boolean).join("\n");
   // Each suite has said its own: an item that quotes a green one is believed (KN-12).
   const each = suites.map((one) => ({ exit: one.exit, words: one.words }));
-  journal.keepRaw(tests, { ...seen, words, suites: each });
+  const { asked, left = [], unnamed = [] } = touched ?? {};
+  journal.keepRaw(tests, { ...seen, words, suites: each, ...(touched && { asked, left, unnamed }) });
   // Asked alone for a check, a test that never ends is not true: the work is refused, and not the command.
-  const whys = suites.map((one) =>
-    scope === "complete" ? whyNotGreen(one) : scope === "check" && one.stopped ? null : whyNotSeen(one),
-  );
+  const whys =
+    touched?.ran.map((one) => one.why) ??
+    suites.map((one) =>
+      scope === "complete" ? whyNotGreen(one) : scope === "check" && one.stopped ? null : whyNotSeen(one),
+    );
   const never = suites.findIndex((one, index) => one.stopped && whys[index]);
   const at = never >= 0 ? never : whys.findIndex((why) => why !== null);
-  const before_too = scope === "complete" && at < 0 ? await redBefore(begun, state, suites, mark) : null;
+  const of_change = scope === "complete" || touched !== null;
+  // What a partial pass shows may be new: a copy is seen ready by a test that was green before.
+  const shown = suites.map((one, index) => ({
+    ...one,
+    passed: [...one.passed, ...(touched?.samples.slice(index, index + 1) ?? [])],
+  }));
+  const before_too = of_change && at < 0 ? await redBefore(begun, state, shown, mark) : null;
   const known = state.known && {
     ...state.known,
     red: [...state.known.red, ...(before_too?.before.red ?? [])],
   };
-  const newly = scope === "complete" && known ? newlyRed(seen.failed, known) : null;
+  const newly = of_change && known ? newlyRed(seen.failed, known) : null;
   const problem =
-    (whys[at] ?? newly?.why)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(list) ?? rewrites(state, put_back);
+    (whys[at] ?? newly?.why ?? touched?.why)?.slice(0, LONGEST_WORDS) ??
+    absent ??
+    tooMany(list) ??
+    rewrites(state, put_back);
   const last = (suites[at] ?? (newly ? bad : undefined))?.words;
   journal.leaveWords([last, before_too?.words].filter(Boolean).join("\n"));
   journal.add({
@@ -474,17 +496,20 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
+    ...(newly ? { newly: newly.newly } : {}),
+    ...(before_too ? { before: before_too.before } : {}),
+    ...(left.length > 0 ? { left: someNames(left) } : {}),
+    ...(unnamed.length > 0 ? { unnamed: someNames(unnamed) } : {}),
+    ...(of_change && !first
+      ? { fixed: (state.known?.red ?? []).filter((name) => seen.passed.includes(name)) }
+      : {}),
     ...(scope === "complete"
       ? {
           slowest: shortNames(seen.slowest),
-          ...(newly ? { newly: newly.newly } : {}),
-          ...(before_too ? { before: before_too.before } : {}),
           samples: suites.map((one, index) =>
             sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
           ),
-          ...(first
-            ? problem === null && { known: list }
-            : { fixed: (state.known?.red ?? []).filter((name) => seen.passed.includes(name)) }),
+          ...(first && problem === null ? { known: list } : {}),
         }
       : {}),
     problem,
@@ -795,6 +820,9 @@ async function inputsOf(
     tests: results.stuck ? undefined : null,
     must_stay,
     missing: noLonger(journal, run),
+    partial: run.complete ? null : run.partial,
+    // Of a full run, the plan holds them, and its reader has judged them.
+    reach: results.work ? work.fields : null,
   };
   const unread = [...T.filter((one) => "read" in one.check && !isReadAlone(one.work)), ...run.added];
   return [
@@ -840,13 +868,13 @@ const stuckOf = (activity: Activity, results: Results, journal: Journal, state: 
 
 /** What was said against the work until now, and by its tests if they stopped it. */
 function said(journal: Journal, state: State) {
-  const { complete } = state;
+  const pass = lastSeen(state);
   const run = state.what === "run" ? state : null;
   const task = run?.task;
   const failed =
     run?.stuck?.why === COMMIT_REFUSED
       ? wordsOfCommit(run)
-      : (task?.failed.at(-1)?.tests ?? (complete?.problem ? complete.tests : undefined));
+      : (task?.failed.at(-1)?.tests ?? (pass?.problem ? pass.tests : undefined));
   return {
     rounds: readingsIn(run ? linesOf(journal.read().lines, run) : journal.read().lines),
     words: failed ? failedIn(journal.raw(failed)).words.slice(-5_000) : "",
@@ -953,6 +981,9 @@ const AFTER_DESIGN: readonly Activity[] = [
   ...(["planning", "review-plan", "task", "read-task", "verification", "diagnosis"] as const),
 ];
 
+/** What says which tests the change can break (CG-A5). */
+const MAY_NAME: readonly Activity[] = ["planning", "task", "light-work"];
+
 export async function doJudge(
   {
     top,
@@ -976,6 +1007,7 @@ export async function doJudge(
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
     answers: answersIn(journal.read().lines),
     known: state.known,
+    tests: MAY_NAME.includes(activity) ? namesKnown(journal, state) : undefined,
     items: (await shelfOf(top)).shelf,
     closed: isClosed,
     closing: closingSeen(state, before),

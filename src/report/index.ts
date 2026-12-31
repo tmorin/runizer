@@ -133,7 +133,7 @@ function sayContent(line: LineContent): string | null {
     case "tests-started":
       return line.scope === "command"
         ? `  command of ${line.names.join(", ")} (${line.tests})`
-        : `  tests: ${{ complete: "all", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
+        : `  tests: ${{ complete: "all", partial: "those that the change can break", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
     case "tests-ended":
       return `  ${line.tests}: ${line.command ? `ended with ${line.exit ?? "no code"}` : `${line.passed} passed, ${line.failed} failed`}, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
     case "checked":

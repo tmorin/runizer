@@ -11,8 +11,10 @@ export {
   fromJsonOrNothing,
   listOfChanges,
   listOfTexts,
+  namesOfPass,
   passedIn,
   skippedIn,
+  touchedIn,
 } from "./json.ts";
 export {
   AGE_DAYS,
@@ -96,6 +98,7 @@ export {
 } from "./loop.ts";
 export { type Memory, memoryOf, readMemory } from "./memory.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
+export { type Texts, touchedTests } from "./partial.ts";
 export {
   type Ask,
   amountIn,
@@ -155,7 +158,7 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { prepareForm, suiteForm } from "./suite.ts";
+export { prepareForm, suiteForm, suiteGiven } from "./suite.ts";
 export {
   ABSENT,
   apart,
@@ -163,6 +166,8 @@ export {
   isShown,
   isTried,
   type Known,
+  lastSeen,
+  leftSaid,
   longest,
   longestTool,
   nameOf,
@@ -175,14 +180,17 @@ export {
   saidBy,
   sampleOf,
   shortNames,
+  someNames,
   type TestsSeen,
   together,
   tooMany,
   twice,
   wasStopped,
+  whyCrashed,
   whyNotAbsent,
   whyNotGreen,
   whyNotSeen,
+  whyNotTouched,
 } from "./tests.ts";
 export { VERSION } from "./version.ts";
 export {

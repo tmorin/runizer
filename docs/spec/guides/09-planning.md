@@ -11,7 +11,7 @@
 >
 > **Actions that cannot be undone:** none
 > **What must not be weakened:** `list › stays sorted`
-> **Partial tests:** `test/export*`, `test/list*`. Effect of the change: known
+> **Partial tests:** `test/list.test.js › stays sorted`, `test/list.test.js › empty list`. Effect of the change: known
 > **Commit:** `feat: export the invoices as CSV`
 
 Usual size: 1 to 6 tasks. One is often right.
@@ -24,7 +24,7 @@ Usual size: 1 to 6 tasks. One is often right.
 4. **Which document becomes false,** or lacks the change (README, help, list of changes, the architecture document named by the design)? It is part of a task, except the knowledge (`docs/knowledge/`), which the retrospective corrects.
 5. What cannot be undone is an action, with its exact command and target, whatever its innocent name, and why no way that can be undone would do. Nothing comes after it in this run.
 6. What must not be weakened is all that judges: tests, expected outputs, lists of exceptions.
-7. Partial tests: who uses what you change? If you cannot tell, the effect is "unknown".
+7. Partial tests: who uses what you change? Name each test that exists and that sees it, by its whole name, never a pattern: the script runs them one by one. If you cannot tell, the effect is "unknown"; if almost anything uses it, "wide".
 
 ## Verify
 

@@ -11,6 +11,22 @@ export const passedIn = (value: unknown): string[] =>
 export const skippedIn = (value: unknown): string[] =>
   z.looseObject({ skipped: z.array(z.string()).default([]) }).parse(value).skipped;
 
+/** Of a partial pass: the names looked for. */
+export const touchedIn = (value: unknown) => z.looseObject({ asked: z.array(z.string()) }).parse(value);
+
+/** The names of a pass, and their durations; that of the work before holds nothing else (FM-55). */
+export const namesOfPass = (value: unknown) =>
+  z
+    .looseObject({
+      ...{
+        passed: z.array(z.string()),
+        failed: z.array(z.string()),
+        skipped: z.array(z.string()).default([]),
+      },
+      slowest: z.array(z.strictObject({ name: z.string(), duration_ms: z.number() })).default([]),
+    })
+    .parse(value);
+
 /** What a pass of the tests of one check says to the author of a task. */
 export const failedIn = (value: unknown) =>
   z.looseObject({ failed: z.array(z.string()), words: z.string() }).parse(value);

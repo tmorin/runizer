@@ -199,5 +199,15 @@ function planPage(run: Run, planning: Results["planning"]): string[] {
       "Tests that must stay",
       (planning?.fields.protected_tests ?? []).map((one) => `- ${code(one)}`),
     ),
+    ...section(
+      "Tests that the change can break",
+      planning
+        ? [
+            `Its effect: ${planning.fields.effect}.`,
+            "",
+            ...planning.fields.partial.map((one) => `- ${code(one)}`),
+          ]
+        : [],
+    ),
   ];
 }
