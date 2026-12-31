@@ -447,11 +447,14 @@ export async function doCompare(
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
   // Those that git ignores have no copy to put back. Of this launch alone: another one has failed for its own.
   const left =
-    barred.length > 0 ? (await unseenSince(top, action.since, restore)).ignored.filter(isBarred) : [];
+    barred.length > 0
+      ? (await unseenSince(top, state.launch?.started.at ?? action.since, restore)).ignored.filter(isBarred)
+      : [];
   const copy = forbidden.some((one) => one.how !== "removed") ? relative(top, of_knowledge) : null;
   const off = [
+    // Before the names: they may be cut.
+    ...(copy ? [`as it was written, it is in ${copy}`] : []),
     ...(forbidden.length > 0 ? [`put back: ${forbidden.map((one) => one.path).join(", ")}`] : []),
-    ...(copy ? [`as it was written, in ${copy}`] : []),
     ...(left.length > 0 ? [`ignored by git, so left as written: ${left.join(", ")}`] : []),
   ].join("; ");
   // The line holds the first ones only.

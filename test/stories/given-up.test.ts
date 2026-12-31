@@ -216,7 +216,7 @@ test("CG-14 a file that no agent may touch is put back, though the task names it
   const files = { ...FILES, "infra/prod.txt": "changed\n" };
   project.agentsAnswer({ result: needs() }, { result: work(), files });
   const { stdout } = project.runizer("start", "--run", "Two decimals");
-  assert.match(stdout, /may touch.*put back: infra\/prod\.txt; as it was written, in /);
+  assert.match(stdout, /may touch.*it is in .*; put back: infra\/prod\.txt/);
   assert.equal(project.read("infra/prod.txt"), "as it was\n");
   assert.match(project.launches()[1]?.brief ?? "", /Never change these, or your work fails:\*\* `infra\/`/);
   assert.match(stdout, /waits for an answer/);
