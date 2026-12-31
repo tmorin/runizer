@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, to be accepted.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -57,7 +57,7 @@ One change does one thing, is read by a fresh agent, and is usable alone (DR-20,
 | 5 | KN-13 (100 lines of rules), KN-21 (a fact or a rule?), KN-23, KN-24; RN-65, WV-94 (not written, filed) | wave 3: a rule proposed twice, written once; one that loosens, filed as a need |
 | 6 | KN-11 (confirmed), KN-38, KN-54; WV-26, WV-94 (the yes) | wave 4: removed, not proposed again; wave 5: against a confirmed decision, asked |
 | 7 | KN-34, KN-50, KN-51, KN-55 | |
-| With another package | KN-02 when the origin is taken in: WV-47, parked (S-196). `prepare` (KN-27): the first copy of the project, WP-19, in 0.6. Evidence in another repository (KN-12): WP-21, in 0.7 | |
+| With another package | KN-02 when the origin is taken in: WV-47, parked (S-196). `prepare` (KN-27): the first copy of the project, WP-22, in 0.7. Evidence in another repository (KN-12): WP-21, in 0.7 | |
 
 ## 5. Changes proposed to the specifications
 
@@ -168,7 +168,7 @@ RN-72 and RN-04 are corrected in the commit of change 1 (DR-22). The vision, whi
 
 Even A rests on a supposed case. To park it too is coherent: the price is a verified run lost, the first time that a project with a strict hook is met.
 
-## 9. The plan of WP-19, to measure before choosing: to be accepted
+## 9. The plan of WP-19, to measure before choosing: accepted (S-208)
 
 **In short: one sentence is made, and the rest is parked.** The agents already measure by themselves: their briefs say so. No real work needed the technical analysis, and the range of cost would have helped one start in nine works.
 
@@ -189,7 +189,7 @@ One change: two texts, and one line in the tool that copies the guides.
 
 | # | Change, and what it gives alone | Rules | Seen when |
 | --- | --- | --- | --- |
-| 1 | **Who chooses measures** (two texts replaced). When the choice needs a measure, the solution or the design takes it itself, in its folder for tries, with the smallest thing that answers, what exists being a candidate; the command and the figures are a fact `E`. What it cannot measure, it says. Its reader already asks "does it rest on a supposition that should be measured?" and may try again | AG-14, RN-21, RN-24, S-143; guide 05, step 4; guide 08, step 1 | the trial (9.5). No test of a sentence: none is there today |
+| 1 | **Who chooses measures** (two texts replaced). When the choice needs a measure, the solution or the design takes it itself, in its folder for tries, with the smallest thing that answers, what exists being a candidate; the command and the figures are a fact `E` of a design, or are in the `D` of a solution, which writes no fact. What it cannot measure, it says. Its reader already asks "does it rest on a supposition that should be measured?" and may try again | AG-14, RN-21, RN-24, S-143; guide 05, step 4; guide 08, step 1 | the trial (9.5). No test of a sentence: none is there today |
 
 ### 9.3 What is left out, and what brings it back
 
@@ -207,7 +207,7 @@ One change: two texts, and one line in the tool that copies the guides.
 
 ### 9.4 Where the documents disagree
 
-| Where | Disagreement | Corrected so, with the change |
+| Where | Disagreement | Corrected so |
 | --- | --- | --- |
 | Guides 05 (step 4) and 08 (step 1), and the rules of the two briefs | ask for an analysis; none can be asked | both say to measure oneself (change 1) |
 | S-142, AG-27 to AG-29, against AG-14 and what is done | "made by another agent in a copy", while each launch has a place to try, and uses it | the text stays, parked; the decision says that who chooses measures meanwhile |
@@ -228,9 +228,9 @@ The vision, which promises the analysis, does not change: it is parked, not refu
 
 **Finished** when the trial is played and its answer written, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
 
-### 9.6 What the operator decides
+### 9.6 What the operator decided (S-208): the advice, three times
 
-| # | Choice | Ways | Advice |
+| # | Choice | Ways | Advice, followed |
 | --- | --- | --- | --- |
 | 1 | **What is made?** S-196 kept the whole package | **A.** the sentence and the range; the analysis is parked. **B.** the sentence only; the range is parked too. **C.** all: the analysis, its reader, its copy, then the range | **B.** The range is 60 lines that would have helped one start; C is 600 more for a need that none of nine works showed |
 | 2 | **Who measures meanwhile?** It departs from S-142 | who chooses, in its folder for tries; or as today: nothing asks for it, and the choice says what was not measured | **who chooses:** it is what they do already, and their readers measured the same again |

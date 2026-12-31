@@ -198,7 +198,7 @@ ${SOURCES}
   solution: `- **Statements allowed:** \`O\`, two at least, "do nothing" included, and \`D\`, numbered after the last one.
 - **\`chosen\`:** the name of the option. One \`D\` says why.
 - **\`fields\`:** also ${OTHER}.
-- **A technical analysis** cannot be asked yet: choose by the principles, and say in the \`D\` what was not measured.
+- **A choice that needs a measure:** its \`D\` gives the command and its figures, and says what could not be measured.
 - **Hand back** only if the choice belongs to the human, and a wrong guess would be costly.`,
   roadmap: `- **Statements allowed:** \`r\`.
 - **One \`r\` for each run,** \`r01\`, \`r02\`…, in the order of the work: they are done one after the other. \`text\` is the result expected, seen from outside: with its criteria and the choices, it is all that the run will know of this roadmap. \`from\` holds the criteria that it makes true, and nothing else; \`after\` names only runs listed before. Every criterion is in one run at least. A run without a criterion says in \`text\` what it is for.

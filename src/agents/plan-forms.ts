@@ -110,7 +110,8 @@ ${SOURCES}
 - **\`rejected\`:** each other \`way\`, and \`why\` not; an empty list if there was none.
 - **\`architecture_document\`:** the document of the project that says how it is built, by its path alone, if this change makes it false or incomplete; \`null\` otherwise.
 - **\`items_false\`:** the items of knowledge that this change makes false, by their names in the index; may be left out.
-- **\`fields\`:** also ${OTHER}. No technical analysis can be asked yet: choose by the principles, and say in the choice what was not measured.
+- **\`fields\`:** also ${OTHER}.
+- **A choice that needs a measure** rests on an \`E\`, that holds the command and its figures. What could not be measured, the choice says.
 - **Hand back** if no way answers the checks, if a requirement or a check is wrong, or if the work needs an action that cannot be undone.`,
   planning: `- **Statements allowed:** \`T\`. They are done in this order, one after the other, each by an agent that sees the needs, the design and its own task.
 - **\`text\`:** what the task changes, whole. **\`from\`:** the checks, requirements and choices that ask for it.

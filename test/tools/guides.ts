@@ -5,6 +5,8 @@ import { join } from "node:path";
 
 const FROM = "docs/spec/guides";
 const TO = "src/agents/guides";
+/** The specification of what is parked (S-208): no agent receives it. */
+const PARKED = "04-tech-analysis.md";
 
 /** Links say nothing to an agent that has the text only, nor do ids of requirements. */
 export function plain(text: string): string {
@@ -31,7 +33,7 @@ export function guides(): string {
     around: part(forAll, "5. Around the change: for the objective, and for a run alone"),
   };
   const each = readdirSync(FROM)
-    .filter((name) => /^\d\d-/.test(name))
+    .filter((name) => /^\d\d-/.test(name) && name !== PARKED)
     .sort()
     .map((name) => {
       const text = read(name);

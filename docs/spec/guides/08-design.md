@@ -21,7 +21,7 @@ Usual size: 15 to 40 lines. **Only if the change touches them,** the approach al
 
 ## Produce
 
-1. **Can you choose without measuring?** If not, and the choice is hard to undo or commands the rest, ask for a **technical analysis:** one question, and why; nothing else. You will take up the design with its answer.
+1. **Can you choose without measuring?** If not, **measure yourself,** in your folder for tries, with the smallest thing that answers; what exists is a candidate. A package to try gets a folder of packages of its own there: otherwise it may land in the project. The command and the figures are a fact; say what you could not measure.
 2. Follow the nearest thing already done; the smallest change that answers all the checks; what the project has before a new technology.
 3. Name what others rely on: function, format, table, address, setting. If it changes, who reads it, and what becomes of what exists?
 4. How does it hold under load, when it is attacked, when it fails in the middle?
@@ -35,7 +35,7 @@ Usual size: 15 to 40 lines. **Only if the change touches them,** the approach al
 | For each check: with this approach, does the answer become yes? | no, or nobody can tell |
 | Do the places named exist? Does the project already have this? | no; it would be written twice |
 | Is a contract, a data or an operation changed without its readers? | something else would break, or fail once in use |
-| Does a choice rest on a supposition, or contradict a requirement or the analysis? | it is hard to undo; always |
+| Does a choice rest on a supposition, or contradict a requirement, or its own figures? | it is hard to undo; always |
 | Is something touched and not said (components, data, operation, technologies)? If it is hard to come back: today's state, the ways compared, the passage and the return? | always |
 | Is it longer than the change deserves? | parts serve no check |
 | What happens when a step fails? | data lost, or a wrong result without a word |
