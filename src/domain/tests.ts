@@ -168,6 +168,8 @@ export interface TestsSeen {
   readonly exit: number | null;
   readonly passed: readonly string[];
   readonly failed: readonly string[];
+  /** Left aside by the runner: neither passed nor failed. */
+  readonly skipped?: readonly string[];
   /** The durations that the report gives (CG-AH). */
   readonly slowest?: readonly Timed[];
   /** The report was written. */
@@ -180,14 +182,16 @@ export interface TestsSeen {
 
 /** What several files, or several suites, say of the tests: a name that is red in one of them did not pass, and is there as
  * many times as it is red. */
-export function together(all: readonly Pick<TestsSeen, "passed" | "failed" | "slowest">[]) {
+export function together(all: readonly Pick<TestsSeen, "passed" | "failed" | "skipped" | "slowest">[]) {
   const failed = all.flatMap((one) => one.failed);
   const red = new Set(failed);
   const passed = new Set(all.flatMap((one) => one.passed));
   const slowest = slowestOf(all.flatMap((one) => one.slowest ?? []));
+  const skipped = [...new Set(all.flatMap((one) => one.skipped ?? []))];
   return {
     passed: [...passed].filter((name) => !red.has(name)),
     failed,
+    ...(skipped.length > 0 ? { skipped } : {}),
     ...(slowest.length > 0 ? { slowest } : {}),
   };
 }

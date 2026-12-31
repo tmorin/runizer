@@ -27,6 +27,7 @@ export function readReport(text: string) {
   return {
     passed: [...passed].filter((name) => name !== "" && !failed.includes(name) && !aside.has(name)),
     failed,
+    ...(aside.size > 0 ? { skipped: [...aside] } : {}),
     ...(slowest.length > 0 ? { slowest } : {}),
   };
 }

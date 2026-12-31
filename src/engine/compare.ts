@@ -24,6 +24,7 @@ import {
   type Run,
   readSetUp,
   type State,
+  skippedIn,
   stateAfter,
   TEST_ITEM,
   TRIES_IN,
@@ -535,9 +536,12 @@ export const YOURS = "yours.json";
 /** All that a launch changed, without what goes in no commit. */
 export const CHANGES = "changes.json";
 
-/** By their names: removed, renamed, ignored, or not reached any more. */
+/** By their names: removed, renamed, ignored, or not reached any more. One that the runner says it left aside is said so. */
 export function noLonger(journal: Journal, { departure, complete }: Run): string[] {
   if (!departure || !complete) return [];
   const now = new Set(passedIn(journal.raw(complete.tests)));
-  return [...new Set(passedIn(journal.raw(departure)))].filter((name) => !now.has(name));
+  const skipped = new Set(skippedIn(journal.raw(complete.tests)));
+  return [...new Set(passedIn(journal.raw(departure)))]
+    .filter((name) => !now.has(name))
+    .map((name) => (skipped.has(name) ? `${name} (skipped)` : name));
 }

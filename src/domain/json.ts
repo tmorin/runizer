@@ -8,6 +8,9 @@ export const listOfTexts = (value: unknown): string[] => z.array(z.string()).par
 export const passedIn = (value: unknown): string[] =>
   z.looseObject({ passed: z.array(z.string()) }).parse(value).passed;
 
+export const skippedIn = (value: unknown): string[] =>
+  z.looseObject({ skipped: z.array(z.string()).default([]) }).parse(value).skipped;
+
 /** What a pass of the tests of one check says to the author of a task. */
 export const failedIn = (value: unknown) =>
   z.looseObject({ failed: z.array(z.string()), words: z.string() }).parse(value);

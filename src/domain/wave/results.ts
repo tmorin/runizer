@@ -34,6 +34,7 @@ function ownOf(state: State): Results {
   return {
     ...now,
     ...{ earlier: before.earlier, used: [...usedIn(state.replaced), ...gone] },
+    ...(state.what === "run" ? { added: state.added } : {}),
     ...(stuck ? { stuck } : {}),
     tasks: Object.fromEntries(done),
   };

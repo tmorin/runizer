@@ -22,6 +22,8 @@ export type Results = Parts &
     readonly tasks?: Readonly<Record<string, { readonly statements: Statements }>>;
     readonly work?: { readonly statements: Statements };
     readonly within?: Within;
+    /** The tasks made by the script: their names may be cited as those of the plan (CG-C1). */
+    readonly added?: readonly Named[];
   };
 
 /** How many times a document is read, whatever the profile (spec-01, section 6). */
@@ -67,6 +69,7 @@ export function wrongNames(
   const all = [
     ...(before.within ? namesOf(before.within) : []),
     ...[...steps.map((one) => before[one]), ...done].flatMap((one) => everyOne(one?.statements)),
+    ...(before.added ?? []),
     ...mine,
   ];
   const taken = namesTaken(activity, before);

@@ -13,7 +13,7 @@ test("FM-12 the name is quoted for the shell, whatever it holds", () => {
   assert.equal(withName("t --n={test}", "it's $(rm) $& `x`"), "t --n='it'\\''s $(rm) $& `x`'");
 });
 
-test("CG-A0 a report: the names that passed, those that failed, none left aside", () => {
+test("CG-A0 a report: the names that passed, those that failed, those left aside", () => {
   const report = `<?xml version="1.0"?><testsuites><testsuite name="s" tests="9">
     <testcase name="total &amp; &lt;two> &quot;decimals&quot; &#233;&#xe9;" time="0.1"/>
     <testcase classname="n" name='single'></testcase>
@@ -29,6 +29,7 @@ test("CG-A0 a report: the names that passed, those that failed, none left aside"
   assert.deepEqual(readReport(report), {
     passed: ['total & <two> "decimals" éé', "single", "\ufffd", "written"],
     failed: ["red", "broken", "twice"],
+    skipped: ["later", "DISABLED", "half"],
     slowest: [{ name: 'total & <two> "decimals" éé', duration_ms: 100 }],
   });
   assert.deepEqual(readReport("not a report"), { passed: [], failed: [] });

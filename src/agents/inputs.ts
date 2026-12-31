@@ -440,7 +440,7 @@ export function changeText(
             IN_JOURNAL,
           ).join(
             ", ",
-          )}. Renamed, taken out, run no more, or in a file that does not load any more, which the script cannot tell when other tests were red before: each one is justified by what was asked, or is a serious finding.`,
+          )}. Renamed, taken out, run no more, left aside by the runner (marked \`(skipped)\`, which is no part of its name), or in a file that does not load any more, which the script cannot tell when other tests were red before: each one is justified by what was asked, or is a serious finding.`,
         ]
       : []),
     ...(changed.must_stay.length > 0
