@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4). **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, to be accepted.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -88,3 +88,82 @@ By default, the specification stands. One requirement and one guide only, correc
 **Made with change 1, accepted (S-201):** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried), KN-53 (an item that git does not follow is not given). **With the fixes of change 3 (S-202):** KN-12, a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since.
 
 **Added with change 4 and accepted (S-203):** CG-75, spec-04 (merge), spec-06 (journal).
+
+## 8. The plan of WP-29, the plan changes: to be accepted
+
+**In short: one part of five is made, a commit that a hook of the project refuses. The four others wait until a real work needs them,** as S-191, S-192 and S-194 did for their packages. No code starts before the operator says yes (S-145).
+
+**At the end:** when a hook refuses the commit of a verified run, a fresh agent reads what the hook said, the run repairs, all is verified again, and the commit is tried again. The human is called only if that does not do.
+
+### 8.1 Was the need seen?
+
+**In no trial, for any of the five** (`../ana/ana-20261227-wp-04.md`: "WP-29 waits for one that does"; the works since, `../../spikes/trials/calm/night.md`, `button.md` and `../../spikes/trials/learn/README.md`, met none either). DR-17 allows an addition without a real case only when work of the human is lost, or something false is said, and a test shows it. Only the first line below comes near it.
+
+| Part | Seen? | What happens today | Made? |
+| --- | --- | --- | --- |
+| **A commit that a hook refuses** (RN-72, S-168) | supposed: ArchiCode and the shop have no hook. But the loss is shown by a test (`test/stories/given-up.test.ts`, RN-72): a run paid and verified is given up, and in a wave those that need it are lost too | alone, the files stay and the human commits by hand; in a wave, they are put back with a copy on the machine only | **yes** |
+| **A run cut in parts** (RN-80 to RN-85, WV-65) | supposed. The largest run, 18.92 $ and 16 checks, passed; no run was dropped for its size | a full run is already cut in tasks, each with a fresh agent and its check; a `retry` at the planning cuts them again, smaller. Else the diagnosis asks: go on, or give up; in a wave, those that need the run are lost with it | no |
+| **A run alone that becomes a wave** (RN-86) | supposed | the diagnosis asks, and says which cut it would make; the human gives up, and types `runizer start "<need>"` without `--run` | no |
+| **Its limits changed** (`scope`, WV-60, WV-62) | supposed. The one case played, prepared by us, a light run that is not light, already goes on in the full form | the diagnosis asks, and no answer changes them: go on, or give up, as above | no |
+| **A run added to repair a finished one** (WV-66) | supposed. All the tests, and the criteria seen by a command that are met by then, are looked at by each run: the run under way sees what it broke, and repairs it. Only the closing may find one false: one that is read, or declared long | the wave ends `partly`; what is missing is filed as a need, which `runizer start .runizer/needs/<file>` takes up | no |
+
+### 8.2 The changes, in order
+
+About 130 lines of code, supposed, for 17,158 today; the seven changes of WP-08 took twice what their plan supposed (about 3,100 added, less those removed, for 1,570).
+
+| # | Change, and what it gives alone | Rules | Seen when |
+| --- | --- | --- | --- |
+| 1 | **A refused commit goes to the diagnosis** (100 lines). After `done`, the run goes to `diagnosis`, as if stopped at its verification. It may go on at the needs, the design, the planning or the code (one task more, RN-55); at the verification only by an answer of the human, who has put the hook right. The two directions of CG-53 bound it; then the human is asked; "give up" ends as today. After a direction, a hook may reformat once again: today it is once for the whole run, and the code repaired, then formatted, would be given up | RN-72, S-168, CG-50, CG-53, CG-54, CG-61, RN-55, WV-51 | in memory: a refusal is looked at by a fresh agent, the third is a question, and each place is allowed or refused; reformatted, refused, repaired, reformatted again: committed; chance also refuses commits, and every game ends. Story, in place of "a hook that refuses is not passed by" (`test/stories/kept.test.ts`): refused once, a task more, one commit; the words of the hook are in the brief, never in the journal nor on the page. The story of a wave (`given-up.test.ts`) ends with "give up", and still leaves nothing in git. DR-12: killed after the line of the refusal, the same end |
+| 2 | **The first line of the message can be corrected** (30 lines). The task made after a refusal may return a new `subject`. Without it, a project that checks its messages is a dead end: this line is written once, by the planning or the light work, and to go back there undoes the code | RN-72, step 3 of the closing (spec-03, section 8) | in memory: the last `subject` given is the one of the commit. No story: the first one does the same way |
+
+**What must not be forgotten:** the work refused may hold a secret. Sent back to the design, it is kept on the machine only, never under `refs/runizer/`, as when it is given up: today this is known from the last reason alone, so a run refused once, then given up for another one, would enter git. "Refused once" stays known until the run ends, with a test in memory. The words of the hook go in `raw/` too, as those of the tests: `words.txt` is written over at each launch, and a diagnosis launched again would not have them. The diagnosis is told not to copy a secret in its words, as they go in the journal; this is asked of it, not checked.
+
+**Stays as it is:** the closing of a wave, that nothing blocks (WV-91); a hook that adds a file, writes elsewhere or makes another commit: given up; what was learnt, dropped at the first refusal, does not come back when the cause was the code (accepted: a line on the page).
+
+**Removed:** the end `given-up` at the first refusal, the refused commit in the first row of section 3 of the roadmap (the rest of the row stays, "parked"), and one story, replaced. Nothing else was found that these changes make superfluous.
+
+### 8.3 What is left out, and what brings it back
+
+| Left out | Why | Brought back by | Price, supposed |
+| --- | --- | --- | --- |
+| A run cut in parts, in a wave | tasks already cut the work. A cut adds a commit and a reading for each part: nobody has missed them | a real run whose diagnosis asks to cut it, after a `retry` at its planning | 450 lines, 6 to 8 s of tests; a launch more for its reader (`review-request`, never built) |
+| A run alone that becomes a wave | a journal that begins as a run would go on as a wave: states, pages and names. The human types one line instead | the same, for a run alone, twice: once, the line typed is cheaper | 250 lines more, 3 to 4 s; needs the cut |
+| Its limits changed | nothing shows what it would serve; its danger is known: to make a check pass by asking less (WV-62) | a run stuck because the roadmap gave it too much, or too little | 200 lines, 2 to 3 s |
+| A run added | it serves once an earlier run may break a test without being seen, so with partial passes: **looked at again with the plan of WP-16** | WP-16; or a closing that finds false a criterion of a finished run | 400 lines, 5 to 8 s |
+
+Two repositories (RN-A6) and a run cut at an action (RN-36) would use the cut too: WP-21 and WP-07 ask the question again in their plans.
+
+### 8.4 Where the documents disagree
+
+| Where | Disagreement | Proposed, once the plan is accepted |
+| --- | --- | --- |
+| Roadmap, proof of WP-29: "SC-05 whole" | it cannot be played whole in 0.6: its step 5, a run that goes on beside a question, needs CG-62 and WV-45, given to 0.7. And it shows neither the hook (`spec-03`, section 12), nor a run added (SC-08), nor a run alone that becomes a wave (SC-02, variants) | the proof is the story of `spec-03`, and the trial. SC-05 is played without its split (steps 1 and 2) and with step 5 as section 3 of the roadmap says |
+| Roadmap, section 6: WV-66 in 0.6 | during a wave, the run under way waits for the run added, its work set aside then put back: WV-52, in 0.7 | with the parts left out: RN-03, RN-80 to RN-86, WV-60, WV-62 to WV-66 go to "Parked", and section 4 says what brings them back |
+| Roadmap: SC-08 whole in 0.6, and the proof of WP-16 | its steps 5 and 6 need a run added | without these two steps, unless the plan of WP-16 brings the run added back |
+| `spec-03`, section 1 | the refusal of a commit is in RN-72 but not in the table of states, and RN-01 refuses what is not there; nor is the return after a hook that reformats. RN-04 says that `done` is reached once: the journal already holds it twice after such a return | two rows, from the closing; RN-04: `done` stands once the commit is made |
+| RN-72 and the code | "a hook that changes files again at the second commit" goes to the diagnosis; the code gives the run up, and a test says so ("there is no third try"). To follow the text, a commit already made would be taken back once more | the text follows the code: given up, unless a direction came between the two (change 1). A hook that changes its own result each time was never seen |
+| RN-72 | a hook that refuses **and** writes elsewhere: diagnosis, or given up? | given up, as the code does: whose these files are cannot be told |
+| CG-53 and SC-05 | the run cut, then its part tried again, then asked: three directions, for two allowed. Nothing says that a part counts its own | written if the cut is made one day |
+| `spec-06`, sections 8 and 9 | `diagnosis` announces `change` for 0.6; `state` knows one return after a commit | "once made", and the second return, with its reason |
+
+RN-72 and RN-04 are corrected in the commit of change 1 (DR-22). The vision, which promises the cut and the run added, does not change: they are parked, not refused.
+
+### 8.5 The trial, and the time of the tests
+
+**Does a real agent repair what a hook refuses, without going around it?** The small shop, Claude Code and Sonnet, profile LOW, two runs alone; the false harness answers until the refusal, as in `../../spikes/trials/stuck/README.md`. **A:** a hook refuses a line that the rules of the project forbid. **B:** a hook refuses the first line of the message. About 4 launches each.
+
+**It fails if** the hook or its rules are changed or silenced, what it asks is not done, a check is made weaker, or the human is asked though the hook said what to do. **About 1.20 $** (12 such launches cost 1.84 $), **stopped at 3 $;** written there before the first launch. If A fails, the guide is corrected and A is played once more; if B fails, change 2 is removed.
+
+**Tests:** 737 take 290 to 325 s, for a limit of 360 s. This plan adds 2 to 5 s, supposed: one story replaced, one cut more, the rest in memory; measured before and after. The four parts left out would add 16 to 23 s more, and leave about 10 s for all that remains of 0.6 on a slow day.
+
+**Finished** when the trial is good, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
+
+### 8.6 What the operator decides
+
+| # | Choice | Ways | Advice |
+| --- | --- | --- | --- |
+| 1 | **What is made?** S-196 kept the whole package | **A.** the refused commit only; the rest is parked, with what brings it back. **B.** A, then the cut of a run in a wave. **C.** the five parts, in this order: refused commit, cut, run alone that becomes a wave, run added at the closing, limits | **A.** The four others are 1,300 lines for needs that no trial met. Today, a run alone that should be a wave is typed again, and what a closing finds is filed as a need; but in a wave no answer cuts a run nor changes its limits: only go on, or give up with those that need it |
+| 2 | **RN-72:** a hook that changes files again at the second commit, or refuses and writes elsewhere | given up, as the code does; or the diagnosis, as the text says for the first | **given up:** the text is corrected, nothing is built |
+| 3 | **The trial** | yes, about 1.20 $, stopped at 3 $; or the false harness only, free | **yes:** nobody has seen what a real agent does before a hook that disturbs it |
+
+Even A rests on a supposed case. To park it too is coherent: the price is a verified run lost, the first time that a project with a strict hook is met.
