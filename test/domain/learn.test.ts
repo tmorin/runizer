@@ -95,6 +95,8 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     [/not a text/, add({ sources: quoted("repo:none.md") })],
     [/resource: human/, add({ sources: quoted("http://x") })],
     [/proved by its document/, add({ type: "Reference", sources: quoted("repo:a.js") })],
+    // Written by this work: it would say the domain as an agent wants it.
+    [/proved by its document/, add({ type: "Reference", sources: quoted("document:new.md") })],
     [/hidden character/, add({ text: "Within 14 days.\u202e" })],
     [/hidden character/, add({ text: "Within\u2028 14 days." })],
     [/hidden character/, add({ sources: [{ resource: "document:a.md", quote: "Refund\u3164" }] })],

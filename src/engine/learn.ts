@@ -66,6 +66,7 @@ import {
   follows,
   ignores,
   namesFollowed,
+  namesThere,
   removedByHand,
   takePoint,
   unchangedSince,
@@ -128,7 +129,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
         ? `${path} holds what is not committed`
         : undefined;
     },
-    ...correctable(top, [...followed], barredBy(run)),
+    ...correctable(top, [...followed], await namesThere(top), barredBy(run)),
     linked: (id) =>
       files.filter(([from, file]) => from !== id && linksTo(file, from, id)).map(([from]) => from),
     read: checks.flatMap(({ see }) => ("read" in see ? [see.read] : [])),

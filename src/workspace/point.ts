@@ -103,10 +103,13 @@ const list = async (top: string, ...options: string[]): Promise<string[]> =>
 export const namesFollowed = (top: string) => list(top, "-c");
 /** Followed by git, or new and not ignored. */
 const visible = (top: string) => list(top, "-c", "-o", "--exclude-standard");
+/** What git ignores: a folder ignored whole is one name, that ends with `/`, and git does not go there. */
+const hidden = (top: string) => list(top, "-o", "-i", "--exclude-standard", "--directory");
+export const namesThere = async (top: string) => [...(await visible(top)), ...(await hidden(top))];
 
 /** The files `.gitignore`, those that git ignores too; not those of a folder where git does not go. */
 async function ignoresNow(top: string, seen: readonly string[]): Promise<string> {
-  const all = [...seen, ...(await list(top, "-o", "-i", "--exclude-standard", "--directory"))];
+  const all = [...seen, ...(await hidden(top))];
   const ignores = found(
     top,
     all.filter((path) => /(^|\/)\.gitignore$/.test(path)),

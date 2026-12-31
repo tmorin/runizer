@@ -15,7 +15,21 @@ import {
   type ToGive,
   WAVES,
 } from "../domain/index.ts";
-import { exists, hashOf, names, readInside, realIn, remove, write } from "../files/index.ts";
+import {
+  exists,
+  hashOf,
+  imprint,
+  isFile,
+  isLink,
+  isReadable,
+  names,
+  read,
+  readInside,
+  realFrom,
+  remove,
+  sizeOf,
+  write,
+} from "../files/index.ts";
 import { Journal } from "../journal/index.ts";
 import { placeOf, readKnowledge, ruleIn } from "../knowledge/index.ts";
 import { minutesAgo, now } from "../process/index.ts";
@@ -83,22 +97,42 @@ const isInstruction = (path: string) =>
   INSTRUCTIONS.some((one) => basename(path).toLowerCase().startsWith(one.toLowerCase().replace(/md$/, "")));
 /** The set-up of a harness, in any folder: some read those that are nested. */
 const setsUp = (path: string) => SET_UP.files.some((one) => `/${path}/`.includes(`/${one}/`));
+/** Larger, a file is not searched for names. */
+const LONGEST = 20_000_000;
+const isOutside = (path: string) => /^(\.\.(\/|$)|$)/.test(path);
 /**
  * The files that instruct agents: by their names, those of the set-up of a harness, then all that these import with `@` or
  * lead to by a link, from one to the next. What is written there is an instruction, whatever the file is called (KN-34).
+ * `there`: those that git does not follow are read by a harness all the same. A file outside the project is searched too:
+ * it may name one of ours, and nothing of it is kept. Nothing if one cannot be searched, or if a link leads to a folder
+ * outside, or to the whole project: any file may be named there.
  */
-function instructionsIn(top: string, followed: readonly string[]): ReadonlySet<string> {
-  // Those that git may not follow are read by a harness all the same.
-  const local = INSTRUCTIONS.flatMap((one) => [one, one.replace(/md$/, "local.md")]);
-  const all = new Set([...local, ...followed.filter((path) => isInstruction(path) || setsUp(path))]);
+function instructionsIn(
+  top: string,
+  followed: readonly string[],
+  there: readonly string[],
+): ReadonlySet<string> | undefined {
+  const isApart = (path: string) => SET_UP.but.some((one) => `${path}/`.startsWith(`${one}/`));
+  const all = new Set(there.filter((path) => (isInstruction(path) || setsUp(path)) && !isApart(path)));
   for (const path of all) {
-    const text = readInside(top, path, [LOCAL, WAVES]) ?? "";
-    const named = [...text.matchAll(/@((?:\\ |[^\s\\])+)/g)].map(([, to = ""]) =>
+    const real = realFrom(top, path);
+    if (real === undefined) continue;
+    const whole = join(top, path);
+    if (!isFile(whole)) {
+      // A folder that git ignores whole, or that a link leads to: what is on the disk.
+      if (!path.endsWith("/") && !isLink(whole)) continue;
+      if (isOutside(real) && !isOutside(path)) return undefined;
+      for (const one of imprint(top, [path.replace(/\/$/, "")], SET_UP.but).keys()) all.add(one);
+      continue;
+    }
+    if (!isReadable(whole) || sizeOf(whole) > LONGEST) return undefined;
+    // No path is longer: an image holds anything.
+    const named = [...(read(whole) ?? "").matchAll(/@((?:\\ |[^\s\\]){1,4096})/g)].map(([, to = ""]) =>
       relative(top, resolve(top, dirname(path), to.replaceAll("\\ ", " "))),
     );
-    for (const to of [...named, realIn(top, path) ?? path]) {
+    for (const to of [...named, real]) {
       all.add(to);
-      // A sign may follow the name, and a link may lead to a folder.
+      // A sign may follow the name, and it may be that of a folder.
       for (const one of followed) if (to.startsWith(one) || one.startsWith(`${to}/`)) all.add(one);
     }
   }
@@ -111,12 +145,17 @@ const titleIn = (top: string, path: string): string =>
   /^[#=] +(.+)$/m.exec(readInside(top, path, [LOCAL, WAVES]) ?? "")?.[1] ?? "";
 
 /** What `correct-document` may touch (KN-34): never through a link, nor what the settings close to agents (CG-14). */
-export function correctable(top: string, followed: readonly string[], isBarred: (path: string) => boolean) {
+export function correctable(
+  top: string,
+  followed: readonly string[],
+  there: readonly string[],
+  isBarred: (path: string) => boolean,
+) {
   const documents = documentsIn(followed).filter((path) => !isBarred(path));
-  const instructions = instructionsIn(top, followed);
+  const instructions = instructionsIn(top, followed, there);
   return {
     documentOf: (path: string) => (documents.includes(path) ? placeOf(top, path)?.old : undefined),
-    instructs: (path: string) => instructions.has(path),
+    instructs: (path: string) => instructions?.has(path) ?? true,
   };
 }
 

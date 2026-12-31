@@ -56,11 +56,10 @@ export function readInside(top: string, path: string, but: readonly string[]): s
     : undefined;
 }
 
-/** Where this path of a folder is once the links are followed, from that folder; nothing if it is not in it. */
-export function realIn(top: string, path: string): string | undefined {
+/** Where this path of a folder is once the links are followed, from that folder, even outside; nothing if it leads nowhere. */
+export function realFrom(top: string, path: string): string | undefined {
   const whole = join(top, path);
-  const real = existsSync(whole) ? relative(realpathSync(top), realpathSync(whole)) : "..";
-  return real.split(sep)[0] === ".." ? undefined : real;
+  return existsSync(whole) ? relative(realpathSync(top), realpathSync(whole)) : undefined;
 }
 
 /** Nothing if it does not exist, or if one of its parents is a file. */
@@ -86,6 +85,10 @@ const written = (path: string, time: string): boolean => (lookAt(path)?.ctime.to
 
 /** When it was written last, by the date that a program may set. */
 export const lastWritten = (path: string): string => lookAt(path)?.mtime.toISOString() ?? "";
+
+/** Links included, whoever may read it. */
+export const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
+export const sizeOf = (path: string): number => statSync(path).size;
 
 export const exists = (path: string): boolean => lookAt(path) !== undefined;
 

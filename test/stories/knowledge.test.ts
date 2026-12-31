@@ -3,11 +3,24 @@ import { chmodSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { correctable, givenTo, makeIndex, pointedAtHead, pointToIndex } from "../../src/engine/knowledge.ts";
-import { takePoint } from "../../src/workspace/index.ts";
+import { namesThere, takePoint } from "../../src/workspace/index.ts";
 import { hook, page } from "../tools/ends.ts";
 import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
-import { F, FILES, needs, verdict, work } from "../tools/results.ts";
-import { ONLY, observed, PASS, ROADMAP, run, SHORT } from "../tools/wave.ts";
+import {
+  E,
+  F,
+  FILES,
+  K,
+  NEED,
+  needs,
+  PLAN_OF_RUN,
+  planned,
+  STEPS_OF_WAVE,
+  task,
+  verdict,
+  work,
+} from "../tools/results.ts";
+import { END, inFull, ONLY, observed, PASS, ROADMAP, roadmap, run, SHORT, steps } from "../tools/wave.ts";
 
 const ITEM = "---\ntype: Fact\ntitle: The total is in one file\ndescription: Read before changing it.\n---\n";
 
@@ -94,24 +107,49 @@ test("KN-55 EN-35 the line of the index is added once, known as ours in the comm
   assert.deepEqual(await pointedAtHead(project.top), []);
 });
 
-test("KN-34 what an instruction file imports or links to instructs agents too; the set-up of a harness is no document", (t) => {
+test("KN-34 what an instruction file imports or links to instructs agents too; the set-up of a harness is no document", async (t) => {
   const project = new Project(t);
   const files = {
     ...{ "CLAUDE.md": "See @docs/a.md, first.", "docs/a.md": "@./deep/b.md", "docs/deep/b.md": "x" },
     // Followed by nobody, and read by the harness.
     ...{ "CLAUDE.local.md": "@docs/c.md", "docs/c.md": "x", "docs/linked.md": "x", "docs/free.md": "x" },
     ...{ "docs/CLAUDE.local.md": "x", "docs/.claude/rules/r.md": "x" },
+    ...{ "docs/nested.md": "x", "docs/ruled.md": "x" },
   };
   for (const [path, text] of Object.entries(files)) project.write(path, text);
   symlinkSync("docs/linked.md", join(project.top, "AGENTS.md"));
+  // Known to no commit, below the top, and in a folder that git ignores whole.
+  project.write(".gitignore", ".claude/\n");
+  project.write("web/AGENTS.md", "@../docs/nested.md");
+  project.write("web/.claude/rules/r.md", "@../../../docs/ruled.md");
   const followed = [...Object.keys(files), "AGENTS.md"].filter((path) => path !== "CLAUDE.local.md");
-  const { documentOf, instructs } = correctable(project.top, followed, () => false);
+  const seen = async () => correctable(project.top, followed, await namesThere(project.top), () => false);
+  const { documentOf, instructs } = await seen();
   assert.deepEqual(
     followed.filter((path) => !instructs(path)),
     ["docs/free.md"],
   );
   assert.equal(documentOf("docs/.claude/rules/r.md"), undefined);
   assert.equal(documentOf("docs/free.md"), "x");
+  const free = async () => !(await seen()).instructs("docs/free.md");
+  // Neither a large image, nor a file outside, nor the copy of a harness, named by git with a `/`, takes a document.
+  project.write(".gitignore", "");
+  project.write(".claude/skills/image.png", "\0".repeat(2_000_001));
+  project.write("lib/CLAUDE.md", "@/etc/hostname");
+  symlinkSync("/etc/hostname", join(project.top, ".claude/host.md"));
+  project.write(".claude/worktrees/w/a.md", "@../../../docs/free.md");
+  project.git("init", "-q", ".claude/worktrees/w");
+  assert.ok((await namesThere(project.top)).includes(".claude/worktrees/w/"));
+  assert.equal(await free(), true);
+  // What a link to a folder leads to is read, though no commit knows it.
+  project.write("shared/new.md", "@../docs/free.md");
+  symlinkSync("../shared", join(project.top, ".claude/shared"));
+  assert.equal(await free(), false);
+  project.write("shared/new.md", "x");
+  assert.equal(await free(), true);
+  // A folder outside is not walked: what it imports is not known, so no document is free.
+  symlinkSync("/etc", join(project.top, ".claude/etc"));
+  assert.equal(await free(), false);
 });
 
 const fact = (id: string, family: string, title: string, source: object) => ({
@@ -133,27 +171,23 @@ const learntWith = (fields: object, ...operations: object[]) => ({
 const learnt = (...operations: object[]) => learntWith({}, ...operations);
 const agreed = (...harmless: string[]) => ({ result: verdict({ fields: { harmless } }) });
 
-test("RN-60 RN-61 KN-10 KN-11 a run learns one fact in each family, in its commit, and the next receives them @common", (t) => {
+test("RN-60 RN-61 KN-10 KN-11 a run learns one fact in each family, in its commit @common", (t) => {
   const project = new Project(t);
   project.agentsAnswer(
     ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
     ...[learnt(DOMAIN, BUILT, RUN), agreed("P3")],
-    ...[{ result: needs() }, { result: work() }, { result: verdict() }],
   );
   project.runizer("start", "--run", "Two decimals");
   const committed = project.git("log", "-1", "--name-only", "--format=").split("\n");
-  for (const path of ["domain/a-total-is-shown-with-two-decimals", "operational/the-tests-need-node-alone"])
+  for (const path of [
+    "domain/a-total-is-shown-with-two-decimals",
+    "architecture/one-function-makes-the-total",
+    "operational/the-tests-need-node-alone",
+  ])
     assert.ok(committed.includes(`docs/knowledge/${path}.md`), committed.join(" "));
   assert.ok(committed.includes("docs/knowledge/index.md"));
   const written = project.read("docs/knowledge/operational/the-tests-need-node-alone.md");
   assert.match(written, /generated:[\s\S]*verified:\n {2}- by: process:[\s\S]*x-runizer-exit: 0/);
-  project.runizer("start", "--run", "Two decimals");
-  const given = project
-    .launches()
-    .slice(5)
-    .map((one) => one.brief)
-    .join("\n");
-  for (const said of [DOMAIN, BUILT, RUN]) assert.match(given, new RegExp(said["title"] as string));
 });
 
 test("RN-72 a hook that formats a learnt item with the code: the item is still in the commit that is made", (t) => {
@@ -222,35 +256,17 @@ test("KN-34 KN-36 KN-50 KN-51 KN-55 a command that is no more is corrected in th
   assert.doesNotMatch(briefs[5] ?? "", /README\.md: The shop/);
 });
 
-test("KN-25 RN-63 RN-72 what the human removed is named to the author and the reader; a commit that a hook refuses for an item is made without it", (t) => {
+test("RN-72 a commit that a hook refuses for an item is made without it", (t) => {
   const project = new Project(t);
-  project.write("docs/knowledge/domain/old.md", `${ITEM}Prices are in cents.\n`);
-  project.commit();
-  project.git("rm", "-q", "docs/knowledge/domain/old.md");
-  project.git("commit", "-qm", "not true");
-  const refuses = "#!/bin/sh\n! git diff --cached --name-only | grep -q '^docs/knowledge/architecture'\n";
-  project.write(".git/hooks/pre-commit", refuses);
-  chmodSync(join(project.top, ".git/hooks/pre-commit"), 0o755);
-  const no = { ...F, on: "P2", text: "The file does not say that" };
+  hook(project, "pre-commit", "! git diff --cached --name-only | grep -q '^docs/knowledge/architecture'");
   project.agentsAnswer(
     ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
-    ...[
-      learnt(BUILT),
-      { result: verdict({ outcome: "rework", statements: [no], fields: { harmless: [] } }) },
-    ],
-    ...[
-      learnt(BUILT),
-      { result: verdict({ statements: [{ ...no, status: "closed" }], fields: { harmless: [] } }) },
-    ],
+    ...[learnt(BUILT), agreed()],
   );
   project.runizer("start", "--run", "Two decimals");
-  const [, , , author, reader, again] = project.launches().map((one) => one.brief);
-  for (const brief of [author, reader])
-    assert.match(brief ?? "", /human removed[\s\S]*> Prices are in cents/);
-  assert.match(again ?? "", /The file does not say that/);
   assert.equal(project.has("docs/knowledge/architecture/one-function-makes-the-total.md"), false);
   assert.equal(project.git("status", "--porcelain", "--", "docs", "src"), "");
-  assert.match(project.read(`${project.runs()[0]}/result.md`), /not written, the project refuses the commit/);
+  assert.match(page(project), /not written, the project refuses the commit/);
   assert.match(project.git("log", "-1", "--format=%B"), /Runizer: .* run/);
 });
 
@@ -258,34 +274,83 @@ const same = (title: string, name: string) =>
   fact("P1", "architecture", title, { resource: `repo:src/${name}.js`, quote: "export const name" });
 const KEPT = "docs/knowledge/architecture/a-file-says-its-name";
 const SAID_AGAIN = "each-file-has-a-name";
+const TWO_RUNS = [
+  { ...roadmap.statements[0], from: ["C1", "C4"] },
+  { ...roadmap.statements[1], from: ["C2"], after: [{ run: "r01", why: "its file" }] },
+];
 const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1" });
 const reviewed = { result: PASS };
 
-test("KN-04 KN-23 KN-24 KN-31 KN-32 RN-65 WV-94 WV-95 EN-35 two runs of a wave say the same, the next receives it, and the closing leaves one item; a rule that they propose is written once, one that loosens a protection is a need", (t) => {
+test("SC-12 KN-04 KN-23 KN-25 KN-32 KN-41 KN-54 RN-60 RN-63 RN-65 WV-26 WV-94 WV-95 what is learnt, wave after wave", (t) => {
   const project = new Project(t);
+  const CENTS = "domain/amounts-are-kept-in-cents";
+  const CHOICE = "architecture/a-file-by-hand";
+  const NEVER = "Never call the bank in a test";
+  const LOOSE = "Skip the slow tests on Fridays";
+  const BANK = "operational/never-call-the-bank-in-a-test";
+  const rule = (id: string, title: string) => ({
+    ...fact(id, "operational", title, { resource: "repo:src/total.js", quote: "export const total" }),
+    type: "Rule",
+  });
+  const fileOf = (id: string) => `docs/knowledge/${id}.md`;
+  const briefs = () => project.launches().map((one) => one.brief);
+  const briefOf = (work: string) => briefs().filter((one) => one.startsWith(`# Your work: ${work}`));
+  const filesOf = (commit: string) => project.git("show", "--name-only", "--format=", commit).split("\n");
+  const alone = (ends: RegExp) =>
+    assert.match(project.runizer("start", "--run", "Two decimals").stdout, ends);
+  const closed = ({ stdout }: { stdout: string }) => assert.match(stdout, /^Closed, objective reached\.$/m);
+  project.write("docs/prices.md", "# Prices\n\nEvery amount is kept in cents.\n");
+  project.write(fileOf(CHOICE), `${ITEM.replace("Fact", "Decision")}No library writes it.\n`);
   const linker = `---\ntype: Fact\ntitle: Notes\ndescription: Read them.\nsources:\n  - resource: item:architecture/${SAID_AGAIN}\n---\nSee [it](../architecture/${SAID_AGAIN}.md).\n`;
   project.write("docs/knowledge/domain/notes.md", linker);
   project.commit();
+
+  // 1. A run learns one item, read by another agent, in its commit.
+  const kept = { resource: "document:docs/prices.md", quote: "Every amount is kept in cents" };
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(fact("P1", "domain", "Amounts are kept in cents", kept)), agreed()],
+  );
+  alone(/Done\./);
+  assert.ok(filesOf("HEAD").includes(fileOf(CENTS)) && filesOf("HEAD").includes("src/total.js"));
+
+  // 2. Its planning gives it to the task, which would not receive the domain otherwise; its evidence is seen again.
+  const again = { ...E, id: "E9", sources: [{ ...kept, resource: "repo:docs/prices.md" }] };
+  const { needs: first, design, "review-plan": review } = PLAN_OF_RUN;
+  const see = { test: "test/cents.test.js › in cents" };
+  const asked = { ...first, statements: first.statements.map((one) => (one === K ? { ...K, see } : one)) };
+  const IN_CENTS = 'import { test } from "node:test";\n\ntest("in cents", () => {});\n';
+  project.agentsAnswer(
+    ...[{ result: asked }, { result: design }, planned({ items: [CENTS] }), { result: review }],
+    { result: { ...task(), statements: [again] }, files: { "test/cents.test.js": IN_CENTS } },
+    ...[{ result: task() }, { result: verdict() }],
+  );
+  alone(/Done\./);
+  const given = new RegExp(`Items given:[\\s\\S]*#### ${CENTS} [\\s\\S]*Evidence: .*docs/prices\\.md`);
+  const [task_given = "", other = ""] = briefOf("do one task");
+  assert.match(task_given, given);
+  assert.doesNotMatch(other, given);
+
+  // 3. A run makes it false, and corrects it; two say the same, and propose the same rule; one loosens a protection.
+  const EUROS = "Amounts are kept in euros from now on";
+  const correct = { id: "P2", do: "correct", item: CENTS, text: `${EUROS}.`, why: "the need changes it" };
   const merge = {
     ...{ id: "P1", do: "merge", into: KEPT.slice("docs/knowledge/".length), why: "said twice" },
-    ...{
-      items: [KEPT.slice("docs/knowledge/".length), `architecture/${SAID_AGAIN}`],
-      text: "Each file says its name.",
-    },
+    ...{ items: [KEPT.slice("docs/knowledge/".length), `architecture/${SAID_AGAIN}`] },
+    text: "Each file says its name.",
   };
-  const NEVER = "Never call the bank in a test";
-  const LOOSE = "Skip the slow tests on Fridays";
-  const rule = (id: string, title: string) => ({
-    ...fact(id, "operational", title, { resource: "repo:src/one.js", quote: "export const name" }),
-    type: "Rule",
-  });
   project.agentsAnswer(
-    ...ROADMAP,
-    ...[...run("one"), learntWith({ rules: [NEVER] }, same("A file says its name", "one")), agreed()],
-    ...[...run("two"), learntWith({ rules: [NEVER, LOOSE] }, same("Each file has a name", "two")), agreed()],
-    ...run("three"),
-    ...[observed(), reviewed, learnt(merge, rule("P2", NEVER), rule("P3", LOOSE))],
-    { result: verdict({ fields: { loosens: ["P3"] } }) },
+    ...steps({ C1: { test: "test/one.test.js › the file of one" } }, { ...roadmap, statements: TWO_RUNS }),
+    ...inFull("one", [CENTS]),
+    learntWith({ rules: [NEVER] }, same("A file says its name", "one"), {
+      ...{ ...correct, sources: [{ resource: "human", quote: EUROS }] },
+    }),
+    ...[agreed(), ...run("three")],
+    ...[learntWith({ rules: [NEVER, LOOSE] }, same("Each file has a name", "three")), agreed(), ...END],
+    ...[
+      learnt(merge, rule("P2", NEVER), rule("P3", LOOSE)),
+      { result: verdict({ fields: { loosens: ["P3"] } }) },
+    ],
   );
   // Killed once, during the commit of the closing: its page is of the last line all the same.
   const kill = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
@@ -294,45 +359,70 @@ test("KN-04 KN-23 KN-24 KN-31 KN-32 RN-65 WV-94 WV-95 EN-35 two runs of a wave s
     "pre-commit",
     `git diff --cached --name-status | grep -q '^D.*docs/knowledge' && ! test -e .git/once || exit 0\ntouch .git/once; ${kill}; exit 1`,
   );
-  project.wave();
-  assert.match(project.runizer("start").stdout, /^Closed, objective reached\.$/m);
-  const briefs = project.launches().map((one) => one.brief);
+  const [, wave = ""] = /^Wave (\S+)/m.exec(project.runizer("start", `${NEED}. ${EUROS}.`).stdout) ?? [];
+  closed(project.runizer("start"));
+  assert.ok(briefs().some((one) => one.includes(`makes these items false:** ${CENTS}.`)));
+  const [one = ""] = project.git("log", "--format=%H", "--grep=^feat: one").split("\n");
+  assert.ok(filesOf(one).includes(fileOf(CENTS)) && filesOf(one).includes("src/one.js"));
+  assert.match(project.git("show", `${one}:${fileOf(CENTS)}`), /Amounts are kept in euros from now on\.$/);
+  const [, second = ""] = briefOf("say what one change");
+  assert.match(second, /A file says its name/);
+  assert.equal(project.has(fileOf(`architecture/${SAID_AGAIN}`)), false);
+  assert.match(project.read(`${KEPT}.md`), /src\/one\.js[\s\S]*src\/three\.js[\s\S]*Each file says its name/);
   assert.match(
-    briefs.find(
-      (one) =>
-        one.includes("feat: one") === false &&
-        /^# Your work: say what one change/.test(one) &&
-        one.includes("A file says its name"),
-    ) ?? "",
-    /A file says its name/,
+    briefs().at(-2) ?? "",
+    /proposed as rules[\s\S]*Never call the bank[\s\S]*Skip the slow tests/,
   );
-  assert.equal(project.has(`docs/knowledge/architecture/${SAID_AGAIN}.md`), false);
-  assert.match(project.read(`${KEPT}.md`), /src\/one\.js[\s\S]*src\/two\.js[\s\S]*Each file says its name/);
-  assert.match(briefs.at(-2) ?? "", /proposed as rules[\s\S]*Never call the bank[\s\S]*Skip the slow tests/);
   const written = project.git("ls-tree", "-r", "--name-only", "HEAD").split("\n");
-  assert.ok(written.includes("docs/knowledge/operational/never-call-the-bank-in-a-test.md"));
-  const about = written.filter((one) => one.includes("skip-the-slow-tests"));
-  assert.equal(about.length, 1);
-  assert.match(about[0] ?? "", /^\.runizer\/needs\//);
-  assert.match(project.read(about[0] ?? ""), /why: rule-proposed\n---\nSkip the slow tests on Fridays/);
+  assert.ok(written.includes(fileOf(BANK)));
+  const [need = "", ...more] = written.filter((path) => path.includes("skip-the-slow-tests"));
+  assert.deepEqual(more, []);
+  assert.match(need, /^\.runizer\/needs\//);
+  assert.match(project.read(need), /why: rule-proposed\n---\nSkip the slow tests on Fridays/);
   assert.match(
-    page(project, "wave"),
+    project.read(`.runizer/waves/${wave}/wave.md`),
     /Skip the slow tests on Fridays.*runizer start needs\/[\s\S]*not written, it loosens a protection/,
   );
-  const notes = project.read("docs/knowledge/domain/notes.md");
   assert.match(
-    notes,
+    project.read("docs/knowledge/domain/notes.md"),
     /item:architecture\/a-file-says-its-name[\s\S]*\(\.\.\/architecture\/a-file-says-its-name\.md\)/,
   );
-  const closing = project.git("log", "-1", "--format=%B");
   assert.match(
-    closing,
+    project.git("log", "-1", "--format=%B"),
     /closing of [\s\S]*Knowledge removed: architecture\/each-file-has-a-name \(said twice\)/,
   );
   assert.equal(project.status(), "");
+
+  // 4. The human removes the rule: proposed again, both agents know it, and what the reader refuses twice is not written.
+  assert.match(project.typed("remove", BANK), /^Removed: [\s\S]*git add -A/);
+  assert.match(project.typed("confirm", CHOICE), /^Confirmed: /);
+  project.git("commit", "-qam", "docs: what I want");
+  const no = { ...F, on: "P1", text: "The human removed it, and no fact is new" };
+  const refuses = { result: verdict({ outcome: "rework", statements: [no], fields: { harmless: [] } }) };
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: verdict() }],
+    ...[learnt(rule("P1", NEVER)), refuses, learnt(rule("P1", NEVER)), refuses],
+  );
+  alone(/never-call-the-bank-in-a-test not written: its reader: The human removed it/);
+  const last = briefs().slice(-4);
+  for (const brief of last) assert.match(brief, /human removed[\s\S]*> Never call the bank in a test\./);
+  assert.match(last[2] ?? "", /no fact is new/);
+  assert.equal(project.has(fileOf(BANK)), false);
+
+  // 5. A choice against the decision that they confirmed: it is asked, before any run.
+  const { solution } = STEPS_OF_WAVE;
+  const against = solution.statements.map((all) =>
+    "principle" in all ? { ...all, against: [`${CHOICE}: a library is safer`] } : all,
+  );
+  project.agentsAnswer(...ROADMAP.slice(0, 3), { result: { ...solution, statements: against } });
+  assert.match(
+    project.wave().stdout,
+    /q-1: It goes against what you confirmed\. Which one stands\?[\s\S]*architecture\/a-file-by-hand[\s\S]*a library is safer/,
+  );
+  assert.equal(project.launches().length, 4);
 });
 
-test("WV-94 CG-67 KN-54 what loosens a protection is written as the human left it, once they type yes, and removed as they type it", (t) => {
+test("WV-94 CG-67 KN-54 what loosens a protection is written as the human left it; only they type yes, and what they remove meanwhile stays removed", (t) => {
   const project = new Project(t);
   project.write("docs/knowledge/domain/old.md", `${ITEM}Old.\n`);
   project.commit();
@@ -359,11 +449,6 @@ test("WV-94 CG-67 KN-54 what loosens a protection is written as the human left i
   const path = `docs/knowledge/${item}.md`;
   assert.match(project.git("show", `HEAD:${path}`), /human:operator[\s\S]*human:q-1[\s\S]*on Fridays\./);
   assert.match(project.runizer("remove", item).stdout, /Only the human/);
-  assert.match(project.typed("confirm", item), /^Confirmed: /);
-  assert.match(project.read(path), /(by: human:operator[\s\S]*){2}/);
-  assert.match(project.typed("remove", item), /^Removed: [\s\S]*git add -A/);
-  assert.equal(project.has(path), false);
-  project.git("commit", "-qam", "docs: remove the rule");
   // A correction is read beside what it replaces; `from:` out of a header is an agent's all the same, and it is said.
   const as = '{"do":"correct","item":"domain/old","why":"it is out of date"}';
   project.write(".runizer/needs/fix.md", `correct domain/old\n\nNew.\n\n---\nProposed as: ${as}\nfrom: x\n`);

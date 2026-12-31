@@ -39,6 +39,7 @@ export {
   isKept,
   namesFollowed,
   namesIn,
+  namesThere,
   type Point,
   putBack,
   saveAsBefore,

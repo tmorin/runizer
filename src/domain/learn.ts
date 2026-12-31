@@ -222,7 +222,8 @@ function unseen(all: z.infer<typeof sources>, world: World): string | null {
 function evidence(type: Type, family: string, all: z.infer<typeof sources>, world: World): string | null {
   const wrong = unseen(all, world);
   if (wrong || all.some(({ resource }) => proves(type, family, resource, world))) return wrong;
-  if (type === "Reference") return "a reference is proved by its document, a passage quoted";
+  if (type === "Reference")
+    return "a reference is proved by its document, a passage quoted; in the domain, one that the starting commit holds as it is now";
   if (type === "Decision")
     return "a decision is proved by the words of the human, or `choice` and its reason";
   if (type === "Rule")
@@ -237,7 +238,7 @@ function evidence(type: Type, family: string, all: z.infer<typeof sources>, worl
 
 /** Whether a source of this name is evidence of the kind that the type and the family ask (spec-04, section 3). */
 function proves(type: Type, family: string, resource: string, world: World): boolean {
-  if (type === "Reference") return DOCUMENT.test(fileOf(resource) ?? "");
+  if (type === "Reference" && family !== "domain") return DOCUMENT.test(fileOf(resource) ?? "");
   if (type === "Decision") return /^(human|choice)(:|$)/.test(resource);
   if (type === "Rule") {
     if (family !== "domain") return !resource.startsWith("choice");
@@ -248,7 +249,7 @@ function proves(type: Type, family: string, resource: string, world: World): boo
   if (family === "operational") return resource.startsWith("command:");
   const path = fileOf(resource);
   if (family === "architecture") return path !== undefined;
-  if (resource.startsWith("human")) return true;
+  if (resource.startsWith("human")) return type !== "Reference";
   // A document only as the starting commit holds it: another may be the word of an agent (KN-12).
   const document = inside(path ?? "") ?? "";
   return DOCUMENT.test(document) && !document.startsWith(`${KNOWLEDGE}/`) && world.since_start.has(document);

@@ -1,7 +1,7 @@
 // A wave of three runs, each with its criterion, as the agents answer it.
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import type { Answer } from "./false-claude.ts";
-import { K, needs, STEPS_OF_WAVE, verdict, work } from "./results.ts";
+import { K, needs, PLAN_OF_RUN, STEPS_OF_WAVE, task, verdict, work } from "./results.ts";
 
 const { findings, cause, objective: before, solution, roadmap: cut } = STEPS_OF_WAVE;
 /** Each run makes one criterion true, seen by the test that it adds. */
@@ -41,6 +41,25 @@ export function run(name: Name): [Answer, Answer, Answer] {
       },
     },
     { result: verdict() },
+  ];
+}
+
+/** The same in the full form, in one task, its design making these items of knowledge false. It makes C1 and C4 true. */
+export function inFull(name: Name, items_false: readonly string[]): Answer[] {
+  const { design, planning, "review-plan": review } = PLAN_OF_RUN;
+  const [, made, read] = run(name);
+  const check = { ...K, from: ["C1", "C4"], see: { test: testOf(name) } };
+  const fields = { run_form: "full", not_light: "a contract changes", files: [] };
+  const answers = [{ check: "K1", how: "a file says it" }];
+  const T1 = { ...planning.statements[0], from: ["K1"], files: Object.keys(made.files ?? {}) };
+  const planned = { ...planning.fields, subject: `feat: ${name}`, protected_tests: [] };
+  return [
+    { result: needs({ statements: [check], fields }) },
+    { result: { ...design, fields: { ...design.fields, answers, items_false }, statements: [] } },
+    { result: { ...planning, statements: [T1], fields: planned } },
+    { result: review },
+    { result: { ...task(), statements: [] }, files: made.files ?? {} },
+    read,
   ];
 }
 
