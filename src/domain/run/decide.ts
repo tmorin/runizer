@@ -298,9 +298,8 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
       "complete",
       asked.map((one) => one.name),
     );
-  if (complete.problem)
-    return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`]);
-  const next = asked.find((one) => !checks[one.id]);
+  // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).
+  const next = complete.problem ? undefined : asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, complete.seen.includes(next.name) ? "yes" : "no", next.test));
   const commands = commandsOfRun(results);
   const command = commands.find((one) => !checks[one.id]);
@@ -314,6 +313,11 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
     });
   const missing = asked.filter((one) => checks[one.id] === "no");
   const failed = [...commands, ...due].filter((one) => checks[one.id] === "no");
+  const notSeen = failed.map(
+    (one) => `${one.id}: this command does not give what was announced: ${one.command}`,
+  );
+  if (complete.problem)
+    return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`, ...notSeen]);
   const strange =
     changed?.count === 0 ? [...asked, ...commands].filter((one) => before[one.id] === "not-yet") : [];
   if (missing.length + failed.length + strange.length === 0) return null;
@@ -327,7 +331,7 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const names = missing.map((one) => `${one.id} (${one.test})`).join(", ");
   return returned(run, results, "check-not-seen", [
     ...(missing.length > 0 ? [`no test that passes has the name of these checks: ${names}`] : []),
-    ...failed.map((one) => `${one.id}: this command does not give what was announced: ${one.command}`),
+    ...notSeen,
   ]);
 }
 

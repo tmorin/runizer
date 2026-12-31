@@ -81,8 +81,11 @@ test("AG-14 CG-B9 tries have a folder, emptied each time; the first agent writes
     /To put right: the harness does not let an agent write \(Write \.\/\.runizer\/local\/try\/first\.txt\)/,
   );
   rmSync(join(project.top, ".runizer/local/lock"));
+  // As a launch that was cut leaves it.
+  project.write(".runizer/local/try/old.txt", "old");
   project.agentsAnswer(
-    { result: needs(), files },
+    // It fails, and gives nothing, if the old file is still there.
+    { result: needs(), files, runs: ["sh", "-c", "test ! -e .runizer/local/try/old.txt"] },
     { result: work(), files: FILES, runs: ["cp", ".runizer/local/try/first.txt", "found.txt"] },
   );
   project.runizer("start", "--run", "x");

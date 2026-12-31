@@ -5,6 +5,7 @@ import {
   type Direction,
   decided,
   everyOne,
+  KNOWLEDGE,
   type LineOf,
   type Needs,
   type Question,
@@ -19,7 +20,9 @@ import {
   type Within,
   type Work,
 } from "../domain/index.ts";
-import { quoted } from "./quoted.ts";
+import { cut, quoted, some } from "./quoted.ts";
+
+const IN_JOURNAL = "in the journal of the work";
 
 /** What the script gives the retrospective and its reader (spec-03, section 7; KN-30, KN-53). */
 export function retrospectText({
@@ -44,16 +47,19 @@ export function retrospectText({
     );
   return [
     `**Limits:** ${limits.lines} lines for an item, ${limits.entries} entries in the index, ${limits.operations} operations.`,
-    `**What was refused on the way, and what failed,** in order:\n\n${quoted(rounds.join("\n").slice(0, 20_000) || "nothing")}`,
-    `**Files changed outside the plan:**\n\n${quoted(outside.slice(0, 50).join("\n") || "none")}`,
+    `**What was refused on the way, and what failed,** in order:\n\n${quoted(cut(rounds.join("\n"), 20_000, IN_JOURNAL) || "nothing")}`,
+    `**Files changed outside the plan:**\n\n${quoted(some(outside, 50, "which `git status` shows").join("\n") || "none")}`,
     `**Named by the design as made false,** each to be answered: ${named.join(", ") || "none"}`,
     `**The items of the project (${items.length}):**\n\n${quoted(sizes.join("\n") || "none")}`,
     ...headless
       .slice(0, 10)
       .map(
         ({ id, text }) =>
-          `**\`${id}\` has no valid header,** and is given to nobody until it is completed. Its text, which is not changed:\n\n${quoted(text.slice(0, 4000))}`,
+          `**\`${id}\` has no valid header,** and is given to nobody until it is completed. Its text, which is not changed:\n\n${quoted(cut(text, 4000, "in the file"))}`,
       ),
+    ...(headless.length > 10
+      ? [`and ${headless.length - 10} more files without a valid header, in \`${KNOWLEDGE}/\``]
+      : []),
   ].join("\n\n");
 }
 
@@ -61,7 +67,10 @@ export function retrospectText({
 export const removedText = (all: readonly { readonly path: string; readonly text: string }[]): string =>
   [
     "The human removed these files of knowledge. What one held is not written again, unless a new fact speaks for it:",
-    ...all.slice(0, 20).map(({ path, text }) => `**\`${path}\`:**\n\n${quoted(text.slice(0, 2000))}`),
+    ...all
+      .slice(0, 20)
+      .map(({ path, text }) => `**\`${path}\`:**\n\n${quoted(cut(text, 2000, "in the history of git"))}`),
+    ...(all.length > 20 ? [`and ${all.length - 20} more, in the history of git`] : []),
   ].join("\n\n");
 
 /** A part of a document, once accepted. */
@@ -425,12 +434,13 @@ export function changeText(
     ...(changed.tests === undefined ? [] : [seenBy(changed.tests)]),
     ...(changed.missing.length > 0
       ? [
-          `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${changed.missing
-            .slice(0, 50)
-            .map((one) => JSON.stringify(one))
-            .join(
-              ", ",
-            )}. Renamed, taken out, run no more, or in a file that does not load any more, which the script cannot tell when other tests were red before: each one is justified by what was asked, or is a serious finding.`,
+          `**Tests that passed before the change, and that no pass shows now** (${changed.missing.length}): ${some(
+            changed.missing.map((one) => JSON.stringify(one)),
+            50,
+            IN_JOURNAL,
+          ).join(
+            ", ",
+          )}. Renamed, taken out, run no more, or in a file that does not load any more, which the script cannot tell when other tests were red before: each one is justified by what was asked, or is a serious finding.`,
         ]
       : []),
     ...(changed.must_stay.length > 0
@@ -458,10 +468,11 @@ export const cutText = (files: readonly { readonly path: string; readonly how: s
   [
     "Another agent had begun this same work, and was stopped before its end. Its files are as it left them, maybe in the middle of a change: look at them first, keep what is right, and finish. Your result says the whole work, its part included: name its files too, those that you keep.",
     files.length > 0
-      ? `**Changed since the work began:**\n\n${files
-          .slice(0, 100)
-          .map(({ path, how }) => `- ${JSON.stringify(path)}, ${how}`)
-          .join("\n")}`
+      ? `**Changed since the work began:**\n\n${some(
+          files.map(({ path, how }) => `- ${JSON.stringify(path)}, ${how}`),
+          100,
+          "which `git status` shows",
+        ).join("\n")}`
       : "**It had changed no file.**",
   ].join("\n\n");
 

@@ -207,6 +207,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-201 | **The three rewordings made with change 1 of what is learnt are accepted:** KN-02 (an `index.md` or a link that Runizer did not make is left, and said), KN-40 (an item that does not fit is passed over, the next one is tried) and KN-53 (an item that git does not follow is not given) |
 | S-202 | **The rewording of KN-12 made with the fixes of change 3 of what is learnt is accepted:** a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since |
 | S-203 | **The three sentences added with change 4 of WP-08 are accepted:** CG-75 (the knowledge of a closing is dropped when the limit cannot pay its two agents), spec-04 (a merge is refused if only some of its items are confirmed, and keeps the oldest dates), spec-06 (`knowledge-dropped` and `link` in the journal) |
+| S-204 | **The specifications changed by the fixes of the gaps are accepted:** RN-72 (a hook may only rewrite files of the change), CG-A2 (a command declared long is left to the closing), CG-30 (before the plan, only `sensitive` is known), CG-14 (what is not seen of an ignored file) and the needs filed, written when the work ends. **A corrected statement keeps its number** (CG-C7, FM-41): the journal holds each version, so no link is rewritten |
 
 **How they replace one another**
 

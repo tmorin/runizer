@@ -7,7 +7,7 @@ import {
   EXAMPLE_WITHIN,
 } from "../../src/agents/forms.ts";
 import { GUIDES } from "../../src/agents/guides/index.ts";
-import { briefOf, type Job, needsText } from "../../src/agents/index.ts";
+import { briefOf, type Job, needsText, retrospectText } from "../../src/agents/index.ts";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { judge, type Returned, type WaveActivity } from "../../src/domain/index.ts";
@@ -232,4 +232,15 @@ test("CG-13 who may write a fact is told that it has its sources: without them t
     const brief = briefOf(job(activity));
     if (/Statements allowed.*`E`/.test(brief)) assert.match(brief, /`sources`/, activity);
   }
+});
+
+test("AG-05 a text and a list that are cut say so, and where the rest is", () => {
+  const said = retrospectText({
+    rounds: ["x".repeat(20_100)],
+    outside: Array.from({ length: 60 }, (_, at) => `file-${at}`),
+    ...{ named: [], items: [], headless: [] },
+    limits: { lines: 1, entries: 1, operations: 1 },
+  });
+  assert.match(said, /\[cut: 100 characters more, in the journal of the work\]/);
+  assert.match(said, /and 10 more, which `git status` shows/);
 });

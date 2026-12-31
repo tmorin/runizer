@@ -36,3 +36,4 @@ export async function launch(harness: string, order: LaunchOrder, kept: string):
   write(join(kept, "output.jsonl"), launched.raw);
   return launched;
 }
+export { cut, quoted, some } from "./quoted.ts";

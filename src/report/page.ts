@@ -11,6 +11,7 @@ import {
   isOfLimit,
   isOnlyShown,
   isOver,
+  itemsOf,
   type Line,
   type LineOf,
   LOCAL,
@@ -143,9 +144,18 @@ export const filedRow = ({ name, title, text }: Filed, who = ""): string =>
 export function knowledgeSaid(
   lines: readonly Line[],
   { learnt }: Pick<Run, "learnt">,
-  { retrospective }: Results,
+  { retrospective, design }: Results,
 ): string[] {
   const fields = retrospective?.fields;
+  // Named false by the design, and answered by nothing though asked twice: it is still given (RN-60).
+  const answered = [
+    ...(fields?.operations ?? []).flatMap(itemsOf),
+    ...(fields?.still_true ?? []),
+    ...(fields?.reported ?? []).map((one) => one.item),
+  ];
+  const unanswered = retrospective
+    ? (design?.fields.items_false ?? []).filter((id) => !answered.includes(id))
+    : [];
   const each = (title: string, rows: readonly string[] | undefined) =>
     (rows ?? []).map((one) => `- ${title}: ${told(one)}`);
   const shownOnly = (fields?.operations ?? [])
@@ -165,6 +175,7 @@ export function knowledgeSaid(
       (one) => `- ${code(one.item)}: ${written[one.do]}${one.why ? `, ${told(one.why)}` : ""}`,
     ),
     ...(learnt?.dropped ?? []).map((one) => `- ${code(one.item)}: not written, ${told(one.why)}`),
+    ...unanswered.map((id) => `- ${code(id)}: said false by the design, and left as it is`),
     ...each("A rule or a decision seen, not written", [
       ...shownOnly,
       ...(fields?.rules ?? []),

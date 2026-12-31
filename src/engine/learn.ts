@@ -1,7 +1,15 @@
 // The retrospective of a run, on the side of the files (spec-03, section 7): what its agents receive, what the script
 // sees to believe them, and what it writes of knowledge, which no agent does.
 import { join } from "node:path";
-import { answerText, needsText, removedText, retrospectText, stepText } from "../agents/index.ts";
+import {
+  answerText,
+  cut,
+  needsText,
+  quoted,
+  removedText,
+  retrospectText,
+  stepText,
+} from "../agents/index.ts";
 import {
   type Activity,
   answersIn,
@@ -211,11 +219,7 @@ const operationsText = (all: readonly Operation[], why: ReadonlyMap<string, stri
     all.map((one) => ({ ...one, ...(why.has(one.id) ? { refused_by_the_script: why.get(one.id) } : {}) })),
   );
 const quotedJson = (value: unknown) =>
-  JSON.stringify(value, null, 1)
-    .slice(0, 100_000)
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");
+  quoted(cut(JSON.stringify(value, null, 1), 100_000, "in the journal of the work"));
 
 /** Puts back what the script had written: unless somebody else has changed it since. */
 export async function unwrite(top: string, applied: Changed["applied"]): Promise<void> {

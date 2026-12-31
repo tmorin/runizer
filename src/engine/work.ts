@@ -5,6 +5,7 @@ import {
   briefOf,
   changeText,
   criteriaText,
+  cut,
   cutText,
   directionText,
   doubtsText,
@@ -19,6 +20,7 @@ import {
   reworkText,
   runText,
   SET_UP,
+  some,
   stepText,
   stuckText,
   taskAgainText,
@@ -100,7 +102,7 @@ import {
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
-import { isFolder, makeFolder, readInside } from "../files/index.ts";
+import { isFolder, makeFolder, readInside, removeFolder } from "../files/index.ts";
 import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
 import { readingsIn, timeSaid } from "../report/index.ts";
@@ -109,6 +111,7 @@ import {
   between,
   changedSince,
   kept,
+  look,
   onNewBranch,
   position,
   takePoint,
@@ -599,6 +602,8 @@ async function doLaunch(
     ...(work ? { work } : {}),
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: mayChange(activity), restore },
   });
+  // Empty, as the brief says: a launch that was cut has left its tries (AG-14).
+  if (!(await look(top)).local_not_ours) removeFolder(join(top, TRIES_IN));
   makeFolder(join(top, TRIES_IN));
   const elapsed = stopwatch();
   const order = {
@@ -793,7 +798,8 @@ function turnedBy(
       !directions.some(({ asked }) => asked?.opened.question === one.opened.question),
   );
   const here = directions
-    .filter((one) => one === last || one.asked)
+    // The diagnosis is told every direction already taken, not to take one again (AG-04).
+    .filter((one) => activity === "diagnosis" || one === last || one.asked)
     .map(({ stuck, kept, given, asked }) => ({
       title: asked ? "The answer of the human" : "The direction of the diagnosis",
       text: directionText(
@@ -903,7 +909,9 @@ export async function doJudge(
     items: (await shelfOf(top)).shelf.map((one) => one.id),
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
-  const errors = "errors" in judged ? judged.errors.slice(0, 20).map((one) => one.slice(0, 500)) : [];
+  // What is not listed is counted: it is asked twice only (AG-05).
+  const found = "errors" in judged ? judged.errors.map((one) => cut(one, 500, "cut here")) : [];
+  const errors = some(found, 20, "of the same checks: look at all that they concern");
   const suites = "returned" in judged ? judged.returned["test-command"]?.fields.suites : undefined;
   errors.push(...(await wrongReports(top, suites ?? [])).map(({ found }) => found));
   // Room is left for the rest of its line (FM-51).

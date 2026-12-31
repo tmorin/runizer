@@ -19,7 +19,7 @@ import { formOfRun } from "./forms.ts";
 import { COMMON, GUIDES } from "./guides/index.ts";
 import { LEARN_EXAMPLES, LEARN_RULES } from "./learn-forms.ts";
 import { PLAN_EXAMPLES, PLAN_RULES } from "./plan-forms.ts";
-import { quoted } from "./quoted.ts";
+import { cut, quoted } from "./quoted.ts";
 import { formOf } from "./wave-forms.ts";
 
 /** What this launch receives, and no other (AG-04). */
@@ -268,7 +268,9 @@ function refusedText(activity: Activity, { errors, result }: NonNullable<Job["re
     `The script refused its result.${files} Correct what is said here, and return the whole result. It is not asked a third time.`,
     errors.map((one) => `- ${JSON.stringify(one)}`).join("\n"),
     ...(result
-      ? [`What it returned:\n\n${quoted(JSON.stringify(result, null, 1).slice(0, LONGEST_REFUSED))}`]
+      ? [
+          `What it returned:\n\n${quoted(cut(JSON.stringify(result, null, 1), LONGEST_REFUSED, "kept by the script only"))}`,
+        ]
       : []),
   ].join("\n\n");
 }

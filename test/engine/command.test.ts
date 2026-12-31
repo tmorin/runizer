@@ -66,3 +66,21 @@ test("spec-02 the command of a fact that does not give what was announced sends 
   assert.equal(back[0]?.step, 1);
   assert.match(back[0]?.subject ?? "", /^E2: this command does not give/);
 });
+
+test("RN-50 a change that breaks a test still has its commands tried, for one repair to hear of all", () => {
+  const plan = [asked("cat src/rounded"), design, planning, read(["K2"])];
+  const broken = { ...made, red: ["total of one price"] };
+  const run = played(
+    {},
+    ...plan,
+    { result: task(), files: FILES },
+    broken,
+    { result: task() },
+    {
+      result: verdict(),
+    },
+  );
+  const repair = run.lines.findIndex((one) => one.kind === "statement-written");
+  const last = run.lines.slice(0, repair).findLast((one) => one.kind === "tests-started");
+  assert.equal(last?.kind === "tests-started" && last.scope, "command");
+});
