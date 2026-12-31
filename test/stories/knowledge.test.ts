@@ -147,6 +147,13 @@ test("KN-34 what an instruction file imports or links to instructs agents too; t
   assert.equal(await free(), false);
   project.write("shared/new.md", "x");
   assert.equal(await free(), true);
+  // A repository in the project, that git names as one folder.
+  project.write("apart/AGENTS.md", "@../docs/free.md");
+  project.git("init", "-q", "apart");
+  // A link in it that goes back up: the walk ends all the same.
+  symlinkSync("..", join(project.top, "apart/up"));
+  assert.equal(await free(), false);
+  project.write("apart/AGENTS.md", "x");
   // A folder outside is not walked: what it imports is not known, so no document is free.
   symlinkSync("/etc", join(project.top, ".claude/etc"));
   assert.equal(await free(), false);

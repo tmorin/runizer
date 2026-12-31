@@ -120,12 +120,18 @@ export const matching = (folder: string, path: string): string[] =>
   );
 const asText = (text: string): string => text.replace(/[\\^$.+?()[\]{}|]/g, "\\$&");
 
-/** All that is under a folder, by its path from there. No link is followed. */
-export const allIn = (folder: string): string[] =>
+/** All that is under a folder, by its path from there, but what is named in `passed`. No link is followed: a
+ * recursive `readdir` of Node follows them, and may never end. */
+export const allIn = (folder: string, passed: readonly string[] = []): string[] =>
   existsSync(folder)
-    ? readdirSync(folder, { recursive: true, withFileTypes: true }).map((one) =>
-        relative(folder, join(one.parentPath, one.name)),
-      )
+    ? readdirSync(folder, { withFileTypes: true })
+        .filter((one) => !passed.includes(one.name))
+        .flatMap((one) => [
+          one.name,
+          ...(one.isDirectory()
+            ? allIn(join(folder, one.name), passed).map((name) => join(one.name, name))
+            : []),
+        ])
     : [];
 
 /** Writes a whole file: a reader sees the old one or the new one, never a part. */

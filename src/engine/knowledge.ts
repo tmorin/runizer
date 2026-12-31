@@ -16,6 +16,7 @@ import {
   WAVES,
 } from "../domain/index.ts";
 import {
+  allIn,
   exists,
   hashOf,
   imprint,
@@ -113,7 +114,21 @@ function instructionsIn(
   there: readonly string[],
 ): ReadonlySet<string> | undefined {
   const isApart = (path: string) => SET_UP.but.some((one) => `${path}/`.startsWith(`${one}/`));
-  const all = new Set(there.filter((path) => (isInstruction(path) || setsUp(path)) && !isApart(path)));
+  // A repository in the project, a submodule or one not followed, is one name for git: its files are read on the disk.
+  const nested: string[] = [];
+  for (const path of there) {
+    const folder = join(top, path.replace(/\/$/, ""));
+    if (isApart(path) || isLink(folder) || !exists(join(folder, ".git"))) continue;
+    try {
+      // What it installed is not its own, as at the top where it is ignored whole.
+      nested.push(...allIn(folder, [".git", "node_modules"]).map((name) => join(path, name)));
+    } catch {
+      return undefined;
+    }
+  }
+  const all = new Set(
+    [...there, ...nested].filter((path) => (isInstruction(path) || setsUp(path)) && !isApart(path)),
+  );
   for (const path of all) {
     const real = realFrom(top, path);
     if (real === undefined) continue;

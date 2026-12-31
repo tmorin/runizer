@@ -30,7 +30,7 @@ import {
   TEST_ITEM,
   TRIES_IN,
 } from "../domain/index.ts";
-import { allIn, imprint, isFolder, read, removeFolder, removeWhole, write } from "../files/index.ts";
+import { allIn, imprint, isFolder, isLink, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
 import { suitesOf, testItem } from "../knowledge/index.ts";
 import { launchMark } from "../process/index.ts";
@@ -233,7 +233,9 @@ export async function goBack(begun: Begun): Promise<Undone> {
   if (changes.length > 0) await putBack(top, point, changes, journal.copiesOf(name));
   // Those of a first try at this, that a stop cut too.
   const folders = journal.copies(name);
-  const copied = folders.flatMap((folder) => allIn(folder).filter((one) => !isFolder(join(folder, one))));
+  const copied = folders.flatMap((folder) =>
+    allIn(folder).filter((one) => isLink(join(folder, one)) || !isFolder(join(folder, one))),
+  );
   const paths = [...new Set([...changes.map((one) => one.path), ...copied])];
   return {
     ...(folders.length > 0 ? { saved: folders.map((one) => relative(top, one)).join(", ") } : {}),
