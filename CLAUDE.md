@@ -22,7 +22,7 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 - Node 24 or 26. When which tests run:
   - `npm run check` (types, format, the common paths): after each change, about a minute. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
   - `npm run check:all` (every test): once before a batch of changes is pushed. It fails past 6 minutes: then a test is made cheaper or removed, the limit is not raised.
-  - `npm run coverage` (every test, at least 90% of lines and branches, DR-19): run by the checks of GitHub on each push; here, when tests are removed or moved. A floor, not a target.
+  - `npm run coverage` (every test, at least 90% of lines and branches, DR-19): run by the checks of GitHub on each push. Run it here before a batch of code is pushed. A floor, not a target.
 - A test is added only when it earns its time:
   - it names the bug that it catches, and after a fix it fails without the fix;
   - a decision of the script is tested in memory (`test/engine/`, `test/domain/`); a story runs programs only for what only a program shows: git, processes, files;
