@@ -1,5 +1,6 @@
 // What a run of a wave receives of it (WV-42), and what it owes to it (RN-10, CG-C1).
 import type { Around } from "../around.ts";
+import type { Command } from "../commands.ts";
 import { leadsTo, type Named, type Statement, type Statements } from "../statements.ts";
 import { nameOf, seenByTest } from "../tests.ts";
 import type { Needs } from "./needs.ts";
@@ -11,6 +12,8 @@ export interface Within {
   readonly promised: readonly Statement<"C">[];
   /** Those whose test a later run owes, that promises them too. */
   readonly later: readonly string[];
+  /** The criteria seen by a command that this run, or those done before it, must have met (CG-A2). */
+  readonly due: readonly Command[];
   /** All that the steps of the wave wrote: the names go on after them (FM-08). */
   readonly given: Pick<Statements, "N" | "E" | "U" | "C" | "X" | "O" | "D">;
   /** The names that a rework of the wave took out: given to nothing else (CG-08). */

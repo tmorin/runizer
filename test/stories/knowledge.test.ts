@@ -216,3 +216,19 @@ test("WV-95 RN-72 a closing whose commit a hook refuses for knowledge is made wi
   assert.ok(project.has(`${KEPT}.md`));
   assert.equal(project.status(), "");
 });
+
+test("RN-73 a run given up after it learnt keeps nothing of it, index included", (t) => {
+  const project = new Project(t);
+  const format = "grep -q FMT src/total.js || { echo '// FMT' >> src/total.js; git add src/total.js; }";
+  hook(project, "pre-commit", `${format}; exit 0`);
+  // Verified again after the hook, and the verification gives nothing: given up.
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(RUN), agreed("P3")],
+  );
+  const { stdout } = project.toTheEnd("--run", "Two decimals");
+  assert.match(stdout, /Given up/);
+  assert.doesNotMatch(stdout, /does not give what it gave/);
+  assert.equal(project.has("docs/knowledge/index.md"), false);
+  assert.equal(project.has("docs/knowledge/operational/the-tests-need-node-alone.md"), false);
+});

@@ -57,11 +57,11 @@ const ENDS: [string, Told, RegExp][] = [
   ["CG-C2 the test of a check not seen", { result: work(), files: noTest }, /no test that passes.*K1/],
 ];
 for (const [what, answer, said] of ENDS)
-  test(`${what}: the run ends, says why, commits nothing, and keeps the folder`, () => {
+  test(`${what}: the run ends, says why, commits nothing, and sets its work aside`, () => {
     const run = played({}, LIGHT, answer, answer);
     assert.match(run.said, said);
     assert.match(run.said, /^Nothing is committed\.$/m);
-    assert.ok(!isPutBack(run));
+    assert.ok(isPutBack(run));
   });
 
 test("RN-91 RN-94 a light run that is not light after all goes on in the full form", () => {
@@ -240,13 +240,13 @@ test("CG-52 the needs made again in the middle of their rework: their reader see
   assert.match(askedFirst(run) ?? "", /total has two decimals/);
 });
 
-test("RN-42 a task refused twice: the run ends, says which one and why, and its work stays", () => {
+test("RN-42 a task refused twice: the run ends, says which one and why, and its work is set aside", () => {
   const nothing = { result: task(), files: { "src/other.js": "1" } };
   const run = played({}, ...PLAN, nothing, nothing);
   assert.match(run.said, /Given up: T1, done 2 times, is still refused: K1 \(.*total has two decimals\): no/);
   assert.match(run.said, /Nothing is committed/);
   assert.match(pageOf(run, "plan"), /^- \*\*T1, not done\./m);
-  assert.ok(!isPutBack(run));
+  assert.ok(isPutBack(run));
 });
 
 test("CG-42 CG-45 CG-47 a finding on the design: the design and the planning are done again, not the needs", () => {

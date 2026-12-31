@@ -6,7 +6,7 @@ import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
 import { verdict, work } from "../tools/results.ts";
-import { END, NO, ROADMAP, run, STOP } from "../tools/wave.ts";
+import { END, NO, PASS, ROADMAP, run, STOP, steps } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
 const filesOf = (project: Project, commit: string) =>
@@ -202,4 +202,18 @@ test("RN-51 a test that a run makes disappear is on its page, and its reader is 
     project.launches()[12]?.brief ?? "",
     /the test command runs or reads.*no longer runs every test/,
   );
+});
+
+test("CG-A2 a criterion that an earlier run met is run again: a run that breaks it is sent to repair it", (t) => {
+  const command = "test ! -e broken.txt";
+  const see = { C4: { command, expects: { exit: 0 }, harmless: true } };
+  const answers = steps(see);
+  answers[4] = { result: { ...PASS, fields: { harmless: ["C4"] } } };
+  const [needs, work, reader] = run("two");
+  const broken = { ...work, files: { ...("files" in work ? work.files : {}), "broken.txt": "x" } };
+  const project = new Project(t);
+  project.agentsAnswer(...answers, ...run("one"), needs, broken, reader);
+  project.wave();
+  const repair = lines(project, "statement-written").map((one) => JSON.stringify(one));
+  assert.match(repair.join(), /C4: this command does not give what was announced/);
 });

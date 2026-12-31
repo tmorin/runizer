@@ -1,11 +1,12 @@
 // What a wave gives to one of its runs, from the results accepted so far (WV-42).
+import { commandsOfChecks, judgedHarmless } from "../commands.ts";
 import { workOf } from "../run/tasks.ts";
 import { proofsOf, type Within } from "../run/within.ts";
 import type { Results } from "./judge.ts";
 
 export function givenTo(
   run: string,
-  { findings, cause, objective, solution, roadmap, used = [] }: Results,
+  { findings, cause, objective, solution, roadmap, used = [], "review-analysis": analysis }: Results,
   before: readonly { readonly run: string; readonly results: Results }[],
   given_up: Within["given_up"],
 ): Within {
@@ -15,6 +16,16 @@ export function givenTo(
     throw new Error(`the run ${run} is not in the roadmap`);
   const { C, X } = objective.statements;
   const later = runs.slice(runs.indexOf(line) + 1).flatMap((one) => one.from);
+  // Met once all the runs that promise it are done, this one among them; a command read by nobody is not run (CG-1A).
+  const made = [run, ...before.map((one) => one.run)];
+  const harmless = judgedHarmless(analysis);
+  // One declared long was never tried: it may give no answer, and is left to the closing.
+  const due = commandsOfChecks(C).filter(({ id, lasts }) => {
+    const promising = runs.filter((one) => one.from.includes(id));
+    return (
+      harmless.has(id) && !lasts && promising.length > 0 && promising.every((one) => made.includes(one.id))
+    );
+  });
   const given: Within["given"] = {
     ...{ N: findings.statements.N, U: cause.statements.U, C, X, O: solution.statements.O },
     E: [findings, cause, objective].flatMap((one) => one.statements.E),
@@ -22,7 +33,7 @@ export function givenTo(
   };
   const held = Object.values(given).flatMap((all) => all.map(({ id }) => id));
   return {
-    ...{ line, given, put_aside: used.filter((id) => !held.includes(id)) },
+    ...{ line, given, due, put_aside: used.filter((id) => !held.includes(id)) },
     promised: C.filter(({ id }) => line.from.includes(id)),
     later: line.from.filter((id) => later.includes(id)),
     ...{ around: objective.fields.around, given_up },

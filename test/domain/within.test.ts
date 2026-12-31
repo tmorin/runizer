@@ -101,3 +101,24 @@ test("what was met on the way never loses the work beside it, whatever its form"
   for (const other_needs of ["none", null, { title: "a", text: "b" }, undefined])
     assert.equal(said({ fields: { ...EXAMPLE_WITHIN.fields, other_needs } }), "");
 });
+
+test("CG-A2 a criterion seen by a command is due once all that promise it are done, one declared long never", () => {
+  const see = (more: object) => ({ command: "node check.js", expects: { exit: 0 }, harmless: true, ...more });
+  const [C] = STEPS_OF_WAVE.objective.statements.filter(
+    (one) => "id" in one && String(one.id).startsWith("C"),
+  );
+  const [line] = EXAMPLES.roadmap.statements;
+  const statements = [
+    { ...C, id: "C8", see: see({}) },
+    { ...C, id: "C9", see: see({ lasts: true }) },
+  ];
+  const objective = { ...STEPS_OF_WAVE.objective, statements };
+  const roadmap = { ...EXAMPLES.roadmap, statements: [{ ...line, from: ["C8", "C9"] }] };
+  const steps = readSteps({ ...STEPS_OF_WAVE, objective, roadmap });
+  const analysis = { ...EXAMPLES["review-analysis"], fields: { harmless: ["C8", "C9"] } };
+  const given = givenTo("r01", { ...steps, "review-analysis": analysis } as unknown as typeof steps, [], []);
+  assert.deepEqual(
+    given.due.map((one) => one.id),
+    ["C8"],
+  );
+});

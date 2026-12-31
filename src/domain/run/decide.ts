@@ -38,8 +38,12 @@ export type Action =
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
-  // Closed by the human, a run alone leaves the folder as before it: what it made is kept aside (WV-51).
-  if (run.closing && !run.within && leavesFiles(run)) return { do: "put-back" };
+  // Given up by the human, by `close` or by an answer, a run alone leaves the folder as before it: what it made is kept
+  // aside (RN-73, WV-51).
+  const dropped = run.closing || run.question?.closed?.option === "give-up";
+  if (dropped && !run.within && leavesFiles(run))
+    // Nor anything that it learnt.
+    return run.learnt?.applied.length ? { do: "learn", undo: true } : { do: "put-back" };
   if (run.closing && !isOver(run) && run.question?.closed?.option !== "give-up")
     return (
       lookedAt(run) ??
@@ -301,8 +305,15 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const commands = commandsOfRun(results);
   const command = commands.find((one) => !checks[one.id]);
   if (command) return tryOn(run, results, command);
+  // The criteria of the wave met by now: a change that breaks one is repaired in the run that made it (CG-A2).
+  const due = results.within?.due ?? [];
+  const criterion = due.find((one) => !checks[one.id]);
+  if (criterion)
+    return seenByCommand(run, criterion, new Set(due.map((one) => one.id)), {
+      ...({ met: "yes", unmet: "no", cannot: "no" } as const),
+    });
   const missing = asked.filter((one) => checks[one.id] === "no");
-  const failed = commands.filter((one) => checks[one.id] === "no");
+  const failed = [...commands, ...due].filter((one) => checks[one.id] === "no");
   const strange =
     changed?.count === 0 ? [...asked, ...commands].filter((one) => before[one.id] === "not-yet") : [];
   if (missing.length + failed.length + strange.length === 0) return null;

@@ -266,7 +266,9 @@ export async function doLearn(begun: Begun, run: State, results: Results, undo: 
   if (undo) {
     if (!run.learnt) throw new Error("nothing was written");
     const why =
-      run.what === "run" && run.closing ? CLOSED : "a check that reads it does not give what it gave";
+      run.what === "run" && (run.closing || run.question?.closed?.option === "give-up")
+        ? CLOSED
+        : "a check that reads it does not give what it gave";
     journal.add(await dropLearnt(begun, run.learnt, why));
     return;
   }

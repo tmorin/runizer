@@ -27,7 +27,8 @@ test("CG-B7 a start says at once what will be done, then how it ends", (t) => {
     assert.match(run.stdout, said);
   assert.match(run.stdout, /\nGiven up: verification, asked twice, gave no result/);
   assert.equal(kinds(project)[0], "created");
-  assert.equal(kinds(project).at(-1), "state");
+  // Given up: its work is set aside, and the folder is as before it (RN-73).
+  assert.equal(kinds(project).at(-1), "noted");
 });
 
 test("a text of the project cannot rewrite the screen", (t) => {

@@ -261,8 +261,9 @@ export async function work(begun: Begun): Promise<void> {
     const { lines } = journal.read();
     const state = stateAfter(lines);
     if (!state) throw new Error("the journal is empty");
-    // Paused around its commit, then done: nothing is written after it.
-    if ((isPaused(lines) || isAsking(moving(state))) && (!isOver(state) || moving(state).closing)) return;
+    const stopped = isPaused(lines) || isAsking(moving(state));
+    // Paused around its commit, then done: nothing is written after it. Given up, it may have still to put back.
+    if (stopped && (!isOver(state) || decide(state, resultsOf))) return;
     if (pausedBy(lines)?.reason === "harness-unavailable") {
       await sleepUnlessPaused(TRY_AGAIN_MS);
       if (!(await mend(begun))) return;

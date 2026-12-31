@@ -453,9 +453,9 @@ export async function doCompare(
   const now = await look(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
   // Those that git ignores have no copy to put back. Of this launch alone: another one has failed for its own.
-  // Since the first try at this: what a stopped or cut one wrote counts too. Without a list, nothing to look for.
+  // Of this try alone: what the human wrote during a stop is not its own. Without a list, nothing to look for.
   const unseen = state.created.settings.off_limits
-    ? (await unseenSince(top, action.since, restore)).ignored
+    ? (await unseenSince(top, state.launch?.started.at ?? action.since, restore)).ignored
     : [];
   const left = unseen.filter(isBarred);
   const copy = forbidden.some((one) => one.how !== "removed") ? relative(top, of_knowledge) : null;

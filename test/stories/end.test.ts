@@ -240,10 +240,12 @@ test("CG-84 a hook that takes away the last line of the message is said", (t) =>
 
 test("CG-B8 a name that cannot be typed is not in a line to type; CG-84 a subject is kept whatever git cleans", (t) => {
   const project = new Project(t);
+  // A commit that the project refuses is the one end that leaves files in the folder (S-183).
+  hook(project, "pre-commit", "exit 1");
   project.agentsAnswer(
     { result: needs() },
     { result: work(), files: { ...FILES, "a\u001bb": "" } },
-    { words: "" },
+    { result: verdict() },
   );
   project.toTheEnd("--run", "x");
   assert.match(page(project), /drop them by hand/);

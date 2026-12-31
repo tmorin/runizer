@@ -4,6 +4,7 @@ import { HARNESSES_KNOWN, harnessesInstalled } from "../agents/index.ts";
 import {
   type Asked,
   acceptStart,
+  decide,
   filesAtStop,
   type Given,
   type Held,
@@ -19,6 +20,7 @@ import {
   type Problem,
   RESTORE,
   Refusal,
+  resultsOf,
   type Seen,
   type Suite,
   stateAfter,
@@ -113,7 +115,7 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
   // Whoever closes does not answer: the question is closed with nothing more to try (WV-13).
   const before = close ? stateAfter(lines) : null;
   // Over, its restore points are gone: what it left is dropped by hand, as its page says.
-  if (before && isOver(before) && !["done", "closed"].includes(before.state) && !moving(before).closing) {
+  if (before && isOver(before) && !["done", "closed"].includes(before.state) && !decide(before, resultsOf)) {
     throw new Refusal("CG-B4", [
       { found: `${dead.wave} is over`, type_this: "The line on its page drops what it left" },
     ]);

@@ -12,7 +12,7 @@ import {
   type ToGive,
   WAVES,
 } from "../domain/index.ts";
-import { exists, hashOf, names, readInside, write } from "../files/index.ts";
+import { exists, hashOf, names, readInside, remove, write } from "../files/index.ts";
 import { Journal } from "../journal/index.ts";
 import { placeOf, readKnowledge } from "../knowledge/index.ts";
 import { minutesAgo, now } from "../process/index.ts";
@@ -72,6 +72,6 @@ export async function makeIndex(top: string, ours: readonly string[] = []) {
   write(path, indexOf(shelf));
   return {
     paths: (await isUncommitted(top, INDEX)) ? [INDEX] : [],
-    undo: () => (old === undefined ? undefined : write(path, old)),
+    undo: () => (old === undefined ? remove(path) : write(path, old)),
   };
 }

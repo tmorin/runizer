@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { z } from "zod";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
@@ -164,8 +165,9 @@ test("CG-07 FM-53 what an agent puts beside the journal is taken out, and stops 
 test("CG-06 a lock that an agent takes away is put back: files left still stop the next start", (t) => {
   const project = new Project(t);
   const runs = ["rm", ".runizer/local/lock"];
-  project.agentsAnswer({ result: needs() }, { words: "no", files: FILES, runs }, { words: "no" });
-  assert.match(project.toTheEnd("--run", "x").stdout, /Given up/);
+  hook(project, "pre-commit", "exit 1");
+  project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs }, { result: verdict() });
+  project.toTheEnd("--run", "x");
   assert.match(project.runizer("start", "--run", "y").stdout, /left its files in this folder/);
 });
 
@@ -220,4 +222,18 @@ test("RN-72 a hook that puts the page in form and leaves it so: the project is a
   project.agentsAnswer(...ALL_WELL);
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
   assert.equal(status(project), "");
+});
+
+test("RN-73 killed before the put-back, with set-up files changed: the start pauses once, and returns", (t) => {
+  const project = new Project(t);
+  project.agentsAnswer({ result: needs() }, { result: work(), files: FILES });
+  assert.match(project.runizer("start", "--run", "x").stdout, /waits for an answer/);
+  const folder = mkdtempSync(join(tmpdir(), "runizer-kill-"));
+  writeFileSync(join(folder, "asked.json"), JSON.stringify(["^line state run given-up then ^line noted"]));
+  Object.assign(project.env, { STOPS: folder, NODE_OPTIONS: `--import ${resolve("test/tools/kill.ts")}` });
+  project.answer();
+  Object.assign(project.env, { STOPS: undefined, NODE_OPTIONS: undefined });
+  project.write(".runizer/settings.yaml", "profile: HIGH\n");
+  project.runizer("start");
+  assert.equal(project.journal().filter((one) => one.kind === "paused").length, 1);
 });
