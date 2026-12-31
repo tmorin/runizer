@@ -380,6 +380,15 @@ export async function doCompare(
   );
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
+  // Put back whoever named them, and whatever the launch had the right to do (CG-14).
+  const barred = state.created.settings.off_limits ?? [];
+  // The folders above one too, by their names: a link or a file may have taken their place.
+  const isBarred = (path: string) =>
+    barred.some(
+      (one) => path === one || one.startsWith(`${path}/`) || (one.endsWith("/") && path.startsWith(one)),
+    );
+  const forbidden = moved ? [] : (await between(top, restore, after)).filter((one) => isBarred(one.path));
+  changes = changes.filter((one) => !isBarred(one.path));
   // Knowledge changes nowhere else than by the script (KN-20): what this launch wrote there goes, whoever named it.
   const written = mayUndo || moved ? [] : changes.filter((one) => one.path.startsWith(`${KNOWLEDGE}/`));
   changes = changes.filter((one) => !written.includes(one));
@@ -410,8 +419,9 @@ export async function doCompare(
   if (out.length > 0) await putBack(top, began?.restore ?? restore, out, copies);
   // As before this launch: what the human wrote there meanwhile stays. In copies of their own, as a folder is filled once.
   const of_knowledge = journal.copiesOf(`${name}-knowledge`);
-  if (written.length > 0) await putBack(top, restore, written, of_knowledge);
-  if (out.length + written.length > 0) {
+  const refused = [...written, ...forbidden];
+  if (refused.length > 0) await putBack(top, restore, refused, of_knowledge);
+  if (out.length + written.length + forbidden.length > 0) {
     after = await takePoint(top, restore);
     changes = changes.filter((one) => !out.includes(one));
   }
@@ -435,6 +445,15 @@ export async function doCompare(
   const shown = seen?.shown.slice(0, 20).join(", ");
   const now = await look(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
+  // Those that git ignores have no copy to put back. Of this launch alone: another one has failed for its own.
+  const left =
+    barred.length > 0 ? (await unseenSince(top, action.since, restore)).ignored.filter(isBarred) : [];
+  const copy = forbidden.some((one) => one.how !== "removed") ? relative(top, of_knowledge) : null;
+  const off = [
+    ...(forbidden.length > 0 ? [`put back: ${forbidden.map((one) => one.path).join(", ")}`] : []),
+    ...(copy ? [`as it was written, in ${copy}`] : []),
+    ...(left.length > 0 ? [`ignored by git, so left as written: ${left.join(", ")}`] : []),
+  ].join("; ");
   // The line holds the first ones only.
   journal.keepRaw(name, changes, CHANGES);
   journal.add({
@@ -454,6 +473,7 @@ export async function doCompare(
         ? { knowledge: firstOf(written, (one) => one.path).map((one) => one.path) }
         : {}),
       ...(kept_back ? { knowledge_saved: relative(top, of_knowledge) } : {}),
+      ...(off ? { off_limits: off.slice(0, LONGEST_WORDS) } : {}),
     },
     saved: copied ? relative(top, copies) : null,
     // CG-87: what is written there is neither seen nor put back.

@@ -33,6 +33,8 @@ export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
   profile: z.enum(["LOW", "HIGH"]),
   instruction: z.string().nullable(),
+  /** The paths that no agent may change; a folder ends with `/`. */
+  off_limits: z.array(z.string()).optional(),
   /** Empty: nobody gave it, and it is looked for first (CG-A0). */
   test: z.array(suite),
   /** Said by the human in the settings: the branch of a reached work is pushed (CG-82). */
@@ -253,6 +255,8 @@ const contents = [
     undone: z.boolean(),
     /** Changed by the code, and named by nobody: put back, what the author said being whole (RN-51). */
     taken_out: z.array(z.string()).optional(),
+    /** What it changed of `off_limits`, and what became of it: the work counts as failed (CG-14). */
+    off_limits: z.string().optional(),
     /** Knowledge written by an agent: put back (KN-20). */
     knowledge: z.array(z.string()).optional(),
     knowledge_saved: z.string().optional(),

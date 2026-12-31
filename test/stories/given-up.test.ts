@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ASK, ask, PLAN_OF_RUN, retry, task as taskOf, work } from "../tools/results.ts";
+import { ASK, ask, FILES, needs, PLAN_OF_RUN, retry, task as taskOf, work } from "../tools/results.ts";
 import { END, FOUR, NO, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
@@ -203,4 +203,35 @@ test("CG-89 WV-91 a hook makes a commit of its own after that of a run: the wave
     project.read(`${project.runs()[0]}/wave.md`),
     /The closing is in no commit: the project is now on/,
   );
+});
+
+test("CG-14 a file that no agent may touch is put back, though the task names it, and the work counts as failed", (t) => {
+  const project = new Project(t);
+  project.write(
+    ".runizer/settings.yaml",
+    `${project.read(".runizer/settings.yaml")}limits: {off_limits: [infra/]}\n`,
+  );
+  project.write("infra/prod.txt", "as it was\n");
+  project.commit();
+  const files = { ...FILES, "infra/prod.txt": "changed\n" };
+  project.agentsAnswer({ result: needs() }, { result: work(), files });
+  const { stdout } = project.runizer("start", "--run", "Two decimals");
+  assert.match(stdout, /may touch.*put back: infra\/prod\.txt; as it was written, in /);
+  assert.equal(project.read("infra/prod.txt"), "as it was\n");
+  assert.match(project.launches()[1]?.brief ?? "", /Never change these, or your work fails:\*\* `infra\/`/);
+  assert.match(stdout, /waits for an answer/);
+});
+
+test("CG-14 a link put where a forbidden folder was is taken away, and the folder is as it was", (t) => {
+  const project = new Project(t);
+  project.write(
+    ".runizer/settings.yaml",
+    `${project.read(".runizer/settings.yaml")}limits: {off_limits: [infra/]}\n`,
+  );
+  project.write("infra/prod.txt", "as it was\n");
+  project.commit();
+  const runs = ["sh", "-c", "rm -rf infra && ln -s src infra"];
+  project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs });
+  assert.match(project.runizer("start", "--run", "Two decimals").stdout, /put back: infra, infra\/prod\.txt/);
+  assert.equal(project.read("infra/prod.txt"), "as it was\n");
 });

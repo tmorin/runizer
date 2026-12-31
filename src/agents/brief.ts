@@ -189,6 +189,11 @@ function jobText({ activity, need, settings, known, from, inputs, refused, knowl
     ...(isSearch(activity) ? [SEARCHED] : [testsText(settings, known)]),
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
     ...(["needs", "findings", "test-command"].includes(activity) ? [FIRST] : []),
+    ...(settings.off_limits
+      ? [
+          `**Never change these, or your work fails:** ${settings.off_limits.map((one) => `\`${one}\``).join(", ")}`,
+        ]
+      : []),
     ...(settings.instruction
       ? [`**Instruction of the human for every launch:**\n\n${quoted(settings.instruction)}`]
       : []),

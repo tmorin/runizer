@@ -29,7 +29,14 @@ const file = z.strictObject({
   profile: z.enum(["LOW", "HIGH"]).optional(),
   /** It goes in every brief. */
   instruction: text.max(5000).optional(),
-  limits: z.strictObject({ cost: z.number().positive().optional() }).optional(),
+  limits: z
+    .strictObject({
+      cost: z.number().positive().optional(),
+      off_limits: z
+        .array(z.string().regex(/^(?!\/|\.\/)(?!(.*\/)?\.\.(\/|$)).+$/, "a path from the top of the project"))
+        .optional(),
+    })
+    .optional(),
   models: z.record(z.string(), z.partialRecord(z.enum(SIZES), model)).optional(),
   repos: z.record(z.string().regex(/^[A-Za-z0-9-]+$/), repository).optional(),
   commit_trailer: z
@@ -74,6 +81,7 @@ export function settle(content: string | undefined): Settled {
       profile: given.data.profile ?? "LOW",
       instruction: given.data.instruction ?? null,
       test,
+      ...(given.data.limits?.off_limits?.length ? { off_limits: given.data.limits.off_limits } : {}),
       ...(project?.exit === "push" ? { exit: "push" as const } : {}),
       commit_trailer: given.data.commit_trailer ?? null,
       cost: given.data.limits?.cost ?? null,

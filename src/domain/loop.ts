@@ -274,6 +274,12 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
   // Whatever the launch says of itself, the files are looked at first.
   if (!changed) return { do: "compare", launch: name, since, restore, undo: undoes(launched) };
   if (changed.moved) return halted(state, "project-moved", `${activity}: ${changed.moved}`);
+  // Once only: the line of its failure ends the launch (CG-14).
+  if (changed.off_limits)
+    return stop(
+      "off-limits",
+      `${activity} changed what no agent may touch (\`limits.off_limits\`); ${changed.off_limits}`,
+    );
   if (ended.ended === "unavailable")
     return halted(state, "harness-unavailable", "the harness is unavailable");
   const onceMore = (why: string, gave: string) =>

@@ -88,14 +88,17 @@ const REFUSED: [string, string | undefined, RegExp][] = [
 for (const [what, text, expected] of REFUSED)
   test(`${what} is refused`, () => assert.match(problems(text), expected));
 
-test("CG-75 a limit of cost is a number of dollars above 0, and no other limit is known", () => {
+test("CG-75 a limit of cost is a number of dollars above 0", () => {
   const read = settle(project("limits: {cost: 2.5}\n"));
   assert.equal("settings" in read && read.settings.cost, 2.5);
   assert.match(problems(project("limits: {cost: 0}\n")), /limits\.cost/);
-  assert.match(
-    problems(project("limits: {off_limits: [a]}\n")),
-    /limits\.off_limits is unknown \| Allowed here: cost/,
-  );
+});
+
+test("CG-14 a path that no agent may touch is from the top of the project", () => {
+  const read = settle(project("limits: {off_limits: [infra/, .env]}\n"));
+  assert.deepEqual("settings" in read && read.settings.off_limits, ["infra/", ".env"]);
+  for (const path of ["/etc/hosts", "../beside", "a/../b", "./a"])
+    assert.match(problems(project(`limits: {off_limits: [${path}]}\n`)), /from the top of the project/);
 });
 
 test("CG-27 a key that is not used is unknown, at its usual value too", () => {
