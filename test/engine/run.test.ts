@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
-import { roundBefore } from "../../src/domain/index.ts";
+import { type Line, roundBefore, stateAfter, workOf } from "../../src/domain/index.ts";
 import { type Played, played, type Told } from "../tools/player.ts";
 import {
   ALL_WELL,
@@ -362,6 +362,68 @@ test("RN-52 RN-55 CG-44 refused three times by the reader of the whole: no commi
     run.said,
     /Given up: verified 3 times, and still refused: .* refuses it: F1: A negative price is wrong \(src\/total\.js:1\)\. Given up by the human.*\nNothing is committed/,
   );
+});
+
+const repaired = [{ result: retry("code") }, { result: task() }, { result: verdict() }];
+test("RN-72 CG-53 a refused commit is looked at by a fresh agent, and the third one is a question: the human has put the hook right", () => {
+  const run = played(
+    { hooks: ["refuses", "refuses", "refuses"], takes: ["go-on"] },
+    ...[...ALL_WELL, ...repaired, ...repaired, { result: verdict() }],
+  );
+  const back = ["diagnosis 1", "task 1", "verification 1"];
+  // The same work, read again: nothing is written.
+  assert.deepEqual(run.launched.slice(3), [...back, ...back, "verification 1"]);
+  assert.match(run.said, /Why: the project refuses the commit\n/);
+  assert.match(run.said, /Done\.\nOne commit/);
+});
+
+test("RN-72 reformatted, refused, repaired, reformatted again: committed", () => {
+  const again = { result: verdict() };
+  const run = played(
+    { hooks: ["reformats", "refuses", "reformats"] },
+    ...[...ALL_WELL, again, ...repaired, again],
+  );
+  assert.match(run.said, /Done\.\nOne commit/);
+});
+
+test("RN-72 a refused first line: the last one that a task gives is that of the commit, though no file changed", () => {
+  const more = (subject: string) => [
+    ...[{ result: retry("code") }, { result: task({ subject }), files: {} }, { result: verdict() }],
+  ];
+  const run = played(
+    { hooks: ["refuses", "refuses"] },
+    ...ALL_WELL,
+    ...more("fix: one"),
+    ...more("fix: two"),
+  );
+  assert.match(run.said, /Done\.\nOne commit/);
+  assert.equal(workOf(run.launches.at(-1)?.results ?? {})?.fields.subject, "fix: two");
+  // Nothing was refused yet: the task of a plan has no say.
+  const early = played(
+    {},
+    ...PLAN,
+    { result: task({ subject: "fix: early" }), files: FILES },
+    ...CODE.slice(1),
+  );
+  assert.match(early.said, /Done\.\nOne commit/);
+  assert.equal(
+    workOf(early.launches.at(-1)?.results ?? {})?.fields.subject,
+    "feat(export): give the invoices as CSV",
+  );
+});
+
+test("RN-72 WV-51 refused once, sent back to the design, then given up for another reason: it is still known, and its work stays out of git", () => {
+  const run = played({ hooks: ["refuses"] }, ...ALL_WELL, { result: retry("design") });
+  const refusedOnce = (lines: readonly Line[]) => {
+    const state = stateAfter(lines);
+    assert.ok(state?.what === "run");
+    return state.was_refused;
+  };
+  assert.match(run.said, /Given up: design, asked twice/);
+  assert.ok(refusedOnce(run.lines));
+  // Its hook may have refused it too.
+  assert.ok(refusedOnce(played({ hooks: ["reformats"] }, ...ALL_WELL).lines));
+  assert.ok(!refusedOnce(played({}, ...ALL_WELL).lines));
 });
 
 test("CG-42 a reader who says nothing of what was found before is asked once more", () => {

@@ -45,6 +45,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | retrospective | accepted, or dropped | closing | |
 | closing | everything is there, commit done | `done` | |
 | closing | something is missing | the phase concerned | a missing retrospective is only noted |
+| closing | a hook reformats files of the change | verification | then the commit is tried once more (RN-72) |
+| closing | the project refuses the commit | diagnosis | RN-72 |
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
 | any phase to verification | diagnosis | the phase given by `retry` or the change of the plan, `split`, or `waiting` for an answer or a run added | CG-50 to CG-56 |
 | any phase | a right to write or to run is missing (CG-B9) | the same, paused | said, without diagnosis; for the retrospective and the closing, only shown |
@@ -57,7 +59,7 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | RN-01 | S | Any event not in this table is refused, and changes nothing |
 | RN-02 | S | Each phase receives the accepted results of the earlier ones, never the conversation that produced them |
 | RN-03 | S | From its verification on, a run is not split |
-| RN-04 | S | The retrospective is made once: a run that comes back to its verification then goes straight to its closing. `done` is reached once |
+| RN-04 | S | The retrospective is made once: a run that comes back to its verification then goes straight to its closing. `done` stands once the commit is made: it is written again after a return from there (RN-72) |
 
 ## 2. Needs
 
@@ -143,14 +145,14 @@ By the script alone, in this order:
 
 1. every check has its verdict, and the files have not changed since, those changed by the retrospective left out;
 2. the line `done` is written, as the commit holds the journal (CG-03), then the pages of the run are made;
-3. one commit: the change, knowledge, and the folder of `waves/` (CG-07) (a second one in the project if the run changed another repository, CG-8I). Its message: the subject of the planning, what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
+3. one commit: the change, knowledge, and the folder of `waves/` (CG-07) (a second one in the project if the run changed another repository, CG-8I). Its message: the subject of the planning, or the last one that a task gave after a refusal (RN-72); what is not proven, what knowledge lost and why, `commit_trailer`, the line that names the run (CG-84);
 4. push, if the settings say so (WV-81). If the project refuses the commit, a line says so after `done` (RN-72).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | RN-70 | S | The pages of the run (section 2 of `spec-01-common.md`) say, `result.md` first: how it ended; what is not proven; each demand down to its proof; the command of the tests, and how many passed before and after; what changed, in the words of its authors then as the script saw it, each file that the planning names with the tasks it was planned for (CG-C8; which task changed it, nobody saw), and the commit of departure, where the initial state is (S-96, S-104); every refusal and every finding left open by a reader, on whatever it read; foreign changes met. `needs.md` and `design.md` say the choices "not confirmed", those of the tasks included, and the ways set aside; `result.md` says how many. What is of a round refused, and was not done again, is said so. With `commit: never`, it is said that changes not committed before the start cannot be found again as they were |
 | RN-71 | S | Without change nor knowledge, no commit is made: what is kept waits for the next one (CG-07), and the run is `done` |
-| RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other goes to the diagnosis, with its message (S-168). So does a hook that changes files again at the second commit. Only a rewrite of files of the change is verified again: a hook that removes or adds one, or writes elsewhere, gives the run up. So does a stop just before the commit that it changed is taken back |
+| RN-72 | S | Hooks of the project are never bypassed. Files changed by a hook are verified again, then the commit is tried once more. A refusal caused by knowledge drops the operations; any other goes to the diagnosis, with its message (S-168), as if the run had stopped at its verification. It goes on there again only by an answer of the human, who has put right what refuses; a task made after the refusal may correct the subject of the commit. What was refused once never enters git by another door (WV-51). Only a rewrite of files of the change is verified again: a hook that removes or adds one, or writes elsewhere, even if it refuses too, gives the run up. So does one that changes files again at the second commit, unless a direction came between the two (S-207), and a stop just before the commit that it changed is taken back |
 | RN-73 | S | **Given up.** Its work is set aside (WV-51). No retrospective is made (S-105). What is kept of it goes with the next commit (CG-07) |
 
 ## 9. Split

@@ -7,6 +7,7 @@ import { namesThere, takePoint } from "../../src/workspace/index.ts";
 import { hook, page } from "../tools/ends.ts";
 import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
 import {
+  ALL_WELL,
   E,
   F,
   FILES,
@@ -275,6 +276,19 @@ test("RN-72 a commit that a hook refuses for an item is made without it", (t) =>
   assert.equal(project.git("status", "--porcelain", "--", "docs", "src"), "");
   assert.match(page(project), /not written, the project refuses the commit/);
   assert.match(project.git("log", "-1", "--format=%B"), /Runizer: .* run/);
+});
+
+test("RN-72 a hook that refuses an item, and writes elsewhere: the run is given up, not committed beside a file of nobody", (t) => {
+  const project = new Project(t);
+  hook(
+    project,
+    "pre-commit",
+    "! git diff --cached --name-only | grep -q '^docs/knowledge/architecture' || { echo > beside.txt; exit 1; }",
+  );
+  project.agentsAnswer(...ALL_WELL, learnt(BUILT), agreed());
+  const { stdout } = project.runizer("start", "--run", "Two decimals");
+  assert.match(stdout, /Given up: the project refuses the commit, and something changed meanwhile/);
+  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
 });
 
 const same = (title: string, name: string) =>

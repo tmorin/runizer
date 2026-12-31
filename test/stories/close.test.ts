@@ -120,7 +120,7 @@ test("CG-14 WV-13 what a reader wrote while it was closed is put back", async (t
 test("CG-B4 a work that is over with its files left is dropped by the line of its page, not by `close`", (t) => {
   const project = new Project(t);
   project.agentsAnswer(...ALL_WELL);
-  hook(project, "pre-commit", "exit 1");
+  hook(project, "pre-commit", "echo > beside.txt; exit 1");
   project.runizer("start", "--run", NEED);
   const { stdout, status } = project.runizer("close");
   assert.equal(status, 2);

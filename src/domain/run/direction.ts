@@ -46,6 +46,9 @@ export interface Stuck {
   readonly reason: string;
 }
 
+/** The `why` of a run whose commit the project refused: its work is verified, and is not what the project takes (RN-72). */
+export const COMMIT_REFUSED = "commit-refused";
+
 /** What a fresh agent may settle; for the rest, a right, the project or the files of the human, the human is asked at once. */
 const FOR_DIAGNOSIS = [
   ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
@@ -67,6 +70,9 @@ export interface Followed {
 
 /** How many directions a run may take, or the steps of a wave, whatever they are, before the human is asked (CG-53). */
 export const DIRECTIONS = 2;
+/** An answer of the human gives them back (CG-54). */
+export const mayBeGiven = ({ directions }: Common): boolean =>
+  directions.slice(directions.findLastIndex((one) => one.asked) + 1).length < DIRECTIONS;
 
 type Stop = LineOf<"state">;
 /**
@@ -81,16 +87,23 @@ export function orAsked(
 ): LoopAction {
   // No agent has begun, and nothing is lost: once the tests can be believed, another start is all that is needed.
   if (!isShown(state)) return write(line);
-  const { directions } = state;
-  // An answer of the human gives them back (CG-54).
-  const left = directions.slice(directions.findLastIndex((one) => one.asked) + 1).length < DIRECTIONS;
   const reason = line.subject ?? "";
-  if (!state.stuck && left && FOR_DIAGNOSIS.includes(line.why))
+  if (!state.stuck && mayBeGiven(state) && FOR_DIAGNOSIS.includes(line.why))
     return write({ ...line, ...on, phase: "diagnosis" });
   const stuck = state.stuck ?? { phase, why: line.why, reason };
   // No diagnosis of a diagnosis: what stopped the work is what the human reads first (CG-56).
   const why = state.stuck ? `${stuck.reason}; and no direction was given: ${reason}` : reason;
-  const place = places(stuck).at(-1);
+  return howItGoesOn(state, stuck, why, places(stuck));
+}
+
+/** The question of the script, when no direction may be had (CG-61). */
+export function howItGoesOn(
+  state: Common & Pick<Partial<Run>, "within">,
+  stuck: Stuck,
+  why: string,
+  places: readonly Place[],
+): LoopAction {
+  const place = places.at(-1);
   if (!place) throw new Error("the work is stuck, and may go on nowhere");
   if (stuck.why === AGAINST)
     return asks(state, {
@@ -171,7 +184,7 @@ export function placesOf(run: Run, results: Returned, stuck: Stuck): Place[] {
   return upTo(OF_RUN, stuck).filter((one) => {
     if (one === "planning") return run.accepted.design !== undefined;
     // Without a new code, only a reading may say something else.
-    if (one === "verification") return stuck.why === "not-verified";
+    if (one === "verification") return ["not-verified", COMMIT_REFUSED].includes(stuck.why);
     if (one !== "code") return true;
     // The same code would be too big again, or still hold what is of the human. Nothing written: no file says what a task may touch.
     return stuck.phase === "code" ? !NOT_ON_THESE.includes(stuck.why) : touched(run, results).length > 0;
@@ -211,7 +224,7 @@ export function whereStuck(run: Run, results: Returned & Rounds<Returned>): Wher
 /** What is wrong in a direction, once compared with the work (CG-51). */
 export function wrongDirection(given: Direction, { needs, stuck }: Returned): string[] {
   if (!stuck) throw new Error("a direction, and nothing is stuck");
-  const { places, open, may_replan } = stuck;
+  const { places, open, may_replan, why } = stuck;
   const checks = needs?.statements.K.map((one) => one.id) ?? [];
   const { direction, goes_on_at, different, settled, check_wrong, question } = given;
   const only = (name: string, value: unknown, of: Direction["direction"]) =>
@@ -239,6 +252,11 @@ export function wrongDirection(given: Direction, { needs, stuck }: Returned): st
     ...against
       .filter(({ id }) => settled.filter((one) => one.finding === id).length !== 1)
       .map(({ id }) => `fields.settled: ${id}: serious, and to be upheld or closed, once`),
+    ...(goes_on_at === "verification" && why === COMMIT_REFUSED
+      ? [
+          "fields.goes_on_at: verification: the same work would be refused again; only an answer of the human leads there",
+        ]
+      : []),
     // The same reading of the same work would say the same.
     ...(goes_on_at === "verification" && settled.some((one) => one.how === "upheld")
       ? ["fields.goes_on_at: verification: a finding upheld asks for other work"]

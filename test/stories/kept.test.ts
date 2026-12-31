@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { z } from "zod";
 import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, E, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, READ, retry, task, verdict, work } from "../tools/results.ts";
 import { setTell, told } from "../tools/told.ts";
 import { ONLY, SEEN, SHORT, STOP } from "../tools/wave.ts";
 
@@ -77,18 +77,26 @@ test("CG-24 what is kept of a work before is not changed by this one", (t) => {
   );
 });
 
-test("RN-72 a hook of the project that refuses is not passed by: no commit, its words are on the screen, and never in what is committed", (t) => {
+test("RN-72 a commit that a hook refuses: a fresh agent reads its words, one task more, one commit; they are never in what is committed", (t) => {
   const project = new Project(t);
-  hook(project, "pre-commit", "echo the lint is red; exit 1");
-  project.agentsAnswer(...ALL_WELL);
-  const run = project.runizer("start", "--run", "x");
+  hook(project, "pre-commit", "! grep -q TODO src/total.js || { echo the lint is red; exit 1; }");
+  const files = { ...FILES, "src/total.js": `${FILES["src/total.js"]}// TODO\n` };
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files }, { result: verdict() }],
+    ...[{ result: retry("code") }, { result: task(), files: FILES }, { result: verdict() }],
+  );
   assert.match(
-    run.stdout,
-    /refuses the commit\nNothing is committed[\s\S]*program said:\n {2}the lint is red/,
+    project.runizer("start", "--run", "x").stdout,
+    /T1, made for what was refused[\s\S]*Done\.\nOne commit/,
+  );
+  assert.match(
+    project.launches()[3]?.brief ?? "",
+    /refused the commit\. [^\n]*copy none[\s\S]*> the lint is red/,
   );
   assert.doesNotMatch(JSON.stringify(project.journal()) + page(project), /the lint is red/);
-  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "0");
-  assert.deepEqual(status(project).split("\n").sort(), ["M src/total.js", " M test/total.test.js"].sort());
+  assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
+  assert.doesNotMatch(project.git("show", "HEAD:src/total.js"), /TODO/);
+  assert.equal(status(project), "");
 });
 
 test("RN-72 a hook that reformats a file, and lets the commit be or refuses it once: verified again, then committed", (t) => {
@@ -165,7 +173,7 @@ test("CG-07 FM-53 what an agent puts beside the journal is taken out, and stops 
 test("CG-06 a lock that an agent takes away is put back: files left still stop the next start", (t) => {
   const project = new Project(t);
   const runs = ["rm", ".runizer/local/lock"];
-  hook(project, "pre-commit", "exit 1");
+  hook(project, "pre-commit", "echo > beside.txt; exit 1");
   project.agentsAnswer({ result: needs() }, { result: work(), files: FILES, runs }, { result: verdict() });
   project.toTheEnd("--run", "x");
   assert.match(project.runizer("start", "--run", "y").stdout, /left its files in this folder/);
@@ -200,7 +208,7 @@ test("RN-72 a hook that writes in the journal: the page and the lines to type sa
     // A name that the shell, or git, could read in another way.
     const files = { ...FILES, ...(ignored ? { "it's *new*.txt": "x" } : {}) };
     project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
-    const { stdout } = project.runizer("start", "--run", "x");
+    const { stdout } = project.toTheEnd("--run", "x");
     assert.match(stdout, said);
     assert.doesNotMatch(stdout, /A defect/);
     assert.match(page(project), /\*\*Given up:\*\*/);

@@ -195,6 +195,12 @@ const outOfReach = ({ out_of_reach }: Awaited<ReturnType<typeof look>>): string 
     : null;
 export const unreachable = async (top: string): Promise<string | null> => outOfReach(await look(top));
 
+/** The name of what this run leaves beside the journal: another one each time that it goes back. */
+export const nameNow = ({ within, directions }: Run): string =>
+  `${within?.run ?? "work"}${directions.length > 0 ? `-${directions.length + 1}` : ""}`;
+/** What the project said when it refused the commit: the diagnosis reads it there. */
+export const wordsOfCommit = (run: Run): string => `commit-${nameNow(run)}`;
+
 /** Somebody went to another branch or commit: the work waits until the project is back. Nothing blocks a closing (WV-91). */
 export async function pausedAway(begun: Begun, state: State, note = ""): Promise<boolean> {
   const moved = state.state === "closing" ? null : await movedSince(begun.top, state);

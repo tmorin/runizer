@@ -2,6 +2,7 @@
 
 import {
   type Activity,
+  COMMIT_REFUSED,
   type Direction,
   decided,
   everyOne,
@@ -229,15 +230,28 @@ export const readAgainText = (findings: Statements["F"], changed: readonly strin
 
 /** What the diagnosis receives, beside what was asked and what was made (CG-50). */
 export const stuckText = (
-  { phase, reason, places, open, may_replan }: WhereStuck,
-  { rounds, words }: { readonly rounds: readonly string[]; readonly words: string },
+  { phase, why, reason, places, open, may_replan }: WhereStuck,
+  {
+    rounds,
+    words,
+    subject = "",
+  }: { readonly rounds: readonly string[]; readonly words: string; readonly subject: string | undefined },
 ): string =>
   [
     `**It stopped at:** ${phase}. **Why,** in the words of the script and of the agents:\n\n${quoted(reason)}`,
     `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `replan` is not allowed: once for a run, never in the steps of a wave"}`,
     `**Findings still open, to be upheld or closed:**\n\n${lines(open)}`,
     `**What was refused on the way, in order:**\n\n${rounds.join("\n") || "nothing else"}`,
-    ...(words ? [`**The end of what the test command said:**\n\n${quoted(words)}`] : []),
+    ...(why === COMMIT_REFUSED
+      ? [
+          `All was verified, and the project refused the commit. **\`verification\` is only for an option of \`ask\`:** the human has put right what refuses. If it is the first line of the message, \`${subject}\`, a task at \`code\` corrects it: say in \`different\` what it must be. The words below may hold a secret: copy none, as yours are kept in the project.`,
+        ]
+      : []),
+    ...(words
+      ? [
+          `**The end of what ${why === COMMIT_REFUSED ? "it" : "the test command"} said:**\n\n${quoted(words)}`,
+        ]
+      : []),
   ].join("\n\n");
 
 /** What every launch that follows receives of a direction: its author, then its reader, who may think otherwise. */

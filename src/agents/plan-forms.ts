@@ -125,6 +125,7 @@ ${SOURCES}
     ", or its phase (`needs`, `design`, `planning`) when something is missing there: that phase is done again, and those after it. A serious finding always has it",
   ),
   task: `- **Statements allowed:** \`D\`, the choices that you made and that the design does not hold, and \`E\`, the facts they rest on. The change itself is in the files.
+- **\`subject\`:** only when the direction says that the project refused the first line of the commit: the one that it takes. Left out otherwise.
 ${DID}
 - **Hand back** if the task cannot be done as planned. Say what you saw.`,
   "read-task": reviewRules(""),

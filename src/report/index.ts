@@ -1,6 +1,7 @@
 // From facts to words. This piece touches nothing.
 import {
   answersHere,
+  COMMIT_REFUSED,
   dollars,
   howToGoOn,
   isAsking,
@@ -206,6 +207,8 @@ function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"stat
   if (why === "rework" && !phase && !step)
     return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
   if (why === "knowledge-dropped") return `nothing is learnt: ${shown(subject ?? "")}`;
+  // The human is asked instead, if no direction is left.
+  if (why === COMMIT_REFUSED) return shown(subject ?? "");
   if (phase === "diagnosis") return `diagnosis, as it does not pass: ${shown(subject ?? "")}`;
   if (to === "analysing") {
     return `step ${step}, ${STEPS[(step ?? 1) - 1]}${again}`;

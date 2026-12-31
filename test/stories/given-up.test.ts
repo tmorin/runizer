@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
-import { ASK, ask, FILES, needs, PLAN_OF_RUN, retry, task as taskOf, work } from "../tools/results.ts";
+import { ASK, ask, askAt, FILES, needs, PLAN_OF_RUN, retry, task as taskOf, work } from "../tools/results.ts";
 import { END, FOUR, NO, ROADMAP, run, STOP } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
@@ -178,9 +178,18 @@ test("CG-54 WV-51 a run of a wave that goes back by a direction keeps its work u
 test("RN-72 WV-51 a commit that a hook refuses: the run is put back, does not enter git by another door, and the next one is made", (t) => {
   const project = new Project(t);
   hook(project, "commit-msg", "if grep -q two $1; then echo a secret; exit 1; fi");
-  project.agentsAnswer(...FOUR, ...run("one"), ...run("two"), ...run("three"), ...END);
-  const { stdout } = project.wave();
-  assert.match(stdout, /r02 was given up: the project refuses the commit; r04/);
+  project.agentsAnswer(
+    ...FOUR,
+    ...run("one"),
+    ...run("two"),
+    { result: askAt("code") },
+    ...run("three"),
+    ...END,
+  );
+  assert.match(project.wave().stdout, / waits for an answer, /);
+  assert.doesNotMatch(page(project, "runs/r02/result"), /Done\./);
+  const { stdout } = project.answer();
+  assert.match(stdout, /r02 was given up: the project refuses the commit [^;]*; r04/);
   assert.match(stdout, /What r02 left is put back; it is kept in \.runizer\/local\/waves\/\S+\/saved\/r02\./);
   assert.equal(project.git("for-each-ref", "refs/runizer"), "");
   assert.equal(project.git("log", "-1", "--format=%s", "HEAD~1"), "feat: three");

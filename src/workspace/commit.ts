@@ -11,8 +11,8 @@ export type Committed =
   /** These files are not those that were verified any more: nothing is committed. */
   | { readonly moved: string[] }
   | { readonly commit: string }
-  /** The project refused, by one of its hooks for instance: nothing is committed. */
-  | { readonly refused: string }
+  /** The project refused, by one of its hooks for instance: nothing is committed. `wrote`: and something else changed. */
+  | { readonly refused: string; readonly wrote: boolean }
   /** A hook changed what goes in the commit: it is made, and is not what was verified. */
   | { readonly commit: string; readonly other: string[] }
   /** A hook changed these files of the change, and nothing else: no commit is left, to verify them again (RN-72). */
@@ -57,11 +57,12 @@ export async function commit(
     { input: named },
   );
   const { commit: now } = await position(top);
+  /** What a hook changed. */
+  const written = async () =>
+    (await changedSince(top, verified)).filter(({ path }) => !apart.includes(path) && !found.includes(path));
   /** Those of its files that a hook rewrote; none if it did more: no formatter removes, adds, or writes elsewhere. */
   const rewritten = async (): Promise<string[]> => {
-    const since = (await changedSince(top, verified)).filter(
-      ({ path }) => !apart.includes(path) && !found.includes(path),
-    );
+    const since = await written();
     return since.every(({ path, how }) => how === "changed" && ours(path))
       ? since.map((one) => one.path)
       : [];
@@ -75,9 +76,13 @@ export async function commit(
   };
   if (ended.exit !== 0 || now === null || now === before) {
     const files = again ? await rewritten() : [];
+    const wrote = now !== before || (await written()).length > 0;
     await unstage(top, named);
     if (files.length === 0)
-      return { refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}` };
+      return {
+        refused: `${ended.err}\n${ended.out}`.trim() || `git commit ended with ${ended.exit}`,
+        wrote,
+      };
     await asWritten();
     return { reformatted: files };
   }

@@ -13,7 +13,7 @@ import {
 } from "../../src/domain/index.ts";
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
-import { lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
+import { afterHook, lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
 import { NOWHERE, needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
 import { objective, PASS, ROADMAP, roadmap, run as runOf } from "../tools/wave.ts";
 
@@ -76,7 +76,9 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
       const { places = [], open = [], may_replan = false } = stuck ?? {};
       const check = asked?.statements.K[0]?.id;
       const replan = may_replan && check !== undefined && chance() < 0.3;
-      const goes_on_at = bad || replan ? null : on(places);
+      // The same work would be refused again: only the human leads there.
+      const ways = places.filter((one) => stuck?.why !== "commit-refused" || one !== "verification");
+      const goes_on_at = bad || replan ? null : on(ways);
       const how = goes_on_at === "verification" || chance() < 0.5 ? "closed" : "upheld";
       const settled = open.map(({ id }) => ({ finding: id, how, why: "seen" }));
       const told = { shown_by: "a.js:1", learnt: "a", settled };
@@ -132,7 +134,7 @@ interface Game {
   readonly full: boolean;
   /** How often each thing goes wrong, from never to always. */
   readonly wrong: Readonly<
-    Record<"form" | "reader" | "red" | "check" | "back" | "harness" | "files", number>
+    Record<"form" | "reader" | "red" | "check" | "back" | "harness" | "files" | "hook", number>
   >;
 }
 
@@ -151,6 +153,10 @@ const worldOf =
           { kind: "question-closed", question, option: taken?.id ?? "", words: null, by: "typed" },
           { ...exampleOf("resumed"), after: "answer" },
         ];
+      }
+      case "commit": {
+        if (now.what !== "run" || !is("hook")) return [action.line];
+        return [action.line, afterHook(now.reformatted || chance() < 0.5 ? "refuses" : "reformats")];
       }
       case "put-back":
         return [PUT_BACK];
@@ -225,7 +231,7 @@ const gist = (lines: readonly Line[]) => ({
 });
 
 test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same end", () => {
-  const right = { form: 0, reader: 0, red: 0, check: 0, back: 0, harness: 0, files: 0 };
+  const right = { form: 0, reader: 0, red: 0, check: 0, back: 0, harness: 0, files: 0, hook: 0 };
   for (const [what, full] of [
     ["run", true],
     ["run", false],
@@ -258,7 +264,7 @@ for (const [what, games] of [
       const often = (most = 1) => (HOW_OFTEN[Math.floor(chance() * HOW_OFTEN.length)] ?? 0) * most;
       const wrong = {
         ...{ form: often(0.5), reader: often(), red: often(), check: often() },
-        ...{ back: often(0.2), harness: often(0.05), files: often() },
+        ...{ back: often(0.2), harness: often(0.05), files: often(), hook: often() },
       };
       const game = { full: chance() < 0.5, wrong };
       try {

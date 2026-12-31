@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, to be accepted.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -89,9 +89,9 @@ By default, the specification stands. One requirement and one guide only, correc
 
 **Added with change 4 and accepted (S-203):** CG-75, spec-04 (merge), spec-06 (journal).
 
-## 8. The plan of WP-29, the plan changes: to be accepted
+## 8. The plan of WP-29, the plan changes: accepted (S-207)
 
-**In short: one part of five is made, a commit that a hook of the project refuses. The four others wait until a real work needs them,** as S-191, S-192 and S-194 did for their packages. No code starts before the operator says yes (S-145).
+**In short: one part of five is made, a commit that a hook of the project refuses. The four others wait until a real work needs them,** as S-191, S-192 and S-194 did for their packages.
 
 **At the end:** when a hook refuses the commit of a verified run, a fresh agent reads what the hook said, the run repairs, all is verified again, and the commit is tried again. The human is called only if that does not do.
 
@@ -135,7 +135,7 @@ Two repositories (RN-A6) and a run cut at an action (RN-36) would use the cut to
 
 ### 8.4 Where the documents disagree
 
-| Where | Disagreement | Proposed, once the plan is accepted |
+| Where | Disagreement | Corrected so |
 | --- | --- | --- |
 | Roadmap, proof of WP-29: "SC-05 whole" | it cannot be played whole in 0.6: its step 5, a run that goes on beside a question, needs CG-62 and WV-45, given to 0.7. And it shows neither the hook (`spec-03`, section 12), nor a run added (SC-08), nor a run alone that becomes a wave (SC-02, variants) | the proof is the story of `spec-03`, and the trial. SC-05 is played without its split (steps 1 and 2) and with step 5 as section 3 of the roadmap says |
 | Roadmap, section 6: WV-66 in 0.6 | during a wave, the run under way waits for the run added, its work set aside then put back: WV-52, in 0.7 | with the parts left out: RN-03, RN-80 to RN-86, WV-60, WV-62 to WV-66 go to "Parked", and section 4 says what brings them back |
@@ -158,9 +158,9 @@ RN-72 and RN-04 are corrected in the commit of change 1 (DR-22). The vision, whi
 
 **Finished** when the trial is good, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
 
-### 8.6 What the operator decides
+### 8.6 What the operator decided (S-207): the advice, three times
 
-| # | Choice | Ways | Advice |
+| # | Choice | Ways | Advice, followed |
 | --- | --- | --- | --- |
 | 1 | **What is made?** S-196 kept the whole package | **A.** the refused commit only; the rest is parked, with what brings it back. **B.** A, then the cut of a run in a wave. **C.** the five parts, in this order: refused commit, cut, run alone that becomes a wave, run added at the closing, limits | **A.** The four others are 1,300 lines for needs that no trial met. Today, a run alone that should be a wave is typed again, and what a closing finds is filed as a need; but in a wave no answer cuts a run nor changes its limits: only go on, or give up with those that need it |
 | 2 | **RN-72:** a hook that changes files again at the second commit, or refuses and writes elsewhere | given up, as the code does; or the diagnosis, as the text says for the first | **given up:** the text is corrected, nothing is built |

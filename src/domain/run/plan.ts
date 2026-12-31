@@ -51,7 +51,8 @@ export const PLAN_FORMS = {
   task: {
     outcomes: AUTHOR,
     kinds: ["D", "E"],
-    fields: z.strictObject(did),
+    /** `subject`: corrected, once the project has refused the commit for it (RN-72). */
+    fields: z.strictObject({ ...did, subject: subject.optional() }),
   },
   "read-task": REVIEW,
   diagnosis: { outcomes: ["done"], kinds: [], fields: directionFields },

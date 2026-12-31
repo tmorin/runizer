@@ -1,6 +1,7 @@
 // The end of a run, or of a wave: the commit of what was verified, and the pages for the human.
 import { join, relative } from "node:path";
 import {
+  COMMIT_REFUSED,
   endedWell,
   type Filed,
   filedOfRun,
@@ -71,10 +72,12 @@ import {
   keepsTried,
   LONGEST_WORDS,
   movedSince,
+  nameNow,
   noLonger,
   pausedAway,
   setUpChanged,
   setUpOf,
+  wordsOfCommit,
 } from "./compare.ts";
 import { makeIndex, pointedAtHead, pointToIndex, shelfOf } from "./knowledge.ts";
 import { dropLearnt, hasLearnt, learntPaths, writtenBy } from "./learn.ts";
@@ -101,8 +104,7 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const last = state.what === "wave" ? state.runs.at(-1) : state;
   if (!last?.began) throw new Error("nothing to put back");
   if (await pausedAway(begun, state)) return;
-  // The second time, beside the first.
-  const run = `${last.within?.run ?? "work"}${last.directions.length > 0 ? `-${last.directions.length + 1}` : ""}`;
+  const run = nameNow(last);
   const { restore, at } = last.began;
   const { files: first = [], count = 0, after = restore, launch = "" } = last.changed ?? {};
   const { ignored } = await unseenSince(top, at, after);
@@ -111,7 +113,7 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   const paths = files.map((one) => one.path);
   const about = `What ${run} made, not verified\n\n${last.reason ?? last.stuck?.reason ?? ""}\n`;
   // What the project itself refused, for a secret perhaps, does not enter git by another door.
-  const allowed = paths.length > 0 && last.why !== "commit-refused";
+  const allowed = paths.length > 0 && !last.was_refused;
   const ref = allowed
     ? await setAside(top, `refs/runizer/${last.within?.wave ?? state.created.id}/${run}`, paths, about)
     : null;
@@ -198,16 +200,15 @@ async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<vo
   let made = await commitAs(run);
   // Without its commit, what was learnt would be nobody's; refused, perhaps because of it, it is dropped (RN-72).
   if (!("commit" in made) && !("reformatted" in made) && learnt?.applied.length) {
-    const refused = "refused" in made;
     journal.add(await dropLearnt(begun, learnt, "the project refuses the commit that holds it"));
-    if (refused && paths.length === 0) return;
-    if (refused) made = await commitAs({ ...run, learnt: null });
+    if ("refused" in made && paths.length === 0) return;
+    // Written elsewhere too: whatever refused it, the run is given up.
+    if ("refused" in made && !made.wrote) made = await commitAs({ ...run, learnt: null });
   }
-  if ("reformatted" in made) {
-    journal.add(backToVerify(made.reformatted, await takePoint(top)));
-    return;
-  }
-  saidOfRun(begun, made);
+  if ("reformatted" in made) journal.add(backToVerify(made.reformatted, await takePoint(top)));
+  else await saidOfRun(begun, run, made);
+  // They said that it was done, and it may wait for the human now.
+  if (!("commit" in made)) writePages(begun, resultsOf);
 }
 
 /** Nothing that a hook wrote enters a commit before it was verified (CG-8B, RN-72). */
@@ -220,12 +221,23 @@ const backToVerify = (files: readonly string[], after: string): LineContent => (
 /** A commit that was not made again: `again` was not asked, so nothing is taken back. */
 type Final = Exclude<Committed, { reformatted: string[] }>;
 
-function saidOfRun({ journal }: Begun, made: Final): void {
+async function saidOfRun({ top, journal }: Begun, run: Run, made: Final): Promise<void> {
   const refused = (why: string, subject: string) => journal.add(givenUp(why, subject, "done"));
   if ("moved" in made) refused("changed-since", `changed after they were verified: ${made.moved.join(", ")}`);
   else if ("refused" in made) {
     journal.leaveWords(made.refused);
-    refused("commit-refused", "the project refuses the commit");
+    // Whose the files that it wrote are cannot be told.
+    if (made.wrote) {
+      refused(COMMIT_REFUSED, "the project refuses the commit, and something changed meanwhile");
+      return;
+    }
+    const name = wordsOfCommit(run);
+    journal.keepRaw(name, journal.clean({ failed: [], words: made.refused }));
+    journal.add({
+      ...{ kind: "state", of: "run", from: "done", to: "running", phase: "diagnosis", why: COMMIT_REFUSED },
+      subject: `the project refuses the commit (see raw/${name}/)`,
+      after: await takePoint(top),
+    });
   } else if ("other" in made)
     refused(
       "commit-changed",
@@ -330,7 +342,7 @@ export async function findCommit(
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
   await afterCommit(begun, found.ours, (await position(top)).branch === branchOf(work));
-  if (work.what === "run") saidOfRun(begun, found.made);
+  if (work.what === "run") await saidOfRun(begun, work, found.made);
   else saidOfWave(begun, found.made);
   return { work, found: true };
 }

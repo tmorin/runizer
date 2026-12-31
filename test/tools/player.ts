@@ -35,9 +35,18 @@ const AT = "2026-12-27T10:00:00.000Z";
 export const lineAt = (n: number, one: LineContent) => ({ n, at: AT, ...one }) as Line;
 
 /** The actions whose lines depend on something else than the script. */
-type Outside = "learn" | "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
+type Outside =
+  "commit" | "learn" | "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 export type World = (action: Of<Outside>, now: State, lines: readonly Line[]) => readonly LineContent[];
+
+/** What a hook of the project makes of a commit: refused, or its files in another form (RN-72). */
+export const afterHook = (did: "refuses" | "reformats"): LineContent => ({
+  ...{ kind: "state", of: "run", from: "done", to: "running", after: "x" },
+  ...(did === "refuses"
+    ? { phase: "diagnosis", why: "commit-refused", subject: "the project refuses the commit" }
+    : { phase: "verification", why: "reformatted-by-hook", subject: "a hook changed at the commit: a.js" }),
+});
 
 export const PUT_BACK: LineContent = {
   kind: "noted",
@@ -77,7 +86,6 @@ function linesOf(action: Action, now: State, lines: readonly Line[], world: Worl
   switch (action.do) {
     case "write":
     case "branch":
-    case "commit":
       return [action.line];
     case "pause":
       return [
@@ -136,6 +144,8 @@ interface Game {
   readonly raised?: readonly string[];
   /** The options taken at the other questions, one after the other; then it is given up. */
   readonly takes?: readonly string[];
+  /** What the hook does at each commit of the run, one after the other; then it lets it be. */
+  readonly hooks?: readonly ("refuses" | "reformats")[];
   /** The items of its knowledge. */
   readonly items?: readonly Pick<Item, "id" | "verified">[];
 }
@@ -153,6 +163,7 @@ export function played(
     raised = [],
     takes = [],
     items = [],
+    hooks = [],
   }: Game,
   ...told: readonly Told[]
 ): Played {
@@ -171,6 +182,7 @@ export function played(
   const asked: string[] = [];
   const totals = [...raised];
   const options = [...takes];
+  const does = [...hooks];
   let now_there = { files: new Map(Object.entries(AT_START)), red: [] as readonly string[] };
   /** As the code of the run found it. */
   let before = now_there;
@@ -188,6 +200,10 @@ export function played(
 
   const world: World = (action, now, all) => {
     switch (action.do) {
+      case "commit": {
+        const did = now.what === "run" ? does.shift() : undefined;
+        return [action.line, ...(did ? [afterHook(did)] : [])];
+      }
       case "launch": {
         const { launch, activity, attempt, why } = action;
         // A retrospective, or the knowledge of a closing, that nobody tells learns nothing, and is not counted.

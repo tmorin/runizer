@@ -12,7 +12,7 @@ import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
-import { askedBy, givenUpBy, orAsked, placesOf, type Stuck } from "./direction.ts";
+import { askedBy, givenUpBy, howItGoesOn, mayBeGiven, orAsked, placesOf, type Stuck } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import { leavesFiles, type Phase, type Run } from "./state.ts";
@@ -142,6 +142,10 @@ const retrospective = (run: Run, results: Results): Action | null =>
 /** A fresh agent says where the work goes on; its direction is followed, or told to the human. */
 function turn(run: Run, results: Results): Action {
   const { diagnosis } = results;
+  const { stuck } = run;
+  // A refused commit comes here whatever was given before: nobody has counted yet (RN-72, CG-53).
+  if (!diagnosis && stuck && !mayBeGiven(run))
+    return howItGoesOn(run, stuck, stuck.reason, placesOf(run, results, stuck));
   if (!diagnosis) return launch(run, "diagnosis");
   const { goes_on_at, different, check_wrong } = diagnosis.fields;
   // A check is corrected where it was written, and read again with the plan, by another agent (CG-52).

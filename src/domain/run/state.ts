@@ -14,7 +14,7 @@ import { evolveQuestion, isAsking } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, type Tested, UNTESTED } from "../tests.ts";
-import { followed, type Stuck } from "./direction.ts";
+import { COMMIT_REFUSED, followed, type Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
 
@@ -63,8 +63,10 @@ export interface Run extends Common, Tested {
   readonly branched: boolean;
   /** The tasks added before the last direction: the returns are counted from there (CG-54). */
   readonly added_before: number;
-  /** A hook changed its files at the commit, and they were verified once more: there is no third try (RN-72). */
+  /** A hook changed its files at the commit, and they were verified once more: there is no third try before a direction (RN-72). */
   readonly reformatted: boolean;
+  /** A hook kept it once from its commit, for good: what it made may hold a secret, and enters git by no other door (WV-51). */
+  readonly was_refused: boolean;
   /** Names of tasks made by the script, for a code that is undone: never given again. */
   readonly gone: readonly string[];
   /** What they answered before the code, and the complete pass that they were looked for in. */
@@ -95,7 +97,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     complete_before: null,
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
-  ...{ added_before: 0, gone: [], reformatted: false },
+  ...{ added_before: 0, gone: [], reformatted: false, was_refused: false },
   ...{ looked: false, learnt: null },
 });
 
@@ -182,7 +184,17 @@ function reformatted(run: Run, line: LineOf<"state"> & Line): Run {
   return {
     ...{ ...run, accepted, complete: null, checks: {}, changed: { ...run.changed, after } },
     read: said ? [...run.read, said] : run.read,
-    ...{ state: line.to, phase: "verification", committed: false, reformatted: true },
+    ...{ state: line.to, phase: "verification", committed: false, reformatted: true, was_refused: true },
+  };
+}
+
+/** The project refused the commit: another way is looked for, as if the run had stopped at its verification (RN-72). */
+function refused(run: Run, line: LineOf<"state"> & Line): Run {
+  const { after, why, subject = "" } = line;
+  if (run.state !== "done" || !run.committed || !run.changed || !after) throw impossible(run, line);
+  return {
+    ...{ ...run, state: line.to, phase: "diagnosis", committed: false, changed: { ...run.changed, after } },
+    ...{ was_refused: true, stuck: { phase: "verification", why, reason: subject } },
   };
 }
 
@@ -222,11 +234,13 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   if (isSearchedAgain(run, line)) return searchedAgain(run, line);
   if (line.of === "task") return movedTask(run, line);
   if (line.of === "run" && line.why === REFORMATTED) return reformatted(run, line);
-  // The project refused the commit, or changed it.
+  if (line.of === "run" && line.from === "done" && line.phase === "diagnosis") return refused(run, line);
+  // The project refused the commit and wrote elsewhere, or changed it.
   if (line.of === "run" && run.committed && line.from === "done" && line.to === "given-up")
     return {
       ...{ ...run, state: line.to, reason: line.subject ?? "", why: line.why },
       committed: line.why === "commit-changed",
+      was_refused: run.was_refused || line.why === COMMIT_REFUSED,
     };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
   if (line.phase === "diagnosis") {
@@ -295,7 +309,7 @@ function turned(run: Run, line: LineOf<"state"> & Line): Run {
     kept: began && ofPhase(phase) ? run.kept_in : null,
   });
   if (!stuck || !next) throw impossible(run, line);
-  const now = { ...next, phase, added_before: added.length };
+  const now = { ...next, phase, added_before: added.length, reformatted: false };
   if (ofPhase(phase)) return replanned(now, phase, stuck);
   const { verification: said, ...others } = now.accepted;
   if (phase !== "code" && phase !== "verification") throw impossible(run, line);

@@ -31,6 +31,7 @@ import {
   type Activity,
   answersIn,
   beforeCode,
+  COMMIT_REFUSED,
   checksOfTask,
   chosen,
   commandsOfTask,
@@ -143,6 +144,7 @@ import {
   unreachable,
   unstageKept,
   untaken,
+  wordsOfCommit,
   YOURS,
 } from "./compare.ts";
 import {
@@ -756,9 +758,17 @@ function roundOfWhole({ added, directions }: Run, { found = [] }: Results): Inpu
 }
 
 /** What the diagnosis is told first, of a run or of the steps of a wave. */
-const stuckOf = (activity: Activity, { stuck }: Results, journal: Journal, state: State): Input[] =>
-  activity === "diagnosis" && stuck
-    ? [{ title: "Where it is stuck", text: stuckText(stuck, said(journal, state)) }]
+const stuckOf = (activity: Activity, results: Results, journal: Journal, state: State): Input[] =>
+  activity === "diagnosis" && results.stuck
+    ? [
+        {
+          title: "Where it is stuck",
+          text: stuckText(results.stuck, {
+            ...said(journal, state),
+            subject: workOf(results)?.fields.subject,
+          }),
+        },
+      ]
     : [];
 
 /** What was said against the work until now, and by its tests if they stopped it. */
@@ -766,10 +776,13 @@ function said(journal: Journal, state: State) {
   const { complete } = state;
   const run = state.what === "run" ? state : null;
   const task = run?.task;
-  const failed = task?.failed.at(-1)?.tests ?? (complete?.problem ? complete.tests : undefined);
+  const failed =
+    run?.stuck?.why === COMMIT_REFUSED
+      ? wordsOfCommit(run)
+      : (task?.failed.at(-1)?.tests ?? (complete?.problem ? complete.tests : undefined));
   return {
     rounds: readingsIn(run ? linesOf(journal.read().lines, run) : journal.read().lines),
-    words: failed ? failedIn(journal.raw(failed)).words : "",
+    words: failed ? failedIn(journal.raw(failed)).words.slice(-5_000) : "",
   };
 }
 

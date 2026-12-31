@@ -39,7 +39,12 @@ export function workOf({ work, design, planning, tasks = {}, task }: Returned): 
   const all = [...(work ? [{ ...work, name: "" }] : []), ...done];
   const [first] = all;
   const design_said = work?.fields.design ?? design?.fields.approach;
-  const subject = work?.fields.subject ?? planning?.fields.subject;
+  // Only a task that the script added may correct it: those of the plan come before any commit (RN-72).
+  const planned = planning?.statements.T.map((one) => one.id) ?? [];
+  const corrected = Object.entries(tasks).findLast(
+    ([id, { fields }]) => !planned.includes(id) && fields.subject !== undefined,
+  )?.[1];
+  const { subject } = (corrected ?? work ?? planning)?.fields ?? {};
   if (!first || design_said === undefined || subject === undefined) return undefined;
   return {
     statements: {

@@ -108,7 +108,13 @@ export {
 } from "./result.ts";
 export { filesSaid, type Work } from "./run/code.ts";
 export type { Action } from "./run/decide.ts";
-export { type Direction, directionOf, type WhereStuck, whereStuck } from "./run/direction.ts";
+export {
+  COMMIT_REFUSED,
+  type Direction,
+  directionOf,
+  type WhereStuck,
+  whereStuck,
+} from "./run/direction.ts";
 export {
   type Answered,
   type Given,

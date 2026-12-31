@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { judge, type Returned, type WhereStuck, whereStuck } from "../../src/domain/index.ts";
-import { ASK, NOWHERE, needs, retry } from "../tools/results.ts";
+import { ASK, askAt, NOWHERE, needs, retry } from "../tools/results.ts";
 
 const { returned } = judge("needs", needs(), {}, { ...NOWHERE, need: "The total" }) as { returned: Returned };
 const F = {
@@ -55,6 +55,9 @@ test("CG-50 RN-34 where it may go on: at the latest where it stopped, and never 
   // Nothing was written: nothing to repair.
   assert.deepEqual(places("verification", "not-verified"), ["needs", "design", "verification"]);
   assert.deepEqual(places("verification", "tests-not-green", changed), ["needs", "design", "code"]);
+  assert.deepEqual(places("verification", "commit-refused", { ...planned, ...changed }), [
+    ...["needs", "design", "planning", "code", "verification"],
+  ]);
 });
 
 test("CG-54 what asked for a rework is still open while it is not read again, but not once its code is put back", () => {
@@ -89,6 +92,17 @@ test("CG-51 a direction holds what it needs, and nothing of another one", () => 
   assert.deepEqual("errors" in again && again.errors, [
     "fields.direction: `replan` is not allowed: once for a run, never in the steps of a wave",
   ]);
+});
+
+test("RN-72 a refused commit is verified again as it is only by an answer of the human", () => {
+  const refused = { ...stuck, why: "commit-refused", open: [] };
+  const errors = (result: object) => {
+    const judged = judge("diagnosis", result, { ...returned, stuck: refused }, NOWHERE);
+    return "errors" in judged ? judged.errors.join() : "";
+  };
+  assert.match(errors(retry("verification")), /verification: .* only an answer of the human leads there/);
+  assert.equal(errors(retry("code")), "");
+  assert.equal(errors(askAt("verification")), "");
 });
 
 test("CG-51 CG-42 it goes on where it can, and each serious finding is upheld or closed", () => {

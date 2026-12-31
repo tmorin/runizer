@@ -8,7 +8,7 @@ import { type TestContext, test } from "node:test";
 import { hook } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { ALL_WELL, ASK, NEED, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, ASK, FILES, NEED, retry, task, verdict, work } from "../tools/results.ts";
 import { END, ONLY, ROADMAP, run, SEEN, SHORT } from "../tools/wave.ts";
 
 interface Game {
@@ -113,9 +113,22 @@ const GAMES: Readonly<Record<string, Game>> = {
     form: ["--run"],
     page: "result.md",
     ends: /the project refuses the commit/,
-    answers: ALL_WELL,
-    prepare: (project) => hook(project, "pre-commit", "echo x > src/total.js; echo x > beside.txt; exit 1"),
-    cuts: ["during git commit", "^line state run given-up", "renameSync .*restore\\.over$"],
+    answers: [
+      ...[...ALL_WELL, { result: retry("code") }],
+      ...[
+        { result: task(), files: { "src/total.js": `${FILES["src/total.js"]}// repaired\n` } },
+        { result: verdict() },
+      ],
+    ],
+    // Refused, then refused with something written: the end that leaves files in the folder.
+    prepare: (project) =>
+      hook(project, "pre-commit", "grep -q repaired src/total.js && echo x > beside.txt; exit 1"),
+    cuts: [
+      "during git commit",
+      "^line state run running then ^line launch-started",
+      "^line state run given-up",
+      "renameSync .*restore\\.over$",
+    ],
   },
   "a wave that is done": {
     form: [],
