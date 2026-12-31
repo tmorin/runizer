@@ -97,7 +97,7 @@ test("CG-75 a limit of cost is a number of dollars above 0", () => {
 test("CG-14 a path that no agent may touch is from the top of the project", () => {
   const read = settle(project("limits: {off_limits: [infra/, .env]}\n"));
   assert.deepEqual("settings" in read && read.settings.off_limits, ["infra/", ".env"]);
-  for (const path of ["/etc/hosts", "../beside", "a/../b", "./a"])
+  for (const path of ["/etc/hosts", "../beside", "a/../b", "./a", "a/./b", "a//b", "a/*"])
     assert.match(problems(project(`limits: {off_limits: [${path}]}\n`)), /from the top of the project/);
 });
 

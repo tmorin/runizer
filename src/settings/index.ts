@@ -33,7 +33,15 @@ const file = z.strictObject({
     .strictObject({
       cost: z.number().positive().optional(),
       off_limits: z
-        .array(z.string().regex(/^(?!\/|\.\/)(?!(.*\/)?\.\.(\/|$)).+$/, "a path from the top of the project"))
+        // No pattern, nor a step that would make the path read otherwise than it is compared.
+        .array(
+          z
+            .string()
+            .regex(
+              /^(?!\/)(?!(.*\/)?(\.\.?)?\/)(?!(.*\/)?\.\.?$)[^*?[]+$/,
+              "a path from the top of the project, without a pattern",
+            ),
+        )
         .optional(),
     })
     .optional(),

@@ -222,11 +222,11 @@ test("CG-14 a file that no agent may touch is put back, though the task names it
   assert.match(stdout, /waits for an answer/);
 });
 
-test("CG-14 a link put where a forbidden folder was is taken away, and the folder is as it was", (t) => {
+test("CG-14 a link put where a forbidden folder was is taken away, though the folder is listed without its slash", (t) => {
   const project = new Project(t);
   project.write(
     ".runizer/settings.yaml",
-    `${project.read(".runizer/settings.yaml")}limits: {off_limits: [infra/]}\n`,
+    `${project.read(".runizer/settings.yaml")}limits: {off_limits: [infra]}\n`,
   );
   project.write("infra/prod.txt", "as it was\n");
   project.commit();

@@ -250,6 +250,16 @@ export function firstOf<T>(all: readonly T[], path: (one: T) => string): T[] {
 type Compare = Extract<Action, { do: "compare" }>;
 
 /**
+ * Whether no agent may change this path (`limits.off_limits`): what is listed, with all that is under it, and the folders
+ * above, by their names, as a link or a file may have taken their place.
+ */
+function barredBy({ created }: State): (path: string) => boolean {
+  const listed = (created.settings.off_limits ?? []).map((one) => one.replace(/\/+$/, ""));
+  return (path) =>
+    listed.some((one) => path === one || path.startsWith(`${one}/`) || one.startsWith(`${path}/`));
+}
+
+/**
  * The code of the tests runs with our rights, and may write anywhere. What it changes in the files that git follows, or that the work made,
  * is put back (EN-39): it is no part of the work. The rest may be of the human: it is copied, said, and left. Returns what is put back.
  */
@@ -277,10 +287,12 @@ export async function doOthers(
       ...{ put_back, saved: changes.some((one) => one.how !== nothing) ? relative(top, copies) : null },
     });
   };
-  const theirs = since.filter((one) => kept.has(one.path));
+  // What no agent may touch, its code may not either (CG-14).
+  const isOurs = (path: string) => kept.has(path) || barredBy(state)(path);
+  const theirs = since.filter((one) => isOurs(one.path));
   await say(theirs, true);
   await say(
-    since.filter((one) => !kept.has(one.path)),
+    since.filter((one) => !isOurs(one.path)),
     false,
   );
   return theirs.map((one) => one.path);
@@ -381,12 +393,7 @@ export async function doCompare(
   // For a launch that may change nothing, all is put back: nobody asks whose it was.
   const mine = mayUndo ? [] : listOfTexts(journal.raw(name, YOURS));
   // Put back whoever named them, and whatever the launch had the right to do (CG-14).
-  const barred = state.created.settings.off_limits ?? [];
-  // The folders above one too, by their names: a link or a file may have taken their place.
-  const isBarred = (path: string) =>
-    barred.some(
-      (one) => path === one || one.startsWith(`${path}/`) || (one.endsWith("/") && path.startsWith(one)),
-    );
+  const isBarred = barredBy(state);
   const forbidden = moved ? [] : (await between(top, restore, after)).filter((one) => isBarred(one.path));
   changes = changes.filter((one) => !isBarred(one.path));
   // Knowledge changes nowhere else than by the script (KN-20): what this launch wrote there goes, whoever named it.
@@ -446,10 +453,11 @@ export async function doCompare(
   const now = await look(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
   // Those that git ignores have no copy to put back. Of this launch alone: another one has failed for its own.
-  const left =
-    barred.length > 0
-      ? (await unseenSince(top, state.launch?.started.at ?? action.since, restore)).ignored.filter(isBarred)
-      : [];
+  // Since the first try at this: what a stopped or cut one wrote counts too. Without a list, nothing to look for.
+  const unseen = state.created.settings.off_limits
+    ? (await unseenSince(top, action.since, restore)).ignored
+    : [];
+  const left = unseen.filter(isBarred);
   const copy = forbidden.some((one) => one.how !== "removed") ? relative(top, of_knowledge) : null;
   const off = [
     // Before the names: they may be cut.
