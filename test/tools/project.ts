@@ -20,10 +20,11 @@ import { NEED } from "./results.ts";
 export const PROGRAM = resolve("src/cli/main.ts");
 export const RUN =
   "node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=junit.xml";
+/** Here an agent works for as long as the tests last: by the clock, chance would say which are run. */
 export const SETTINGS = `repos:
   main:
     path: .
-    test: {run: ${RUN}, one: "${RUN} --test-name-pattern={test}", report: junit.xml}
+    test: {run: ${RUN}, one: "${RUN} --test-name-pattern={test}", report: junit.xml, share: 100}
 `;
 const TEST = `import assert from "node:assert";
 import { test } from "node:test";

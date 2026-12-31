@@ -74,10 +74,8 @@ export function settle(content: string | undefined): Settled {
   const given = file.safeParse(document.toJS() ?? {}, { reportInput: true });
   if (!given.success) return { problems: given.error.issues.map((one) => sentence(one, document.toJS())) };
   const { problems, project } = delivered(given.data);
-  const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report, related, fast }) =>
-    run && one && report
-      ? [{ run, in: folder, one, report, ...(related ? { related } : {}), ...(fast ? { fast } : {}) }]
-      : [],
+  const test = (project?.test ?? []).flatMap(({ run, in: folder = ".", one, report, ...rest }) =>
+    run && one && report ? [{ run, in: folder, one, report, ...rest }] : [],
   );
   if (test.length < (project?.test?.length ?? 0)) {
     problems.push({

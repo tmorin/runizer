@@ -54,4 +54,6 @@ export const suiteGiven = suiteForm.extend({
     })
     .optional(),
   fast: oneLine.optional(),
+  /** Of the time, how much complete passes may take, in % (CG-A3): the smallest holds for all the suites. */
+  share: z.int().min(1).max(100).optional(),
 });

@@ -74,8 +74,13 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   ],
   [
     "CG-27 a key that is not used, in a suite given alone,",
-    project().replace("{run:", "{share: 5, run:"),
-    /repos\.main\.test\.share is unknown \| Allowed here: run, in, one, report, related, fast$/,
+    project().replace("{run:", "{shared: 5, run:"),
+    /repos\.main\.test\.shared is unknown \| Allowed here: run, in, one, report, related, fast, share$/,
+  ],
+  [
+    "CG-A3 a share that is not a whole number,",
+    project().replace("{run:", "{share: 1.10, run:"),
+    /repos\.main\.test\.share: .*found 1\.1/,
   ],
   [
     "FM-12 the files joined to another word",

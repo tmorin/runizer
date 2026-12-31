@@ -85,6 +85,8 @@ export interface Run extends Common, Tested {
   /** What they answered before the code, and the complete pass that they were looked for in. */
   readonly before: Run["checks"];
   readonly complete_before: Run["complete"];
+  /** The last complete pass that proved something then: one made on a code that is not there any more is kept nowhere. */
+  readonly whole_before: Run["whole"];
 }
 
 export interface Task {
@@ -107,7 +109,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     began: null,
     departure: created.tests ? PASS_BEFORE : null,
     before: {},
-    complete_before: null,
+    ...{ complete_before: null, whole_before: null },
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
@@ -314,7 +316,7 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   }
   if (line.phase === "code")
     return {
-      ...{ ...now, before: run.checks, complete_before: run.complete },
+      ...{ ...now, before: run.checks, complete_before: run.complete, whole_before: run.whole },
       ...{ branched: true, enlarged: false },
     };
   // What was seen task by task is seen again on the whole; without any code, what was seen at the start holds.
@@ -398,7 +400,7 @@ export function takenAgain(run: Run, line: LineOf<"taken-again"> & Line): Run {
 /** Another plan: the code made from the one before is undone, and nothing of it holds any more (RN-34). */
 function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
   if (run.began && !run.put_back) throw new Error("a plan is made again, and the code is still there");
-  const { began, complete_before } = run;
+  const { began, complete_before, whole_before } = run;
   const { "light-work": light, task, "read-task": _read, verification: _said, ...accepted } = run.accepted;
   const undone = [light, task, ...Object.values(run.tasks)].filter((one) => one !== undefined);
   const coded = !ofPhase(stuck.phase);
@@ -412,7 +414,7 @@ function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
     ...{ task: null, tasks: {}, read: last ? [last] : [], added: [], added_before: 0 },
     ...{ began: null, changed: null, put_back: false, before: {} },
     // The files are those of the start again: what was seen on them then holds, and is not run once more.
-    ...(began ? { complete: complete_before, partial: null } : {}),
+    ...(began ? { complete: complete_before, partial: null, whole: whole_before } : {}),
     checks: {},
   };
 }

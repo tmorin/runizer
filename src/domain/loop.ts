@@ -40,6 +40,8 @@ export interface Common {
   readonly limit: number | null;
   readonly spent: number;
   readonly priced: number;
+  /** How long the agents have worked since the last complete pass of the work before (CG-A1). */
+  readonly worked_ms: number;
   readonly launch: Launch | null;
   /** The launch that this one does once more: it gave no result, or a wrong form (CG-15). */
   readonly refused: Launch | null;
@@ -71,6 +73,7 @@ export interface Common {
 export const newly = (created: LineOf<"created">): Common => ({
   ...{ created, state: "not-started", reason: null },
   ...{ limit: created.settings.cost, spent: 0, priced: 0 },
+  worked_ms: created.tests?.worked_ms ?? 0,
   ...{ launches: 0, launch: null, refused: null, accepted: {} },
   ...{ readings: 0, earlier: {}, replaced: [], tried: null, unmet: null },
   ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null, closing: false },
@@ -108,12 +111,13 @@ export function evolveLoop<S extends Common>(state: S, line: LoopLine): S {
     case "launch-ended":
       if (!launch || !mine(line.launch) || launch.ended || launch.cut) throw impossible(state, line);
       {
-        const { cost_usd } = line.figures;
+        const { cost_usd, duration_ms } = line.figures;
+        const worked_ms = state.worked_ms + duration_ms;
         const priced = state.priced + (cost_usd === undefined ? 0 : 1);
         // To a millionth of a dollar: 0.1 and 0.7 make 0.8 (CG-75).
         const spent = Number((state.spent + (cost_usd ?? 0)).toFixed(6));
         const silences = launch.silences + (line.ended === "stopped" ? 1 : 0);
-        return { ...state, spent, priced, launch: { ...launch, silences, ended: line } };
+        return { ...state, spent, priced, worked_ms, launch: { ...launch, silences, ended: line } };
       }
     case "changed":
       if (!launch || !(launch.ended || state.closing) || !mine(line.launch) || launch.changed)

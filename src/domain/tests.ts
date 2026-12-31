@@ -19,12 +19,18 @@ export interface Tested {
   readonly known: Known | null;
   /** Newly red once, and green where the work began, or in a pass since: not looked at there again (CG-A9). */
   readonly green_before: readonly string[];
-  /** How long the last complete pass that proved something took, whatever changed since. */
-  readonly lasted_ms: number | null;
+  /** The last complete pass that proved something, whatever changed since. */
+  readonly whole: Whole | null;
   /** What each check, or each criterion of a wave, answered on the files as they are (CG-8B). */
   readonly checks: Readonly<Record<string, LineOf<"checked">["answer"]>>;
 }
 export type Known = NonNullable<LineOf<"tests-ended">["known"]>;
+/** `known`: what is not green, those repaired since left out; `at_ms`: how long the agents had worked then (CG-A1). */
+export interface Whole {
+  readonly pass: TestsEnded;
+  readonly known: Known;
+  readonly at_ms: number;
+}
 export const UNTESTED: Tested = {
   passes: 0,
   tests: null,
@@ -33,7 +39,7 @@ export const UNTESTED: Tested = {
   sample: null,
   known: null,
   green_before: [],
-  lasted_ms: null,
+  whole: null,
   checks: {},
 };
 
@@ -48,8 +54,9 @@ export function passOfBefore({ tests }: Common["created"]): TestsEnded | null {
 export function testedBefore(created: Common["created"]): Tested {
   const pass = passOfBefore(created);
   if (!pass) return UNTESTED;
-  const { known = null, duration_ms: lasted_ms, files } = pass;
-  return { ...UNTESTED, known, lasted_ms, complete: files === created.files ? pass : null };
+  const { known = null, files } = pass;
+  const whole = known && { pass, known, at_ms: 0 };
+  return { ...UNTESTED, known, whole, complete: files === created.files ? pass : null };
 }
 
 /** What is left of it after a pass: one that was repaired counts like any other from then on. */
@@ -77,11 +84,13 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
     const { red = [], green = [] } = line.before ?? {};
     const known = line.known ?? (state.known && { ...state.known, red: [...state.known.red, ...red] });
     const green_before = [...state.green_before, ...green];
-    const now = { ...state, tests: null, known, green_before };
-    if (scope === "partial") return { ...now, partial: line };
+    const seen = scope === "partial" ? { partial: line } : { complete: line, partial: null };
+    const now = { ...state, tests: null, known, green_before, ...seen };
     // One that broke at once says nothing of how long they take.
-    const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
-    return { ...now, complete: line, partial: null, lasted_ms };
+    const good = scope === "complete" && line.problem === null;
+    const last = good ? { pass: line, at_ms: state.worked_ms } : state.whole;
+    const left = stillKnown(now);
+    return { ...now, whole: last && left && { ...last, known: left } };
   }
   if (scope === "sample") {
     const tried = { ...state, tests: null, sample: { names, ended: line } };
@@ -119,18 +128,33 @@ const MINUTE = 60_000;
 export const SILENT_MS = 30 * MINUTE;
 /** One command of tests is stopped after this time (CG-AG): it would never end. One suite, or one test, takes no more than
  * a whole pass. */
-export function longest({ lasted_ms }: Pick<Tested, "lasted_ms">): number {
-  if (lasted_ms === null) return 120 * MINUTE;
+export function longest({ whole }: Pick<Tested, "whole">): number {
+  if (!whole) return 120 * MINUTE;
+  const { duration_ms: lasted_ms } = whole.pass;
   if (lasted_ms * 3 < 10 * MINUTE) return 10 * MINUTE;
   return lasted_ms * 3;
 }
 /** While a tool of an agent runs: the limit of the tests, never less than that of a silence (CG-16). */
-export function longestTool(state: Pick<Tested, "lasted_ms">): number {
+export function longestTool(state: Pick<Tested, "whole">): number {
   const tests_ms = longest(state);
   return tests_ms > SILENT_MS ? tests_ms : SILENT_MS;
 }
 export const wasStopped = (command: string, most_ms: number): string =>
   `stopped after ${(most_ms - (most_ms % MINUTE)) / MINUTE} min, as it did not end: ${command}`;
+
+/** Without `share`, in the settings: a fifth of the time at most goes to complete passes. */
+const SHARE = 20;
+/** The clock, since the last complete pass that proved something (CG-A1), has come to `most`, or before it to what the settings say, or no duration is known: all the tests are run (CG-A3). */
+export function isDue({ whole, worked_ms, created }: Common & Tested, most = CLOSING): boolean {
+  if (!whole) return true;
+  const [given = SHARE] = created.settings.test
+    .flatMap((one) => one.share ?? [])
+    .toSorted((one, other) => one - other);
+  const limit = 100 / given - 1;
+  return [limit, most].some((one) => worked_ms - whole.at_ms >= one * whole.pass.duration_ms);
+}
+/** At a closing, and for a change that reaches nobody knows where. */
+const CLOSING = 1;
 
 export type TestAction =
   | {
@@ -185,6 +209,18 @@ export function saidBy(pass: unknown, name: string, at_the_end: boolean): LineOf
   return seen && !failed.includes(name) ? "yes" : "no";
 }
 
+/** `vain`: at the end of a wave, nobody has accepted this proof (WV-90). */
+export const answeredBy = (
+  { id, test }: Check,
+  answer: LineOf<"checked">["answer"],
+  vain: boolean,
+): LineOf<"checked"> => ({
+  ...{ kind: "checked", check: id },
+  ...(vain && answer === "yes"
+    ? { answer: "cannot-tell", proof: "its test passes, but no run that promises it is done" }
+    : { answer, proof: `test: ${test}` }),
+});
+
 /** What a test answers, with the name that the runner knows. */
 export interface Check {
   readonly id: string;
@@ -194,17 +230,23 @@ export interface Check {
 export const seenByTest = (all: readonly (Named & { readonly see: See })[]): Check[] =>
   all.flatMap(({ id, see }) => ("test" in see ? [{ id, test: see.test, name: nameOf(see.test) }] : []));
 
-/** The first that nothing was said of yet is looked for in the last complete pass; without one on these files, it is run alone (RN-11). */
-export function lookUp(state: Common & Tested, all: readonly Check[]): LoopAction | TestAction | null {
+/** The first that nothing was said of yet is looked for in the last complete pass; without one on these files, it is run alone (RN-11).
+ * `isVain`: at a closing, that nothing blocks (WV-91). */
+export function lookUp(
+  state: Common & Tested,
+  all: readonly Check[],
+  isVain?: (id: string) => boolean,
+): LoopAction | TestAction | null {
   const { complete, checks, tests: now } = state;
   const next = all.find((one) => !checks[one.id]);
   if (!next) return null;
   if (complete) return { do: "look-up", check: next, tests: complete.tests };
   if (!now?.ended) return tests(state, "check", [next.name]);
   const { problem, seen } = now.ended;
+  const there = seen.includes(next.name);
+  if (isVain) return write(answeredBy(next, problem ? "cannot-tell" : there ? "yes" : "no", isVain(next.id)));
   if (problem) return write(stopped(state, "check-not-run", `${next.id}: ${problem}`));
-  const answer = seen.includes(next.name) ? "already-true" : "not-yet";
-  return write({ kind: "checked", check: next.id, answer, proof: `test: ${next.test}` });
+  return write(answeredBy(next, there ? "already-true" : "not-yet", false));
 }
 
 export interface TestsSeen {
@@ -314,6 +356,10 @@ export const someNames = (names: readonly string[]): string[] => [
   ...names.slice(0, 10).map(shortName),
   ...(names.length > 10 ? [`and ${names.length - 10} more`] : []),
 ];
+
+/** Of all of them, never of the first ones only: they are counted (CG-AB). */
+export const missedSeen = (names: readonly string[]): Pick<TestsEnded, "missed"> =>
+  names.length > 0 ? { missed: { count: names.length, names: someNames(names) } } : {};
 
 /** What a partial pass did not look for: nobody knows how these tests are, nor if they are still there. */
 export function leftSaid(

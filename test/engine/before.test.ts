@@ -45,7 +45,7 @@ test("CG-A9 a copy that cannot be made ready says why, and accuses nobody; many 
       ...(prepare && { prepare: { run: prepare, in: "." } }),
     };
     const state = {
-      ...{ what: "run", within: null, lasted_ms: 1 },
+      ...{ what: "run", within: null, whole: null },
       created: { ...created, settings, repositories: { main: { ...main, commit } } },
     };
     const known = { red: [], unstable: [] };
@@ -113,7 +113,7 @@ test("CG-A9 WV-66 a test red now was broken by this run, by one done before it, 
       repositories: { main: { ...main, commit: before } },
     };
     const state = {
-      ...{ what: "run", lasted_ms: 1, known: { red: [], unstable: [] }, green_before: [], departure: "P1" },
+      ...{ what: "run", whole: null, known: { red: [], unstable: [] }, green_before: [], departure: "P1" },
       ...{ created: first, within: { run: "r02", wave: "w", started, added: [], may_add: true, ...within } },
     };
     const suites = [pass([green], [...red])];

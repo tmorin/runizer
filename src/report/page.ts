@@ -40,7 +40,7 @@ import {
 } from "../domain/index.ts";
 import { documentsOf, warnings } from "./documents.ts";
 import { isTrue, readingsIn } from "./readings.ts";
-import { alreadySo, passesIn, searchOf, slowestSaid, timeSaid } from "./suites.ts";
+import { alreadySo, debtSaid, missedSaid, passesIn, searchOf, slowestSaid, timeSaid } from "./suites.ts";
 import { code, seconds, section, shown, told } from "./words.ts";
 
 /** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
@@ -89,6 +89,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   return [
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     "",
+    ...debtSaid(run),
     `${run.full ? "Full" : "Light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...(run.state === "given-up"
       ? [
@@ -107,7 +108,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ),
     ...section("Tests", testsRun(every, run)),
     // Those of a wave are on its own page.
-    ...(run.within ? [] : alreadySo(run)),
+    ...(run.within ? [] : [...missedSaid(lines), ...alreadySo(run)]),
     ...searchOf(run, all),
     ...section("What changed", [
       ...(work ? ["In the words of its authors:", "", ...saidBy(work), "", "Seen by the script:", ""] : []),
@@ -129,7 +130,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "An agent that gives no result, or a wrong form, is asked once more. All the tests are run at each verification. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "An agent that gives no result, or a wrong form, is asked once more. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
@@ -429,7 +430,7 @@ const saidOf = (ended: LineOf<"tests-ended">, started: LineOf<"tests-started"> |
       ? started.names
           .map((one) => `${code(one)}, ${ended.seen.includes(one) ? "" : "not "}seen to pass`)
           .join("; ")
-      : `${started?.scope === "sample" ? "one test, to try" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
+      : `${started?.scope === "sample" ? "one test, to try" : started?.scope === "partial" ? "those that the change can break" : "all the tests"}: ${ended.passed} passed, ${ended.failed} failed`;
 
 /**
  * Of all that was launched, what each task took: its author, its reader, its tests. Of a wave, what each run took: the

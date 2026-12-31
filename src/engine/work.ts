@@ -31,6 +31,7 @@ import {
   ABSENT,
   type Action,
   type Activity,
+  answeredBy,
   answersIn,
   beforeCode,
   COMMIT_REFUSED,
@@ -61,16 +62,20 @@ import {
   LEARNING,
   type Line,
   type LineContent,
+  type LineOf,
   LOCAL,
   lastSeen,
   linesOf,
   longest,
   longestTool,
   mayChange,
+  missedBy,
+  missedSeen,
   modelFor,
   moving,
   namesTaken,
   newlyRed,
+  newNames,
   type Part,
   passOf,
   pausedBy,
@@ -146,6 +151,7 @@ import {
   noLonger,
   pause,
   pausedAway,
+  sayGoneAtClosing,
   setUpChanged,
   setUpOf,
   tell,
@@ -172,7 +178,7 @@ import {
 import { givenTo, shelfOf } from "./knowledge.ts";
 import { besideOld, doLearn, learnInputs, touchable, worldOf } from "./learn.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
-import { namesKnown, runTouched } from "./partial.ts";
+import { lastsAsLong, namesKnown, runTouched, touchedBy } from "./partial.ts";
 
 /**
  * After a stop (spec-07, section 4): a commit is looked for in git; after a cut, the files go back to the last state
@@ -356,13 +362,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "look-up": {
       const { check, tests } = action;
       const answer = saidBy(begun.journal.raw(tests), check.name, state.state === "closing");
-      const vain = answer === "yes" && state.what === "wave" && isInVain(state, results, check.id);
-      begun.journal.add({
-        ...{ kind: "checked", check: check.id },
-        ...(vain
-          ? { answer: "cannot-tell", proof: "its test passes, but no run that promises it is done" }
-          : { answer, proof: `test: ${check.test}` }),
-      });
+      const vain = state.what === "wave" && isInVain(state, results, check.id);
+      begun.journal.add(answeredBy(check, answer, vain));
       return;
     }
     case "branch":
@@ -414,9 +415,12 @@ export async function doTests(
   begun: Begun,
   state: State,
   results: Results,
-  { tests, scope, names }: Of<"test">,
+  { tests, scope: asked_scope, names }: Of<"test">,
 ) {
   const { top, journal } = begun;
+  const by_name = asked_scope === "partial" ? await touchedBy(begun, asRun(state), results, names) : null;
+  const partial = by_name && !lastsAsLong(asRun(state), by_name) ? by_name : null;
+  const scope = by_name && !partial ? "complete" : asked_scope;
   // As they are now: a cut goes back there, and what the tests write is seen from there.
   const before = await takePoint(top, state.what === "run" ? state.changed?.after : null);
   journal.add({ kind: "tests-started", tests, scope, names: [...names], restore: before });
@@ -426,7 +430,7 @@ export async function doTests(
   const most_ms = longest(state);
   let absent: string | null = null;
   const mark = launchMark(top, begun.held.wave, tests);
-  const touched = scope === "partial" ? await runTouched(begun, asRun(state), results, names, mark) : null;
+  const touched = partial && (await runTouched(begun, asRun(state), partial, mark));
   ran.push(...(touched?.ran ?? []));
   for (const [index, suite] of touched ? [] : state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
@@ -479,12 +483,18 @@ export async function doTests(
     red: [...state.known.red, ...(before_too?.before.red ?? [])],
   };
   const newly = of_change && known ? newlyRed(seen.failed, known) : null;
+  const said: LineOf<"tests-ended">["before"] = before_too?.before;
+  const missed =
+    scope === "complete"
+      ? missedBy(state, known ? newNames(seen.failed, known) : [], said?.earlier ?? [])
+      : [];
   const problem =
     (whys[at] ?? newly?.why ?? touched?.why)?.slice(0, LONGEST_WORDS) ??
     absent ??
     tooMany(list) ??
     rewrites(state, put_back);
   const last = (suites[at] ?? (newly ? bad : undefined))?.words;
+  if (state.what === "wave" && scope === "complete") sayGoneAtClosing(journal, state, tests);
   journal.leaveWords([last, before_too?.words].filter(Boolean).join("\n"));
   journal.add({
     ...{
@@ -497,6 +507,7 @@ export async function doTests(
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(newly ? { newly: newly.newly } : {}),
+    ...missedSeen(missed),
     ...(before_too ? { before: before_too.before } : {}),
     ...(left.length > 0 ? { left: someNames(left) } : {}),
     ...(unnamed.length > 0 ? { unnamed: someNames(unnamed) } : {}),

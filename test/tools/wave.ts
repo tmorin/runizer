@@ -122,9 +122,13 @@ export const blames = (run: string, ...breaks: string[]): Answer => ({
   },
 });
 /** The run added repairs what r01 made, so that this test passes again. */
-export const repairs = (files: Readonly<Record<string, string>>, test = testOf("one")): Answer[] => {
+export const repairs = (
+  files: Readonly<Record<string, string>>,
+  test = testOf("one"),
+  from = "r01/K1",
+): Answer[] => {
   const [, ...others] = inFull("one", []);
-  const check = { ...K, from: ["r01/K1"], see: { test } };
+  const check = { ...K, from: [from], see: { test } };
   const fields = { run_form: "full", not_light: "a contract changes", files: [] };
   return [
     { result: needs({ statements: [check], fields }) },

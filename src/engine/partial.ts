@@ -61,6 +61,54 @@ async function textsOf(top: string, { began, changed }: Run) {
   );
 }
 
+type Touched = Awaited<ReturnType<typeof touchedBy>>;
+/** What a partial pass will look for by name, and how long the work of the run, and the tests tried first, lasted. */
+export async function touchedBy(
+  { top, journal }: { readonly top: string; readonly journal: Read },
+  run: Run,
+  results: Results,
+  checks: readonly string[],
+) {
+  const whole = lastWhole(journal, run);
+  if (!whole) throw new Error("the tests that a change can break, and no pass of all of them");
+  const { samples, failed, slowest } = whole;
+  const names = touchedTests({
+    checks,
+    failed,
+    // The project says it better, if it does for all its suites.
+    planned: run.created.settings.test.every((one) => one.related)
+      ? []
+      : (workOf(results)?.fields.partial ?? []).map(nameOf),
+    changed: await textsOf(top, run),
+    names: whole.names,
+    slowest,
+  });
+  const work_ms = linesOf(journal.read().lines, run).reduce(
+    (sum, one) => sum + (one.kind === "launch-ended" ? one.figures.duration_ms : 0),
+    0,
+  );
+  const tried_ms = slowest
+    .filter((one) => run.sample?.names.includes(one.name))
+    .reduce((sum, one) => sum + one.duration_ms, 0);
+  return { names, samples, work_ms, tried_ms };
+}
+
+/**
+ * One by one, the tests would last as long as all of them, that prove more (CG-A3): with what a command takes to start, as
+ * the try of the way to run one test showed. How long `related` lasts, nobody knows before it.
+ */
+export function lastsAsLong({ whole, sample, created }: Run, { names, work_ms, tried_ms }: Touched): boolean {
+  const { test } = created.settings;
+  if (!whole || !sample || test.some((one) => one.related)) return false;
+  // The try has looked for a name that does not exist too, in each suite.
+  const commands = sample.names.filter(Boolean).length + test.length;
+  const start_ms = Math.max(0, sample.ended.duration_ms - tried_ms) / commands;
+  let all_ms = 0;
+  for (const { lasts_ms, speakable, always } of names)
+    if (always || (speakable && all_ms + lasts_ms <= work_ms)) all_ms += start_ms * test.length + lasts_ms;
+  return all_ms >= whole.pass.duration_ms;
+}
+
 type Part = TestsSeen & { readonly why: string | null };
 /** What the commands of one suite showed: a name that several of them ran is red once. */
 function joined(whole: Part | null, alone: readonly Part[]): Part {
@@ -80,31 +128,14 @@ function joined(whole: Part | null, alone: readonly Part[]): Part {
  * work of the run, the slowest are left, but those of its checks. `samples`: a test of each suite that was green before.
  */
 export async function runTouched(
-  { top, journal }: { readonly top: string; readonly journal: Read },
+  { top }: { readonly top: string },
   run: Run,
-  results: Results,
-  checks: readonly string[],
+  { names, samples, work_ms }: Touched,
   mark: string,
 ) {
-  const whole = lastWhole(journal, run);
-  if (!whole) throw new Error("the tests that a change can break, and no pass of all of them");
-  const { samples, failed, slowest } = whole;
   const suites = run.created.settings.test;
   const most_ms = longest(run);
   const paths = run.changed?.files.map((one) => one.path) ?? [];
-  const names = touchedTests({
-    checks,
-    failed,
-    // The project says it better, if it does for all its suites.
-    planned: suites.every((one) => one.related) ? [] : (workOf(results)?.fields.partial ?? []).map(nameOf),
-    changed: await textsOf(top, run),
-    names: whole.names,
-    slowest,
-  });
-  const work_ms = linesOf(journal.read().lines, run).reduce(
-    (sum, one) => sum + (one.kind === "launch-ended" ? one.figures.duration_ms : 0),
-    0,
-  );
   const elapsed = stopwatch();
   const wholes: (Part | null)[] = [];
   for (const suite of suites) {

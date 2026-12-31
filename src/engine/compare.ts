@@ -7,6 +7,7 @@ import {
   type Ask,
   beforeCode,
   endedWell,
+  failedIn,
   filesSaid,
   type Given,
   type Held,
@@ -31,6 +32,7 @@ import {
   TEST_ITEM,
   TRIES_IN,
   touchedIn,
+  type Wave,
 } from "../domain/index.ts";
 import { allIn, imprint, isFolder, isLink, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
@@ -556,13 +558,44 @@ export function noLonger(journal: Pick<Journal, "raw">, run: Run): string[] {
   const { departure, complete, within } = run;
   const last = lastSeen(run);
   if (!departure || !last) return [];
-  const raw = journal.raw(last.tests);
+  return goneFrom(
+    journal,
+    { departure, last: last.tests, complete: complete !== null },
+    within?.before ?? [],
+  );
+}
+/** The same of a complete pass of a closing, that no reader judges: said before the pass ends, and so before it becomes
+ * the one that the next is compared with. What is red is said elsewhere. */
+export function sayGoneAtClosing(journal: Journal, { whole, runs }: Wave, last: string): void {
+  if (!whole) return;
+  const { failed } = failedIn(journal.raw(last));
+  const gone = goneFrom(journal, { departure: whole.pass.tests, last, complete: true }, runs);
+  sayGone(
+    journal,
+    gone.filter((name) => !failed.includes(name)),
+    "at the closing: ",
+  );
+}
+export function sayGone(journal: Journal, gone: readonly string[], who: string): void {
+  if (gone.length === 0) return;
+  const text = `${who}Tests that passed before the change, and that no pass shows now (${gone.length}): ${gone.slice(0, 10).join(", ")}${gone.length > 10 ? "…" : ""}`;
+  // Said already, if a stop came between this line and the next one.
+  if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
+    journal.add({ kind: "noted", what: "tests-gone", text });
+}
+
+function goneFrom(
+  journal: Pick<Journal, "raw">,
+  { departure, last, complete }: { departure: string; last: string; complete: boolean },
+  runs: readonly Run[],
+): string[] {
+  const raw = journal.raw(last);
   const now = new Set(passedIn(raw));
   const skipped = new Set(skippedIn(raw));
   // Of a partial pass, those that it looked for: of the others, it says nothing.
   const asked = complete ? null : new Set(touchedIn(raw).asked);
   // A test that a run done since has added is only in its partial pass.
-  const since = (within?.before ?? []).flatMap(({ state, partial }) =>
+  const since = runs.flatMap(({ state, partial }) =>
     state === "done" && partial && numberOf(partial.tests) > numberOf(departure) ? [partial.tests] : [],
   );
   return [...new Set([departure, ...since].flatMap((pass) => passedIn(journal.raw(pass))))]

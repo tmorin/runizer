@@ -32,6 +32,7 @@ import {
   stillKnown,
   type Tested,
   testedBefore,
+  type Whole,
 } from "../tests.ts";
 
 export interface Wave extends Common, Tested {
@@ -248,17 +249,41 @@ const lastDone = ({ runs, closed_after }: Wave) =>
 /** What the last pass showed on the files as the wave left them. */
 export const passOf = (wave: Wave) => (lastDone(wave) ?? wave).complete;
 
-/** Whose pass is that of the files that stay (FM-55): a run not given up, a wave that closes; nothing if they are as at the start. */
-export function keptIn(state: State): Tested | null {
-  const seen = (one: State) => (one.complete && one.complete.problem === null ? one : null);
-  if (state.what === "run") return isOver(state) && state.state !== "done" ? null : seen(state);
+/** The last complete pass that proved something, and that the wave keeps (CG-A1): nothing is left of what a run given up tested. */
+const wholeOf = (wave: Wave) =>
+  (["closing", "closed"].includes(wave.state) ? wave : (lastDone(wave) ?? wave)).whole;
+/** That of the files that stay (FM-55), or of the run under way. */
+export function keptIn(state: State): Whole | null {
+  if (state.what === "run")
+    return state.state === "given-up" && state.began ? state.whole_before : state.whole;
   const last = state.runs.at(-1);
-  return (
-    (["closing", "closed"].includes(state.state) ? seen(state) : null) ??
-    (last && !isOver(last) ? seen(last) : null) ??
-    lastDone(state) ??
-    null
+  return last && !isOver(last) ? last.whole : wholeOf(state);
+}
+
+/** A complete pass is owed on what the work leaves, and the last one that it keeps (S-49). */
+export function owed(state: State): Whole | null {
+  const closes = ["closing", "closed"].includes(state.state);
+  const done = state.what === "run" ? state.state === "done" : state.runs.some((one) => one.state === "done");
+  const all = state.what === "run" || closes ? state.complete : passOf(state);
+  return done && !all ? keptIn(state) : null;
+}
+
+const numberOf = (pass: string): number => Number(pass.slice(1));
+/** Of those newly red in a complete pass, or broken by a run done before, those that the partial ones since the last had let pass
+ * (CG-AB). */
+export function missedBy(
+  state: State,
+  newly: readonly string[],
+  earlier: readonly string[],
+): readonly string[] {
+  const { whole } = state;
+  const done = state.what === "wave" ? state.runs : (state.within?.before ?? []);
+  const some = done.some(
+    ({ state: how, partial }) =>
+      how === "done" && partial && whole && numberOf(partial.tests) > numberOf(whole.pass.tests),
   );
+  if (!some) return [];
+  return state.what === "wave" ? newly : earlier;
 }
 
 /** Nobody has tested the files as the work found them: what is red there now may have been so (CG-A9). */
@@ -291,8 +316,8 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
 }
 /** What a run finds of its wave when it begins, or goes on (WV-42). */
 function foundBy(wave: Wave, run: string) {
-  const { created, accepted, replaced, added, runs, launches, questions, passes, sample, lasted_ms } = wave;
-  const { limit, spent, priced, waiting } = wave;
+  const { created, accepted, replaced, added, runs, launches, questions, passes, sample } = wave;
+  const { limit, spent, priced, worked_ms, waiting } = wave;
   const last_pass = passOf(wave);
   // After a partial pass, the last complete one is still what the next is compared with (RN-51).
   const done = runs.findLast((one) => one.state === "done");
@@ -304,7 +329,8 @@ function foundBy(wave: Wave, run: string) {
       ...{ accepted, replaced, added, before: runs },
       may_add: added.length < MOST_ADDED && added.every(({ id }) => id !== run && isDone(id)),
     },
-    ...{ limit, spent, priced, launches, questions, passes, sample, lasted_ms },
+    ...{ limit, spent, priced, worked_ms, launches, questions, passes, sample },
+    whole: wholeOf(wave),
     // Red at a closing, or since, in a copy, it says nothing of a check.
     complete: last_pass?.problem === null && !waiting ? last_pass : null,
     known: stillKnown(lastDone(wave) ?? wave),
@@ -332,7 +358,7 @@ function goesOnAgain(wave: Wave, line: LineOf<"taken-again"> & Line): Wave {
   const { main } = created.repositories;
   const found = foundBy({ ...wave, waiting: null }, line.run);
   const run: Run = {
-    ...{ ...waiting.run, ...found, complete_before: found.complete },
+    ...{ ...waiting.run, ...found, complete_before: found.complete, whole_before: found.whole },
     created: { ...created, repositories: { main: { ...main, commit: line.commit } } },
   };
   return { ...wave, waiting: null, runs: [...runs, takenAgain(run, line)] };
@@ -350,8 +376,8 @@ function noMoreWaiting(wave: Wave): readonly Run[] {
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
 function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
-  const { launches, questions, passes, lasted_ms, limit, spent, priced } = run;
-  const counted = { launches, questions, passes, lasted_ms, limit, spent, priced };
+  const { launches, questions, passes, limit, spent, priced, worked_ms } = run;
+  const counted = { launches, questions, passes, limit, spent, priced, worked_ms };
   return { ...wave, ...counted, runs: [...wave.runs.slice(0, -1), run] };
 }
 
@@ -468,7 +494,7 @@ function further(wave: Wave, line: LineOf<"state">): Wave {
     waiting: null,
     runs: noMoreWaiting(wave),
     known,
-    complete: untested ? null : passOf(wave),
+    ...{ complete: untested ? null : passOf(wave), whole: wholeOf(wave) },
   };
 }
 

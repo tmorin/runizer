@@ -189,7 +189,7 @@ To close the wave, the human types `runizer close` (WV-13).
 
 In this order:
 
-1. **S** takes in the origin (WV-47), then runs the tests, partial or complete (CG-A3), in each repository declared, once the wave has changed one of them.
+1. **S** takes in the origin (WV-47), then runs the tests, all of them or that of each criterion alone (CG-A3), in each repository declared, once the wave has changed one of them.
 2. **S** runs the observation of each criterion that is a command. **A** answers the others by reading the result, **V** checks these answers.
 3. **S** computes the result: `reached` if every criterion is true, `not-reached` if none is true or none exists, `partly` otherwise. "Not observed" counts as not true. For a criterion that is false, or a test newly red (CG-A9), the validator of point 2 names the finished run at fault, the one that declared the criterion or, for a test, from the commits, or says that none is. If a run can still be added for it (WV-66), the wave goes back to the supervision here.
 4. **A** rationalises knowledge as a whole, then adds the decisions and rules proposed by the runs. **V** checks (specification of knowledge).

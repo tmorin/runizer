@@ -51,7 +51,7 @@ export const work = (fields: object = {}) => ({
   ...result,
   fields: {
     ...{ did: "The total is rounded", design: "One rounding, at the end.", subject: "fix: round the total" },
-    ...{ files_added: [], ...fields },
+    ...{ files_added: [], partial: [], effect: "known", ...fields },
   },
 });
 

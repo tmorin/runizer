@@ -80,6 +80,7 @@ import {
   nameNow,
   noLonger,
   pausedAway,
+  sayGone,
   setUpChanged,
   setUpOf,
   wordsOfCommit,
@@ -248,14 +249,7 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
     .filter((path) => !said.includes(path) && !ours.includes(path));
   if (more.length > 0)
     journal.add({ kind: "foreign-change", files: more.slice(0, 10), put_back: false, saved: null });
-  const gone = noLonger(journal, run);
-  if (gone.length > 0) {
-    const who = run.within ? `${run.within.run}: ` : "";
-    const text = `${who}Tests that passed before the change, and that no pass shows now (${gone.length}): ${gone.slice(0, 10).join(", ")}${gone.length > 10 ? "…" : ""}`;
-    // Said already, if a stop came between this line and the next one.
-    if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
-      journal.add({ kind: "noted", what: "tests-gone", text });
-  }
+  sayGone(journal, noLonger(journal, run), run.within ? `${run.within.run}: ` : "");
   // A run of a wave has it said by its wave.
   if (!run.within) await sayLast(begun, run);
   journal.add(line);

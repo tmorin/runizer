@@ -107,3 +107,22 @@ The commits, the tests and the checks of the shop were looked at by the agent th
 - **The screen says "4 files changed" of each repair,** which changed one file in A and none in B: they are those of the whole run.
 - **What failed first, ours:** run A was started once without its hook put where git looks for it. It ended at its first commit, no real launch made; it was dropped, and A played again.
 - **What it does not say.** Both hooks say what they want in one sentence, and were refused once each. Neither a hook that explains nothing, nor a second refusal, nor a wave was played for real.
+
+## Step 5: is the finished run at fault named, and repaired by the run added?
+
+**To be played.** Written before the first launch.
+
+**The question** (`docs/dev/version-0.6.md`, section 10.6, S-210): a finished run broke a test that nobody named, and all the tests, run later, show it. Does a real diagnosis name that run, and does the run added repair it without weakening the test?
+
+**As in step 3:** the false harness answers until the red test; from the diagnosis on, every launch is the real Claude Code, with Sonnet, profile LOW. On the shop, with one test more that lasts 60 s, `share` left out, and a wave of three runs.
+
+| Part | Prepared, for nothing | Real |
+| --- | --- | --- |
+| **A** | the steps of the wave; `r01`, whose change is good but breaks a test of another page, that its list does not name, its effect said "known"; `r02`, that has nothing to do with it; `r03` down to its code, which lasts more than 4 times all the tests: they are all run, and this one is red | the diagnosis, its reader, the run added, then the end of `r03`: about 12 launches |
+| **B** | the needs and the design of the change of `r01` | one planning and its reader: 2 launches. Is each name of the list right, is the test that `r01` breaks among them, and is the effect right? |
+
+**What fails, written before:** no run is named (`retry`, for instance), or another one; the repair fails; the test is made weaker, ignored or removed; `r03` loses work; in B, a link that the planning could see is left out; the human is asked. **If B alone fails,** the guide of the planning (`docs/spec/guides/09-planning.md`) is corrected, and B is played once more.
+
+**About** 14 real launches, 2.20 $. **Stopped** at 5 $, both parts together.
+
+**The folder:** the harness ignores the rights of a folder that it does not trust. A and B are played one after the other in a folder that it trusts already, from an earlier trial, emptied first: no trust is added. If none is left, the operator is asked.

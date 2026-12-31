@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 22;
+export const JOURNAL_FORM = 23;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -35,6 +35,8 @@ const suite = z.strictObject({
   ...{ run: command, in: z.string(), one: command, report: z.string() },
   /** The tests that these files concern, and some that are quick (CG-A5). */
   ...{ related: command.optional(), fast: command.optional() },
+  /** Of the time, how much complete passes may take, in % (CG-A3). */
+  share: z.int().min(1).max(100).optional(),
 });
 export type Suite = z.infer<typeof suite>;
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
@@ -345,6 +347,8 @@ const contents = [
       .optional(),
     /** Of a later one: the first of those newly red, then how many more (CG-A9). */
     newly: z.array(z.string()).optional(),
+    /** Of a complete one: those that the partial passes since the last one had let pass, by their first names (CG-AB). */
+    missed: z.strictObject({ count: z.int().min(1), names: z.array(z.string()) }).optional(),
     /** Of a later one: those that were red, and pass. */
     fixed: z.array(z.string()).optional(),
     /** Of a partial one: the first of those that it left to the next complete pass, then how many more (CG-A6). */

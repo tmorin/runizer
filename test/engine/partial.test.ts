@@ -34,6 +34,9 @@ async function passed(
     partial = [],
     worked_ms = 60_000,
     red = [],
+    lasted_ms = 1,
+    sample = null,
+    closing = false,
   }: {
     readonly before: string;
     readonly after: string;
@@ -42,6 +45,10 @@ async function passed(
     readonly partial?: readonly string[];
     readonly worked_ms?: number;
     readonly red?: readonly string[];
+    readonly lasted_ms?: number;
+    readonly sample?: object | null;
+    /** All the tests, at the closing of a wave whose only run had a partial pass. */
+    readonly closing?: boolean;
   },
 ) {
   const project = new Project(t);
@@ -58,37 +65,56 @@ async function passed(
   const names = before.split("\n").filter(Boolean);
   const at = { commit: project.git("rev-parse", "HEAD"), origin: project.git("branch", "--show-current") };
   const first = {
-    ...{ ...created, settings: { ...created.settings, test: suites.map((one) => ({ ...SUITE, ...one })) } },
+    ...{ ...created, what: closing ? ("wave" as const) : created.what },
+    ...{ settings: { ...created.settings, test: suites.map((one) => ({ ...SUITE, ...one })) } },
     repositories: { main: { ...main, ...at } },
     tests: {
-      ...{ files: created.files, duration_ms: 1, passed: names.length - red.length, failed: red.length },
+      ...{
+        files: created.files,
+        duration_ms: lasted_ms,
+        passed: names.length - red.length,
+        failed: red.length,
+      },
       ...{ samples: ["sample"], known: { red: [], unstable: [] }, worked_ms: 0 },
     },
   };
   const journal = new Journal(top, "w", () => "2026-12-31T10:00:00.000Z");
   journal.add(first);
   const ended = exampleOf("launch-ended");
+  journal.add(exampleOf("state"));
+  journal.add(exampleOf("launch-started"));
   journal.add({ ...ended, figures: { ...ended.figures, duration_ms: worked_ms } });
+  journal.add({ ...exampleOf("changed"), count: 0, files: [] });
+  journal.add({ ...exampleOf("judged"), passed: true });
+  journal.add(exampleOf("accepted"));
   journal.keepRaw("P0", { passed: names.filter((one) => !red.includes(one)), failed: red });
   const state = {
     ...stateAfter(journal.read().lines.slice(0, 1)),
     // The files where it began were tested: no copy is made.
-    complete: null,
+    ...{ complete: null, sample },
     ...{ began: { restore }, changed: { files: await between(top, restore, now), after: now } },
   } as Run;
+  if (closing) {
+    const run = { ...state, what: "run", state: "done", partial: { tests: "P1" } };
+    Object.assign(state, { state: "closing", runs: [run], launch: null });
+    journal.keepRaw("P1", { passed: ["added"], failed: [] });
+  }
   const begun = { top, journal, held: { wave: "w" } } as unknown as Begun;
   const work = { statements: {}, fields: { design: "x", subject: "x", did: "x", files_added: [], partial } };
   await doTests(begun, state, { work } as never, {
     do: "test",
-    tests: "P1",
-    scope: "partial",
-    names: ["check"],
+    ...(closing
+      ? { tests: "P2", scope: "complete", names: [] }
+      : { tests: "P1", scope: "partial", names: ["check"] }),
   });
+  const noted = journal.read().lines.flatMap((one) => (one.kind === "noted" ? [one.text] : []));
+  const started = journal.read().lines.findLast((one) => one.kind === "tests-started");
   const line = journal.read().lines.findLast((one) => one.kind === "tests-ended");
   assert.ok(line);
   const asked = join(top, ".git/asked");
   return {
-    ...{ line, gone: noLonger(journal, { ...state, partial: line }) },
+    scope: started?.scope,
+    ...{ line, noted, gone: noLonger(journal, { ...state, [started?.scope ?? ""]: line }) },
     asked: existsSync(asked) ? readFileSync(asked, "utf8").trimEnd().split("\n") : [],
   };
 }
@@ -103,6 +129,18 @@ test("RN-51 CG-AD after a partial pass, a test removed, renamed or skipped is na
   assert.deepEqual(gone.toSorted(), ["aside (skipped)", "changed", "old-name", "removed"]);
   assert.deepEqual([line.seen, line.newly, line.samples], [["check"], ["changed"], undefined]);
   assert.match(line.problem ?? "", /tests are red: changed/);
+});
+
+test("RN-51 CG-AB all the tests at a closing say which are gone since the last such pass, and count all that the partial ones missed", async (t) => {
+  const broken = Array.from({ length: 15 }, (_, index) => `t${index}`);
+  const { line, noted } = await passed(t, {
+    ...{ closing: true, before: `sample\nremoved\naside\n${broken.join("\n")}\n` },
+    after: `sample\naside skipped\n${broken.map((one) => `${one} red`).join("\n")}\n`,
+  });
+  assert.deepEqual(noted, [
+    "at the closing: Tests that passed before the change, and that no pass shows now (3): removed, aside (skipped), added",
+  ]);
+  assert.deepEqual(line.missed, { count: 15, names: [...broken.slice(0, 10), "and 5 more"] });
 });
 
 test("CG-A6 a pass longer than the work of the run leaves the others to the next complete one, and names them, but never its checks", async (t) => {
@@ -133,6 +171,17 @@ test("CG-A5 `related` receives the files changed, from its folder, and is run wh
   assert.match(broken.line.problem ?? "", /ends with 1, and no red test says why/);
   const silent = await passed(t, { ...given, suite: { related: "true {files}" } });
   assert.match(silent.line.problem ?? "", /wrote no report/);
+});
+
+test("CG-A3 tests run one by one that would last as long as all of them are replaced by all of them, but `related` is not foretold", async (t) => {
+  // One name and one that does not exist: 10 ms for each command.
+  const sample = { names: ["sample"], ended: { duration_ms: 20 } };
+  const given = { before: "sample\nplanned\n", after: "sample\nplanned\ncheck\n", sample };
+  const scope = async (lasted_ms: number, suite = {}) =>
+    (await passed(t, { ...given, suite, lasted_ms, partial: ["planned"] })).scope;
+  // `check`, `planned`, and `sample`, that the file changed holds.
+  assert.deepEqual([await scope(30), await scope(31)], ["complete", "partial"]);
+  assert.equal(await scope(30, { related: "sh run.sh sample # {files}" }), "partial");
 });
 
 test("CG-A9 a red test of a second suite is seen, though the first one has a green test of the same name", async (t) => {

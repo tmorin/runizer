@@ -7,7 +7,7 @@ import { LEARNING, type LineContent, type LineOf } from "../line.ts";
 import { afterLaunch, launch, write } from "../loop.ts";
 import type { Action } from "../run/decide.ts";
 import type { Statement, Statements } from "../statements.ts";
-import { lookUp, seenByTest, tests } from "../tests.ts";
+import { isDue, lookUp, seenByTest, tests } from "../tests.ts";
 import { isInVain, repairs, toRepair } from "./added.ts";
 import type { Results } from "./judge.ts";
 import { awaited, moves, type State, type Wave } from "./state.ts";
@@ -52,13 +52,14 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
   if (!wave.runs_over) return not_observed("the wave stopped before the end of its runs");
   if (wave.unseen !== null) return not_observed(wave.unseen);
   const by_test = seenByTest(C);
-  if (!wave.complete)
+  if (!wave.complete && isDue(wave))
     return tests(
       wave,
       "complete",
       by_test.map((one) => one.name),
     );
-  const test = lookUp(wave, by_test);
+  // Without all of them, each is run by its name, and the pass is owed (S-49).
+  const test = lookUp(wave, by_test, (id) => isInVain(wave, results, id));
   if (test) return test;
   if (!wave.runs.some((one) => one.state === "done"))
     return not_observed("no run is done, and nothing has changed since the start");

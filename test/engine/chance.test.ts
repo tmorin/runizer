@@ -8,10 +8,13 @@ import {
   judge,
   type Line,
   type LineOf,
+  missedBy,
+  missedSeen,
   resultsOf,
   type State,
   stateAfter,
 } from "../../src/domain/index.ts";
+import { everyPage } from "../../src/engine/end.ts";
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { afterHook, lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
@@ -263,26 +266,19 @@ const gist = (lines: readonly Line[]) => ({
   ),
 });
 
+/** All goes well. */
+const NEVER = {
+  ...{ form: 0, reader: 0, red: 0, earlier: 0, unfit: 0, check: 0, back: 0, harness: 0, files: 0, hook: 0 },
+};
+
 test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same end", () => {
-  const right = {
-    form: 0,
-    reader: 0,
-    red: 0,
-    earlier: 0,
-    unfit: 0,
-    check: 0,
-    back: 0,
-    harness: 0,
-    files: 0,
-    hook: 0,
-  };
   for (const [what, full, late = false] of [
     ["run", true],
     ["run", false],
     ["wave", false],
     ["wave", false, true],
   ] as const) {
-    const game = { full, late, wrong: right };
+    const game = { full, late, wrong: NEVER };
     const never = () => 0.99;
     const whole: Line[] = [];
     play(what, game, never, whole);
@@ -337,3 +333,86 @@ for (const [what, games] of [
     // WV-66: runs that waited, and what may come of it.
     assert.deepEqual([...saw].sort(), what === "run" ? [] : ["fits", "left red", "unfit"]);
   });
+
+/**
+ * Runs that break tests, in files that they say to know, and passes that see some of them. What is broken here is known
+ * by the game alone; at the end, a person must be told of all of it.
+ */
+function errorsGame(chance: () => number) {
+  const often = [0.1, 0.5, 1][Math.floor(chance() * 3)] ?? 1;
+  /** Each test broken, by the run that did it; those of the run that waits are away with its work. */
+  const broken = new Map<string, string>();
+  /** Those that a pass has shown red: nobody repairs what nobody has seen. */
+  const shown = new Set<string>();
+  const longest_ms = chance() * 20_000;
+  let away: [string, string][] = [];
+  let count = 0;
+  const base = worldOf({ full: false, wrong: NEVER }, chance);
+  const world: World = (action, now, lines) => {
+    const run = now.what === "run" ? (now.within?.run ?? "") : "";
+    const drop = (which: (by: string, name: string) => boolean) => {
+      const gone = [...broken].filter(([name, by]) => which(by, name));
+      for (const [name] of gone) broken.delete(name);
+      return gone;
+    };
+    if (action.do === "put-back") drop((by) => by === run);
+    if (action.do === "set-aside") away = drop((by) => by === run);
+    if (action.do === "take-again") for (const [name, by] of away) broken.set(name, by);
+    const said = base(action, now, lines);
+    if (action.do === "launch") {
+      if (["task", "light-work"].includes(action.activity)) {
+        // One that is added repairs what the others broke; a repair, what was seen of its own.
+        drop((by, name) => shown.has(name) && run.startsWith("fix") === (by !== run));
+        count += 1;
+        if (chance() < often) broken.set(`t${count}`, run);
+      }
+      const duration_ms = Math.floor(chance() * longest_ms);
+      return said.map((one) =>
+        one.kind === "launch-ended" ? { ...one, figures: { ...one.figures, duration_ms } } : one,
+      );
+    }
+    if (action.do !== "test" || !["complete", "partial"].includes(action.scope)) return said;
+    const { scope } = action;
+    const known = now.known ?? { red: [], unstable: [] };
+    const red = [...broken].filter(
+      ([name]) => !known.red.includes(name) && (scope === "complete" || chance() < 0.3),
+    );
+    for (const [name] of red) shown.add(name);
+    const names = (which: typeof red) => which.map(([name]) => name);
+    const earlier = now.what === "run" ? names(red.filter(([, by]) => by !== run)) : [];
+    const joined = now.what === "run" && now.within?.may_add ? [] : earlier;
+    const newly = names(red).filter((name) => !joined.includes(name));
+    const missed = scope === "complete" ? missedBy(now, newly, earlier) : [];
+    const more = {
+      ...(newly.length > 0 ? { newly, problem: `tests are red: ${newly.join(", ")}` } : { problem: null }),
+      ...(earlier.length > 0 ? { before: { red: joined, green: [], earlier } } : {}),
+      ...missedSeen(missed),
+    };
+    return said.map((one) => (one.kind === "tests-ended" ? { ...one, ...more } : one));
+  };
+  return { world, broken };
+}
+
+test("CG-A3 CG-AB S-49 with partial passes, no error stays without a run, a need or a line of the page, whatever chance plays", () => {
+  const saw = new Set<string>();
+  const example = exampleOf("created");
+  const test = example.settings.test.map(({ share: _, ...one }) => one);
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const { world, broken } = errorsGame(chances(seed));
+    const settings = { ...example.settings, test };
+    const lines = [lineAt(1, { ...example, what: "wave", settings })];
+    const state = playIn(lines, world, 130);
+    const page = everyPage(lines, state, resultsOf).get("wave.md") ?? "";
+    const owes = /A complete pass of the tests is owed/.test(page);
+    for (const name of broken.keys())
+      assert.ok(owes || new RegExp(`\\b${name}\\b`).test(page), `seed ${seed}: ${name} is told nowhere`);
+    if (owes) saw.add("owed");
+    if (broken.size === 0) saw.add("none left");
+    for (const one of lines) {
+      if (one.kind === "tests-started" && one.scope === "partial") saw.add("partial");
+      if (one.kind === "tests-ended" && one.missed) saw.add("missed");
+      if (one.kind === "statement-written" && one.statement.type === "r") saw.add("run added");
+    }
+  }
+  assert.deepEqual([...saw].sort(), ["missed", "none left", "owed", "partial", "run added"]);
+});

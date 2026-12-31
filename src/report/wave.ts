@@ -40,7 +40,7 @@ import {
   unproven,
 } from "./page.ts";
 import { readingsIn } from "./readings.ts";
-import { alreadySo, searchOf, slowestSaid, timeSaid } from "./suites.ts";
+import { alreadySo, debtSaid, missedSaid, searchOf, slowestSaid, timeSaid } from "./suites.ts";
 import { code, section, told } from "./words.ts";
 
 /** A run that has begun, with what its agents returned. */
@@ -98,6 +98,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
   return [
     `# ${told(created.title)}`,
     `**${end}** ${told(why)}`.trim(),
+    ...debtSaid(wave).flatMap((one) => (one ? ["", one] : [])),
     ...(X.length > 0
       ? [
           "",
@@ -163,6 +164,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ]),
     ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),
+    ...missedSaid(lines),
     ...alreadySo(wave, leftRed(wave)),
     ...section("Red before the work, and repaired", repaired(wave)),
     ...searchOf(wave, all),
@@ -226,7 +228,7 @@ const TODAY: Record<string, string> = {
 /** Seen by the script, or judged by an agent (CG-CA). */
 export function proofAtTheEnd(
   { id }: Named,
-  { checks, accepted, runs }: Wave,
+  { checks, accepted, runs, complete }: Wave,
   lines: readonly Line[],
   say = told,
 ): string {
@@ -236,7 +238,7 @@ export function proofAtTheEnd(
     const said =
       { yes: "saw it pass", no: "did not see it pass" }[String(checks[id])] ?? "saw no test at all";
     const when = runs.some((one) => one.committed) ? "" : " of the start: nothing is committed since";
-    return `the script ${said}, among all the tests${when}`;
+    return `the script ${said}, ${complete ? `among all the tests${when}` : "run alone, by its name"}`;
   }
   if (proof.startsWith("command: ")) {
     const said = checks[id] === "yes" ? "saw it give" : "did not see it give";

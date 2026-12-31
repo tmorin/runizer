@@ -180,9 +180,11 @@ test("CG-AG only a pass that proved something says how long the tests take, from
     { ...exampleOf("tests-started"), tests },
     { ...exampleOf("tests-ended"), tests, duration_ms, problem },
   ];
+  const [begins, ends] = pass("P1", 9, null);
+  const known = [begins, { ...ends, known: { red: [], unstable: [] } }] as LineContent[];
   const lasted = (...lines: LineContent[]) => {
-    const state = after(created, first, ...pass("P1", 9, null), ...toTheEnd.slice(1), ...lines);
-    return state?.what === "wave" && [state.lasted_ms, state.runs.at(-1)?.lasted_ms];
+    const state = after(created, first, ...known, ...toTheEnd.slice(1), ...lines);
+    return state?.what === "wave" && [state, state.runs.at(-1)].map((one) => one?.whole?.pass.duration_ms);
   };
   const run: LineContent[] = [
     moves("analysing", "supervising"),
@@ -190,9 +192,10 @@ test("CG-AG only a pass that proved something says how long the tests take, from
   ];
   assert.deepEqual(lasted(...run), [9, 9]);
   assert.deepEqual(lasted(...run, ...pass("P2", 1, "tests are red: a")), [9, 9]);
-  assert.deepEqual(lasted(...run, ...pass("P2", 20, null)), [20, 20]);
+  // Until it is done, what it changed may be put back.
+  assert.deepEqual(lasted(...run, ...pass("P2", 20, null)), [9, 20]);
   const changed = moves("analysing", "closing", { untested: true });
-  assert.equal(after(created, first, ...pass("P1", 9, null), changed)?.complete, null);
+  assert.equal(after(created, first, ...known, changed)?.complete, null);
 });
 
 test("CG-A8 a red test that a run has repaired counts for the next runs; not if this run was given up", () => {

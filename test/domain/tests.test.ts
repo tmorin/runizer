@@ -46,16 +46,18 @@ test("spec-06 §8 the name of a test is what follows the first mark; the one tri
   assert.ok(isShown({ sample: { names: ["", "a"], ended } } as unknown as Parameters<typeof isShown>[0]));
 });
 
+const lasted = (duration_ms: number) =>
+  ({ whole: { pass: { duration_ms } } }) as Parameters<typeof longest>[0];
 test("CG-AG three times the last whole pass, ten minutes at least, two hours when nothing is known", () => {
   const minute = 60_000;
-  assert.equal(longest({ lasted_ms: null }), 120 * minute);
-  assert.equal(longest({ lasted_ms: 900 }), 10 * minute);
-  assert.equal(longest({ lasted_ms: 6 * minute }), 18 * minute);
+  assert.equal(longest({ whole: null }), 120 * minute);
+  assert.equal(longest(lasted(900)), 10 * minute);
+  assert.equal(longest(lasted(6 * minute)), 18 * minute);
 });
 
 test("CG-16 a tool that runs is never given less than a silent agent", () => {
-  assert.equal(longestTool({ lasted_ms: 900 }), SILENT_MS);
-  assert.equal(longestTool({ lasted_ms: null }), longest({ lasted_ms: null }));
+  assert.equal(longestTool(lasted(900)), SILENT_MS);
+  assert.equal(longestTool({ whole: null }), longest({ whole: null }));
 });
 
 test("CG-AG a command that was stopped is no departure, and is not the way to run one test", () => {

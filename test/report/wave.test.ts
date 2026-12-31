@@ -121,7 +121,7 @@ test("CG-CA what has not been done, or seen, is not said to be", () => {
   const lines = [
     { n: 1, at: "", kind: "checked", check: "C1", answer: "cannot-tell", proof: "test: t › one" },
   ];
-  const last = pageOfWave(lines as never, wave({ checks: { C1: "cannot-tell" } }), steps, []);
+  const last = pageOfWave(lines as never, wave({ checks: { C1: "cannot-tell" }, complete: {} }), steps, []);
   assert.match(last, /at the end: the script saw no test at all, among/);
 });
 

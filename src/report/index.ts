@@ -30,7 +30,7 @@ import {
 import { pageOfDashboard } from "./dashboard.ts";
 import { answerLine } from "./message.ts";
 import { afterwards, duringStop, inAll, setAsideSaid, stateOf, tokensSaid, total } from "./page.ts";
-import { completePasses, notGreen, toSettle } from "./suites.ts";
+import { completePasses, debtSaid, notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
 
@@ -259,11 +259,13 @@ export function ending(
     run.what === "wave"
       ? [
           endOf(run).map(shown).join(" ").trim(),
+          ...debtSaid(run),
           commitsOf(run),
           `The page, which says what was left out, if anything: ${WAVES}/${id}/wave.md`,
         ]
       : [
           `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
+          ...debtSaid(run),
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
           `The page: ${WAVES}/${id}/result.md`,
         ];

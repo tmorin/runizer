@@ -5,6 +5,7 @@ import {
   type Line,
   type LineOf,
   linesOf,
+  owed,
   PASS_BEFORE,
   passOfBefore,
   type Results,
@@ -51,14 +52,34 @@ export const alreadySo = (
   ...section("Unstable tests: red, then green, on the same files", listed(known?.unstable ?? [])),
 ];
 
+/** Before all the rest (S-49, CG-AH). */
+export function debtSaid(work: State): string[] {
+  const whole = owed(work);
+  if (!whole) return [];
+  const { pass, at_ms } = whole;
+  const heir = work.what === "run" && work.within ? "The runs that follow inherit" : "The next work inherits";
+  return [
+    `**A complete pass of the tests is owed:** on what is there now, only some of them were run. The last one took ${seconds(pass.duration_ms)}, and the agents have worked ${seconds(work.worked_ms - at_ms)} since. ${heir} it.`,
+    "",
+  ];
+}
+/** Counted, and nothing is deduced from it for the next runs (CG-AB). */
+export function missedSaid(lines: readonly Line[]): string[] {
+  const all = lines.flatMap((one) => (one.kind === "tests-ended" ? (one.missed ?? []) : []));
+  const count = all.reduce((sum, one) => sum + one.count, 0);
+  const each = listed(all.flatMap((one) => one.names));
+  return section(`Missed by the partial passes, and found by a complete one (${count})`, each);
+}
+
 /** Said as soon as they are seen. */
-export const notGreen = ({ known, before, fixed = [] }: LineOf<"tests-ended">): string =>
+export const notGreen = ({ known, before, fixed = [], missed }: LineOf<"tests-ended">): string =>
   Object.entries({
     "already red": known?.red ?? [],
     "already red where the work began": (before?.red ?? []).filter((one) => !before?.earlier?.includes(one)),
     "broken by a run done before": before?.earlier ?? [],
     unstable: known?.unstable ?? [],
     "red before, green now": fixed,
+    "missed by the partial passes": missed?.names ?? [],
   })
     .filter(([, names]) => names.length > 0)
     .map(

@@ -10,7 +10,7 @@ import { isReadAlone } from "../model.ts";
 import { asks, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
-import { type Check, lastSeen, lookUp, type TestAction, tests } from "../tests.ts";
+import { type Check, isDue, lastSeen, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
 import {
   askedBy,
@@ -27,7 +27,7 @@ import {
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import { leavesFiles, type Phase, type Run } from "./state.ts";
-import { checksOfTask, commandsOfRun, commandsOfTask, RETURNS, TRIES, touched } from "./tasks.ts";
+import { checksOfTask, commandsOfRun, commandsOfTask, RETURNS, TRIES, touched, workOf } from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
@@ -344,6 +344,14 @@ function afterFiles({ changed, full }: Run): Action | null {
   );
 }
 
+/** All of them by the clock, that comes sooner for a change that reaches nobody knows where, and for a run alone: nothing
+ * tests after it, and its reader is told of the tests that are gone (CG-A3, RN-50). */
+function scopeOf(run: Run, results: Results): "complete" | "partial" {
+  const { effect = "unknown" } = workOf(results)?.fields ?? {};
+  const may_wait = run.within && (effect === "known" || !run.began);
+  return isDue(run, may_wait ? Number.POSITIVE_INFINITY : undefined) ? "complete" : "partial";
+}
+
 /** The tests, all of them or those that the change can break, on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
 function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const { checks, before, changed } = run;
@@ -355,7 +363,7 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   if (!pass)
     return tests(
       run,
-      "complete",
+      scopeOf(run, results),
       asked.map((one) => one.name),
     );
   // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).

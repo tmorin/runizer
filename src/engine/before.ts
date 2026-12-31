@@ -39,7 +39,7 @@ export const remembered = (top: string, test: readonly Suite[]): Memory | null =
 export function keepMemory(top: string, journal: Journal): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
-  const memory = state && memoryOf(state, lines, (pass) => journal.raw(pass));
+  const memory = state && memoryOf(state, (pass) => journal.raw(pass));
   if (memory) write(memoryIn(top), JSON.stringify(memory));
   else remove(memoryIn(top));
 }

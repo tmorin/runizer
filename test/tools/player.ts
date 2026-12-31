@@ -15,7 +15,11 @@ import {
   type Line,
   type LineContent,
   type LineOf,
+  lastSeen,
+  missedBy,
+  missedSeen,
   moving,
+  nameOf,
   newlyRed,
   type Results,
   type Run,
@@ -26,6 +30,7 @@ import {
   stateAfter,
   type TestsSeen,
   whyNotGreen,
+  workOf,
 } from "../../src/domain/index.ts";
 import { everyPage } from "../../src/engine/end.ts";
 import { awaited, ending, followed } from "../../src/report/index.ts";
@@ -70,9 +75,9 @@ export const PUT_BACK: LineContent = {
 
 /** Nothing of a run is committed unless its last reader, after its last change, had nothing against it. */
 function mustBeAccepted(run: Run): void {
-  const { complete, checks } = run;
+  const { checks } = run;
   assert.equal(run.accepted.verification?.result["outcome"], "pass");
-  assert.equal(complete?.problem, null);
+  assert.equal(lastSeen(run)?.problem, null);
   for (const { id } of resultsOf(run).needs?.statements.K ?? [])
     assert.ok(["yes", "already-true"].includes(checks[id] ?? ""), `${id}: ${checks[id]}`);
 }
@@ -168,6 +173,10 @@ interface Game {
   readonly late?: readonly Late[];
   /** The items of its knowledge. */
   readonly items?: readonly Pick<Item, "id" | "verified">[];
+  /** How long a launch works, in seconds, and all the tests: without them, all are run each time. */
+  readonly clock?: { readonly launch: number; readonly tests: number; readonly share?: number };
+  /** The last work of this folder has left a pass of them. */
+  readonly remembers?: boolean;
 }
 /**
  * The agents answer one launch after the other, as in a story: a launch without an answer gives no result.
@@ -185,17 +194,26 @@ export function played(
     items = [],
     hooks = [],
     late = [],
+    clock,
+    remembers,
   }: Game,
   ...told: readonly Told[]
 ): Played {
   const example = exampleOf("created");
   const { settings } = example;
-  const test = untold ? [] : settings.test;
+  const { share: always, ...suite } = settings.test[0] ?? assert.fail();
+  const share = clock ? clock.share : always;
+  const test = untold ? [] : [{ ...suite, ...(share ? { share } : {}) }];
+  const lasts_ms = clock ? clock.tests * 1000 : 0;
+  const left = { files: "other", duration_ms: lasts_ms, passed: 2, failed: 0, worked_ms: 0 };
   const created: LineContent = {
     ...example,
     what,
     need,
     settings: { ...settings, profile, test, cost: limit ?? null },
+    ...(remembers
+      ? { tests: { ...left, samples: ["total of nothing"], known: { red: [], unstable: [] } } }
+      : {}),
   };
   const lines: Line[] = [lineAt(1, created)];
   const launches: Played["launches"][number][] = [];
@@ -258,7 +276,7 @@ export function played(
           {
             ...{ ...exampleOf("launch-ended"), launch, ended, tools_refused: last.tools_refused ?? [] },
             figures: {
-              duration_ms: 0,
+              duration_ms: (clock?.launch ?? 0) * 1000,
               tokens: {},
               ...(last.cost === undefined ? {} : { cost_usd: last.cost }),
             },
@@ -317,7 +335,14 @@ export function played(
           found = next;
           now_there = { ...now_there, red: [...(next.earlier ?? []), ...(next.unsure ?? [])] };
         }
-        const seen = pass();
+        const all = pass();
+        // Those that it looks for: no other one is touched here.
+        const touched = [...which, ...(workOf(resultsOf(now))?.fields.partial ?? []).map(nameOf)];
+        const mine_only = (names: readonly string[]) => names.filter((one) => touched.includes(one));
+        const seen =
+          scope === "partial"
+            ? { ...all, passed: mine_only(all.passed), failed: mine_only(all.failed) }
+            : all;
         passes.set(tests, seen);
         const first = scope === "complete" && !now.known;
         const mine = (names: readonly string[] = []) =>
@@ -328,7 +353,8 @@ export function played(
         // As the engine: one that nobody may repair joins the list.
         const joined = run?.may_add ? [] : earlier;
         const known = now.known && { ...now.known, red: [...now.known.red, ...joined] };
-        const newly = scope === "complete" && known ? newlyRed(seen.failed, known) : null;
+        const newly = ["complete", "partial"].includes(scope) && known ? newlyRed(seen.failed, known) : null;
+        const missed = scope === "complete" ? missedBy(now, newly?.newly ?? [], earlier) : [];
         const looked = earlier.length + unsure.length > 0;
         const wrong = whyNotGreen({ ...{ exit: 0, reported: true }, ...seen, ...broken });
         return [
@@ -339,8 +365,14 @@ export function played(
             samples: scope === "complete" ? [sampleOf(seen.passed)] : [],
             ...(first && !wrong ? { known: { red: [], unstable: [] } } : {}),
             ...(newly ? { newly: newly.newly } : {}),
+            ...missedSeen(missed),
+            ...(clock ? { duration_ms: lasts_ms } : {}),
             ...(looked ? { before: { red: joined, green: [], earlier, unsure } } : {}),
-            problem: scope !== "complete" ? null : now.known ? (newly?.why ?? null) : wrong,
+            problem: !["complete", "partial"].includes(scope)
+              ? null
+              : now.known
+                ? (newly?.why ?? null)
+                : wrong,
           },
         ];
       }
