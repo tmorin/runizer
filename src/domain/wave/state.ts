@@ -13,7 +13,15 @@ import {
 } from "../loop.ts";
 import { evolveQuestion, givesUpAtLimit, isAsking } from "../question.ts";
 import { followed } from "../run/direction.ts";
-import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
+import {
+  beforeCode,
+  evolve as evolveRun,
+  leavesFiles,
+  newRun,
+  type Run,
+  setAside,
+  takenAgain,
+} from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import {
@@ -32,6 +40,8 @@ export interface Wave extends Common, Tested {
   readonly step: number;
   /** Its runs that have begun, in order: only the last one may still move. */
   readonly runs: readonly Run[];
+  /** The one that waits for a run added, out of `runs`: `at`, its place there; `fix`, that of the other in `added`. */
+  readonly waiting: { readonly run: Run; readonly at: number; readonly fix: number } | null;
   /** None of them is left to begin: the wave did not stop before. */
   readonly runs_over: boolean;
   /** Where the last run left the project, seen when the closing began. */
@@ -73,7 +83,7 @@ function evolve(state: State | null, line: Line): State {
         ...testedBefore(line),
         what: "wave",
         step: 0,
-        runs: [],
+        ...{ runs: [], waiting: null },
         runs_over: false,
         closes_at: null,
         unseen: null,
@@ -124,13 +134,21 @@ const begins = (line: Line): line is Line & LineOf<"state"> & { readonly run: st
   line.kind === "state" && line.run !== undefined;
 const isOfWave = (line: Line) => line.kind === "state" && line.of === "wave";
 
-/** The lines of a run: of a wave, those from its beginning to the next one, or to what the wave says. */
+/** All that have begun, in order, with the one that waits. */
+export const everyRun = ({ runs, waiting }: Wave): readonly Run[] =>
+  waiting ? runs.toSpliced(waiting.at, 0, waiting.run) : runs;
+
+/** The lines of a run: of a wave, those from its beginning, or from where it goes on, to the next one, or to what the wave says. */
 export function linesOf(lines: readonly Line[], { within }: Run): readonly Line[] {
   if (!within) return lines;
-  const from = lines.findIndex((one) => begins(one) && one.run === within.run);
-  const after = lines.slice(from + 1);
-  const to = after.findIndex((one) => begins(one) || isOfWave(one));
-  return [...lines.slice(from, from + 1), ...(to < 0 ? after : after.slice(0, to))];
+  let mine = false;
+  return lines.filter((one) => {
+    if (begins(one) || one.kind === "taken-again") mine = one.run === within.run;
+    else if (isOfWave(one)) mine = false;
+    const here = mine;
+    if (one.kind === "set-aside") mine = false;
+    return here;
+  });
 }
 
 /**
@@ -190,6 +208,8 @@ function filesIn(line: Line): string | null {
     case "state":
       return line.after ?? null;
     case "knowledge-changed":
+    case "set-aside":
+    case "taken-again":
       return line.files;
     case "tests-started":
       return line.restore;
@@ -251,16 +271,12 @@ export const isStartUnseen = (state: State): boolean =>
 
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, accepted, replaced, added, runs, launches, questions, passes, sample, lasted_ms } = wave;
-  const { limit, spent, priced } = wave;
-  const last_pass = passOf(wave);
-  // Red at a closing, it says nothing of a check.
-  const complete = last_pass?.problem === null ? last_pass : null;
-  const known = stillKnown(lastDone(wave) ?? wave);
+  const { created, runs, waiting } = wave;
   const { main } = created.repositories;
   const last = runs.at(-1);
-  const taken = runs.some((one) => one.within?.run === line.run);
-  if (line.commit === undefined || taken || (last && (!isOver(last) || leavesFiles(last))))
+  const taken = everyRun(wave).some((one) => one.within?.run === line.run);
+  const other = waiting && line.run !== wave.added[waiting.fix]?.id;
+  if (line.commit === undefined || taken || other || (last && (!isOver(last) || leavesFiles(last))))
     throw impossible(wave, line);
   // The branch is made by the first run whose code begins.
   const origin = runs.some((one) => !beforeCode(one)) ? main.branch : main.origin;
@@ -269,24 +285,63 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
     ...{ what: "run", id: `${created.id}-${line.run}` },
     repositories: { main: { ...main, origin, commit: line.commit } },
   };
-  const run: Run = {
-    ...newRun(mine, {
-      ...{ wave: created.id, run: line.run, started: main.commit },
-      ...{ accepted, replaced, added, before: runs },
-    }),
-    ...{ limit, spent, priced },
-    ...{
-      launches,
-      questions,
-      passes,
-      complete,
-      sample,
-      known,
-      lasted_ms,
-      departure: last_pass?.tests ?? (created.tests ? PASS_BEFORE : null),
-    },
-  };
+  const found = foundBy(wave, line.run);
+  const run: Run = { ...newRun(mine), ...found };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
+}
+/** What a run finds of its wave when it begins, or goes on (WV-42). */
+function foundBy(wave: Wave, run: string) {
+  const { created, accepted, replaced, added, runs, launches, questions, passes, sample, lasted_ms } = wave;
+  const { limit, spent, priced, waiting } = wave;
+  const last_pass = passOf(wave);
+  const isDone = (id: string) => runs.some((one) => one.within?.run === id && one.state === "done");
+  return {
+    within: {
+      ...{ wave: created.id, run, started: created.repositories.main.commit },
+      ...{ accepted, replaced, added, before: runs },
+      may_add: added.length < MOST_ADDED && added.every(({ id }) => id !== run && isDone(id)),
+    },
+    ...{ limit, spent, priced, launches, questions, passes, sample, lasted_ms },
+    // Red at a closing, or since, in a copy, it says nothing of a check.
+    complete: last_pass?.problem === null && !waiting ? last_pass : null,
+    known: stillKnown(lastDone(wave) ?? wave),
+    departure: last_pass?.tests ?? (created.tests ? PASS_BEFORE : null),
+  };
+}
+
+/** The run under way waits: until the run added is over, only that one moves (WV-66). */
+function waits(wave: Wave, line: LineOf<"set-aside"> & Line): Wave {
+  const { runs, added } = wave;
+  const last = runs.at(-1);
+  if (!last?.within?.may_add || wave.waiting || last.within.run !== line.run) throw impossible(wave, line);
+  const run = setAside(last, line);
+  return { ...wave, runs: runs.slice(0, -1), waiting: { run, at: runs.length - 1, fix: added.length } };
+}
+
+/** It goes on where the project is now, as the last of the runs that have begun (WV-52). */
+function goesOnAgain(wave: Wave, line: LineOf<"taken-again"> & Line): Wave {
+  const { runs, waiting, added } = wave;
+  const last = runs.at(-1);
+  const over = runs.some((one) => one.within?.run === added[waiting?.fix ?? -1]?.id && isOver(one));
+  if (waiting?.run.within?.run !== line.run || !over || (last && leavesFiles(last)))
+    throw impossible(wave, line);
+  const { created } = waiting.run;
+  const { main } = created.repositories;
+  const found = foundBy({ ...wave, waiting: null }, line.run);
+  const run: Run = {
+    ...{ ...waiting.run, ...found, complete_before: found.complete },
+    created: { ...created, repositories: { main: { ...main, commit: line.commit } } },
+  };
+  return { ...wave, waiting: null, runs: [...runs, takenAgain(run, line)] };
+}
+
+/** The wave closes: what it made is put back already, and kept. */
+function noMoreWaiting(wave: Wave): readonly Run[] {
+  const { waiting } = wave;
+  if (!waiting) return wave.runs;
+  const reason = `it waited for ${wave.added[waiting.fix]?.id ?? "a run added"}, and the wave closed`;
+  const run: Run = { ...waiting.run, state: "given-up", put_back: true, why: "closed", reason };
+  return everyRun({ ...wave, waiting: { ...waiting, run } });
 }
 
 /** A line of the run under way, or of the one that has just ended: its commit may still be refused. */
@@ -302,6 +357,9 @@ function evolveWave(before: Wave, line: Line): Wave {
   const wave = closes ? { ...before, closing: true } : before;
   if (wave.state === "supervising") {
     if (begins(line)) return begun(wave, line);
+    if (line.kind === "set-aside") return waits(wave, line);
+    if (line.kind === "taken-again") return goesOnAgain(wave, line);
+    if (line.kind === "statement-written" && line.statement.type === "r") return repaired(wave, line);
     const last = wave.runs.at(-1);
     if (last && !isOfWave(line)) return inRun(wave, last, line);
   }
@@ -371,6 +429,8 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "statement-written":
       return repaired(wave, line);
     case "created":
+    case "set-aside":
+    case "taken-again":
       throw impossible(wave, line);
   }
 }
@@ -399,18 +459,27 @@ function further(wave: Wave, line: LineOf<"state">): Wave {
     earlier: {},
   };
   const known = stillKnown(lastDone(wave) ?? wave);
-  return { ...now, ...over, known, complete: untested ? null : passOf(wave) };
+  return {
+    ...now,
+    ...over,
+    waiting: null,
+    runs: noMoreWaiting(wave),
+    known,
+    complete: untested ? null : passOf(wave),
+  };
 }
 
-/** A finished run is at fault: one more goes first, then the closing is made again (WV-66). */
+/** A finished run is at fault: one more goes first, then the run that waits, or the closing made again (WV-66). */
 function repaired(wave: Wave, line: LineOf<"statement-written"> & Line): Wave {
   const { statement } = line;
-  const { added, faults, runs, launch, tests, knowledge, closing } = wave;
+  const { added, faults, runs, waiting, launch, tests, knowledge, closing } = wave;
   const { observation: _, "review-observation": named, "review-request": said, ...accepted } = wave.accepted;
   const { observation: __, "review-observation": ___, ...earlier } = wave.earlier;
-  const asked = named && said?.result["outcome"] === "pass" && !launch && !tests && !knowledge && !closing;
+  const asked = named && said?.result["outcome"] === "pass" && !launch && !tests && !knowledge;
   const next = statement.type === "r" && statement.id === `fix${added.length + 1}` ? statement : null;
-  if (wave.state !== "closing" || !asked || !next || added.length >= MOST_ADDED) throw impossible(wave, line);
+  if (!next || added.length >= MOST_ADDED || closing) throw impossible(wave, line);
+  if (waiting?.fix === added.length) return { ...wave, added: [...added, next] };
+  if (wave.state !== "closing" || !asked) throw impossible(wave, line);
   return {
     ...{ ...wave, state: "supervising", accepted, added: [...added, next], faults: [...faults, named] },
     ...{ closed_after: runs.length, checks: {}, runs_over: false, closes_at: null, refused: null },

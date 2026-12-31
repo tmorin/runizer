@@ -14,7 +14,14 @@ import { evolveQuestion, isAsking } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, PASS_BEFORE, type Tested, testedBefore } from "../tests.ts";
-import { COMMIT_REFUSED, followed, type Stuck } from "./direction.ts";
+import {
+  COMMIT_REFUSED,
+  directionOf,
+  followed,
+  NO_LONGER_FITS,
+  REQUEST_REFUSED,
+  type Stuck,
+} from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
 
@@ -31,6 +38,8 @@ export interface Run extends Common, Tested {
     readonly before: readonly Run[];
     /** The runs added until then, this one perhaps (WV-66). */
     readonly added: readonly Statement<"r">[];
+    /** One more may be, for a test that an earlier run broke; never by one that was added itself. */
+    readonly may_add: boolean;
   } | null;
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
@@ -69,6 +78,8 @@ export interface Run extends Common, Tested {
   readonly reformatted: boolean;
   /** A hook kept it once from its commit, for good: what it made may hold a secret, and enters git by no other door (WV-51). */
   readonly was_refused: boolean;
+  /** Tests that a run done before broke, and that none could be added to repair: they count against no run (WV-66). */
+  readonly left_red: readonly string[];
   /** Names of tasks made by the script, for a code that is undone: never given again. */
   readonly gone: readonly string[];
   /** What they answered before the code, and the complete pass that they were looked for in. */
@@ -99,7 +110,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     complete_before: null,
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
-  ...{ added_before: 0, gone: [], reformatted: false, was_refused: false },
+  ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
   ...{ looked: false, learnt: null },
 });
 
@@ -113,13 +124,18 @@ export function evolve(run: Run, line: Line): Run {
   }
   if (isOfTests(line)) {
     if (run.state !== "running") throw impossible(run, line);
-    const now = evolveTests(run, line);
+    const seen = evolveTests(run, line);
+    const { earlier = [], red = [] } = (line.kind === "tests-ended" && line.before) || {};
+    const now = { ...seen, left_red: [...run.left_red, ...earlier.filter((one) => red.includes(one))] };
     // What it began from does not hold: it begins at the next pass.
     if (!now.known) return { ...now, departure: null };
     return { ...now, departure: now.departure ?? now.complete?.tests ?? null };
   }
   switch (line.kind) {
     case "created":
+    // The wave takes them.
+    case "set-aside":
+    case "taken-again":
       throw impossible(run, line);
     case "state":
       return moved(run, line);
@@ -248,6 +264,7 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
       was_refused: run.was_refused || line.why === COMMIT_REFUSED,
     };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
+  if (line.why === REQUEST_REFUSED) return requestRefused(run, line);
   if (line.phase === "diagnosis") {
     const { phase } = run;
     if (phase === null || phase === line.phase || phase === "closing" || phase === "retrospective")
@@ -327,6 +344,52 @@ function turned(run: Run, line: LineOf<"state"> & Line): Run {
   if (phase !== "code" || stuck.phase !== "code") throw impossible(run, line);
   // Its files stay: who does it again goes on from there.
   return run.task ? { ...backTo(now, "task"), task: { ...run.task, attempt: 1, failed: [] } } : now;
+}
+
+/** Its reader refuses that a run be added: it counts as a direction, and another diagnosis is asked for (CG-55). */
+function requestRefused(run: Run, line: LineOf<"state"> & Line): Run {
+  const { stuck } = run;
+  const { "review-request": said, ...accepted } = run.accepted;
+  const left = { to: "verification", kept: null, needs: null, refused: true } as const;
+  const next = run.phase === "diagnosis" && said ? followed({ ...run, accepted }, left) : null;
+  if (!stuck || !next) throw impossible(run, line);
+  return { ...next, enlarged: false, stuck: { ...stuck, reason: line.subject ?? "" } };
+}
+
+/** A finished run is at fault: this one waits for the run that repairs it (WV-51). It goes on at its verification. */
+export function setAside(run: Run, line: LineOf<"set-aside"> & Line): Run {
+  const { diagnosis, "review-request": request, verification: said, ...others } = run.accepted;
+  // A repair under way is not taken again: the verification asks for what is still needed.
+  const { task, "read-task": read, ...accepted } = others;
+  const asked = diagnosis && directionOf(diagnosis).run_at_fault && request?.result["outcome"] === "pass";
+  const left = { to: "verification", kept: null, needs: null } as const;
+  const next = run.phase === "diagnosis" && asked ? followed(run, left) : null;
+  if (!next) throw impossible(run, line);
+  const added = run.added.filter((one) => run.tasks[one.id]);
+  return {
+    ...{ ...next, accepted, state: "waiting", phase: "verification", kept_in: line.kept ?? null },
+    read: said ? [...run.read, said] : run.read,
+    replaced: [...run.replaced, ...[task, read].filter((one) => one !== undefined)],
+    ...{ task: null, added, added_before: added.length, reformatted: false },
+    gone: [...run.gone, ...run.added.flatMap((one) => (added.includes(one) ? [] : [one.id]))],
+  };
+}
+
+/** On what the run added has left; its checks are all looked at again (WV-52). What was seen then is of other files. */
+export function takenAgain(run: Run, line: LineOf<"taken-again"> & Line): Run {
+  const { began, changed, kept_in } = run;
+  const { restore, at, unfit } = line;
+  const now: Run = { ...run, state: "running", complete: null, checks: {}, green_before: [] };
+  if (unfit !== undefined)
+    return {
+      ...{ ...now, phase: "diagnosis", put_back: true },
+      stuck: { phase: "verification", why: NO_LONGER_FITS, reason: `${unfit}. It is kept in ${kept_in}` },
+    };
+  return {
+    ...{ ...now, kept_in: null },
+    began: began && { ...began, at, restore },
+    changed: changed && { ...changed, ...line.changed },
+  };
 }
 
 /** Another plan: the code made from the one before is undone, and nothing of it holds any more (RN-34). */

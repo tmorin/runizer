@@ -18,6 +18,8 @@ export type Returned = { readonly [A in PlanActivity]?: Planned<A> } & {
   readonly needs?: Needs;
   readonly work?: Work;
   readonly verdict?: Verdict;
+  /** Of the run that its diagnosis asks for (CG-52). */
+  readonly "review-request"?: Read<typeof REVIEW>;
   /** What each task that has passed returned, by its name. */
   readonly tasks?: Readonly<Record<string, Planned<"task">>>;
   /** What the reading of the whole before this one said (CG-42). */

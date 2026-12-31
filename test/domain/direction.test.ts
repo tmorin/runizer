@@ -16,7 +16,7 @@ const F = {
 };
 const stuck: WhereStuck = {
   ...{ phase: "verification", why: "not-verified", reason: "slow" },
-  ...{ places: ["needs", "design", "code", "verification"], may_replan: true },
+  ...{ places: ["needs", "design", "code", "verification"], may_replan: true, broken: null, done: [] },
   open: [
     { ...F, type: "F", severity: "serious" },
     { ...F, type: "F", id: "F3", severity: "noted" },
@@ -90,7 +90,7 @@ test("CG-51 a direction holds what it needs, and nothing of another one", () => 
   assert.equal(said(right), "");
   const again = judge("diagnosis", right, { ...returned, stuck: { ...stuck, may_replan: false } }, NOWHERE);
   assert.deepEqual("errors" in again && again.errors, [
-    "fields.direction: `replan` is not allowed: once for a run, never in the steps of a wave",
+    "fields.check_wrong: not allowed: once for a run, never in the steps of a wave",
   ]);
 });
 

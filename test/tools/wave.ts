@@ -1,7 +1,7 @@
 // A wave of three runs, each with its criterion, as the agents answer it.
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import type { Answer } from "./false-claude.ts";
-import { K, needs, PLAN_OF_RUN, STEPS_OF_WAVE, task, verdict, work } from "./results.ts";
+import { K, needs, PLAN_OF_RUN, retry, STEPS_OF_WAVE, task, verdict, work } from "./results.ts";
 
 const { findings, cause, objective: before, solution, roadmap: cut } = STEPS_OF_WAVE;
 /** Each run makes one criterion true, seen by the test that it adds. */
@@ -109,6 +109,46 @@ export const ONLY: readonly [Answer, Answer, Answer] = [
 export const atFault = (run: string | null, ...breaks: string[]): Answer => ({
   result: { ...PASS, fields: { run_at_fault: [{ run, breaks, defect: `the name is lost by ${run}` }] } },
 });
+
+/** The diagnosis gives what is red to a finished run: one more would repair it. */
+export const blames = (run: string, ...breaks: string[]): Answer => ({
+  result: {
+    ...retry("code"),
+    fields: {
+      ...retry("code", { different: null }).fields,
+      ...{ direction: "replan", goes_on_at: null },
+      run_at_fault: [{ run, breaks, defect: `the name is lost by ${run}` }],
+    },
+  },
+});
+/** The run added repairs what r01 made, so that this test passes again. */
+export const repairs = (files: Readonly<Record<string, string>>, test = testOf("one")): Answer[] => {
+  const [, ...others] = inFull("one", []);
+  const check = { ...K, from: ["r01/K1"], see: { test } };
+  const fields = { run_form: "full", not_light: "a contract changes", files: [] };
+  return [
+    { result: needs({ statements: [check], fields }) },
+    ...others.map((one) => (one.files ? { ...one, files } : one)),
+  ];
+};
+
+/** A defect that only the commit of r01 shows: r02 finds it. In the project from the start, green until then. */
+export const HIDDEN = {
+  path: "test/page.test.js",
+  text: `import { existsSync, globSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+test("the page", () => {
+  const made = existsSync("src/one.js") && readFileSync("src/one.js", "utf8");
+  if (globSync(".runizer/waves/*/runs/r01/result.md").length > 0 && !made.includes("repaired")) throw new Error("page");
+});
+`,
+};
+/** What the agents answer in a wave where it is found, then repaired. */
+export const FOUND: Answer[] = [
+  ...[...ROADMAP, ...run("one"), ...run("two").slice(0, 2), blames("r01", "the page"), { result: PASS }],
+  ...repairs({ "src/one.js": 'export const name = "one"; // repaired\n' }, "test/page.test.js › the page"),
+  ...[{ result: verdict() }, ...run("three")],
+];
 
 /** r03 does not need r02; r04 does. */
 export const FOUR = ROADMAP.map(({ result }) => {

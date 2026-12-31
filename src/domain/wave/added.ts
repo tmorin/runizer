@@ -1,9 +1,11 @@
 // A run added to repair a finished one (WV-66): what the closing finds false, which run is at fault, and what is done of it.
 import { isAgainst } from "../form.ts";
-import { WAVES } from "../line.ts";
+import { type LineContent, WAVES } from "../line.ts";
+import { directionOf } from "../run/direction.ts";
+import type { Run } from "../run/state.ts";
 import type { Statement } from "../statements.ts";
 import type { Results } from "./judge.ts";
-import { MOST_ADDED, type State, type Wave } from "./state.ts";
+import { everyRun, MOST_ADDED, type State, type Wave } from "./state.ts";
 import type { Step } from "./steps.ts";
 
 /** What the reader of the observation names. */
@@ -69,7 +71,18 @@ export function toRepair(wave: Wave, results: Results): Fault[] {
   return faultsNow(results).filter((one) => whyNotAdded(wave, results, one) === null);
 }
 
-export function runAdded(wave: Wave, results: Results, faults: readonly Fault[]): Statement<"r"> {
+/** What the diagnosis of the run that waits gave to finished ones. */
+export const faultsOfWaiting = ({ run }: NonNullable<Wave["waiting"]>): Fault[] => {
+  const given = run.directions.at(-1)?.given;
+  return (given && directionOf(given).run_at_fault) || [];
+};
+
+/** The line that adds a run for these. */
+export const repairs = (wave: Wave, results: Results, faults: readonly Fault[]): LineContent => ({
+  kind: "statement-written",
+  statement: runAdded(wave, results, faults),
+});
+function runAdded(wave: Wave, results: Results, faults: readonly Fault[]): Statement<"r"> {
   const lines = (results.roadmap?.statements.r ?? []).filter((r) => faults.some((one) => one.run === r.id));
   const criteria = (results.objective?.statements.C ?? []).map((one) => one.id);
   const pages = lines.map((one) => `${WAVES}/${wave.created.id}/runs/${one.id}/result.md`);
@@ -83,13 +96,19 @@ export function runAdded(wave: Wave, results: Results, faults: readonly Fault[])
   };
 }
 
+/** The tests that a finished run broke, and that no run repaired: red still, and against nobody (WV-66). */
+export function leftRed(wave: Wave): string[] {
+  const all = new Set(everyRun(wave).flatMap((one) => one.left_red));
+  return [...all].filter((name) => wave.known?.red.includes(name));
+}
+
 /** What the judge of a closing looks at. */
 export const closingSeen = (state: State, results: Results) =>
   state.what === "wave" && state.state === "closing"
     ? { failures: failures(state, results), done: finishedIn(state).map((one) => one.run) }
     : undefined;
 /** The runs that are done, in order, and the commit that each one started from. */
-export const finishedIn = ({ runs }: Wave) =>
+export const finishedIn = ({ runs }: { readonly runs: readonly Run[] }) =>
   runs.flatMap(({ within, state, created }) =>
     within && state === "done" ? [{ run: within.run, from: created.repositories.main.commit }] : [],
   );

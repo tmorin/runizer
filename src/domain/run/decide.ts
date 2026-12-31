@@ -12,7 +12,18 @@ import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
-import { askedBy, givenUpBy, howItGoesOn, mayBeGiven, orAsked, placesOf, type Stuck } from "./direction.ts";
+import {
+  askedBy,
+  BROKEN_BEFORE,
+  brokenBefore,
+  givenUpBy,
+  howItGoesOn,
+  mayBeGiven,
+  orAsked,
+  placesOf,
+  REQUEST_REFUSED,
+  type Stuck,
+} from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import { leavesFiles, type Phase, type Run } from "./state.ts";
@@ -34,7 +45,11 @@ export type Action =
   /** Begins this run of the wave where the project is, if nobody moved it. */
   | { readonly do: "begin"; readonly run: string }
   /** Puts back what the run given up left, with a copy, for the next one (WV-51). */
-  | { readonly do: "put-back" };
+  | { readonly do: "put-back" }
+  /** Puts it back, and keeps it, while a run added repairs what an earlier one broke (WV-51). */
+  | { readonly do: "set-aside" }
+  /** Puts the work of the run that waited on what the project is now (WV-52). */
+  | { readonly do: "take-again" };
 
 /** The next action, or nothing: the run is over. `results` holds the results accepted so far. */
 export function decide(run: Run, results: Results): Action | null {
@@ -147,7 +162,15 @@ function turn(run: Run, results: Results): Action {
   if (!diagnosis && stuck && !mayBeGiven(run))
     return howItGoesOn(run, stuck, stuck.reason, placesOf(run, results, stuck));
   if (!diagnosis) return launch(run, "diagnosis");
-  const { goes_on_at, different, check_wrong } = diagnosis.fields;
+  const { goes_on_at, different, check_wrong, run_at_fault } = diagnosis.fields;
+  if (run_at_fault) {
+    const { "review-request": said } = results;
+    if (!said) return launch(run, "review-request");
+    const against = said.statements.F.find(isAgainst);
+    if (!against) return { do: "set-aside" };
+    const subject = `${stuck?.reason}; and a run added to repair it was refused: ${against.text}`;
+    return write({ ...begins("running", "diagnosis", REQUEST_REFUSED), subject } as LineContent);
+  }
   // A check is corrected where it was written, and read again with the plan, by another agent (CG-52).
   const place = check_wrong ? "needs" : goes_on_at;
   if (place === null) return askedBy(run, diagnosis.fields);
@@ -352,6 +375,16 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const notSeen = failed.map(
     (one) => `${one.id}: this command does not give what was announced: ${one.command}`,
   );
+  // Nothing that this run may touch would repair them: a finished one broke them (CG-A9).
+  const { shown = [] } = brokenBefore(run) ?? {};
+  if (complete.problem && shown.length > 0)
+    return givenUp(
+      BROKEN_BEFORE,
+      `after the change, ${complete.problem}. Red before this run already, and green where the wave began: ${shown.join(", ")}`.slice(
+        0,
+        1000,
+      ),
+    );
   if (complete.problem)
     return returned(run, results, "tests-not-green", [`after the change, ${complete.problem}`, ...notSeen]);
   const strange =
@@ -365,6 +398,12 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
     );
   }
   const names = missing.map((one) => `${one.id} (${one.test})`).join(", ");
+  const left = missing.filter((one) => run.left_red.includes(one.name)).map((one) => one.id);
+  if (left.length > 0)
+    return givenUp(
+      "not-repaired",
+      `${names}: a finished run broke the test of ${left.join(", ")}, and no run may be added to repair it`,
+    );
   return returned(run, results, "check-not-seen", [
     ...(missing.length > 0 ? [`no test that passes has the name of these checks: ${names}`] : []),
     ...notSeen,

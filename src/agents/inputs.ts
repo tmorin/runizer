@@ -175,23 +175,15 @@ export function criteriaText({ findings, objective }: Results, checks: Run["chec
 }
 
 /** From what is false at the closing to the finished run at fault (spec-02, section 6). */
-export function finishedText(
-  failures: readonly string[],
-  all: Statements["r"],
-  finished: readonly { readonly run: string; readonly from: string }[],
-): string {
-  const each = finished.flatMap(({ run, from }) =>
-    all.filter((one) => one.id === run).map(({ id, text, from: makes }) => ({ id, text, makes, from })),
-  );
-  return [
+export const finishedText = (failures: readonly string[], finished: readonly object[]): string =>
+  [
     `**False now,** criteria and tests newly red: ${JSON.stringify(failures)}`,
-    `**The finished runs, in order,** each with the criteria that it makes true; \`git log\` and \`git diff\` from the commit that each started from show what it changed:\n\n${lines(each.map(({ from, ...one }) => ({ ...one, started_from: from })))}`,
+    `**The finished runs, in order,** each with the criteria that it makes true, or with what it did; \`git log\` and \`git diff\` from the commit that each started from show what it changed:\n\n${lines(finished)}`,
   ].join("\n\n");
-}
 
 /** The request that a run be added, for its reader (CG-52). */
 export const faultsText = (all: readonly Fault[]): string =>
-  `One more run, full, would repair all this before the closing is made again:\n\n${all.map((one) => `- ${faultText(one)}`).join("\n")}`;
+  `One more run, full, would repair all this first: before the run that is stuck goes on, or before the closing is made again:\n\n${all.map((one) => `- ${faultText(one)}`).join("\n")}`;
 
 /** Not refused: only a reader can say if it is wrong (CG-C3). */
 export const doubtsText = (doubts: readonly string[]): string =>
@@ -257,16 +249,40 @@ export const readAgainText = (findings: Statements["F"], changed: readonly strin
 
 /** What the diagnosis receives, beside what was asked and what was made (CG-50). */
 export const stuckText = (
-  { phase, why, reason, places, open, may_replan }: WhereStuck,
+  { phase, why, reason, places, open, may_replan, broken }: WhereStuck,
   {
     rounds,
     words,
     subject = "",
-  }: { readonly rounds: readonly string[]; readonly words: string; readonly subject: string | undefined },
+    finished,
+  }: {
+    readonly rounds: readonly string[];
+    readonly words: string;
+    readonly subject: string | undefined;
+    readonly finished: readonly object[];
+  },
 ): string =>
   [
     `**It stopped at:** ${phase}. **Why,** in the words of the script and of the agents:\n\n${quoted(reason)}`,
-    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `replan` is not allowed: once for a run, never in the steps of a wave"}`,
+    `**It may go on at:** ${places.map((one) => `\`${one}\``).join(", ")}${may_replan ? "" : ". `check_wrong` is not allowed: once for a run, never in the steps of a wave"}`,
+    ...(broken
+      ? [
+          [
+            "**A finished run may be at fault.** It is not for this run to repair what another one broke: `replan`, with `run_at_fault`, adds a run that does, while this one waits.",
+            ...(broken.shown.length > 0
+              ? [
+                  `Red on the commit before this run, and green where the wave began: ${JSON.stringify(broken.shown)}.`,
+                ]
+              : []),
+            ...(broken.unsure.length > 0
+              ? [
+                  `Red now, and no copy of the project could tell since when: ${JSON.stringify(broken.unsure)}. The commits may.`,
+                ]
+              : []),
+          ].join(" "),
+          finishedText([...broken.shown, ...broken.unsure], finished),
+        ]
+      : []),
     `**Findings still open, to be upheld or closed:**\n\n${lines(open)}`,
     `**What was refused on the way, in order:**\n\n${rounds.join("\n") || "nothing else"}`,
     ...(why === COMMIT_REFUSED
@@ -320,12 +336,24 @@ export const directionText = (
   ].join("\n\n");
 
 /** What an agent that did neither the work nor its readings said of the cause. */
-const causeOf = ({ shown_by, learnt, different, check_wrong, settled }: Direction): string[] => [
+const causeOf = ({
+  shown_by,
+  learnt,
+  different,
+  check_wrong,
+  run_at_fault,
+  settled,
+}: Direction): string[] => [
   `**What a fresh agent saw:**\n\n${quoted(shown_by)}`,
   `**What was learnt:**\n\n${quoted(learnt)}`,
   ...(check_wrong
     ? [
         `**The check ${check_wrong.check} is said to be wrong:**\n\n${quoted(`${check_wrong.what}\nRight: ${check_wrong.right}`)}`,
+      ]
+    : []),
+  ...(run_at_fault
+    ? [
+        `**A finished run is said to be at fault:**\n\n${quoted(run_at_fault.map(faultText).join("\n"))}\n\nOnce another agent agrees, a run is added that repairs it: this one waits, then goes on with its work put on what that run left.`,
       ]
     : []),
   ...(different ? [`**What must be different now:**\n\n${quoted(different)}`] : []),

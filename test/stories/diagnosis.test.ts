@@ -154,7 +154,7 @@ test("CG-52 CG-55 CG-53 still refused: no other check is corrected, and the next
     ],
     ...[design, planning],
   );
-  assert.match(page(project), /`replan` is not allowed: once for a run/);
+  assert.match(page(project), /check\\_wrong: not allowed: once for a run/);
   const briefs = project.launches().map((one) => one.brief);
   assert.match(
     briefs[7] ?? "",

@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import {
   COMMIT_REFUSED,
   endedWell,
+  everyRun,
   type Filed,
   filedOfRun,
   filedOfWave,
@@ -45,6 +46,7 @@ import {
   type Committed,
   changedSince,
   commit,
+  fitOn,
   follows,
   ignores,
   isUncommitted,
@@ -58,6 +60,7 @@ import {
   setAside,
   takePoint,
   tipOf,
+  uncommitted,
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
@@ -67,6 +70,7 @@ import {
   barredBy,
   branchOf,
   CHANGES,
+  firstOf,
   forgetRestore,
   itemOfWork,
   keepSetUp,
@@ -101,22 +105,98 @@ export async function doBegin(begun: Begun, state: State, run: string, resultsOf
 
 /** What a run given up left goes away with a copy: the next one starts from the last commit (WV-50, WV-51). */
 export async function doPutBack(begun: Begun, state: State): Promise<void> {
-  const { top, journal } = begun;
   const last = state.what === "wave" ? state.runs.at(-1) : state;
   if (!last?.began) throw new Error("nothing to put back");
   if (await pausedAway(begun, state)) return;
+  const { where, files: left } = await aside(begun, last, last.began);
+  const who = last.within?.run ?? "the run";
+  const what = left.length > 0 ? `What ${who} left is put back` : `${who} left nothing`;
+  const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
+  const files = await takePoint(begun.top);
+  begun.journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}), files });
+}
+
+/** The same for one that waits for a run added: that one starts from the last commit too (WV-51). */
+export async function doSetAside(begun: Begun, last: Run): Promise<void> {
+  if (await pausedAway(begun, last)) return;
+  // Of somebody else, since the code was looked at: it is not verified, so it does not come back with this work (CG-88).
+  const since = last.changed
+    ? (await changedSince(begun.top, last.changed.after)).map((one) => one.path)
+    : [];
+  const { where, files: made } = last.began
+    ? await aside(begun, last, last.began)
+    : { where: null, files: [] };
+  const others = made.map((one) => one.path).filter((path) => since.includes(path));
+  const files = await takePoint(begun.top);
+  const run = last.within?.run ?? "";
+  begun.journal.add({
+    ...{ kind: "set-aside", run, ...(where ? { kept: where } : {}) },
+    ...(others.length > 0 ? { others: firstOf(others, (path) => path) } : {}),
+    files,
+  });
+}
+
+/** What it made is put on the project as the run added left it, or nothing of it if it does not fit (WV-52, WV-53). */
+export async function doTakeAgain(begun: Begun, state: State): Promise<void> {
+  const { top, journal } = begun;
+  const run = state.what === "wave" ? state.waiting?.run : undefined;
+  const name = run?.within?.run;
+  if (!run || !name) throw new Error("no run waits");
+  if (await pausedAway(begun, state)) return;
+  const { commit } = await position(top);
+  if (commit === null) throw new Error("the project has no commit any more");
+  const restore = await takePoint(top);
+  // Before any file: a stop in the middle goes back here, and not to the last commit, that a hook may have changed.
+  journal.add({
+    ...{ kind: "noted", what: "takes-again", files: restore },
+    text: `${name} goes on, with the project as it is now.`,
+  });
+  const { began, changed } = run;
+  const paths = began && changed ? (await changesOf(begun, began, changed)).map((one) => one.path) : [];
+  // A file has one commit: what somebody else changed there, and did not commit, would go in that of this run (CG-88).
+  const not_committed = paths.length > 0 ? await uncommitted(top) : [];
+  const theirs = paths.filter((path) => not_committed.includes(path));
+  const clash =
+    began && changed && theirs.length === 0
+      ? await fitOn(
+          top,
+          { base: began.restore, mine: changed.after, now: restore },
+          paths,
+          journal.copiesOf(`${name}-again`),
+        )
+      : theirs;
+  const files = await takePoint(top, restore);
+  const now = (await between(top, restore, files)).filter((one) => paths.includes(one.path));
+  journal.add({
+    ...{ kind: "taken-again", run: name, commit, restore, files },
+    ...(clash.length > 0
+      ? {
+          unfit:
+            `what ${name} made does not fit any more on what changed since it waits (\`git diff ${run.created.repositories.main.commit.slice(0, 12)}\`${theirs.length > 0 ? ", some of it in no commit, and left alone" : ""}): both changed ${clash.join(", ")}`.slice(
+              0,
+              LONGEST_WORDS,
+            ),
+        }
+      : changed
+        ? { changed: { files: firstOf(now, (one) => one.path), count: now.length, after: files } }
+        : {}),
+  });
+}
+
+type Code = NonNullable<Run["began"]>;
+/** Puts back what a run made since its code began, and keeps it: in git if it may enter it, or in a folder. */
+async function aside(begun: Begun, last: Run, { restore, at }: Code) {
+  const { top, journal } = begun;
   const run = nameNow(last);
-  const { restore, at } = last.began;
-  const { files: first = [], count = 0, after = restore, launch = "" } = last.changed ?? {};
-  const { ignored } = await unseenSince(top, at, after);
-  const files = first.length < count ? await allChanged() : first;
+  const { ignored } = await unseenSince(top, at, last.changed?.after ?? restore);
+  const files = last.changed ? await changesOf(begun, { restore }, last.changed, ignored) : [];
   const copies = journal.copiesOf(run);
   const paths = files.map((one) => one.path);
   const about = `What ${run} made, not verified\n\n${last.reason ?? last.stuck?.reason ?? ""}\n`;
   // What the project itself refused, for a secret perhaps, does not enter git by another door.
   const allowed = paths.length > 0 && !last.was_refused;
   const ref = allowed
-    ? await setAside(top, `refs/runizer/${last.within?.wave ?? state.created.id}/${run}`, paths, about)
+    ? await setAside(top, `refs/runizer/${last.within?.wave ?? last.created.id}/${run}`, paths, about)
     : null;
   await putBack(top, restore, files, copies);
   // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.
@@ -125,23 +205,24 @@ export async function doPutBack(begun: Begun, state: State): Promise<void> {
   );
   if (shown.length > 0) await putBack(top, restore, shown, journal.copiesOf(`${run}-hidden`));
   const copied = files.some((one) => one.how !== "removed");
-  const where = ref ?? (copied ? relative(top, copies) : null);
-  const who = last.within?.run ?? "the run";
-  const what = files.length > 0 ? `What ${who} left is put back` : `${who} left nothing`;
-  const text = `${what}${where ? `; it is kept in ${where}` : ""}.`;
-  const now = await takePoint(top);
-  journal.add({ kind: "noted", what: "put-back", text, ...(where ? { kept: where } : {}), files: now });
+  return { where: ref ?? (copied ? relative(top, copies) : null), files };
+}
 
-  /**
-   * The journal holds the first ones only. The whole list is beside it, where an agent may have written since: it takes
-   * away from what really changed, and adds nothing.
-   */
-  async function allChanged() {
-    const listed = listOfChanges(journal.raw(launch, CHANGES)).map((one) => one.path);
-    return (await between(top, restore, after)).filter(
-      ({ how, path }) => listed.includes(path) && !(how === "added" && ignored.includes(path)),
-    );
-  }
+/**
+ * The journal holds the first ones only. The whole list is beside it, where an agent may have written since: it takes
+ * away from what really changed, and adds nothing.
+ */
+async function changesOf(
+  { top, journal }: Begun,
+  { restore }: Pick<Code, "restore">,
+  { files, count, after, launch }: NonNullable<Run["changed"]>,
+  ignored: readonly string[] = [],
+) {
+  if (files.length >= count) return files;
+  const listed = listOfChanges(journal.raw(launch, CHANGES)).map((one) => one.path);
+  return (await between(top, restore, after)).filter(
+    ({ how, path }) => listed.includes(path) && !(how === "added" && ignored.includes(path)),
+  );
 }
 
 /** The commit holds the journal: `line`, that ends the work, comes just before it (CG-03). */
@@ -459,26 +540,32 @@ export function everyPage(
   lines: readonly Line[],
   state: State,
   resultsOf: ResultsOf,
-  of: readonly Run[] = state.what === "run" ? [state] : state.runs,
+  of: readonly Run[] = state.what === "run" ? [state] : everyRun(state),
 ): Map<string, string> {
   const pages = new Map<string, string>();
   for (const run of of)
     for (const [name, text] of pagesOf(lines, run, resultsOf(run)))
       pages.set((run.within ? `runs/${run.within.run}/` : "") + name, text);
   if (state.what === "wave") {
-    const runs = state.runs.map((one) => [one, resultsOf(one)] as const);
+    const runs = everyRun(state).map((one) => [one, resultsOf(one)] as const);
     pages.set("wave.md", pageOfWave(lines, state, resultsOf(state), runs));
   }
   return pages;
 }
 
-/** Those of the last run, and of its wave. */
+/** Those of the last run, of the one that waits, or did until the wave closed, and of its wave. */
 function writePages(begun: Begun, resultsOf: ResultsOf): void {
   const { journal } = begun;
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) return;
-  const last = state.what === "run" ? [state] : state.runs.slice(-1);
+  const last =
+    state.what === "run"
+      ? [state]
+      : [
+          ...state.runs.slice(-1),
+          ...everyRun(state).filter(({ state: is, why }) => is === "waiting" || why === "closed"),
+        ];
   for (const [name, text] of everyPage(lines, state, resultsOf, last)) journal.keepPage(name, text);
 }
 

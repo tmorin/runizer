@@ -19,6 +19,7 @@ import {
   nameOf,
   type Problem,
   pausedBy,
+  REQUEST_REFUSED,
   STEPS,
   type State,
   stateAfter,
@@ -28,7 +29,7 @@ import {
 } from "../domain/index.ts";
 import { pageOfDashboard } from "./dashboard.ts";
 import { answerLine } from "./message.ts";
-import { afterwards, duringStop, inAll, stateOf, tokensSaid, total } from "./page.ts";
+import { afterwards, duringStop, inAll, setAsideSaid, stateOf, tokensSaid, total } from "./page.ts";
 import { completePasses, notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
@@ -123,6 +124,10 @@ function sayContent(line: LineContent): string | null {
     case "statement-written":
       if (line.statement.type === "r") return `${line.statement.id} is added: ${shown(line.statement.text)}`;
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
+    case "set-aside":
+      return shown(setAsideSaid(line));
+    case "taken-again":
+      return `${line.run} goes on: ${line.unfit ? shown(line.unfit) : "what it made is there again"}`;
     case "changed":
       return saidChanged(line);
     case "tests-started":
@@ -218,6 +223,7 @@ function sayState({ of, task, run, to, phase, step, why, subject }: LineOf<"stat
             : "";
   if (why === "rework" && !phase && !step)
     return `the test command, again: ${shown(subject ?? "refused by its reader")}`;
+  if (why === REQUEST_REFUSED) return `  no run is added: ${shown(subject ?? "")}`;
   if (why === "knowledge-dropped") return `nothing is learnt: ${shown(subject ?? "")}`;
   // The human is asked instead, if no direction is left.
   if (why === COMMIT_REFUSED) return shown(subject ?? "");

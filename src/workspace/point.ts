@@ -3,6 +3,7 @@
 import { join, relative } from "node:path";
 import { LOCAL, WAVES } from "../domain/index.ts";
 import {
+  allIn,
   blobId,
   copy,
   isFolder,
@@ -289,6 +290,67 @@ export async function putBack(
     if (how !== "added" && !behindLink(top, path) && isFolder(join(top, path)))
       moveAside(join(top, path), join(saved, path));
   await bringOut(top, `${point}:files`, thoseBefore(changes), top, await rightsIn(top, point));
+}
+
+/**
+ * Puts what `mine` made of these files, since `base`, on the project as it is, `now`: whole where nobody else changed
+ * them, else line by line, as git does (WV-52). If one does not fit, nothing is written, and their names are returned.
+ */
+export async function fitOn(
+  top: string,
+  { base, mine, now }: Readonly<Record<"base" | "mine" | "now", Point>>,
+  paths: readonly string[],
+  saved: string,
+): Promise<string[]> {
+  const [before, made, there] = await Promise.all(
+    [base, mine, now].map((point) => entriesIn(top, `${point}:files`)),
+  );
+  const at = (all: typeof made, path: string) => all?.get(path);
+  const same = (one: ReturnType<typeof at>, other: typeof one) =>
+    one?.kind === other?.kind && one?.hash === other?.hash;
+  const left = paths.filter((path) => !same(at(made, path), at(there, path)));
+  const goes = new Set(left.filter((path) => !at(made, path)));
+  const taken = left.filter((path) => at(made, path) && isTaken(top, path, goes, !at(there, path)));
+  const both = left.filter((path) => !taken.includes(path) && !same(at(before, path), at(there, path)));
+  const merged = new Map<string, Buffer>();
+  const clash = [...taken];
+  const folder = join(top, LOCAL, "restore", "fit");
+  removeFolder(folder);
+  for (const path of both) {
+    const sides = [at(made, path), at(before, path), at(there, path)];
+    const texts = sides.every((one) => one && one.kind !== "link");
+    if (texts)
+      for (const [side, point] of [mine, base, now].entries())
+        await bringOut(top, `${point}:files`, [path], join(folder, `${side}`));
+    const names = [0, 1, 2].map((side) => join(folder, `${side}`, path));
+    const ended = texts ? await git(top, ["merge-file", "-p", "--", ...names]) : null;
+    // Above zero: how many places differ; it cannot, if it is no text.
+    if (ended?.exit === 0) merged.set(path, ended.bytes);
+    else clash.push(path);
+  }
+  removeFolder(folder);
+  if (clash.length > 0) return clash;
+  const changes = left.map((path) => ({ path, how: at(made, path) ? "changed" : "added" }) as const);
+  await putBack(top, mine, changes, saved);
+  for (const [path, bytes] of merged) {
+    const place = join(top, path);
+    writeAs("file", place, bytes, rightsOf(place));
+  }
+  return [];
+}
+
+/**
+ * A file cannot be written there without what somebody else has there: a file above it, a folder that holds others than
+ * those that go, or a file that the point does not hold, ignored by git for instance (`unseen`).
+ */
+function isTaken(top: string, path: string, goes: ReadonlySet<string>, unseen: boolean): boolean {
+  const place = join(top, path);
+  const above = path
+    .split("/")
+    .flatMap((_, index, parts) => (index > 0 ? [parts.slice(0, index).join("/")] : []));
+  if (above.some((one) => kindOf(join(top, one)) && !goes.has(one))) return true;
+  if (!isFolder(place)) return unseen && kindOf(place) !== null;
+  return allIn(place).some((one) => !isFolder(join(place, one)) && !goes.has(`${path}/${one}`));
 }
 
 /** Copies in `saved` what these files held at that point; those that were not there are left out. */

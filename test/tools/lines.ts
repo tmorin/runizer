@@ -4,7 +4,7 @@ import type { LineContent, LineOf } from "../../src/domain/index.ts";
 const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
   created: {
     kind: "created",
-    form: 20,
+    form: 21,
     runizer: "0.0.1",
     what: "run",
     id: "20261222-total-91bd",
@@ -123,6 +123,8 @@ const examples: { readonly [K in LineContent["kind"]]: LineOf<K> } = {
     },
   },
   checked: { kind: "checked", check: "K1", answer: "yes", proof: "test: total.test.js › two decimals" },
+  "set-aside": { kind: "set-aside", run: "r02", kept: "refs/runizer/x/r02", files: "x" },
+  "taken-again": { kind: "taken-again", run: "r02", commit: "c1", restore: "x", files: "x" },
   "statement-written": {
     kind: "statement-written",
     statement: {

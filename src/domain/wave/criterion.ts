@@ -41,7 +41,7 @@ export function stateOfCriterion(
     return said.length > 0 ? [said.includes("no")] : [];
   });
   if (seen.at(-1)) return "seen false";
-  if (mine.some(([run]) => isAsking(run))) return "waiting";
+  if (mine.some(([run]) => isAsking(run) || run.state === "waiting")) return "waiting";
   if (mine.length === 0) return "not started";
   if (mine.filter(([run]) => run.state === "done").length < live.length) return "under way";
   return "read" in see ? "checks passed" : "seen true";

@@ -9,7 +9,7 @@ import { hook } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, ASK, FILES, NEED, retry, task, verdict, work } from "../tools/results.ts";
-import { END, ONLY, ROADMAP, run, SEEN, SHORT } from "../tools/wave.ts";
+import { END, FOUND, HIDDEN, ONLY, ROADMAP, run, SEEN, SHORT } from "../tools/wave.ts";
 
 interface Game {
   readonly form: readonly string[];
@@ -141,6 +141,22 @@ const GAMES: Readonly<Record<string, Game>> = {
       "^line state wave closed then renameSync .*/wave\\.md$",
       "before git commit",
       "during git commit",
+    ],
+  },
+  "a wave where a run waits for another": {
+    form: [],
+    page: "wave.md",
+    ends: /^\*\*Closed, objective reached[\s\S]*fix1 added/m,
+    prepare: (project) => {
+      project.write(HIDDEN.path, HIDDEN.text);
+      project.commit();
+    },
+    answers: [...FOUND, ...END],
+    cuts: [
+      "^line set-aside",
+      "during claude -p",
+      "^writeFileSync (?!.*saved/).*/src/two\\.js$",
+      "^line taken-again",
     ],
   },
   "a wave whose run asks twice, and is given up": {

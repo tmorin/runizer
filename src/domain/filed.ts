@@ -5,7 +5,7 @@ import { itemOf, loosening, proposal, slugOf } from "./learn.ts";
 import { STEPS } from "./line.ts";
 import type { Run } from "./run/state.ts";
 import { workOf } from "./run/tasks.ts";
-import { faultsLeft, faultText, whyNotAdded } from "./wave/added.ts";
+import { faultsLeft, faultText, leftRed, whyNotAdded } from "./wave/added.ts";
 import type { Results } from "./wave/judge.ts";
 import type { Wave } from "./wave/state.ts";
 
@@ -79,6 +79,11 @@ export function filedOfWave(wave: Wave, results: Results): Filed[] {
         `${faultText(one)}. Not repaired by the wave: ${whyNotAdded(wave, results, one) ?? "it stopped before"}.`,
       ),
     );
+  const red = leftRed(wave);
+  if (red.length > 0) {
+    const text = `A finished run of this wave broke these tests, and no run could be added to repair them: ${red.join(", ")}.`;
+    late.push(filed(created.id, "late-defect", `Tests broken: ${shortly(red.join(", "), 60)}`, text));
+  }
   if (left.length === 0) return [...met, ...late];
   const why = (id: string) =>
     faults.filter((one) => one.breaks.includes(id)).map((one) => `\n  At fault, ${faultText(one)}`);

@@ -123,6 +123,7 @@ export {
   COMMIT_REFUSED,
   type Direction,
   directionOf,
+  REQUEST_REFUSED,
   type WhereStuck,
   whereStuck,
 } from "./run/direction.ts";
@@ -192,6 +193,7 @@ export {
   faultText,
   finishedIn,
   isInVain,
+  leftRed,
   NO_RUN,
   notMade,
   toRepair,
@@ -205,6 +207,7 @@ export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/j
 export { readAll, resultsOf } from "./wave/results.ts";
 export {
   endedWell,
+  everyRun,
   filesAtStop,
   goesOnWith,
   isPaused,

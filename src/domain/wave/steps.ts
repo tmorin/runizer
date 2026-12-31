@@ -4,6 +4,7 @@ import { z } from "zod";
 import { around } from "../around.ts";
 import { AUTHOR, anyHarmless, type Form, type JudgedAs, REVIEW, type Read, readAs } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
+import { atFault } from "../run/direction.ts";
 import { otherNeeds } from "../run/needs.ts";
 import { answersForm } from "../run/verdict.ts";
 import { text } from "../statements.ts";
@@ -45,9 +46,7 @@ const FORMS = {
     fields: z.strictObject({
       ...anyHarmless,
       /** Each thing false, given to the finished run that caused it, or to none (spec-02, section 6). */
-      run_at_fault: z
-        .array(z.strictObject({ run: text.nullable(), breaks: z.array(text), defect: text }))
-        .default([]),
+      run_at_fault: z.array(atFault.extend({ run: text.nullable() })).default([]),
     }),
   },
   "review-request": REVIEW,

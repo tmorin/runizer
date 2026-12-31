@@ -56,7 +56,6 @@ import {
   isPaused,
   isReadAlone,
   isSearch,
-  isStartUnseen,
   judge,
   type Known,
   LEARNING,
@@ -71,10 +70,7 @@ import {
   moving,
   namesTaken,
   newlyRed,
-  newNames,
-  PASS_BEFORE,
   type Part,
-  passedIn,
   passOf,
   pausedBy,
   plannedFiles,
@@ -127,7 +123,7 @@ import {
   uncommitted,
   unstage,
 } from "../workspace/index.ts";
-import { keepMemory, lookBefore } from "./before.ts";
+import { keepMemory, redBefore } from "./before.ts";
 import { wrongReports } from "./begin.ts";
 import {
   ask,
@@ -163,6 +159,8 @@ import {
   doBegin,
   doCommit,
   doPutBack,
+  doSetAside,
+  doTakeAgain,
   everyPage,
   findCommit,
   finish,
@@ -372,6 +370,10 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doBegin(begun, state, action.run, resultsOf);
     case "put-back":
       return doPutBack(begun, state);
+    case "set-aside":
+      return doSetAside(begun, asRun(state));
+    case "take-again":
+      return doTakeAgain(begun, state);
   }
 }
 
@@ -415,9 +417,9 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   const first = scope === "complete" && state.known === null;
   const most_ms = longest(state);
   let absent: string | null = null;
+  const mark = launchMark(top, begun.held.wave, tests);
   for (const [index, suite] of state.created.settings.test.entries()) {
     const name = names[scope === "sample" ? index : 0] ?? "";
-    const mark = launchMark(top, begun.held.wave, tests);
     const pass = () => runTests(top, suite, scope === "complete" ? null : name, mark, most_ms);
     // CG-AE: a suite with no test that can be named is not tried by one, only by the absent name.
     const one = scope === "sample" && !name ? NOT_TRIED : await pass();
@@ -452,7 +454,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   );
   const never = suites.findIndex((one, index) => one.stopped && whys[index]);
   const at = never >= 0 ? never : whys.findIndex((why) => why !== null);
-  const before_too = scope === "complete" && at < 0 ? await redBefore(begun, state, tests, suites) : null;
+  const before_too = scope === "complete" && at < 0 ? await redBefore(begun, state, suites, mark) : null;
   const known = state.known && {
     ...state.known,
     red: [...state.known.red, ...(before_too?.before.red ?? [])],
@@ -488,53 +490,6 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     problem,
   });
   if (scope === "complete" && problem === null) keepMemory(top, journal);
-}
-
-/**
- * The files where the work began were tested by nobody: a test that is red now may have been so there (CG-A9). One that a
- * pass has seen green is never cleared by it: the copy may only lack something.
- */
-async function redBefore(
-  { top, journal, held }: Begun,
-  state: State,
-  tests: string,
-  suites: readonly Pick<TestsSeen, "passed" | "failed">[],
-) {
-  const { known, green_before } = state;
-  const names = known && isStartUnseen(state) ? newNames(together(suites).failed, known) : [];
-  if (!known || tooMany({ red: names, unstable: [] })) return null;
-  const left = names.filter((one) => !green_before.includes(one));
-  if (left.length === 0) return null;
-  const passedAt = (pass: string) => passedIn(journal.raw(pass));
-  const last = new Set(passedAt(PASS_BEFORE));
-  // Green in the last work and here: it is in the commit too, where a test of this run is not.
-  const samples = suites.map(({ passed }) => {
-    const both = passed.filter((one) => last.has(one));
-    return sampleOf(both) || (both[0] ?? "");
-  });
-  const looked = journal.clean(
-    await lookBefore(top, state, known, left, samples, launchMark(top, held.wave, tests)),
-  );
-  const note = (which: readonly string[], why: string) =>
-    journal.add({
-      ...{ kind: "noted", what: "copy-not-ready" },
-      text: `${which.slice(0, 5).join(", ")}: red now, and counted as broken here, as nobody knows if they were so where this work began: ${why}`.slice(
-        0,
-        LONGEST_WORDS,
-      ),
-    });
-  if ("not_ready" in looked) {
-    note(left, `a copy of it is not ready: ${looked.not_ready}`);
-    return { before: { red: [], green: [] }, words: looked.words };
-  }
-  const passes = journal
-    .read()
-    .lines.flatMap((one) => (one.kind === "tests-ended" && one.samples ? [one.tests] : []));
-  const seen = new Set([...last, ...passes.flatMap(passedAt)]);
-  const doubtful = looked.red.filter((one) => seen.has(one));
-  if (doubtful.length > 0) note(doubtful, "red in a copy of it too, but a pass has seen them green");
-  const red = looked.red.filter((one) => !seen.has(one));
-  return { before: { red, green: [...looked.green, ...doubtful] }, words: "" };
 }
 
 /** The command of a check or of a fact, as a pass of tests: what it writes is seen and put back alike (EN-39). */
@@ -728,7 +683,14 @@ function stepsOf(activity: Activity, results: Results, state: State): Input[] {
       ...[criteria, ...accepted("observation", results)],
       {
         title: "What is false now, and the finished runs",
-        text: finishedText(failures(state, results), statements?.r ?? [], finishedIn(state)),
+        text: finishedText(
+          failures(state, results),
+          finishedIn(state).flatMap(({ run, from }) =>
+            (statements?.r ?? [])
+              .filter((one) => one.id === run)
+              .map(({ id, text, from: makes }) => ({ id, text, makes, started_from: from })),
+          ),
+        ),
       },
     ];
   }
@@ -755,6 +717,26 @@ async function inputsOf(
   const { needs } = results;
   const where = stuckOf(activity, results, journal, run);
   if (!needs) return where;
+  const asks_for = results.diagnosis?.fields.run_at_fault;
+  if (activity === "review-request" && asks_for)
+    return [
+      { title: "The request: a run added", text: faultsText(asks_for) },
+      {
+        title: "What shows it",
+        text: directionText(
+          { given: results.diagnosis?.fields ?? null, asked: null },
+          { reason: run.stuck?.reason ?? "", kept: null, changed: [] },
+          activity,
+        ),
+      },
+      {
+        title: "The finished runs",
+        text: finishedText(
+          asks_for.flatMap((one) => one.breaks),
+          finishedRuns(run, results),
+        ),
+      },
+    ];
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => seenOf(one, needs));
   const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
@@ -825,6 +807,11 @@ async function inputsOf(
   ];
 }
 
+const finishedRuns = ({ within }: Run, results: Results) =>
+  finishedIn({ runs: within?.before ?? [] }).map(({ run, from }) => ({
+    ...{ id: run, did: results.within?.before.find((one) => one.run === run)?.did, started_from: from },
+  }));
+
 /** What the reading of the whole before this one had found, for the next one to answer (CG-42). */
 function roundOfWhole({ added, directions }: Run, { found = [] }: Results): Input[] {
   if (found.length === 0) return [];
@@ -844,6 +831,7 @@ const stuckOf = (activity: Activity, results: Results, journal: Journal, state: 
           title: "Where it is stuck",
           text: stuckText(results.stuck, {
             ...said(journal, state),
+            finished: state.what === "run" ? finishedRuns(state, results) : [],
             subject: workOf(results)?.fields.subject,
           }),
         },

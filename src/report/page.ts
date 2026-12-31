@@ -7,6 +7,7 @@ import {
   directionOf,
   dollars,
   type Filed,
+  faultText,
   filedOfRun,
   isOfLimit,
   isOver,
@@ -186,10 +187,11 @@ export function knowledgeSaid(
 
 /** What stopped the work, and what a fresh agent said of it (CG-50): followed, or asked to the human. */
 export function directionsOf({ directions, stuck, accepted, question }: State): string[] {
-  const now = stuck ? [{ stuck, given: accepted.diagnosis ?? null, asked: question }] : [];
-  return [...directions, ...now].flatMap(({ stuck, given, asked }) => {
+  const now = stuck ? [{ stuck, given: accepted.diagnosis ?? null, asked: question, refused: false }] : [];
+  return [...directions, ...now].flatMap(({ stuck, given, asked, refused }) => {
     if (!given) return [`- **${stuck.phase}.** ${told(stuck.reason)}`, ...answerTo(asked)];
-    const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong } = directionOf(given);
+    const { direction, goes_on_at, different, shown_by, learnt, settled, check_wrong, run_at_fault } =
+      directionOf(given);
     return [
       `- **${stuck.phase}, ${given.launch}: ${direction}${goes_on_at ? `, at ${goes_on_at}` : ""}.** ${told(stuck.reason)}`,
       `  - what shows it: ${told(shown_by)}`,
@@ -201,6 +203,10 @@ export function directionsOf({ directions, stuck, accepted, question }: State): 
             `  - ${told(check_wrong.check)} is wrong: ${told(check_wrong.what)}. Right: ${told(check_wrong.right)}`,
           ]
         : []),
+      ...(run_at_fault ?? []).map(
+        (one) =>
+          `  - ${refused ? "refused by its reader, " : ""}a finished run at fault: ${told(faultText(one))}`,
+      ),
       ...answerTo(asked),
     ];
   });
@@ -243,6 +249,10 @@ function testsRun(lines: readonly Line[], run: Run): string[] {
   ];
 }
 
+/** Where the work of a run that waits is, and what is there of somebody else (WV-51, CG-88). */
+export const setAsideSaid = ({ run, kept, others = [] }: LineOf<"set-aside">): string =>
+  `${run} waits for a run added${kept ? `; what it made is kept in ${kept}` : ""}${others.length > 0 ? `, with what somebody else had changed since in ${others.join(", ")}, which does not come back with it` : ""}`;
+
 /** What was cut and is undone (CG-90), and what somebody else changed during a stop (CG-89). */
 export function duringStop(line: LineOf<"resumed"> | LineOf<"paused">): string[] {
   const { saved, undone } = line;
@@ -269,6 +279,7 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
       return [
         `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
+    if (one.kind === "set-aside") return [`- ${told(setAsideSaid(one))}`];
     if (one.kind === "resumed" || one.kind === "paused")
       return duringStop(one).map((text) => `- ${text.charAt(0).toUpperCase()}${told(text.slice(1))}`);
     if (one.kind === "changed")
@@ -302,6 +313,7 @@ const saidBy = ({ fields }: Work) =>
 
 export function stateOf({ state, committed }: Run): string {
   if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
+  if (state === "waiting") return "Waits for a run added.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
 
@@ -426,6 +438,8 @@ export function figures(lines: readonly Line[], of: "task" | "run" = "task"): st
     if (of === "task" && line.kind === "state" && (line.task || line.phase))
       task = line.to === "running" ? (line.task ?? null) : null;
     if (of === "run" && line.kind === "state") task = line.run ?? (line.of === "wave" ? null : task);
+    if (of === "run" && line.kind === "set-aside") task = null;
+    if (of === "run" && line.kind === "taken-again") task = line.run;
     const mine = task ? (byTask.get(task) ?? { ms: 0, read: [], written: [] }) : null;
     if (task && mine) byTask.set(task, mine);
     const who = task ? `${task}, ` : "";

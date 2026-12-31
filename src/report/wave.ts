@@ -8,6 +8,7 @@ import {
   filedOfWave,
   isOver,
   type Line,
+  leftRed,
   linesOf,
   missing,
   type Named,
@@ -129,7 +130,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ),
     ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
-    ...section("Changes of the plan, at the closing", planChanged(wave, all)),
+    ...section("Changes of the plan", planChanged(wave, all)),
     ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
     ...section("Where it did not pass, and the direction taken", directionsOf(wave)),
     ...section("Refused on the way, and noted by the readers", found),
@@ -161,7 +162,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ]),
     ...section("Facts", factsOf(STEPS.flatMap((step) => all[step]?.statements.E ?? []))),
-    ...alreadySo(wave),
+    ...alreadySo(wave, leftRed(wave)),
     ...section("Red before the work, and repaired", repaired(wave)),
     ...searchOf(wave, all),
     ...section("Left by an agent", left),
@@ -318,8 +319,12 @@ function planChanged(wave: Wave, all: Results): string[] {
     const why = whyNotAdded(wave, all, one);
     return why ? [`- ${told(faultText(one))}: no run added, ${told(why)}`] : [];
   });
+  const red = leftRed(wave).map(
+    (one) => `- ${code(one)}, broken by a finished run: no run could be added to repair it`,
+  );
   return [
-    ...wave.added.map((one) => `- **${one.id} added,** before a new closing. ${told(one.text)}`),
+    ...red,
+    ...wave.added.map((one) => `- **${one.id} added,** before all that was left. ${told(one.text)}`),
     ...not,
   ];
 }

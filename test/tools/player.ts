@@ -37,7 +37,19 @@ export const lineAt = (n: number, one: LineContent) => ({ n, at: AT, ...one }) a
 
 /** The actions whose lines depend on something else than the script. */
 type Outside =
-  "commit" | "learn" | "launch" | "compare" | "judge" | "test" | "command" | "look-up" | "ask" | "put-back";
+  | (
+      | "commit"
+      | "learn"
+      | "launch"
+      | "compare"
+      | "judge"
+      | "test"
+      | "command"
+      | "look-up"
+      | "ask"
+      | "put-back"
+    )
+  | ("set-aside" | "take-again");
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
 export type World = (action: Of<Outside>, now: State, lines: readonly Line[]) => readonly LineContent[];
 
@@ -132,6 +144,10 @@ export interface Played {
   readonly errors: readonly string[];
 }
 
+interface Late {
+  readonly earlier?: readonly string[];
+  readonly unsure?: readonly string[];
+}
 interface Game {
   readonly what?: "run" | "wave";
   readonly need?: string;
@@ -147,6 +163,9 @@ interface Game {
   readonly takes?: readonly string[];
   /** What the hook does at each commit of the run, one after the other; then it lets it be. */
   readonly hooks?: readonly ("refuses" | "reformats")[];
+  /** What each verification of r02 finds red, one after the other: tests that a copy shows broken by a run done before, or that
+   * no copy could look at. They stay so until a run writes files. */
+  readonly late?: readonly Late[];
   /** The items of its knowledge. */
   readonly items?: readonly Pick<Item, "id" | "verified">[];
 }
@@ -165,6 +184,7 @@ export function played(
     takes = [],
     items = [],
     hooks = [],
+    late = [],
   }: Game,
   ...told: readonly Told[]
 ): Played {
@@ -184,10 +204,17 @@ export function played(
   const totals = [...raised];
   const options = [...takes];
   const does = [...hooks];
-  let now_there = { files: new Map(Object.entries(AT_START)), red: [] as readonly string[] };
+  const finds = [...late];
+  let found: Late = {};
+  let now_there = {
+    files: new Map(Object.entries(AT_START)),
+    red: [] as readonly string[],
+  };
   /** As the code of the run found it. */
   let before = now_there;
   let last: Told = {};
+  /** The work of the run that waits, and what it was made on. */
+  let waits = { mine: before, base: before };
 
   const names = () =>
     [...now_there.files].flatMap(([path, text]) =>
@@ -284,10 +311,25 @@ export function played(
       }
       case "test": {
         const { tests, scope, names: which } = action;
+        const run = now.what === "run" ? now.within : null;
+        const next = scope === "complete" && run?.run === "r02" ? finds.shift() : undefined;
+        if (next) {
+          found = next;
+          now_there = { ...now_there, red: [...(next.earlier ?? []), ...(next.unsure ?? [])] };
+        }
         const seen = pass();
         passes.set(tests, seen);
         const first = scope === "complete" && !now.known;
-        const newly = scope === "complete" && now.known ? newlyRed(seen.failed, now.known) : null;
+        const mine = (names: readonly string[] = []) =>
+          scope !== "complete"
+            ? []
+            : names.filter((one) => seen.failed.includes(one) && !now.known?.red.includes(one));
+        const [earlier, unsure] = [mine(found.earlier), mine(found.unsure)];
+        // As the engine: one that nobody may repair joins the list.
+        const joined = run?.may_add ? [] : earlier;
+        const known = now.known && { ...now.known, red: [...now.known.red, ...joined] };
+        const newly = scope === "complete" && known ? newlyRed(seen.failed, known) : null;
+        const looked = earlier.length + unsure.length > 0;
         const wrong = whyNotGreen({ ...{ exit: 0, reported: true }, ...seen, ...broken });
         return [
           { kind: "tests-started", tests, scope, names: [...which], restore: "x" },
@@ -297,6 +339,7 @@ export function played(
             samples: scope === "complete" ? [sampleOf(seen.passed)] : [],
             ...(first && !wrong ? { known: { red: [], unstable: [] } } : {}),
             ...(newly ? { newly: newly.newly } : {}),
+            ...(looked ? { before: { red: joined, green: [], earlier, unsure } } : {}),
             problem: scope !== "complete" ? null : now.known ? (newly?.why ?? null) : wrong,
           },
         ];
@@ -340,6 +383,32 @@ export function played(
       case "put-back":
         now_there = before;
         return [PUT_BACK];
+      case "set-aside":
+        waits = { mine: now_there, base: before };
+        // What is red was so before it.
+        now_there = { ...before, red: now_there.red };
+        return [{ ...exampleOf("set-aside"), run: (now.what === "run" && now.within?.run) || "" }];
+      case "take-again": {
+        const { mine, base } = waits;
+        const mine_only = [...new Set([...mine.files.keys(), ...base.files.keys()])].filter(
+          (path) => mine.files.get(path) !== base.files.get(path),
+        );
+        const clash = mine_only.filter(
+          (path) => ![base, mine].some(({ files }) => files.get(path) === now_there.files.get(path)),
+        );
+        const run = (now.what === "wave" && now.waiting?.run.within?.run) || "";
+        before = now_there;
+        if (clash.length > 0)
+          return [{ ...exampleOf("taken-again"), run, unfit: `both changed ${clash.join(", ")}` }];
+        const files = new Map(now_there.files);
+        for (const path of mine_only) {
+          const text = mine.files.get(path);
+          if (text === undefined) files.delete(path);
+          else files.set(path, text);
+        }
+        now_there = { files, red: now_there.red };
+        return [{ ...exampleOf("taken-again"), run }];
+      }
       case "ask": {
         const { question } = action.line;
         const line = { ...action.line, files: "x" };

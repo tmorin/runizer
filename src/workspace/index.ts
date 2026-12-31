@@ -37,6 +37,7 @@ export {
   between,
   type Change,
   changedSince,
+  fitOn,
   isKept,
   namesFollowed,
   namesIn,

@@ -47,7 +47,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 
 | Missing | Until | Meanwhile |
 | --- | --- | --- |
-| A change of the plan other than a check, or a run added at the closing | parked | the diagnosis asks, and no answer changes the plan: go on, or give up. What a run given up left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached |
+| A change of the plan other than a check, or a run added to repair a finished one | parked | the diagnosis asks, and no answer changes the plan: go on, or give up. What a run given up left is put back with a copy, those that depend on it are not started, the others go on, and the closing says what is reached |
 | A silent agent (CG-16) | 0.5 | the human stops it by hand: `pause`, then `start` |
 | Which tests a change concerns | 0.6 | all of them are run each time (CG-A3) |
 | What goes on beside a question | 0.7 | a question stops the work, and its files stay in the folder: every roadmap seen so far is a chain (S-185) |
@@ -93,7 +93,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-08 | **What is learnt** (S-200; its changes are made, its trial is good, SC-12 is played whole by the false harness, `check:all` is green on Node 24 and 26: finished) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
 | WP-29 | **The plan changes** (in part, S-207: the rest is parked; its changes are made and its trial is good: finished, `../spikes/trials/stuck/README.md`, step 4) | a commit that a hook of the project refuses goes to the diagnosis; the first line of its message can be corrected | the story of `spec-03`, section 12, where the hook refuses the commit; a real agent repairs what a hook refuses (`dev/version-0.6.md`, section 8.5) |
 | WP-19 | **To measure before choosing** (in part, S-208: the rest is parked; its change is made; its trial is played and does not answer, `../spikes/trials/measure.md`) | who chooses measures, in its folder for tries, and gives the command and the figures | a real design that must measure does it well alone (`dev/version-0.6.md`, section 9.5) |
-| WP-16 | **Only the tests that serve** (S-210, `dev/version-0.6.md`, section 10; its changes 1 and 2 of 5 are made) | durations, partial or complete, clock, debt, which run broke a test, a run added to repair a finished one, one copy to look at tests, with `prepare` | SC-08, whole |
+| WP-16 | **Only the tests that serve** (S-210, `dev/version-0.6.md`, section 10; its changes 1 to 3 of 5 are made) | durations, partial or complete, clock, debt, which run broke a test, a run added to repair a finished one, one copy to look at tests, with `prepare` | SC-08, whole |
 | WP-07 | **What cannot be undone** (in part, S-194: the advice on a refusal) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
 | | **0.7 Several at once** | | |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |

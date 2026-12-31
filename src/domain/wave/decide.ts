@@ -19,8 +19,8 @@ import {
 } from "../run/direction.ts";
 import { leavesFiles, type Run } from "../run/state.ts";
 import { testsReady } from "../search.ts";
-import type { Statement } from "../statements.ts";
 import { lookUp, seenByTest } from "../tests.ts";
+import { faultsOfWaiting, repairs } from "./added.ts";
 import { close } from "./closing.ts";
 import type { Results } from "./judge.ts";
 import { awaited, missing, moves, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
@@ -68,7 +68,7 @@ function decideWave(wave: Wave, results: Results): Action | null {
 /** From the need to the roadmap, one step after the other; then its runs; then its closing. */
 function goesOn(wave: Wave, results: Results): Action | null {
   if (isOver(wave)) return null;
-  if (wave.state === "supervising") return supervise(wave, results.roadmap?.statements.r ?? []);
+  if (wave.state === "supervising") return supervise(wave, results);
   if (wave.state === "closing") return close(wave, results);
   if (wave.launch) return afterLaunch(wave, wave.launch);
   const step = stepOf(wave);
@@ -92,7 +92,8 @@ function goesOn(wave: Wave, results: Results): Action | null {
  * The first run of the roadmap that can start (WV-40, WV-41). One given up does not end the wave, but for those that
  * need it; unless its commit is not what was verified: all stops there, and nothing is put back.
  */
-function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
+function supervise(wave: Wave, results: Results): Action {
+  const roadmap = results.roadmap?.statements.r ?? [];
   const last = wave.runs.at(-1);
   if (last?.state === "given-up") {
     if (["commit-changed", "changed-since"].includes(last.why ?? ""))
@@ -108,6 +109,13 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
     ];
     return write(stopped(wave, "closed", short.join("; ").slice(0, 1000)));
   }
+  if (wave.waiting) {
+    // The run added goes first, then the one that waits for it, however it ended (WV-41, WV-66).
+    const added = wave.added[wave.waiting.fix];
+    if (!added) return write(repairs(wave, results, faultsOfWaiting(wave.waiting)));
+    if (left.includes(added)) return { do: "begin", run: added.id };
+    return { do: "take-again" };
+  }
   const next = left.find((one) => missing(wave, one).length === 0);
   if (next) return { do: "begin", run: next.id };
   const lost = [
@@ -119,13 +127,14 @@ function supervise(wave: Wave, roadmap: readonly Statement<"r">[]): Action {
 /** Its own page says the whole reason. */
 const givenUp = ({ within, reason }: Run): string => `${within?.run} was given up: ${shortly(reason ?? "")}`;
 
+const NO_REPLAN = { may_replan: false, broken: null, done: [] };
 /** What the diagnosis is told of a step, and what its direction is compared with. */
 export function stepStuck({ stuck }: Wave, results: Results): WhereStuck | undefined {
   if (!stuck) return undefined;
   const name = stuck.phase === "roadmap" ? "review-roadmap" : "review-analysis";
   // Stopped in a rework: what asked for it is still open.
   const reader = results[name] ?? results.earlier?.[name];
-  return { ...stuck, places: upTo(STEPS, stuck), may_replan: false, open: stillOpen(reader?.statements.F) };
+  return { ...stuck, places: upTo(STEPS, stuck), ...NO_REPLAN, open: stillOpen(reader?.statements.F) };
 }
 
 /** The direction is followed, or the human is asked. */

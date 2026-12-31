@@ -14,6 +14,9 @@ import { touched } from "./tasks.ts";
 
 const OF_RUN = [...PLAN, "code", "verification"] as const;
 
+/** A finished run, the tests or the criteria that are false because of it, and what is wrong (WV-66). */
+export const atFault = z.strictObject({ run: text, breaks: z.array(text), defect: text });
+
 export const directionFields = z.strictObject({
   direction: z.enum(["retry", "replan", "ask"]),
   shown_by: text,
@@ -22,6 +25,8 @@ export const directionFields = z.strictObject({
   different: text.nullable(),
   settled: z.array(z.strictObject({ finding: text, how: z.enum(["upheld", "closed"]), why: text })),
   check_wrong: z.strictObject({ check: text, what: text, right: text }).nullable(),
+  /** One more run repairs them, while this one waits (WV-66). */
+  run_at_fault: z.array(atFault).min(1).nullable(),
   question: z
     .strictObject({
       ask: text,
@@ -49,10 +54,17 @@ export interface Stuck {
 /** The `why` of a run whose commit the project refused: its work is verified, and is not what the project takes (RN-72). */
 export const COMMIT_REFUSED = "commit-refused";
 
+/** A run done before this one broke a test: this one cannot repair it (CG-A9). */
+export const BROKEN_BEFORE = "broken-before";
+/** What it had made does not fit on what the run added has changed (WV-53). */
+export const NO_LONGER_FITS = "no-longer-fits";
+/** Another agent refused that a run be added (CG-55). */
+export const REQUEST_REFUSED = "request-refused";
+
 /** What a fresh agent may settle; for the rest, a right, the project or the files of the human, the human is asked at once. */
 const FOR_DIAGNOSIS = [
   ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
-  ...["tests-not-green", "check-not-seen"],
+  ...["tests-not-green", "check-not-seen", BROKEN_BEFORE],
 ];
 
 /** A direction followed: what stopped the work, who gave it, and where what it put back is kept. */
@@ -66,6 +78,8 @@ export interface Followed {
   readonly kept: string | null;
   /** When the needs are made again: what they were, for the reader to see what is asked no more (CG-52). */
   readonly needs: LineOf<"accepted"> | null;
+  /** It asked for a run, and its reader said no. */
+  readonly refused?: true;
 }
 
 /** How many directions a run may take, or the steps of a wave, whatever they are, before the human is asked (CG-53). */
@@ -164,7 +178,7 @@ const isRetry = (given: LineOf<"accepted"> | null): boolean =>
 /** A direction, or an answer, is followed: the loop is counted again (CG-54), and the first `retry` brings the large model. */
 export function followed<S extends Common>(
   state: S,
-  left: Pick<Followed, "to" | "kept" | "needs">,
+  left: Omit<Followed, "stuck" | "given" | "asked">,
 ): S | null {
   const { stuck, directions, question: asked } = state;
   const { diagnosis: given = null, ...accepted } = state.accepted;
@@ -182,6 +196,8 @@ const NOT_ON_THESE = ["not-light", "foreign-changed", "too-many-files"];
 /** Where the work may go on: at the latest where it stopped, and only where what comes before is accepted. */
 export function placesOf(run: Run, results: Returned, stuck: Stuck): Place[] {
   return upTo(OF_RUN, stuck).filter((one) => {
+    // Nothing of its code is there any more.
+    if (stuck.why === NO_LONGER_FITS && !ofPhase(one)) return false;
     if (one === "planning") return run.accepted.design !== undefined;
     // Without a new code, only a reading may say something else.
     if (one === "verification") return ["not-verified", COMMIT_REFUSED].includes(stuck.why);
@@ -201,7 +217,17 @@ export interface WhereStuck extends Stuck {
   readonly places: readonly Place[];
   /** One check corrected for a run: the second time, it would be made to pass (CG-55). Nothing to correct so in a wave. */
   readonly may_replan: boolean;
+  /** The tests that a finished run broke, as a copy showed or as nobody could tell; nothing if no run may be added. */
+  readonly broken: { readonly shown: readonly string[]; readonly unsure: readonly string[] } | null;
+  /** The finished runs, in order. */
+  readonly done: readonly string[];
   readonly open: Statements["F"];
+}
+/** Those that this run found red before it (CG-A9), while one more run may still repair them (WV-66). */
+export function brokenBefore({ complete, within, directions }: Run): WhereStuck["broken"] {
+  const { earlier: shown = [], unsure = [] } = complete?.before ?? {};
+  const may = within?.may_add && !directions.some((one) => one.refused);
+  return may && shown.length + unsure.length > 0 ? { shown, unsure } : null;
 }
 export function whereStuck(run: Run, results: Returned & Rounds<Returned>): WhereStuck | undefined {
   const { stuck } = run;
@@ -216,7 +242,9 @@ export function whereStuck(run: Run, results: Returned & Rounds<Returned>): Wher
   return {
     ...stuck,
     places: placesOf(run, results, stuck),
-    may_replan: run.directions.every(({ given }) => !given || directionOf(given).direction !== "replan"),
+    may_replan: run.directions.every(({ given }) => !given || directionOf(given).check_wrong === null),
+    broken: stuck.why === NO_LONGER_FITS ? null : brokenBefore(run),
+    done: (run.within?.before ?? []).flatMap((one) => (one.state === "done" ? [one.within?.run ?? ""] : [])),
     open: stillOpen(ofPhase(stuck.phase) ? plan?.statements.F : ofCode),
   };
 }
@@ -224,9 +252,11 @@ export function whereStuck(run: Run, results: Returned & Rounds<Returned>): Wher
 /** What is wrong in a direction, once compared with the work (CG-51). */
 export function wrongDirection(given: Direction, { needs, stuck }: Returned): string[] {
   if (!stuck) throw new Error("a direction, and nothing is stuck");
-  const { places, open, may_replan, why } = stuck;
+  const { places, open, may_replan, why, broken, done } = stuck;
   const checks = needs?.statements.K.map((one) => one.id) ?? [];
-  const { direction, goes_on_at, different, settled, check_wrong, question } = given;
+  const { direction, goes_on_at, different, settled, check_wrong, run_at_fault, question } = given;
+  const { shown = [], unsure = [] } = broken ?? {};
+  const breaks = (run_at_fault ?? []).flatMap((one) => one.breaks);
   const only = (name: string, value: unknown, of: Direction["direction"]) =>
     (direction === of) === (value !== null)
       ? []
@@ -235,13 +265,33 @@ export function wrongDirection(given: Direction, { needs, stuck }: Returned): st
   return [
     ...only("goes_on_at", goes_on_at, "retry"),
     ...only("different", different, "retry"),
-    ...only("check_wrong", check_wrong, "replan"),
+    ...only("check_wrong, or run_at_fault", check_wrong ?? run_at_fault, "replan"),
+    ...(check_wrong && run_at_fault ? ["fields: check_wrong or run_at_fault, not both"] : []),
+    ...(run_at_fault && !broken
+      ? ["fields.run_at_fault: not allowed here: no finished run is suspected, or no run may be added"]
+      : []),
+    ...(run_at_fault ?? [])
+      .filter((one) => !done.includes(one.run) || one.breaks.length === 0)
+      .map(
+        ({ run }) =>
+          `fields.run_at_fault: ${run}: one of the finished runs (${done.join(", ")}), with the tests that it broke`,
+      ),
+    ...(run_at_fault && broken
+      ? [
+          ...breaks
+            .filter((one) => ![...shown, ...unsure].includes(one))
+            .map((one) => `fields.run_at_fault: breaks: ${one} is not one of the tests given as red before`),
+          ...shown
+            .filter((one) => !breaks.includes(one))
+            .map((one) => `fields.run_at_fault: ${one} is red before this run: in the \`breaks\` of a run`),
+        ]
+      : []),
     ...only("question", question, "ask"),
     ...[goes_on_at, ...(question?.options ?? []).map((one) => one.goes_on_at)]
       .filter((one) => one !== null && !places.includes(one))
       .map((one) => `fields: goes_on_at: ${one}: one of ${places.join(", ")}`),
     ...(check_wrong && !may_replan
-      ? ["fields.direction: `replan` is not allowed: once for a run, never in the steps of a wave"]
+      ? ["fields.check_wrong: not allowed: once for a run, never in the steps of a wave"]
       : []),
     ...(check_wrong && !checks.includes(check_wrong.check)
       ? [`fields.check_wrong: ${check_wrong.check}: not a check of this run`]

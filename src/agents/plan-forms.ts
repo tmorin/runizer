@@ -94,6 +94,7 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
     different: "ask for pages of 1 000 lines, which the service allows (`src/api/list.js:12`). Not confirmed",
     settled: [{ finding: "F2", how: "upheld", why: "the time is the one that the finding says" }],
     check_wrong: null,
+    run_at_fault: null,
     question: null,
   }),
 };
@@ -139,5 +140,6 @@ ${DID}
 - **\`different\`:** for \`retry\`, what will be different this time.
 - **\`settled\`:** each serious finding still open, once: \`finding\`, its name; \`how\`, \`upheld\` or \`closed\`; \`why\`. An empty list if there is none.
 - **\`check_wrong\`:** for \`replan\`: \`check\`, its name; \`what\` is wrong in it; \`right\`, what it must say. The needs are written again with it, and another agent compares both: one made weaker is refused. Once for a run. The test of a criterion of the wave is not yours to change: if it is the test that is wrong, \`ask\`.
+- **\`run_at_fault\`:** for \`replan\` too, instead of \`check_wrong\`, and only where the finished runs are given to you: one entry for each defect, \`{"run": "r01", "breaks": ["<test>"], "defect": "<what is wrong, and where>"}\`. \`breaks\`: the tests that are red because of it, named as you received them; each one that a copy showed red before this run is in an entry. Another agent judges it, then a run is added that repairs it.
 - **\`question\`:** for \`ask\`: \`ask\`, one sentence; \`options\`, one to three, each with \`option\`, what \`follows\`, and \`goes_on_at\`, one of the places given below; \`advice\`, the one that you would take, and why. "Give up" is always offered by the script: do not write it. What no agent may do, the human can do: then one option is "done".`,
 };

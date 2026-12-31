@@ -8,7 +8,7 @@ import { afterLaunch, launch, write } from "../loop.ts";
 import type { Action } from "../run/decide.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { lookUp, seenByTest, tests } from "../tests.ts";
-import { isInVain, runAdded, toRepair } from "./added.ts";
+import { isInVain, repairs, toRepair } from "./added.ts";
 import type { Results } from "./judge.ts";
 import { awaited, moves, type State, type Wave } from "./state.ts";
 
@@ -89,7 +89,7 @@ function repair(wave: Wave, results: Results): Action | null {
   const faults = toRepair(wave, results);
   if (faults.length === 0) return null;
   if (!results["review-request"]) return launch(wave, "review-request");
-  return write({ kind: "statement-written", statement: runAdded(wave, results, faults) });
+  return write(repairs(wave, results, faults));
 }
 
 /** "Not observed" counts as not true (spec-02, section 6). */

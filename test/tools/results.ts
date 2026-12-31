@@ -161,7 +161,7 @@ export const retry = (goes_on_at: string, fields: object = {}) => ({
   ...result,
   fields: {
     ...{ ...told, direction: "retry", goes_on_at, different: "round once, at the end" },
-    ...{ check_wrong: null, question: null, ...fields },
+    ...{ check_wrong: null, run_at_fault: null, question: null, ...fields },
   },
 });
 /** `upheld`: the serious findings still open, that a direction must answer. */
@@ -169,7 +169,14 @@ export const ask = (...upheld: string[]) => askAt("needs", ...upheld);
 export const askAt = (goes_on_at: string, ...upheld: string[]) => ({
   ...result,
   fields: {
-    ...{ ...told, direction: "ask", goes_on_at: null, different: null, check_wrong: null },
+    ...{
+      ...told,
+      direction: "ask",
+      goes_on_at: null,
+      different: null,
+      check_wrong: null,
+      run_at_fault: null,
+    },
     settled: upheld.map((finding) => ({ finding, how: "upheld", why: "it is so" })),
     question: {
       ask: "How many decimals?",

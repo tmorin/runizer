@@ -74,20 +74,24 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
     }
     case "diagnosis": {
       const { stuck, needs: asked } = resultsOf(now);
-      const { places = [], open = [], may_replan = false } = stuck ?? {};
+      const { places = [], open = [], may_replan = false, broken = null, done = [] } = stuck ?? {};
       const check = asked?.statements.K[0]?.id;
-      const replan = may_replan && check !== undefined && chance() < 0.3;
+      const blames = broken !== null && chance() > 0.3;
+      const replan = !blames && may_replan && check !== undefined && chance() < 0.3;
       // The same work would be refused again: only the human leads there.
       const ways = places.filter((one) => stuck?.why !== "commit-refused" || one !== "verification");
-      const goes_on_at = bad || replan ? null : on(ways);
+      const goes_on_at = bad || replan || blames ? null : on(ways);
       const how = goes_on_at === "verification" || chance() < 0.5 ? "closed" : "upheld";
       const settled = open.map(({ id }) => ({ finding: id, how, why: "seen" }));
       const told = { shown_by: "a.js:1", learnt: "a", settled };
-      const direction = goes_on_at ? "retry" : replan ? "replan" : "ask";
+      const direction = goes_on_at ? "retry" : replan || blames ? "replan" : "ask";
       const options = ["a", "b"].map((option) => ({ option, follows: "c", goes_on_at: on(places) }));
       const fields = {
         ...{ ...told, direction, goes_on_at, different: goes_on_at && "another way" },
         check_wrong: replan ? { check, what: "a", right: "b" } : null,
+        run_at_fault: blames
+          ? [{ run: on(done), breaks: [...broken.shown, ...broken.unsure], defect: "a" }]
+          : null,
         question: direction === "ask" ? { ask: "a", options, advice: "b" } : null,
       };
       return { ...{ outcome: "done", reason: "", question: null, statements: [] }, fields };
@@ -139,15 +143,20 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
 
 interface Game {
   readonly full: boolean;
+  /** The first verification of r02 finds a test that r01 broke. */
+  readonly late?: boolean;
   /** How often each thing goes wrong, from never to always. */
   readonly wrong: Readonly<
-    Record<"form" | "reader" | "red" | "check" | "back" | "harness" | "files" | "hook", number>
+    Record<
+      "form" | "reader" | "red" | "earlier" | "check" | "back" | "harness" | "files" | "hook" | "unfit",
+      number
+    >
   >;
 }
 
 /** What the engine and the agents would write for this action. */
 const worldOf =
-  ({ full, wrong }: Game, chance: () => number): World =>
+  ({ full, late, wrong }: Game, chance: () => number): World =>
   (action, now) => {
     const is = (what: keyof Game["wrong"]) => chance() < wrong[what];
     switch (action.do) {
@@ -167,6 +176,12 @@ const worldOf =
       }
       case "put-back":
         return [PUT_BACK];
+      case "set-aside":
+        return [{ ...exampleOf("set-aside"), run: (now.what === "run" && now.within?.run) || "" }];
+      case "take-again": {
+        const run = (now.what === "wave" && now.waiting?.run.within?.run) || "";
+        return [{ ...exampleOf("taken-again"), run, ...(is("unfit") ? { unfit: "both changed a.js" } : {}) }];
+      }
       case "learn":
         return [{ kind: "knowledge-changed", applied: [], dropped: [], files: "x" }];
       case "command":
@@ -200,7 +215,15 @@ const worldOf =
       }
       case "test": {
         const { tests, scope, names } = action;
-        const problem = now.known && scope === "complete" && is("red") ? "tests are red: a" : null;
+        const within = now.what === "run" ? now.within : null;
+        const found = late && within?.run === "r02" && now.what === "run" && now.directions.length === 0;
+        const red = now.known && scope === "complete" && (is("red") || found);
+        // Seen in a copy, once a run is done; if none may be added, it counts against nobody.
+        const earlier = red && within?.before.some((one) => one.state === "done") && (is("earlier") || found);
+        const may = within?.may_add ?? false;
+        const problem = red && (may || !earlier) ? "tests are red: a" : null;
+        const names_red = chance() > 0.2 ? { earlier: ["a"] } : { unsure: ["a"] };
+        const before = earlier && { before: { red: may ? [] : ["a"], green: [], ...names_red } };
         const first = now.known ? {} : { known: { red: ["old"], unstable: [] } };
         return [
           { kind: "tests-started", tests, scope, names: [...names], restore: "x" },
@@ -208,6 +231,7 @@ const worldOf =
             ...exampleOf("tests-ended"),
             ...{ tests, seen: names.filter(() => scope === "sample" || !is("check")), problem },
             ...(scope === "complete" ? first : {}),
+            ...(before || {}),
           },
         ];
       }
@@ -234,21 +258,38 @@ function play(what: "run" | "wave", game: Game, chance: () => number, lines: Lin
 /** What a game has accepted, and the states that it went through: the same, whatever the stops. */
 const gist = (lines: readonly Line[]) => ({
   accepted: lines.flatMap((one) => (one.kind === "accepted" ? [one.activity] : [])),
-  states: lines.flatMap((one) => (one.kind === "state" ? [[one.of, one.to, one.phase, one.why]] : [])),
+  states: lines.flatMap((one) =>
+    one.kind === "state" ? [[one.of, one.run, one.to, one.phase, one.why]] : [],
+  ),
 });
 
 test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same end", () => {
-  const right = { form: 0, reader: 0, red: 0, check: 0, back: 0, harness: 0, files: 0, hook: 0 };
-  for (const [what, full] of [
+  const right = {
+    form: 0,
+    reader: 0,
+    red: 0,
+    earlier: 0,
+    unfit: 0,
+    check: 0,
+    back: 0,
+    harness: 0,
+    files: 0,
+    hook: 0,
+  };
+  for (const [what, full, late = false] of [
     ["run", true],
     ["run", false],
     ["wave", false],
+    ["wave", false, true],
   ] as const) {
-    const game = { full, wrong: right };
+    const game = { full, late, wrong: right };
     const never = () => 0.99;
     const whole: Line[] = [];
     play(what, game, never, whole);
-    for (let at = 1; at < whole.length; at += 1) {
+    assert.equal(late, JSON.stringify(gist(whole)).includes("fix1"));
+    // What comes before is the game before this one.
+    const from = whole.findIndex((one) => late && one.kind === "state" && one.why === "broken-before");
+    for (let at = late ? from : 1; at < whole.length; at += 1) {
       const before = stateAfter(whole.slice(0, at));
       if (!before || isOver(before)) continue;
       const after = lineAt(at + 1, exampleOf("resumed"));
@@ -266,16 +307,23 @@ for (const [what, games] of [
 ] as const)
   test(`CG-40 SC-05 a ${what} whose agents fail by chance, or always: it ends, and only accepted work is committed`, () => {
     const ends = new Map<string, number>();
+    const saw = new Set<string>();
     for (let seed = 1; seed <= games; seed += 1) {
       const chance = chances(seed);
       const often = (most = 1) => (HOW_OFTEN[Math.floor(chance() * HOW_OFTEN.length)] ?? 0) * most;
       const wrong = {
         ...{ form: often(0.5), reader: often(), red: often(), check: often() },
         ...{ back: often(0.2), harness: often(0.05), files: often(), hook: often() },
+        ...{ earlier: often(), unfit: often() },
       };
-      const game = { full: chance() < 0.5, wrong };
+      const game = { full: chance() < 0.5, late: chance() < 0.5, wrong };
       try {
-        const state = play(what, game, chance);
+        const lines: Line[] = [];
+        const state = play(what, game, chance, lines);
+        for (const one of lines) {
+          if (one.kind === "taken-again") saw.add(one.unfit ? "unfit" : "fits");
+        }
+        if (state.what === "wave" && state.runs.some((one) => one.left_red.length > 0)) saw.add("left red");
         assert.ok(isOver(state));
         const end = state.what === "run" ? state.state : `${state.result}`;
         ends.set(end, (ends.get(end) ?? 0) + 1);
@@ -286,4 +334,6 @@ for (const [what, games] of [
     // Chance has seen both.
     const both = what === "run" ? ["done", "given-up"] : ["reached", "partly", "not-reached"];
     assert.deepEqual([...ends.keys()].sort(), both.sort());
+    // WV-66: runs that waited, and what may come of it.
+    assert.deepEqual([...saw].sort(), what === "run" ? [] : ["fits", "left red", "unfit"]);
   });

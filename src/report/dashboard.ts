@@ -1,5 +1,6 @@
 // The page of the dashboard (CG-95): one HTML file, without any script, that loads nothing.
 import {
+  everyRun,
   goneRuns,
   isAsking,
   isOver,
@@ -79,7 +80,7 @@ export function sectionsOf(state: State, lines: readonly Line[], read: (state: S
       ...part("Demands", demands(state, all)),
       ...part("The run", [el("li", `${phaseOf(state)}`, ...tasksOf(state, all, lines))]),
     ];
-  const begun = state.runs.map((run) => [run, whole(run)] as const);
+  const begun = everyRun(state).map((run) => [run, whole(run)] as const);
   const C = all.objective?.statements.C ?? [];
   const moves = moving(state);
   const gone = goneRuns(state, all);
@@ -101,6 +102,7 @@ export function sectionsOf(state: State, lines: readonly Line[], read: (state: S
 const phaseOf = (run: Run): string => {
   if (run.state === "given-up") return `given up: ${run.reason}`;
   if (isAsking(run)) return "waits for an answer";
+  if (run.state === "waiting") return "waits for a run added";
   return isOver(run) ? "done" : `in ${run.phase ?? "its start"}`;
 };
 

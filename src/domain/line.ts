@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 20;
+export const JOURNAL_FORM = 21;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -64,7 +64,7 @@ const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, of a wave, then of a task. */
 const anyState = z.enum([
   ...(["not-started", "running", "given-up", "done", "analysing", "supervising", "closing"] as const),
-  ...(["closed", "pending", "passed"] as const),
+  ...(["waiting", "closed", "pending", "passed"] as const),
 ]);
 
 /** The steps of a wave that one reader reads together. */
@@ -330,7 +330,15 @@ const contents = [
     /** Of the first pass that is good: the names that say nothing of the work to come (CG-A8). */
     known: notGreen.optional(),
     /** Of a later one: what those newly red were where the work began, whose files nobody had tested (CG-A9). */
-    before: z.strictObject({ red: z.array(z.string()), green: z.array(z.string()) }).optional(),
+    before: z
+      .strictObject({
+        ...{ red: z.array(z.string()), green: z.array(z.string()) },
+        /** Broken by a run done before this one; in `red` too if no run may be added to repair them (WV-66). */
+        earlier: z.array(z.string()).optional(),
+        /** No copy could tell if an earlier run broke them. */
+        unsure: z.array(z.string()).optional(),
+      })
+      .optional(),
     /** Of a later one: the first of those newly red, then how many more (CG-A9). */
     newly: z.array(z.string()).optional(),
     /** Of a later one: those that were red, and pass. */
@@ -348,11 +356,29 @@ const contents = [
     answer: z.enum(["not-yet", "already-true", "yes", "no", "cannot-tell"]),
     proof: z.string(),
   }),
-  /** Made by the script: a task, for what the verification of the whole refused (RN-55); at a closing, a run, that
-   * takes the wave back to its runs (WV-66). */
+  /** Made by the script: a task, for what the verification of the whole refused (RN-55); or a run, while
+   * another waits, or at a closing, that takes the wave back to its runs (WV-66). */
   z.strictObject({
     kind: z.literal("statement-written"),
     statement: z.discriminatedUnion("type", [taskOfScript, runForm.extend({ id: nameOfAdded })]),
+  }),
+  /** A run waits for the one that is added (WV-51): what it made is put back. `kept`: its reference in git, or a folder. */
+  z.strictObject({
+    ...{ kind: z.literal("set-aside"), run: runName, kept: z.string().optional() },
+    /** Its files that somebody else had changed since they were looked at: as they were then, they are in `kept` only. */
+    others: z.array(z.string()).optional(),
+    /** The state of all the files after it. */
+    files: z.string(),
+  }),
+  /** It goes on, on the commit where the project is now (WV-52). */
+  z.strictObject({
+    ...{ kind: z.literal("taken-again"), run: runName, commit: z.string() },
+    /** Why its work does not fit any more (WV-53): it is not there. */
+    unfit: z.string().optional(),
+    /** The state of the files that its work is put on, and what it changes in them. */
+    restore: z.string(),
+    changed: z.strictObject({ files: changes, count, after: z.string() }).optional(),
+    files: z.string(),
   }),
   /** Changed by others during the work (CG-88), or by the tests (EN-39). */
   z.strictObject({
@@ -476,6 +502,7 @@ const contents = [
       "commit-refused",
       "commit-changed",
       "put-back",
+      "takes-again",
       "not-observed",
       "set-up-changed",
       "tests-gone",

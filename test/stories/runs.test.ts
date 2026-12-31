@@ -6,7 +6,7 @@ import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
 import { verdict, work } from "../tools/results.ts";
-import { END, ONLY, PASS, ROADMAP, run, SEEN, SHORT, STOP, steps } from "../tools/wave.ts";
+import { END, FOUND, HIDDEN, ONLY, PASS, ROADMAP, run, SEEN, SHORT, STOP, steps } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
 const filesOf = (project: Project, commit: string) =>
@@ -228,4 +228,38 @@ test("CG-09 KN-11 a work starts from a need filed, which the human may complete 
   assert.match(project.launches()[0]?.brief ?? "", /Taxes[\s\S]*price list/);
   assert.equal(project.journal()[0]?.["need_filed"], true);
   assert.match(project.runizer("start", "--run", "needs/none.md").stdout, /No need is filed as none\.md/);
+});
+
+test("CG-A9 WV-41 WV-52 WV-66 a run finds a test that an earlier one broke: it waits, a run is added that repairs it, then it goes on @common", (t) => {
+  const project = new Project(t);
+  project.write(HIDDEN.path, HIDDEN.text);
+  project.commit();
+  project.agentsAnswer(...FOUND, ...END);
+  const { stdout } = project.wave();
+  assert.match(
+    stdout,
+    /broken by a run done before \(1\): the page\n[\s\S]*r02 waits for a run added; [^\n]*kept in refs\/runizer\/[\s\S]*fix1 begins[\s\S]*r02 goes on: what it made is there again[\s\S]*^Closed, objective reached\.$/m,
+  );
+  const [diagnosis, reader] = ["A finished run may be at fault", "The request: a run added"].map((words) =>
+    project
+      .launches()
+      .map((one) => one.brief)
+      .find((brief) => brief.includes(words)),
+  );
+  assert.match(
+    diagnosis ?? "",
+    /A finished run may be at fault[\s\S]*where the wave began: \["the page"\][\s\S]*"id":"r01"[^\n]*started_from/,
+  );
+  assert.match(
+    reader ?? "",
+    /The request: a run added[\s\S]*r01: the name is lost by r01 \(false since: the page\)[\s\S]*"id":"r01"/,
+  );
+  // The commit of the run that waited holds its own work alone, on that of the repair.
+  assert.deepEqual(project.git("log", "-5", "--reverse", "--format=%s", "HEAD~1").split("\n").slice(1), [
+    ...["feat: one", "feat: one", "feat: two", "feat: three"],
+  ]);
+  assert.equal(
+    project.git("show", "--format=", "--name-only", "HEAD~2", "--", "src", "test"),
+    "src/two.js\ntest/two.test.js",
+  );
 });
