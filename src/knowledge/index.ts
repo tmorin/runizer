@@ -73,11 +73,15 @@ export function testItem(
       title: "How the tests are run",
       description: "Read before running the tests.",
       generated: { by: `runizer/${VERSION}`, at },
-      sources: suites.map(({ run, in: folder }) => ({
-        resource: `command:${run}`,
-        "x-runizer-in": folder,
-        "x-runizer-harmless": true,
-      })),
+      sources: [
+        ...suites.map(({ run, in: folder }) => ({
+          resource: `command:${run}`,
+          "x-runizer-in": folder,
+          "x-runizer-harmless": true,
+        })),
+        // It writes: nobody says that it is harmless.
+        ...(prepare ? [{ resource: `command:${prepare.run}`, "x-runizer-in": prepare.in }] : []),
+      ],
       "x-runizer-test": suites,
       ...(prepare ? { "x-runizer-prepare": prepare } : {}),
     },

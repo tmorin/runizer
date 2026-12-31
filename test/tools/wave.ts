@@ -44,11 +44,15 @@ export function run(name: Name): [Answer, Answer, Answer] {
   ];
 }
 
-/** The same in the full form, in one task, its design making these items of knowledge false. It makes C1 and C4 true. */
-export function inFull(name: Name, items_false: readonly string[]): Answer[] {
+/** The same in the full form, in one task, its design making these items of knowledge false. */
+export function inFull(
+  name: Name,
+  items_false: readonly string[],
+  from: readonly string[] = ["C1", "C4"],
+): Answer[] {
   const { design, planning, "review-plan": review } = PLAN_OF_RUN;
   const [, made, read] = run(name);
-  const check = { ...K, from: ["C1", "C4"], see: { test: testOf(name) } };
+  const check = { ...K, from, see: { test: testOf(name) } };
   const fields = { run_form: "full", not_light: "a contract changes", files: [] };
   const answers = [{ check: "K1", how: "a file says it" }];
   const T1 = { ...planning.statements[0], from: ["K1"], files: Object.keys(made.files ?? {}) };
@@ -100,6 +104,11 @@ export const ONLY: readonly [Answer, Answer, Answer] = [
   run("three")[1],
   run("three")[2],
 ];
+
+/** The reader of the observation gives what is false to a finished run, or to none. */
+export const atFault = (run: string | null, ...breaks: string[]): Answer => ({
+  result: { ...PASS, fields: { run_at_fault: [{ run, breaks, defect: `the name is lost by ${run}` }] } },
+});
 
 /** r03 does not need r02; r04 does. */
 export const FOUR = ROADMAP.map(({ result }) => {

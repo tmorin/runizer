@@ -150,7 +150,6 @@ export const searchedBy = (state: Common) =>
   isSearching(state) ? SEARCH.find((one) => !state.accepted[one]) : undefined;
 
 /** What the author of the test command gave. */
-export const suitesIn = (result: LineOf<"accepted">["result"]) => foundIn(result).suites;
 const found = z.object({ suites: settingsRead.shape.test, prepare: settingsRead.shape.prepare.nullable() });
 export const foundIn = (result: LineOf<"accepted">["result"]) => found.parse(result["fields"]);
 

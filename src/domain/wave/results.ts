@@ -2,28 +2,46 @@
 import { ofPart } from "../line.ts";
 import { whereStuck } from "../run/direction.ts";
 import { readBefore } from "../run/state.ts";
-import { everyOne } from "../statements.ts";
+import { everyOne, type Statement } from "../statements.ts";
+import { type Fault, faultsNow } from "./added.ts";
 import { stepStuck } from "./decide.ts";
 import { givenTo } from "./given.ts";
 import { type Results, readAgain, readingOf } from "./judge.ts";
-import type { State } from "./state.ts";
+import type { State, Wave } from "./state.ts";
 
 /** The results accepted so far, read again from their lines: the state is nowhere else (CG-01). */
 export function resultsOf(state: State): Results {
   const within = state.what === "run" && state.within;
   if (!within) return ownOf(state);
-  const wave = { ...readAll(within.accepted), used: usedIn(within.replaced) };
+  const wave = { ...withAdded(readAll(within.accepted), within.added), used: usedIn(within.replaced) };
   const done = within.before.filter((one) => one.state === "done");
   const given_up = within.before
     .filter((one) => one.state === "given-up")
     .map((one) => ({ run: one.within?.run ?? "", why: one.reason ?? "" }));
   const before = done.map((one) => ({ run: one.within?.run ?? "", results: ownOf(one) }));
-  return { ...ownOf(state), within: givenTo(within.run, wave, before, given_up) };
+  return {
+    ...ownOf(state),
+    within: givenTo(
+      within.run,
+      wave,
+      before,
+      given_up,
+      within.added.map((one) => one.id),
+    ),
+  };
+}
+/** A run added is one of the roadmap from then on. */
+function withAdded(all: Results, added: readonly Statement<"r">[]): Results {
+  const { roadmap } = all;
+  if (!roadmap || added.length === 0) return all;
+  const { statements } = roadmap;
+  return { ...all, roadmap: { ...roadmap, statements: { ...statements, r: [...statements.r, ...added] } } };
 }
 function ownOf(state: State): Results {
   const read = state.what === "run" ? readBefore(state) : null;
   const found = read ? { found: readingOf(read.result).statements } : {};
-  const now = readAll(state.accepted, found);
+  const own = readAll(state.accepted, found);
+  const now = state.what === "wave" ? { ...withAdded(own, state.added), faults: faultsOf(state) } : own;
   const before = { ...now, earlier: readAll(state.earlier) };
   const stuck = state.what === "run" ? whereStuck(state, before) : stepStuck(state, before);
   const gone = state.what === "run" ? state.gone : [];
@@ -39,6 +57,11 @@ function ownOf(state: State): Results {
     tasks: Object.fromEntries(done),
   };
 }
+/** What the closings before said, then this one. */
+const faultsOf = ({ faults, accepted }: Wave): Fault[] =>
+  [...faults, accepted["review-observation"]].flatMap((one) =>
+    one ? faultsNow(readAll({ [one.activity]: one })) : [],
+  );
 /** The names of what a rework put aside. */
 const usedIn = (replaced: State["replaced"]): string[] =>
   replaced.flatMap((one) => {

@@ -76,7 +76,7 @@ test("KN-40 each step and phase receives its families, a validator those of what
     [["findings", "objective", "needs"], "d"],
     [["cause", "solution", "design"], "a"],
     [["planning", "task", "read-task", "test-command", "diagnosis"], "o"],
-    [["roadmap", "review-roadmap", "light-work"], "ao"],
+    [["roadmap", "review-roadmap", "review-request", "light-work"], "ao"],
     [["verification", "observation", "review-observation"], "do"],
     [["review-analysis"], "ad"],
     [["review-plan"], "ado"],

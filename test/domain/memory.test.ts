@@ -75,6 +75,13 @@ test("CG-A3 FM-55 what is cut, of another test command, or does not agree with i
   assert.equal(readMemory(JSON.stringify({ ...memory, test: [] }), []), null);
   // A break hidden by who wrote the file: a red test that the list does not hold.
   assert.equal(read({ names: { ...names, failed: ["new"] } }), null);
+  // Its sample goes in a command: one for each suite, that passed, and that a command may be given.
+  const odd = "+(x)";
+  const sampled = (samples: string[], passed = ["green"]) =>
+    read({ names: { ...names, passed }, pass: { ...memory.pass, passed: passed.length, samples } });
+  assert.ok(sampled([""]));
+  for (const [samples, passed] of [[["other"]], [[odd], [odd]], [["green", "green"]], [[]]] as const)
+    assert.equal(sampled([...samples], passed && [...passed]), null, samples.join());
 });
 
 test("CG-A3 FM-55 a command looked for again leaves nothing: the passes of the journal are of another one", () => {

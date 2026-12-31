@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { fromJsonOrNothing } from "./json.ts";
 import { type Line, passBefore, type Suite, settingsRead } from "./line.ts";
-import { PASS_BEFORE, stillKnown } from "./tests.ts";
+import { PASS_BEFORE, SPEAKABLE, stillKnown } from "./tests.ts";
 import { keptIn, type State } from "./wave/state.ts";
 
 const names = z.array(z.string());
@@ -31,7 +31,10 @@ export function readMemory(text: string, test: readonly Suite[]): Memory | null 
     passed.length === data.pass.passed &&
     failed.length === data.pass.failed &&
     ![...failed, ...red].some((one) => passed.includes(one)) &&
-    failed.every((one) => red.includes(one) || unstable.includes(one));
+    failed.every((one) => red.includes(one) || unstable.includes(one)) &&
+    // They go in a command, and whoever wrote the file chose them (FM-12).
+    data.pass.samples.length === test.length &&
+    data.pass.samples.every((one) => one === "" || (SPEAKABLE.test(one) && passed.includes(one)));
   return agrees ? data : null;
 }
 

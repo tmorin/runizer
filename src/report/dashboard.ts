@@ -7,6 +7,7 @@ import {
   leadsTo,
   linesOf,
   moving,
+  NO_RUN,
   nameOf,
   type Results,
   type Run,
@@ -129,6 +130,10 @@ function criterion(
     const its_checks = its?.needs ? serving(its.needs, one) : [];
     return el("li", `${id}, ${phaseOf(run)}`, ...list(checks(run, its_checks)));
   });
+  const faults = (all.faults ?? []).filter((fault) => fault.breaks.includes(one.id));
+  const at_fault = faults.map(({ run, defect }) =>
+    el("li", `at fault, seen at a closing: ${run ?? NO_RUN}, ${defect}`),
+  );
   // What the closing answered, as soon as it did: before it, `checks` holds what was so before the work.
   const answered = ["yes", "no", "cannot-tell"].includes(wave.checks[one.id] ?? "");
   // `el` keeps it a text: the marks of markdown would be shown.
@@ -143,7 +148,7 @@ function criterion(
     "li",
     el("strong", stateOfCriterion(one, wave, all, begun)),
     `: ${one.id}. ${one.text.replace(/\.$/, "")}. To be seen by ${seen}.`,
-    ...list([...by, ...end]),
+    ...list([...by, ...at_fault, ...end]),
   );
 }
 

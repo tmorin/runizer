@@ -14,6 +14,7 @@ test("CG-30 CG-31 the size: what the activity needs, the medium one at most in L
     "verification",
     "observation",
     "review-observation",
+    "review-request",
   ] as const)
     assert.deepEqual(given(activity), ["medium medium high", "medium medium high"]);
 });

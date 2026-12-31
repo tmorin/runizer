@@ -17,7 +17,7 @@ const created = {
 };
 const wave = (more: object = {}): Wave =>
   ({
-    ...{ what: "wave", state: "closed", created, runs: [], checks: {}, today: {}, accepted: {} },
+    ...{ what: "wave", added: [], state: "closed", created, runs: [], checks: {}, today: {}, accepted: {} },
     ...{ stuck: null, directions: [] },
     ...{ reason: null, result: "partly", unseen: null, complete: null },
     ...more,

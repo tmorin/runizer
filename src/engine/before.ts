@@ -14,7 +14,7 @@ import {
   stateAfter,
   whyNotGreen,
 } from "../domain/index.ts";
-import { read, removeFolder, write } from "../files/index.ts";
+import { read, remove, removeFolder, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { stateHome } from "../process/index.ts";
 import { runCommand, runTests } from "../shell/index.ts";
@@ -25,12 +25,14 @@ const memoryIn = (top: string): string => join(top, LOCAL, "tests", "main.json")
 export const remembered = (top: string, test: readonly Suite[]): Memory | null =>
   readMemory(read(memoryIn(top)) ?? "", test);
 
-/** Always from the journal, and never from what is there: an agent may have written it. */
+/** Always from the journal, and never from what is there: an agent may have written it, and what the journal cannot say
+ * is not left to the next work. */
 export function keepMemory(top: string, journal: Journal): void {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   const memory = state && memoryOf(state, lines, (pass) => journal.raw(pass));
   if (memory) write(memoryIn(top), JSON.stringify(memory));
+  else remove(memoryIn(top));
 }
 
 const copyOf = ({ created, ...state }: State): string =>

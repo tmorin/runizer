@@ -163,6 +163,21 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
         on: "C2",
       },
     ],
+    { run_at_fault: [] },
+    "rework",
+  ),
+  "review-request": result(
+    [
+      {
+        type: "F",
+        id: "F1",
+        text: "The export never held the lines without a price: r02 did not break it. Right when a commit of r02 shows the change",
+        from: [],
+        place: "src/export.js:12",
+        severity: "serious",
+        status: "open",
+      },
+    ],
     {},
     "rework",
   ),
@@ -214,9 +229,11 @@ ${SOURCES}
 - **\`answers\`:** one for each criterion to be answered, and no other; an empty list if there is none. \`check\` is its name; \`answer\` is \`yes\`, \`no\` or \`cannot-tell\`; \`place\` says where, and what is seen there. For a \`yes\`, it starts with the path of a file of the project, its line after \`:\`.
 - **\`to_try\`:** a list of texts, each one thing to try; empty only if nothing can be tried by hand.
 - **Hand back** only if the project cannot be read.`,
-  "review-observation": reviewRules(
+  "review-observation": `${reviewRules(
     ": the name of a criterion, or `to_try`. A serious finding always has it. A criterion answered by the script is not yours",
-  ),
+  )}
+- **\`run_at_fault\`:** with \`pass\`, one entry for each defect behind what is false now, \`{"run": "r02", "breaks": ["C1"], "defect": "<what is wrong, and where>"}\`; an empty list if nothing is false. \`breaks\` holds the criteria and the tests that are false because of it, named as you received them: each one is in an entry. \`run\` is the finished run that caused it, or \`null\` if none did. A defect of a finished run on which nothing false depends has an empty \`breaks\`.`,
+  "review-request": reviewRules(""),
 };
 
 export const formOf = (activity: WaveActivity): string =>

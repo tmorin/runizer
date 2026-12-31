@@ -3,7 +3,7 @@ import { isAsking } from "../question.ts";
 import type { Run } from "../run/state.ts";
 import { serving } from "../run/within.ts";
 import type { Statement } from "../statements.ts";
-import { notMade } from "./closing.ts";
+import { notMade } from "./added.ts";
 import type { Results } from "./judge.ts";
 import type { Wave } from "./state.ts";
 

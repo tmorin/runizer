@@ -27,6 +27,7 @@ Usual size: one line for each criterion, 1 to 5 things to try.
 | --- | --- |
 | Does the place show this criterion, and all of it? | the answer would change |
 | Is a "yes" only a likely? | always: it is "cannot tell" |
+| Which finished run caused what is false now: a criterion, or a test newly red? Its changes show it, not its words | never: it is named, and a run may be added to repair it (WV-66). None, if the defect was there before the wave |
 | Could the human do what is to be tried, with these words? | no |
 
 **Usual defects:** a criterion made softer so that it is true; a list to try that asks to run the tests again.

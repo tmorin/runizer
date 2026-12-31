@@ -19,6 +19,8 @@ export {
   directionText,
   doubtsText,
   type Failure,
+  faultsText,
+  finishedText,
   leftText,
   NOTHING_CHANGED,
   needsText,

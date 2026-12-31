@@ -10,6 +10,8 @@ import {
   directionText,
   doubtsText,
   type Failure,
+  faultsText,
+  finishedText,
   type Job,
   launch,
   leftText,
@@ -34,13 +36,16 @@ import {
   COMMIT_REFUSED,
   checksOfTask,
   chosen,
+  closingSeen,
   commandsOfTask,
   decide,
   directionOf,
   doubts,
   dropped,
   failedIn,
+  failures,
   filesAtStop,
+  finishedIn,
   GOES_AGAINST,
   halted,
   isAsking,
@@ -97,6 +102,7 @@ import {
   TRIES_IN,
   together,
   tooMany,
+  toRepair,
   twice,
   WAVES,
   type WorkKind,
@@ -453,7 +459,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   };
   const newly = scope === "complete" && known ? newlyRed(seen.failed, known) : null;
   const problem =
-    (whys[at] ?? newly)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(list) ?? rewrites(state, put_back);
+    (whys[at] ?? newly?.why)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(list) ?? rewrites(state, put_back);
   const last = (suites[at] ?? (newly ? bad : undefined))?.words;
   journal.leaveWords([last, before_too?.words].filter(Boolean).join("\n"));
   journal.add({
@@ -469,6 +475,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
     ...(scope === "complete"
       ? {
           slowest: shortNames(seen.slowest),
+          ...(newly ? { newly: newly.newly } : {}),
           ...(before_too ? { before: before_too.before } : {}),
           samples: suites.map((one, index) =>
             sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
@@ -709,12 +716,22 @@ function shortOf(to: string, what: string): string {
 }
 
 /** All the steps made before this one (WV-20); at the closing, what is to be seen, and not what the runs said. */
-function stepsOf(activity: Activity, results: Results, { created, checks }: State): Input[] {
-  if (activity === "observation" || activity === "review-observation")
+function stepsOf(activity: Activity, results: Results, state: State): Input[] {
+  const { created, checks } = state;
+  if (state.what === "wave" && state.state === "closing") {
+    const criteria = { title: "What must be true", text: criteriaText(results, checks) };
+    if (activity === "observation") return [criteria];
+    const { statements } = results.roadmap ?? {};
+    const asked = activity === "review-request" ? toRepair(state, results) : null;
     return [
-      { title: "What must be true", text: criteriaText(results, checks) },
-      ...(activity === "observation" ? [] : accepted("observation", results)),
+      ...(asked ? [{ title: "The request: a run added", text: faultsText(asked) }] : []),
+      ...[criteria, ...accepted("observation", results)],
+      {
+        title: "What is false now, and the finished runs",
+        text: finishedText(failures(state, results), statements?.r ?? [], finishedIn(state)),
+      },
     ];
+  }
   const steps = STEPS.flatMap((step) => accepted(step, results));
   if (activity === "review-analysis") steps.push(doubtful(results, created.need, checks));
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
@@ -973,6 +990,7 @@ export async function doJudge(
     known: state.known,
     items: (await shelfOf(top)).shelf,
     closed: isClosed,
+    closing: closingSeen(state, before),
   });
   // What is not listed is counted: it is asked twice only (AG-05).
   const found = "errors" in judged ? judged.errors.map((one) => cut(one, 500, "cut here")) : [];

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { hook, page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ASK } from "../tools/results.ts";
-import { END, ONLY, observed, PASS, roadmap, SHORT } from "../tools/wave.ts";
+import { atFault, END, inFull, ONLY, observed, PASS, roadmap, SHORT } from "../tools/wave.ts";
 
 const [asked, wrote, verified] = ONLY;
 const C2 = (answer: string, place = "src/three.js:1: its name") => observed({ check: "C2", answer, place });
@@ -133,4 +133,40 @@ test("WV-90 CG-54 a direction given to the steps is for them: neither the runs n
     .launches()
     .flatMap(({ brief }, index) => (brief.includes("one run only") ? [index + 1] : []));
   assert.deepEqual(received, [8, 9]);
+});
+
+test("WV-66 CG-52 a test goes red once the runs are over: one more run repairs it, and the wave is reached @common", (t) => {
+  const project = new Project(t);
+  const name = "the file of three";
+  const broken = `import { test } from "node:test";\nimport { existsSync } from "node:fs";\ntest("${name}", () => { if (existsSync("later.txt")) throw new Error("later"); });\n`;
+  const files = { ...wrote.files, "test/three.test.js": broken };
+  project.agentsAnswer(
+    ...[...SHORT, asked, { ...wrote, files }, verified],
+    ...[
+      C2("yes"),
+      atFault("r01", "C1", "C4", name),
+      { result: PASS },
+      ...inFull("three", []),
+      C2("yes"),
+      { result: PASS },
+    ],
+  );
+  // Seen by no run: the closing tests again (CG-A4).
+  hook(project, "post-commit", "[ -e .git/once ] || { touch .git/once; echo later > later.txt; }");
+  const { stdout } = project.wave();
+  assert.match(stdout, /C1: no[\s\S]*fix1 is added[\s\S]*C1: yes[\s\S]*^Closed, objective reached\.$/m);
+  const [, reader, request] = closing(project).map((one) => one.brief);
+  assert.match(
+    reader ?? "",
+    /False now,\*\* criteria and tests newly red: \["C1","C4","the file of three"\]\n[\s\S]*"id":"r01"[^\n]*started_from/,
+  );
+  assert.match(
+    request ?? "",
+    /The request: a run added[\s\S]*r01: the name is lost by r01 \(false since: C1, C4, the file of three\)/,
+  );
+  // Each run has its commit, then the closing.
+  assert.deepEqual(project.git("log", "-3", "--format=%s").split("\n").slice(1), [
+    "feat: three",
+    "feat: three",
+  ]);
 });

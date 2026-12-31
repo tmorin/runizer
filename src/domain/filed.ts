@@ -1,15 +1,17 @@
 // The needs found on the way, and what a wave did not reach: each one is a file from which a new work starts (CG-09).
+import { shortly } from "./form.ts";
 import { KNOWLEDGE } from "./knowledge.ts";
 import { itemOf, loosening, proposal, slugOf } from "./learn.ts";
 import { STEPS } from "./line.ts";
 import type { Run } from "./run/state.ts";
 import { workOf } from "./run/tasks.ts";
+import { faultsLeft, faultText, whyNotAdded } from "./wave/added.ts";
 import type { Results } from "./wave/judge.ts";
 import type { Wave } from "./wave/state.ts";
 
 export interface Filed {
   readonly name: string;
-  readonly why: "found-on-the-way" | "missing" | "rule-proposed";
+  readonly why: "found-on-the-way" | "missing" | "rule-proposed" | "late-defect";
   readonly from: string;
   readonly title: string;
   readonly text: string;
@@ -51,7 +53,8 @@ export function filedOfRun({ created, within }: Run, results: Results): Filed[] 
 }
 
 /** What its steps met, and, once it is closed, what it did not reach (WV-24, WV-92). */
-export function filedOfWave({ created, state, checks }: Wave, results: Results): Filed[] {
+export function filedOfWave(wave: Wave, results: Results): Filed[] {
+  const { created, state, checks } = wave;
   const met = [
     ...found(
       created.id,
@@ -63,7 +66,25 @@ export function filedOfWave({ created, state, checks }: Wave, results: Results):
     state === "closed"
       ? (results.objective?.statements.C ?? []).filter((one) => checks[one.id] !== "yes")
       : [];
-  if (left.length === 0) return met;
-  const text = left.map((one) => `- ${one.text}`).join("\n");
-  return [...met, filed(created.id, "missing", `Still to reach: ${created.need.slice(0, 60)}`, text)];
+  if (state !== "closed") return met;
+  const faults = faultsLeft(results);
+  // One that leaves a criterion false is told with it, below.
+  const late = faults
+    .filter((one) => one.run !== null && !left.some(({ id }) => one.breaks.includes(id)))
+    .map((one) =>
+      filed(
+        created.id,
+        "late-defect",
+        `Defect of ${one.run}: ${shortly(one.defect, 60)}`,
+        `${faultText(one)}. Not repaired by the wave: ${whyNotAdded(wave, results, one) ?? "it stopped before"}.`,
+      ),
+    );
+  if (left.length === 0) return [...met, ...late];
+  const why = (id: string) =>
+    faults.filter((one) => one.breaks.includes(id)).map((one) => `\n  At fault, ${faultText(one)}`);
+  const text = left.map((one) => `- ${one.text}${why(one.id).join("")}`).join("\n");
+  return [
+    ...[...met, ...late],
+    filed(created.id, "missing", `Still to reach: ${created.need.slice(0, 60)}`, text),
+  ];
 }

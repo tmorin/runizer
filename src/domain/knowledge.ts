@@ -232,6 +232,7 @@ const PLACES_OF: Partial<Record<Activity, readonly Place[]>> = {
   "review-plan": ["needs", "design", "planning"],
   observation: ["verification"],
   "review-observation": ["verification"],
+  "review-request": ["roadmap"],
 };
 
 export interface ToGive {

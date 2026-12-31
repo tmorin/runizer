@@ -6,6 +6,8 @@ import {
   type Direction,
   decided,
   everyOne,
+  type Fault,
+  faultText,
   KNOWLEDGE,
   type LineOf,
   type Needs,
@@ -94,6 +96,7 @@ export function runText({
   later,
   given,
   put_aside,
+  restores = [],
   around,
   before,
   given_up,
@@ -117,6 +120,11 @@ export function runText({
   return [
     `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}`,
     `**What it must make true,** of all that the wave promises:\n\n${promised.length > 0 ? lines(promised) : `no criterion: its checks come from its line, ${line.id}`}`,
+    ...(restores.length > 0
+      ? [
+          `**Added to repair finished runs.** Its requirements and its checks may come from ${line.id}, and from the checks of those runs that they restore:\n\n${lines(restores.map(({ id, text, see }) => ({ id, text, see })))}`,
+        ]
+      : []),
     ...(later.length > 0
       ? [
           `**Left to a later run,** that promises it too: the test of ${later.join(", ")}. A check says here what this run does of it.`,
@@ -165,6 +173,25 @@ export function criteriaText({ findings, objective }: Results, checks: Run["chec
     `**Left out, and not to be tried:**\n\n${lines(X)}`,
   ].join("\n\n");
 }
+
+/** From what is false at the closing to the finished run at fault (spec-02, section 6). */
+export function finishedText(
+  failures: readonly string[],
+  all: Statements["r"],
+  finished: readonly { readonly run: string; readonly from: string }[],
+): string {
+  const each = finished.flatMap(({ run, from }) =>
+    all.filter((one) => one.id === run).map(({ id, text, from: makes }) => ({ id, text, makes, from })),
+  );
+  return [
+    `**False now,** criteria and tests newly red: ${JSON.stringify(failures)}`,
+    `**The finished runs, in order,** each with the criteria that it makes true; \`git log\` and \`git diff\` from the commit that each started from show what it changed:\n\n${lines(each.map(({ from, ...one }) => ({ ...one, started_from: from })))}`,
+  ].join("\n\n");
+}
+
+/** The request that a run be added, for its reader (CG-52). */
+export const faultsText = (all: readonly Fault[]): string =>
+  `One more run, full, would repair all this before the closing is made again:\n\n${all.map((one) => `- ${faultText(one)}`).join("\n")}`;
 
 /** Not refused: only a reader can say if it is wrong (CG-C3). */
 export const doubtsText = (doubts: readonly string[]): string =>

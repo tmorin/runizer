@@ -5,6 +5,7 @@ import {
   type Action,
   type Activity,
   answersIn,
+  closingSeen,
   decide,
   type Item,
   isAsking,
@@ -266,6 +267,7 @@ export function played(
           known: now.known,
           closed: () => false,
           items,
+          closing: closingSeen(now, resultsOf(now)),
         });
         const errors = "errors" in said ? said.errors : [];
         const instead = "instead" in said ? { instead: said.instead } : {};
@@ -285,6 +287,7 @@ export function played(
         const seen = pass();
         passes.set(tests, seen);
         const first = scope === "complete" && !now.known;
+        const newly = scope === "complete" && now.known ? newlyRed(seen.failed, now.known) : null;
         const wrong = whyNotGreen({ ...{ exit: 0, reported: true }, ...seen, ...broken });
         return [
           { kind: "tests-started", tests, scope, names: [...which], restore: "x" },
@@ -293,7 +296,8 @@ export function played(
             seen: which.filter((name) => seen.passed.includes(name)),
             samples: scope === "complete" ? [sampleOf(seen.passed)] : [],
             ...(first && !wrong ? { known: { red: [], unstable: [] } } : {}),
-            problem: scope !== "complete" ? null : now.known ? newlyRed(seen.failed, now.known) : wrong,
+            ...(newly ? { newly: newly.newly } : {}),
+            problem: scope !== "complete" ? null : now.known ? (newly?.why ?? null) : wrong,
           },
         ];
       }

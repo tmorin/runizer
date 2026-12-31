@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import {
   type Activity,
+  closingSeen,
   isOver,
   judge,
   type Line,
@@ -97,8 +98,14 @@ function answerOf(activity: Activity, now: State, full: boolean, chance: () => n
       return bad ? refused(["roadmap"]) : PASS;
     case "observation":
       return { ...EXAMPLES.observation, fields: { answers: [], to_try: [] } };
-    case "review-observation":
-      return bad ? refused(["observation"]) : PASS;
+    case "review-observation": {
+      if (bad) return refused(["to_try"]);
+      const { failures = [], done = [] } = closingSeen(now, resultsOf(now)) ?? {};
+      const fault = { run: on([...done]) || null, breaks: failures, defect: "a" };
+      return { ...PASS, fields: { run_at_fault: failures.length > 0 ? [fault] : [] } };
+    }
+    case "review-request":
+      return bad ? refused(["roadmap"]) : PASS;
     case "retrospective":
     case "knowledge":
       return {
@@ -221,7 +228,7 @@ function mustBeRight(result: object, now: State): void {
 /** Plays the game from these lines, that it adds to, to its end. */
 function play(what: "run" | "wave", game: Game, chance: () => number, lines: Line[] = []): State {
   if (lines.length === 0) lines.push(lineAt(1, { ...exampleOf("created"), what }));
-  return playIn(lines, worldOf(game, chance), what === "run" ? 45 : 70);
+  return playIn(lines, worldOf(game, chance), what === "run" ? 45 : 130);
 }
 
 /** What a game has accepted, and the states that it went through: the same, whatever the stops. */

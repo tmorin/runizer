@@ -3,6 +3,7 @@ import {
   answersHere,
   COMMIT_REFUSED,
   dollars,
+  foundIn,
   howToGoOn,
   isAsking,
   isOfLimit,
@@ -22,7 +23,6 @@ import {
   type State,
   stateAfter,
   stopsHere,
-  suitesIn,
   TEST_ITEM,
   WAVES,
 } from "../domain/index.ts";
@@ -70,6 +70,9 @@ export function willDo({
       `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
       `  one test    ${shown(one.one)}, seen in ${shown(one.report)}`,
     ]),
+    ...(settings.prepare
+      ? [`  a copy      made ready by ${shown(settings.prepare.run)}, in ${shown(settings.prepare.in)}`]
+      : []),
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
     ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
     `  cost        ${settings.cost === null ? "no limit" : `${dollars(settings.cost)}, then a question`}`,
@@ -118,6 +121,7 @@ function sayContent(line: LineContent): string | null {
     case "resumed":
       return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${under(duringStop(line))}`;
     case "statement-written":
+      if (line.statement.type === "r") return `${line.statement.id} is added: ${shown(line.statement.text)}`;
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;
     case "changed":
       return saidChanged(line);
@@ -164,11 +168,13 @@ const waits = ({ reason }: LineOf<"paused">): string =>
   reason === "harness-unavailable" ? "; it is tried again every 30 minutes" : "";
 /** Said before any of them is run: it is so outside the rights that the harness gives to its agents. */
 function saidFound({ result }: LineOf<"accepted">): string {
-  const each = suitesIn(result).flatMap((one) => [
+  const { suites, prepare } = foundIn(result);
+  const each = suites.flatMap((one) => [
     `  tests found: ${shown(one.run)}, in ${shown(one.in)}`,
     `    one test: ${shown(one.one)}, seen in ${shown(one.report)}`,
   ]);
-  return each.join("\n");
+  const copy = prepare ? [`    a copy: made ready by ${shown(prepare.run)}, in ${shown(prepare.in)}`] : [];
+  return [...each, ...copy].join("\n");
 }
 function saidChanged(line: LineOf<"changed">): string | null {
   const { launch, count, files, undone, saved, taken_out, knowledge, knowledge_saved } = line;

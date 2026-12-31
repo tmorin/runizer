@@ -74,11 +74,36 @@ const REFUSED: {
         ),
     ];
   },
-  "review-observation": ({ statements: { F } }, { objective }) => {
+  "review-observation": ({ statements: { F }, fields: { run_at_fault } }, { objective }, { closing }) => {
     const names = [...byReading(objective?.statements.C ?? []).map((one) => one.id), "to_try"];
-    return F.filter((one) => isAgainst(one) && !names.includes(one.on ?? "")).map(
-      (one) => `${one.id}: on: ${one.on ?? "missing"}; one of: ${names.join(", ")}`,
-    );
+    const against = F.filter(isAgainst);
+    // The observation is made again first.
+    if (against.length > 0)
+      return against
+        .filter((one) => !names.includes(one.on ?? ""))
+        .map((one) => `${one.id}: on: ${one.on ?? "missing"}; one of: ${names.join(", ")}`);
+    const { failures = [], done = [] } = closing ?? {};
+    const named = run_at_fault.flatMap((one) => one.breaks);
+    return [
+      ...failures
+        .filter((one) => !named.includes(one))
+        .map(
+          (one) =>
+            `fields.run_at_fault: ${one} is false: in the \`breaks\` of the finished run that caused it, or of \`null\``,
+        ),
+      ...named
+        .filter((one) => !failures.includes(one))
+        .map(
+          (one) =>
+            `fields.run_at_fault: breaks: ${one} is not false; those are: ${failures.join(", ") || "none"}`,
+        ),
+      ...run_at_fault
+        .filter(({ run }) => run !== null && !done.includes(run))
+        .map(
+          ({ run }) =>
+            `fields.run_at_fault: run: ${run} is not a finished run; those are: ${done.join(", ")}`,
+        ),
+    ];
   },
 };
 /** `<file>`, `<file>:<line>` or `<file>:<line>-<line>`, with words after it, and perhaps between marks of code. */

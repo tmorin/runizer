@@ -13,11 +13,14 @@ import { wrongDirection } from "../run/direction.ts";
 import { judgeRun, type Returned } from "../run/judge.ts";
 import { everyOne, findingForm } from "../statements.ts";
 import { namesUnstable } from "../tests.ts";
+import type { Fault } from "./added.ts";
 import { refusedBy } from "./chain.ts";
 import { judgeStep, type Step } from "./steps.ts";
 
-/** What each activity returned, once read: those of a run, those of a wave. */
-export type Results = Returned & { readonly [A in WaveActivity]?: Step<A> } & Rounds<Results>;
+/** What each activity returned, once read: those of a run, those of a wave. `faults`: all that its closings said. */
+export type Results = Returned & { readonly [A in WaveActivity]?: Step<A> } & Rounds<Results> & {
+    readonly faults?: readonly Fault[];
+  };
 
 export type Judged =
   { readonly errors: string[] } | Instead | { readonly result: Result; readonly returned: Results };

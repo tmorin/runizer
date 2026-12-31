@@ -243,9 +243,11 @@ function slowestOf(all: readonly Timed[]): Timed[] {
 /** A few, that a human can act on. Cut as they go in the journal, only once its places are hidden: a path cut in two is no longer seen. By whole characters. */
 export const shortNames = (slowest: readonly Timed[] | undefined): Timed[] | undefined =>
   slowest?.slice(0, 3).map(({ name, duration_ms }) => ({
-    name: [...name].slice(0, 200).join("").toWellFormed(),
+    name: shortName(name),
     duration_ms,
   }));
+
+const shortName = (name: string): string => [...name].slice(0, 200).join("").toWellFormed();
 
 /** `see.test` is "<file> › <name>": the runner knows the name (spec-06, section 8). */
 export function nameOf(test: string): string {
@@ -292,9 +294,14 @@ export function apart(names: readonly string[], there: readonly string[], known:
   const green = beyond(names, newNames(there, known));
   return { red: beyond(names, green), green };
 }
-export function newlyRed(failed: readonly string[], known: Known): string | null {
+export function newlyRed(failed: readonly string[], known: Known) {
   const names = newNames(failed, known);
-  return names.length > 0 ? `tests are red: ${firstOnes(names)}` : null;
+  if (names.length === 0) return null;
+  const more = names.length > 10 ? [`and ${names.length - 10} more`] : [];
+  return {
+    why: `tests are red: ${firstOnes(names)}`,
+    newly: [...names.slice(0, 10).map(shortName), ...more],
+  };
 }
 
 /** Why a complete pass of one suite proves nothing, or nothing; its red tests are looked at apart. The words of the command

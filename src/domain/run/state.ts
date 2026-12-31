@@ -29,6 +29,8 @@ export interface Run extends Common, Tested {
     readonly accepted: Common["accepted"];
     readonly replaced: Common["replaced"];
     readonly before: readonly Run[];
+    /** The runs added until then, this one perhaps (WV-66). */
+    readonly added: readonly Statement<"r">[];
   } | null;
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
@@ -147,7 +149,8 @@ export function evolve(run: Run, line: Line): Run {
         !["verification", "diagnosis"].includes(run.phase ?? "") ||
         run.launch ||
         run.tests ||
-        run.state !== "running"
+        run.state !== "running" ||
+        line.statement.type !== "T"
       )
         throw impossible(run, line);
       return { ...run, added: [...run.added, line.statement] };

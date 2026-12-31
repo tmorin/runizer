@@ -2,13 +2,14 @@
 // the journal unreadable for it (FM-50). A key that is not here is refused (FM-06).
 import { z } from "zod";
 import { EFFORTS, SIZES } from "./model.ts";
-import { taskForm, WORKS } from "./statements.ts";
+import { runForm, taskForm, WORKS } from "./statements.ts";
 
 /** Its files are names that git gave, kept as they are. */
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
+const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 19;
+export const JOURNAL_FORM = 20;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -19,7 +20,11 @@ export const work_id = z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/);
 const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
-const runName = z.string().regex(/^r\d\d$/);
+/** Of the roadmap, or added (WV-66). */
+const runName = z
+  .string()
+  .regex(/^r\d\d$/)
+  .or(nameOfAdded);
 export const questionName = z.string().regex(/^q-[1-9]\d*$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
@@ -72,6 +77,8 @@ export type Place = (typeof PLACES)[number];
 const OF_WAVE = [
   ...STEPS,
   ...(["review-analysis", "review-roadmap", "observation", "review-observation"] as const),
+  /** Of a change of the plan: here, of a run added (CG-52). */
+  "review-request",
 ] as const;
 export type WaveActivity = (typeof OF_WAVE)[number];
 /** Before a run or a wave, when nobody gave the test command. */
@@ -324,6 +331,8 @@ const contents = [
     known: notGreen.optional(),
     /** Of a later one: what those newly red were where the work began, whose files nobody had tested (CG-A9). */
     before: z.strictObject({ red: z.array(z.string()), green: z.array(z.string()) }).optional(),
+    /** Of a later one: the first of those newly red, then how many more (CG-A9). */
+    newly: z.array(z.string()).optional(),
     /** Of a later one: those that were red, and pass. */
     fixed: z.array(z.string()).optional(),
     /** Of a complete pass (CG-AH). */
@@ -339,8 +348,12 @@ const contents = [
     answer: z.enum(["not-yet", "already-true", "yes", "no", "cannot-tell"]),
     proof: z.string(),
   }),
-  /** A task made by the script, for what the verification of the whole refused (RN-55). */
-  z.strictObject({ kind: z.literal("statement-written"), statement: taskOfScript }),
+  /** Made by the script: a task, for what the verification of the whole refused (RN-55); at a closing, a run, that
+   * takes the wave back to its runs (WV-66). */
+  z.strictObject({
+    kind: z.literal("statement-written"),
+    statement: z.discriminatedUnion("type", [taskOfScript, runForm.extend({ id: nameOfAdded })]),
+  }),
   /** Changed by others during the work (CG-88), or by the tests (EN-39). */
   z.strictObject({
     kind: z.literal("foreign-change"),

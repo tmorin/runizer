@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { roundBefore } from "../../src/domain/index.ts";
+import { willDo } from "../../src/report/index.ts";
+import { exampleOf } from "../tools/lines.ts";
 import { played } from "../tools/player.ts";
 import { PLAN_OF_RUN } from "../tools/results.ts";
 import { command, PASSED, REFUSAL, SEARCHED } from "../tools/search.ts";
@@ -51,6 +53,20 @@ test("CG-A0 a wave looks for the test command before its first step, and only on
     ...["diagnosis 1", "diagnosis 1"],
   ]);
   assert.match(one.said, /tests: one, to try \(P2\)/);
+});
+
+test("CG-A0 CG-B7 what makes a copy ready is a command too: said before it is run, whoever gave it", () => {
+  const prepare = { run: "npm ci --offline", in: "web" };
+  const one = played({ untold: true }, ...told(command({ prepare }), PASSED));
+  assert.match(
+    one.said,
+    /tests found: [\s\S]*a copy: made ready by npm ci --offline, in web\n[\s\S]*tests: all/,
+  );
+  const { settings, ...created } = exampleOf("created");
+  assert.match(
+    willDo({ ...created, settings: { ...settings, prepare } }),
+    /a copy {6}made ready by npm ci --offline, in web/,
+  );
 });
 
 const broken_command = command({ suites: [{ ...SEARCHED, run: "false" }] });

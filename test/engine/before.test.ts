@@ -1,13 +1,15 @@
 // What the project was where the work began, seen in a copy of it (CG-A9).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { State } from "../../src/domain/index.ts";
-import { lookBefore } from "../../src/engine/before.ts";
+import { keepMemory, lookBefore } from "../../src/engine/before.ts";
+import type { Journal } from "../../src/journal/index.ts";
 import { exampleOf } from "../tools/lines.ts";
+import { played } from "../tools/player.ts";
 
 test("CG-A9 a copy that cannot be made ready says why, and accuses nobody; many names are looked at in one pass", async (t) => {
   const top = mkdtempSync(join(tmpdir(), "runizer-before-"));
@@ -60,4 +62,15 @@ test("CG-A9 a copy that cannot be made ready says why, and accuses nobody; many 
     /not_ready":"it does not end well: [^"]*","words":"no network"/,
   );
   assert.match(JSON.stringify(await looked("green", undefined, "f".repeat(40))), /not_ready.*"words":"fatal/);
+});
+
+test("FM-55 a work that knows nothing of the tests leaves nothing: what an agent wrote there is not for the next one", (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-memory-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  const file = join(top, ".runizer/local/tests/main.json");
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, "written by an agent");
+  const { lines } = played({ untold: true });
+  keepMemory(top, { read: () => ({ lines }), raw: () => null } as unknown as Journal);
+  assert.ok(!existsSync(file));
 });

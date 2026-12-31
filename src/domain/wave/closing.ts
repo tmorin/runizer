@@ -8,6 +8,7 @@ import { afterLaunch, launch, write } from "../loop.ts";
 import type { Action } from "../run/decide.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { lookUp, seenByTest, tests } from "../tests.ts";
+import { isInVain, runAdded, toRepair } from "./added.ts";
 import type { Results } from "./judge.ts";
 import { awaited, moves, type State, type Wave } from "./state.ts";
 
@@ -69,10 +70,10 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
     return seenByCommand(wave, command, judgedHarmless(results["review-analysis"]), answers);
   }
   const who = awaited(wave);
-  if (who) return launch(wave, who, wave.readings + 1);
+  if (who && who !== "review-request") return launch(wave, who, wave.readings + 1);
   const said = afterReading(wave, results, "review-observation");
   if (said && "again" in said) return write(moves(wave, { to: "closing", why: "rework" }));
-  if (!left) return null;
+  if (!left) return repair(wave, results);
   // Its reader was never satisfied: nobody knows (AG-23).
   const against = results["review-observation"]?.statements.F.find(
     (one) => isAgainst(one) && one.on === left.id,
@@ -83,18 +84,13 @@ function look(wave: Wave, results: Results, C: Statements["C"]): Action | null {
   return write(answered(left, answer.answer, `read: ${answer.place}`));
 }
 
-/** Its test passes, and yet every run that promised it was given up or not started: nobody has accepted this proof. */
-export function isInVain(wave: Wave, results: Results, criterion: string): boolean {
-  const { length } = notMade(wave, results, criterion);
-  return length > 0 && length === promisedBy(results, criterion).length;
+/** What a finished run broke is repaired by one more, once another agent has said that it is right (CG-52, WV-66). */
+function repair(wave: Wave, results: Results): Action | null {
+  const faults = toRepair(wave, results);
+  if (faults.length === 0) return null;
+  if (!results["review-request"]) return launch(wave, "review-request");
+  return write({ kind: "statement-written", statement: runAdded(wave, results, faults) });
 }
-const promisedBy = ({ roadmap }: Results, criterion: string) =>
-  (roadmap?.statements.r ?? []).filter((one) => one.from.includes(criterion)).map((one) => one.id);
-/** The runs that promised it, and were given up or not started. */
-export const notMade = ({ runs }: Wave, results: Results, criterion: string): string[] =>
-  promisedBy(results, criterion).filter(
-    (id) => !runs.some((one) => one.within?.run === id && one.state === "done"),
-  );
 
 /** "Not observed" counts as not true (spec-02, section 6). */
 function resultOf({ checks }: Wave, C: Statements["C"]): LineOf<"state">["result"] {

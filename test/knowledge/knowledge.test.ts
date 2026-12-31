@@ -25,3 +25,14 @@ for (const [what, put] of [
     assert.deepEqual(rememberedTest(top), { test: [] });
     assert.equal(testItem(top, { test: [] }, "x", "2026-12-29T00:00:00.000Z"), null);
   });
+
+test("KN-27 what makes a copy ready is a source of the item too, and nobody says that it is harmless", (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-knowledge-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  const prepare = { run: "npm ci", in: "." };
+  const { text = "" } = testItem(top, { test: [], prepare }, "x", "2026-12-29T00:00:00.000Z") ?? {};
+  assert.match(
+    text,
+    /sources:\n {2}- resource: command:npm ci\n {4}x-runizer-in: \.\n(?! {4}x-runizer-harmless)/,
+  );
+});

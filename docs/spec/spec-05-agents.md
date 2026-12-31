@@ -92,7 +92,7 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | `verification` | the change not read yet, the checks by reading, the list of the script, the time of the tests (CG-AH) | RN-52, RN-53 | an answer for each statement `K`, by its id, and not for the questions of the brief |
 | `review-repair` | the change of a `repair` | are the two intentions kept? was a test made weaker? | |
 | `review-knowledge` | the operations | KN-21 to KN-23, KN-25, KN-32, KN-34, RN-62 | the commands judged harmless (KN-12) |
-| `review-observation` | the answers, and what to try by hand | does the place show it? could the human really try it? | `on`, for a serious finding: a criterion by reading, or `to_try`; once a run can be added, the run at fault (spec-02 §6) |
+| `review-observation` | the answers, and what to try by hand; what is false; the finished runs, each with the commit it started from | does the place show it? could the human really try it? | `on`, for a serious finding: a criterion by reading, or `to_try`; with `pass`, the finished run at fault for all that is false, or none (spec-02 §6) |
 | `review-request` | one request | the question of its kind, below | for a scope, the runs to correct (WV-61) |
 
 **The kinds of request,** each with its own criteria:

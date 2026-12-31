@@ -25,7 +25,8 @@ export function modelFor(activity: Activity, profile: Profile, work?: WorkKind, 
 /** The table of spec-01, section 6. */
 function wanted(activity: Activity, work: WorkKind | undefined): Size {
   // The closing looks, and is read, as any reading.
-  const step = ofWave(activity) && activity !== "observation" && activity !== "review-observation";
+  const step =
+    ofWave(activity) && !["observation", "review-observation", "review-request"].includes(activity);
   if (step || activity === "diagnosis" || isDelicate(work)) return "large";
   return activity === "task" && work === "mechanical" ? "small" : "medium";
 }

@@ -2,6 +2,8 @@
 import {
   doubts,
   everyOne,
+  faultsLeft,
+  faultText,
   filedOfRun,
   filedOfWave,
   isOver,
@@ -9,6 +11,7 @@ import {
   linesOf,
   missing,
   type Named,
+  NO_RUN,
   passOf,
   type Results,
   type Run,
@@ -19,6 +22,7 @@ import {
   shortly,
   stateOfCriterion,
   type Wave,
+  whyNotAdded,
   workOf,
 } from "../domain/index.ts";
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
@@ -125,6 +129,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ),
     ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
+    ...section("Changes of the plan, at the closing", planChanged(wave, all)),
     ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
     ...section("Where it did not pass, and the direction taken", directionsOf(wave)),
     ...section("Refused on the way, and noted by the readers", found),
@@ -201,6 +206,12 @@ function criterion(
     `to be seen by ${seen}`,
     `before: ${told(one.today)}${TODAY[wave.today[one.id] ?? ""] ?? ""}`,
     ...by,
+    ...(all.faults ?? [])
+      .filter((fault) => fault.breaks.includes(one.id))
+      .map(
+        (fault) =>
+          `at fault, seen at a closing: ${fault.run ? toRun(fault.run) : NO_RUN}, ${told(fault.defect)}`,
+      ),
     ...(answer ? [`at the end: ${proofAtTheEnd(one, wave, lines)}`] : []),
   ].join("\n  - ");
 }
@@ -298,6 +309,18 @@ function runs(all: readonly Statement<"r">[], wave: Wave, made: Made): string[] 
     "A run is one piece of work, whose result can be checked on its own. A light one is coded at once; a full one is designed and cut into tasks first. C1, C2… are said above.",
     "",
     ...each,
+  ];
+}
+
+/** The runs added, and those that were not (WV-64). Until then, the plan was the roadmap without them. */
+function planChanged(wave: Wave, all: Results): string[] {
+  const not = faultsLeft(all).flatMap((one) => {
+    const why = whyNotAdded(wave, all, one);
+    return why ? [`- ${told(faultText(one))}: no run added, ${told(why)}`] : [];
+  });
+  return [
+    ...wave.added.map((one) => `- **${one.id} added,** before a new closing. ${told(one.text)}`),
+    ...not,
   ];
 }
 

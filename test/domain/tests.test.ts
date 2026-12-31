@@ -73,7 +73,10 @@ test("CG-A7 red twice is already red, once only is unstable, and neither counts 
   assert.deepEqual(both.passed, ["a"]);
   assert.equal(whyNotGreen(both), null);
   assert.equal(newlyRed(["old", "late"], known), null);
-  assert.equal(newlyRed(["old", "a"], known), "tests are red: a");
+  assert.equal(newlyRed(["old", "a"], known)?.why, "tests are red: a");
+  // Those left out are said.
+  const many = newlyRed([..."abcdefghijkl"], known)?.newly;
+  assert.deepEqual([many?.length, many?.at(-1)], [11, "and 2 more"]);
 });
 
 test("CG-A9 a second test of the same name, in another suite or another file, is not hidden by the red one", () => {
@@ -81,7 +84,7 @@ test("CG-A9 a second test of the same name, in another suite or another file, is
     { passed: ["b"], failed: ["old"] },
     { passed: [], failed: ["old"] },
   ]);
-  assert.equal(newlyRed(failed, known), "tests are red: old");
+  assert.equal(newlyRed(failed, known)?.why, "tests are red: old");
   assert.equal(newlyRed(failed, { red: ["old", "old"], unstable: [] }), null);
   const first = { ...green, exit: 1, failed: ["old", "old"] };
   assert.deepEqual(twice(first, { ...first, failed: ["old"] }).known, { red: ["old"], unstable: ["old"] });

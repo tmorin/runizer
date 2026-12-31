@@ -93,7 +93,6 @@ export {
   halted,
   isOver,
   type Pause,
-  suitesIn,
 } from "./loop.ts";
 export { type Memory, memoryOf, readMemory } from "./memory.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
@@ -185,7 +184,20 @@ export {
   whyNotSeen,
 } from "./tests.ts";
 export { VERSION } from "./version.ts";
-export { byReading, isInVain, makesCommit, notMade } from "./wave/closing.ts";
+export {
+  closingSeen,
+  type Fault,
+  failures,
+  faultsLeft,
+  faultText,
+  finishedIn,
+  isInVain,
+  NO_RUN,
+  notMade,
+  toRepair,
+  whyNotAdded,
+} from "./wave/added.ts";
+export { byReading, makesCommit } from "./wave/closing.ts";
 export { goneRuns, stateOfCriterion } from "./wave/criterion.ts";
 export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";

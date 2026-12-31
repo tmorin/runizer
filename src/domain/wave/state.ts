@@ -40,6 +40,12 @@ export interface Wave extends Common, Tested {
   readonly unseen: string | null;
   /** What the tests passed before the first agent said of each criterion; `checks` holds what the closing says. */
   readonly today: Tested["checks"];
+  /** The runs added to repair finished ones (WV-66). */
+  readonly added: readonly Statement<"r">[];
+  /** What the closings before said of the runs at fault. */
+  readonly faults: readonly LineOf<"accepted">[];
+  /** How many runs had begun at the last closing that went back to them. */
+  readonly closed_after: number;
   readonly result: LineOf<"state">["result"];
   /** Of its closing: its knowledge is under way, or dropped; `barred`: none is asked for, before the criteria too. */
   readonly knowledge: "begun" | "dropped" | "barred" | null;
@@ -48,6 +54,8 @@ export interface Wave extends Common, Tested {
   /** Its closing is in no commit: its journal and its page are changed since the last one. */
   readonly closing_commit: "whole" | "changed" | "refused";
 }
+/** Runs added, in all (WV-66). */
+export const MOST_ADDED = 3;
 /** What one journal holds: a run alone, or a wave. */
 export type State = Run | Wave;
 
@@ -70,6 +78,7 @@ function evolve(state: State | null, line: Line): State {
         closes_at: null,
         unseen: null,
         today: {},
+        ...{ added: [], faults: [], closed_after: 0 },
         result: undefined,
         knowledge: null,
         learnt: null,
@@ -94,7 +103,7 @@ export function awaited(wave: Wave): Activity | null {
     : state === "analysing"
       ? [stepOf(wave), reviewOf(wave)]
       : state === "closing" && unseen === null
-        ? ["observation", "review-observation"]
+        ? ["observation", "review-observation", "review-request"]
         : [];
   return all.find((one) => one && !wave.accepted[one]) ?? null;
 }
@@ -213,8 +222,9 @@ export function stopsHere(lines: readonly Line[]): number {
   }).length;
 }
 
-/** The files are as it left them: those of a run given up are not there any more. */
-const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done");
+/** The files are as it left them: those of a run given up are not there any more. A closing since may have tested again. */
+const lastDone = ({ runs, closed_after }: Wave) =>
+  runs.slice(closed_after).findLast((one) => one.state === "done");
 /** What the last pass showed on the files as the wave left them. */
 export const passOf = (wave: Wave) => (lastDone(wave) ?? wave).complete;
 
@@ -233,15 +243,19 @@ export function keptIn(state: State): Tested | null {
 
 /** Nobody has tested the files as the work found them: what is red there now may have been so (CG-A9). */
 export const isStartUnseen = (state: State): boolean =>
-  (state.what === "run" ? state.departure === PASS_BEFORE : !lastDone(state)) &&
+  (state.what === "run"
+    ? state.departure === PASS_BEFORE
+    : !state.runs.some((one) => one.state === "done")) &&
   state.created.tests !== undefined &&
   state.created.tests.files !== state.created.files;
 
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
-  const { created, accepted, replaced, runs, launches, questions, passes, sample, lasted_ms } = wave;
+  const { created, accepted, replaced, added, runs, launches, questions, passes, sample, lasted_ms } = wave;
   const { limit, spent, priced } = wave;
-  const complete = passOf(wave);
+  const last_pass = passOf(wave);
+  // Red at a closing, it says nothing of a check.
+  const complete = last_pass?.problem === null ? last_pass : null;
   const known = stillKnown(lastDone(wave) ?? wave);
   const { main } = created.repositories;
   const last = runs.at(-1);
@@ -258,7 +272,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   const run: Run = {
     ...newRun(mine, {
       ...{ wave: created.id, run: line.run, started: main.commit },
-      ...{ accepted, replaced, before: runs },
+      ...{ accepted, replaced, added, before: runs },
     }),
     ...{ limit, spent, priced },
     ...{
@@ -269,7 +283,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
       sample,
       known,
       lasted_ms,
-      departure: complete?.tests ?? (created.tests ? PASS_BEFORE : null),
+      departure: last_pass?.tests ?? (created.tests ? PASS_BEFORE : null),
     },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
@@ -354,8 +368,9 @@ function evolveWave(before: Wave, line: Line): Wave {
       // Dropped after the last line, if the project refuses the commit of the closing (RN-72).
       if (wave.state !== "closing" && wave.state !== "closed") throw impossible(wave, line);
       return { ...wave, learnt: line };
-    case "created":
     case "statement-written":
+      return repaired(wave, line);
+    case "created":
       throw impossible(wave, line);
   }
 }
@@ -385,6 +400,22 @@ function further(wave: Wave, line: LineOf<"state">): Wave {
   };
   const known = stillKnown(lastDone(wave) ?? wave);
   return { ...now, ...over, known, complete: untested ? null : passOf(wave) };
+}
+
+/** A finished run is at fault: one more goes first, then the closing is made again (WV-66). */
+function repaired(wave: Wave, line: LineOf<"statement-written"> & Line): Wave {
+  const { statement } = line;
+  const { added, faults, runs, launch, tests, knowledge, closing } = wave;
+  const { observation: _, "review-observation": named, "review-request": said, ...accepted } = wave.accepted;
+  const { observation: __, "review-observation": ___, ...earlier } = wave.earlier;
+  const asked = named && said?.result["outcome"] === "pass" && !launch && !tests && !knowledge && !closing;
+  const next = statement.type === "r" && statement.id === `fix${added.length + 1}` ? statement : null;
+  if (wave.state !== "closing" || !asked || !next || added.length >= MOST_ADDED) throw impossible(wave, line);
+  return {
+    ...{ ...wave, state: "supervising", accepted, added: [...added, next], faults: [...faults, named] },
+    ...{ closed_after: runs.length, checks: {}, runs_over: false, closes_at: null, refused: null },
+    ...{ readings: 0, earlier },
+  };
 }
 
 /** Its reader sends the knowledge of the closing back to its author: what they gave is kept for the next round. */

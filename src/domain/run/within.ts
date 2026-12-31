@@ -14,6 +14,8 @@ export interface Within {
   readonly later: readonly string[];
   /** The criteria seen by a command that this run, or those done before it, must have met (CG-A2). */
   readonly due: readonly Command[];
+  /** Of a run added: the checks of the finished runs, named from outside, that its own may restore (WV-66). */
+  readonly restores?: readonly Statement<"K">[];
   /** All that the steps of the wave wrote: the names go on after them (FM-08). */
   readonly given: Pick<Statements, "N" | "E" | "U" | "C" | "X" | "O" | "D">;
   /** The names that a rework of the wave took out: given to nothing else (CG-08). */
@@ -33,11 +35,16 @@ export interface Before {
   readonly proofs: readonly { readonly test: string; readonly proves: readonly string[] }[];
 }
 
-export const namesOf = ({ given, line }: Within): Named[] => [line, ...Object.values(given).flat()];
+export const namesOf = ({ given, line, restores = [] }: Within): Named[] => [
+  line,
+  ...restores,
+  ...Object.values(given).flat(),
+];
 
-/** What its requirements and its checks may come from: its own line only if it promises nothing (CG-C1). */
-export const askedOf = ({ line, promised, given: { N, D } }: Within): Named[] => [
+/** What its requirements and its checks may come from: its own line only if it promises nothing, or is added (CG-C1). */
+export const askedOf = ({ line, promised, restores, given: { N, D } }: Within): Named[] => [
   ...(promised.length > 0 ? promised : [line]),
+  ...(restores ? [line, ...restores] : []),
   ...N,
   ...D,
 ];

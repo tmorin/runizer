@@ -78,6 +78,16 @@ export const findingForm = z.strictObject({
   on: text.optional(),
   criterion: text.optional(),
 });
+export const runForm = z.strictObject({
+  ...base("r"),
+  id: z.string().regex(/^r\d\d$/, "r and two figures"),
+  after: z.array(z.strictObject({ run: text, why: text })),
+  run_form: z.enum(["light", "full"]),
+  not_light: z.string().default(""),
+  sensitive: z.boolean(),
+  files: texts,
+  cost: z.enum(["small", "medium", "large"]),
+});
 const forms = {
   N: z.strictObject({ ...base("N"), sources, for_whom: text.nullable(), what_for: text.nullable() }),
   E: z.strictObject({ ...base("E"), sources }),
@@ -97,16 +107,7 @@ const forms = {
   C: z.strictObject({ ...base("C"), see, today: text }),
   T: taskForm,
   O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),
-  r: z.strictObject({
-    ...base("r"),
-    id: z.string().regex(/^r\d\d$/, "r and two figures"),
-    after: z.array(z.strictObject({ run: text, why: text })),
-    run_form: z.enum(["light", "full"]),
-    not_light: z.string().default(""),
-    sensitive: z.boolean(),
-    files: texts,
-    cost: z.enum(["small", "medium", "large"]),
-  }),
+  r: runForm,
   F: findingForm,
 };
 export type Kind = keyof typeof forms;

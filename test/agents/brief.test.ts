@@ -15,7 +15,7 @@ import { part, plain } from "../tools/guides.ts";
 import { NOWHERE, needsWithin } from "../tools/results.ts";
 
 const STEPS = ["findings", "cause", "objective", "solution", "roadmap"] as const;
-const REVIEWS = ["review-analysis", "review-roadmap"] as const;
+const REVIEWS = ["review-analysis", "review-roadmap", "review-request"] as const;
 const PLAN = ["design", "planning", "review-plan", "task", "read-task"] as const;
 const ALL = ["needs", "light-work", "verification", ...PLAN, ...STEPS, ...REVIEWS] as const;
 

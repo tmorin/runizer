@@ -4,13 +4,16 @@ import { dirname, join } from "node:path/posix";
 import { test } from "node:test";
 import { runText } from "../../src/agents/index.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { doubts, roundBefore } from "../../src/domain/index.ts";
+import { decide, doubts, resultsOf, roundBefore, stateAfter } from "../../src/domain/index.ts";
 import { willDo } from "../../src/report/index.ts";
-import { type Played, played, type Told } from "../tools/player.ts";
+import { exampleOf } from "../tools/lines.ts";
+import { lineAt, type Played, played, type Told } from "../tools/player.ts";
 import { ASK, NEED, PLAN_OF_RUN, STEPS_OF_WAVE, task as taskOf, verdict, work } from "../tools/results.ts";
 import {
+  atFault,
   C2_READ,
   roadmap as cut,
+  inFull,
   ONLY,
   observed,
   PASS,
@@ -256,7 +259,7 @@ test("CG-A4 WV-90 SC-11 the closing runs no test, and sees in the last pass that
   const files = { ...wrote.files, "test/one.test.js": null };
   const played = wave(
     ...[...steps(C2_READ), ...run("one"), ...run("two")],
-    ...[asked, { ...wrote, files }, read, C2("no"), { result: PASS }],
+    ...[asked, { ...wrote, files }, read, C2("no"), atFault(null, "C4", "C2")],
   );
   assert.match(played.said, /^Closed, objective partly reached: C1 confirmed; not true: C4, C2$/m);
   assert.equal(
@@ -264,6 +267,110 @@ test("CG-A4 WV-90 SC-11 the closing runs no test, and sees in the last pass that
     4,
   );
   assert.match(pageOf(played), /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/);
+  // WV-66: what its reader said of it is kept, though no run is at fault.
+  assert.match(pageOf(played), /no finished run: the name is lost by null[^\n]*: no run added/);
+});
+
+const FAULT: Told = atFault("r01", "C2");
+const YES: Told = { result: PASS };
+const isLate = ({ pages }: Played) => /Defect of/.test(pages.get("wave.md") ?? "");
+
+test("WV-66 CG-52 WV-64 a finished run at fault is repaired by one more, a full one, and the closing is made again", () => {
+  // What it restores is cited by its name.
+  const fixed = inFull("two", [], ["C2", "r01/K1"]);
+  const made = wave(...SHORT, ...ONLY, C2("no"), FAULT, YES, ...fixed, C2("yes"), YES);
+  assert.deepEqual(made.errors, []);
+  assert.match(
+    made.said,
+    /fix1 is added: Repair[\s\S]*fix1 begins[\s\S]*step 7[\s\S]*^Closed, objective reached\.$/m,
+  );
+  assert.deepEqual(made.launched.slice(10, 14), [
+    "observation 1",
+    "review-observation 1",
+    "review-request 1",
+    "needs 1",
+  ]);
+  // Nothing of the closing before is given to the new one.
+  assert.equal(roundBefore("observation", made.launches.at(-2)?.results ?? {}), null);
+  const { within } = made.launches[13]?.results ?? {};
+  assert.ok(within);
+  assert.match(
+    runText(within),
+    /does its line[\s\S]*the name is lost by r01[\s\S]*r01\/result\.md[\s\S]*"id":"r01\/K1"/,
+  );
+  const page = pageOf(made);
+  assert.match(page, /at fault, seen at a closing: \[r01\]/);
+  assert.match(page, /## Changes of the plan[^#]*\*\*fix1 added,\*\*/);
+  assert.match(pageOf(made, "runs/fix1/result"), /^Full form/m);
+  assert.ok(!isLate(made));
+});
+
+test("WV-66 no run is added beyond three, after one that failed, for one added, or when nothing depends on the defect", () => {
+  const fixed = inFull("two", [], ["C2"]);
+  const again = [C2("no"), FAULT, YES, ...fixed];
+  // Its check is already true: it has nothing to change.
+  const useless = [...again.slice(0, 4), { result: verdict() }];
+  const lost = [
+    { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } },
+    { result: ASK },
+  ];
+  const no = [C2("no"), FAULT];
+  const cases: [string, Told[], number, RegExp][] = [
+    ["beyond three", [...again, ...useless, ...useless, ...no], 3, /3 runs were added already/],
+    ["one given up", [C2("no"), FAULT, YES, ...lost, ...no], 1, /fix1 was given up/],
+    ["one added", [...again, C2("no"), atFault("fix1", "C2")], 1, /a run added never leads to another one/],
+    ["nothing depends", [C2("yes"), atFault("r01")], 0, /no criterion nor test depends on it/],
+    ["refused", [...no, rework({ on: undefined })], 0, /its reader refused it/],
+  ];
+  for (const [what, told, count, why] of cases) {
+    const made = wave(...SHORT, ...ONLY, ...told);
+    assert.equal(made.lines.filter((one) => one.kind === "statement-written").length, count, what);
+    assert.equal(made.launches.length, 10 + told.length, what);
+    assert.match(pageOf(made), why, what);
+    // The need filed holds the defect: alone, or with the criterion that it leaves false.
+    assert.equal(isLate(made), what === "nothing depends", what);
+    assert.match(pageOf(made), /not done when it was said\n\n[^#]*the name is lost by/, what);
+  }
+});
+
+test("WV-66 a defect on which nothing depends stays on the page and is filed, though the closing made again is silent", () => {
+  const entry = (breaks: string[], defect: string) => ({ run: "r01", breaks, defect });
+  const both = { run_at_fault: [entry(["C2"], "the name is lost"), entry([], "a file stays open")] };
+  const named: Told = { result: { ...PASS, fields: both } };
+  const fixed = inFull("two", [], ["C2"]);
+  const made = wave(...SHORT, ...ONLY, C2("no"), named, YES, ...fixed, C2("yes"), YES);
+  assert.match(made.said, /^Closed, objective reached\.$/m);
+  assert.match(pageOf(made), /r01: a file stays open: no run added, no criterion nor test depends on it/);
+  assert.match(pageOf(made), /Defect of r01: a file stays open/);
+  assert.doesNotMatch(pageOf(made), /Defect of r01: the name is lost/);
+});
+
+test("WV-66 none is added once the human closes the wave", () => {
+  const { lines } = wave(...SHORT, ...ONLY, C2("no"), FAULT, YES);
+  const before = lines.slice(
+    0,
+    lines.findIndex((one) => one.kind === "launch-started" && one.activity === "review-request"),
+  );
+  const next = (all: readonly (typeof lines)[number][]) => {
+    const state = stateAfter(all);
+    assert.ok(state);
+    return decide(state, resultsOf);
+  };
+  assert.match(JSON.stringify(next(before)), /review-request/);
+  const n = before.length;
+  const closes = { ...exampleOf("resumed"), after: "pause", close: "typed" } as const;
+  assert.doesNotMatch(
+    JSON.stringify(next([...before, lineAt(n + 1, exampleOf("paused")), lineAt(n + 2, closes)])),
+    /review-request/,
+  );
+});
+
+test("CG-15 WV-66 what is false at the closing is given to a finished run, or to none: never left out", () => {
+  const made = wave(...SHORT, ...ONLY, C2("no"), YES, atFault("r07", "C1"));
+  assert.match(
+    made.errors.join("\n"),
+    /C2 is false: in the[\s\S]*C1 is not false[\s\S]*r07 is not a finished run/,
+  );
 });
 
 test("CG-B9 CG-91 a right missing in a run of a wave: given, this run goes on where it was", () => {

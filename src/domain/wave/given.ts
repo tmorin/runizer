@@ -9,6 +9,7 @@ export function givenTo(
   { findings, cause, objective, solution, roadmap, used = [], "review-analysis": analysis }: Results,
   before: readonly { readonly run: string; readonly results: Results }[],
   given_up: Within["given_up"],
+  added: readonly string[] = [],
 ): Within {
   const runs = roadmap?.statements.r ?? [];
   const line = runs.find((one) => one.id === run);
@@ -36,6 +37,13 @@ export function givenTo(
     ...{ line, given, due, put_aside: used.filter((id) => !held.includes(id)) },
     promised: C.filter(({ id }) => line.from.includes(id)),
     later: line.from.filter((id) => later.includes(id)),
+    ...(added.includes(run)
+      ? {
+          restores: before.flatMap(({ run, results }) =>
+            (results.needs?.statements.K ?? []).map((one) => ({ ...one, id: `${run}/${one.id}`, from: [] })),
+          ),
+        }
+      : {}),
     ...{ around: objective.fields.around, given_up },
     before: before.map(({ run, results }) => {
       const { needs, "review-plan": plan, verdict } = results;
