@@ -27,6 +27,8 @@ export const givesUpAtLimit = (asked: Question | null, line: Line): boolean =>
   asked !== null && isOfLimit(asked) && line.kind === "question-closed" && line.option === "give-up";
 /** Two decimals, and those that it has beyond. */
 export const dollars = (amount: number): string => `${amount.toFixed(6).replace(/0{1,4}$/, "")} $`;
+/** The cause of the question whose yes loosens a protection: the human alone gives it (CG-67). */
+export const PROTECTION = "protection";
 /** The engine adds the state of the files. */
 export type Ask = Omit<Opened, "files">;
 export const asks = (
@@ -87,7 +89,7 @@ export function evolveQuestion<S extends Common>(state: S, line: Line): S {
     : { ...state, question: null, limit: amountIn(line.words) };
 }
 
-type Answer = Pick<LineOf<"question-closed">, "question" | "option" | "words">;
+type Answer = Pick<LineOf<"question-closed">, "question" | "option" | "words" | "by">;
 /** `30`, `30 $` or `$30`. */
 export const amountIn = (words: string | null): number => Number(words?.replace("$", ""));
 /** Why these words answer nothing that is asked now (CG-64). */
@@ -100,6 +102,8 @@ export function whyNotAnswered(asked: Question | null, answer: Answer, spent: nu
     return `These words are longer than ${LONGEST_NEED} characters: name a file`;
   const ids = opened.options.map((one) => one.id);
   if (!ids.includes(option)) return `${option} is not an option of ${question}: ${ids.join(", ")}`;
+  if (opened.cause === PROTECTION && option !== "give-up" && answer.by !== "typed")
+    return "It loosens a protection: only the human says so, in a terminal. An assistant may pass on a no";
   const amount = amountIn(words);
   if (!isOfLimit(asked) || option !== "go-on" || (Number.isFinite(amount) && amount > spent)) return null;
   return `The new total, in dollars, is above what is spent, ${dollars(spent)}: found ${words ?? "nothing"}`;

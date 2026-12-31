@@ -3,10 +3,10 @@
 import { z } from "zod";
 import { unnamed } from "../commands.ts";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
-import { cited, type Seen } from "../evidence.ts";
+import { againstHuman, cited, type Seen } from "../evidence.ts";
 import { ownWays } from "../form.ts";
 import { unnamedIn, wrongLearning } from "../learn.ts";
-import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
+import { type Activity, isReader, ofPart, ofPhase, ofWave, type Part, type WaveActivity } from "../line.ts";
 import type { Instead, Result } from "../result.ts";
 import { refusedInPlan } from "../run/chain.ts";
 import { wrongDirection } from "../run/direction.ts";
@@ -27,7 +27,10 @@ export function judge(activity: Activity, value: unknown, before: Results, seen:
   const judged = readAgain(activity, value, before);
   if (!("returned" in judged)) return judged;
   const errors = disagrees(activity, judged.result.outcome, judged.returned, before, seen);
-  return errors.length > 0 ? { errors } : judged;
+  const { [activity as Part]: part, work, design } = judged.returned;
+  const against = againstHuman((part ?? work)?.statements.D ?? [], design?.fields.items_false ?? [], seen);
+  if (errors.length + against.errors.length > 0) return { errors: [...errors, ...against.errors] };
+  return against.instead ? { result: judged.result, instead: against.instead } : judged;
 }
 
 /** What is wrong once compared with the results before it: all at once, as it is asked once more only (CG-15). */

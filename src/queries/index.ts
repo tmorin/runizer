@@ -65,7 +65,8 @@ export function dashboard(place: string): string {
   write(path, dashboardOf(said, now()));
   return `The page of ${id}: ${path}\nIt does not change by itself: \`runizer dashboard\` writes it again.`;
 }
-const topAt = (place: string): string | null =>
+/** The project where a command is typed. */
+export const topAt = (place: string): string | null =>
   exists(join(place, ".git")) ? place : dirname(place) === place ? null : topAt(dirname(place));
 /** When a work of this machine last went on. */
 const writtenAt = (top: string, id: string) => lastWritten(join(top, LOCAL, "waves", id, "next.json"));

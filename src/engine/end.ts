@@ -20,6 +20,7 @@ import {
   stateAfter,
   TEST_ITEM,
   type Wave,
+  wordsInDoubt,
   workOf,
 } from "../domain/index.ts";
 import { hashOf, isFolder, remove, write } from "../files/index.ts";
@@ -73,7 +74,7 @@ import {
   setUpChanged,
   setUpOf,
 } from "./compare.ts";
-import { makeIndex } from "./knowledge.ts";
+import { makeIndex, shelfOf } from "./knowledge.ts";
 import { dropLearnt, hasLearnt, learntPaths, writtenBy } from "./learn.ts";
 
 type ResultsOf = (state: State) => Results;
@@ -170,7 +171,7 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
       journal.add({ kind: "noted", what: "tests-gone", text });
   }
   // A run of a wave has it said by its wave.
-  if (!run.within) await sayOrigin(begun, run);
+  if (!run.within) await sayLast(begun, run);
   journal.add(line);
   await makeRun(begun, run, resultsOf);
 }
@@ -182,7 +183,6 @@ async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<vo
   const { needs } = results;
   const work = workOf(results);
   const paths = changed?.files.map((one) => one.path) ?? [];
-  if (!needs) throw new Error("a commit without a change that was read");
   const commitAs = async (of: Run) => {
     writePages(begun, resultsOf);
     return commitWith(begun, resultsOf, paths, {
@@ -231,19 +231,22 @@ function saidOfRun({ journal }: Begun, made: Final): void {
     );
 }
 
-/** Before the last pages; counted again after a stop, it is said once. */
-export async function sayOrigin({ top, journal }: Begun, work: State): Promise<void> {
+/** Before the last pages, what they say of the origin and of the knowledge; looked at again after a stop, it is said once. */
+export async function sayLast({ top, journal }: Begun, work: State): Promise<void> {
+  const say = (what: "origin" | "knowledge", text: string) => {
+    if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
+      journal.add({ kind: "noted", what, text });
+  };
   const { origin, branch, commit } = work.created.repositories.main;
   const found = await lacked(top, origin, branch, commit);
-  if (!found) return;
-  const text = originSaid(work, found.count, found.remote);
-  if (!journal.read().lines.some((one) => one.kind === "noted" && one.text === text))
-    journal.add({ kind: "noted", what: "origin", text });
+  if (found) say("origin", originSaid(work, found.count, found.remote));
+  const words = wordsInDoubt((await shelfOf(top)).shelf);
+  if (words) say("knowledge", words);
 }
 
 /** The closing holds the folder of the wave, and nothing else (WV-95). Nothing blocks it (WV-91). */
 async function commitWave(begun: Begun, wave: Wave, line: LineContent, resultsOf: ResultsOf): Promise<void> {
-  await sayOrigin(begun, wave);
+  await sayLast(begun, wave);
   begun.journal.add(line);
   await makeWave(begun, wave, resultsOf);
 }

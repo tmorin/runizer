@@ -36,7 +36,6 @@ import {
   chosen,
   commandsOfTask,
   decide,
-  decided,
   directionOf,
   doubts,
   dropped,
@@ -155,10 +154,10 @@ import {
   findCommit,
   finish,
   pushWork,
-  sayOrigin,
+  sayLast,
 } from "./end.ts";
 import { givenTo, shelfOf } from "./knowledge.ts";
-import { doLearn, learnInputs, touchable, worldOf } from "./learn.ts";
+import { besideOld, doLearn, learnInputs, touchable, worldOf } from "./learn.ts";
 import { changedMeanwhile, sortOut } from "./meanwhile.ts";
 
 /**
@@ -327,7 +326,7 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
     case "pause":
       return pause(begun, action.reason, action.text);
     case "ask":
-      return ask(begun, action.line);
+      return besideOld(begun.top, state, action.line).then((line) => ask(begun, line));
     case "compare":
       return doCompare(begun, state, results, action);
     case "launch":
@@ -372,7 +371,7 @@ async function doWrite(begun: Begun, state: State, line: LineContent): Promise<v
     (state.what === "wave"
       ? line.to === "closed"
       : !state.within && line.of === "run" && (line.to === "done" || line.to === "given-up"));
-  if (ends) await sayOrigin(begun, state);
+  if (ends) await sayLast(begun, state);
   const closes = line.kind === "state" && state.state === "supervising" && line.to === "closing";
   if (!closes || (await movedSince(top, state))) {
     journal.add(line);
@@ -814,12 +813,6 @@ function turnedBy(
   ];
 }
 
-/** The words of an answer, by the name of its question. */
-const answerIn = (lines: readonly Line[], name: string): string | undefined => {
-  const asked = answersIn(lines).find((one) => one.opened.question === name);
-  return asked ? decided(asked) : undefined;
-};
-
 function taskNamed(id: string, { added }: Run, { planning }: Results) {
   const all = [...(planning?.statements.T ?? []), ...added];
   const task = all.find((one) => one.id === id);
@@ -904,9 +897,9 @@ export async function doJudge(
     need: state.created.need,
     // What Runizer wrote there holds the need and every result: any words would be found.
     textOf: (path) => journal.clean(readInside(top, path, [LOCAL, WAVES])),
-    answerOf: (question) => answerIn(journal.read().lines, question),
+    answers: answersIn(journal.read().lines),
     known: state.known,
-    items: (await shelfOf(top)).shelf.map((one) => one.id),
+    items: (await shelfOf(top)).shelf,
     closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
   });
   // What is not listed is counted: it is asked twice only (AG-05).

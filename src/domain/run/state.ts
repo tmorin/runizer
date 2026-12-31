@@ -256,7 +256,7 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   const committed = line.to === "done" && to_commit;
   // Its own document: its readings are counted from here (CG-47).
   if (line.phase === "retrospective")
-    return { ...run, state: line.to, phase: line.phase, readings: 0, earlier: {} };
+    return { ...run, state: line.to, phase: line.phase, readings: 0, earlier: {}, branched: true };
   const over =
     run.phase === "retrospective" ? { looked: true, launch: null, refused: null, tests: null } : {};
   const now = {

@@ -30,6 +30,7 @@ export {
   selected,
   shelve,
   type ToGive,
+  wordsInDoubt,
 } from "./knowledge.ts";
 export {
   DROPPED,
@@ -41,9 +42,11 @@ export {
   type Learnt,
   MOST,
   type Operation,
+  proposedIn,
   refusals,
   refusedByReader,
   type World,
+  YES,
 } from "./learn.ts";
 export {
   type Activity,

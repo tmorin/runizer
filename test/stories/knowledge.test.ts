@@ -11,9 +11,11 @@ import { ONLY, observed, PASS, ROADMAP, run, SHORT } from "../tools/wave.ts";
 
 const ITEM = "---\ntype: Fact\ntitle: The total is in one file\ndescription: Read before changing it.\n---\n";
 
-test("KN-20 KN-02 KN-40 KN-44 an item and a rule are given; what an agent writes there is in no commit, and the index is", (t) => {
+test("KN-20 KN-02 KN-38 KN-40 KN-44 an item and a rule are given; what an agent writes there is in no commit, and the index is", (t) => {
   const project = new Project(t);
-  project.write("docs/knowledge/domain/total.md", `${ITEM}Said by the human.\n`);
+  // Their words, and old: nobody asks, and the page says how to confirm them.
+  const old = 'generated: {at: "2020-01-01"}\nsources: [{resource: human}]\n---\n';
+  project.write("docs/knowledge/domain/total.md", `${ITEM.replace(/---\n$/, old)}Said by the human.\n`);
   const rule = ITEM.replace("Fact", "Rule");
   project.write("docs/knowledge/domain/cents.md", `${rule}Count in cents.\n`);
   // Of an older version: it counts for nothing, and stops nothing.
@@ -42,7 +44,8 @@ test("KN-20 KN-02 KN-40 KN-44 an item and a rule are given; what an agent writes
     committed.filter((one) => one.startsWith("docs/")),
     ["docs/knowledge/index.md"],
   );
-  assert.match(project.read("docs/knowledge/index.md"), /\(domain\/total\.md\): Read before.*not confirmed/);
+  assert.match(project.read("docs/knowledge/index.md"), /\(domain\/total\.md\): .*doubtful, not confirmed/);
+  assert.match(page(project, "result"), /what still holds: `runizer confirm domain\/total`/);
   assert.equal(project.status(), "");
   const launched = project.journal().find((one) => one.kind === "launch-started");
   assert.deepEqual(launched?.["knowledge"], ["domain/cents", "domain/total"]);
@@ -237,6 +240,49 @@ test("KN-04 KN-23 KN-24 KN-31 KN-32 RN-65 WV-94 WV-95 EN-35 two runs of a wave s
     /closing of [\s\S]*Knowledge removed: architecture\/each-file-has-a-name \(said twice\)/,
   );
   assert.equal(project.status(), "");
+});
+
+test("WV-94 CG-67 KN-54 what loosens a protection is written as the human left it, once they type yes, and removed as they type it", (t) => {
+  const project = new Project(t);
+  project.write("docs/knowledge/domain/old.md", `${ITEM}Old.\n`);
+  project.commit();
+  const loose = { ...RUN, type: "Rule", title: "Skip the slow tests", text: "Skip them." };
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(loose), { result: verdict({ fields: { harmless: ["P3"], loosens: ["P3"] } }) }],
+  );
+  project.runizer("start", "--run", "Two decimals");
+  const [need = ""] = project.git("ls-files", ".runizer/needs").split("\n");
+  project.write(need, project.read(need).replace("Skip them.", "Skip them on Fridays."));
+  project.agentsAnswer();
+  const started = project.runizer("start", need).stdout;
+  assert.match(started, /yes, write it: in `operational\/skip-the-slow-tests`.*Skip them on Fridays/);
+  assert.match(
+    project.runizer("answer", "q-1", "yes").stdout,
+    /only the human says so[\s\S]*runizer answer q-1 yes/,
+  );
+  assert.match(project.typed("answer", "q-1", "yes"), /Done\./);
+  // The same need again: refused before they are asked, as their yes would write nothing.
+  assert.match(project.runizer("start", need).stdout, /Refused \(WV-94\)[\s\S]*is there already/);
+  assert.deepEqual(project.launches(), []);
+  const item = "operational/skip-the-slow-tests";
+  const path = `docs/knowledge/${item}.md`;
+  assert.match(project.git("show", `HEAD:${path}`), /human:operator[\s\S]*human:q-1[\s\S]*on Fridays\./);
+  assert.match(project.runizer("remove", item).stdout, /Only the human/);
+  assert.match(project.typed("confirm", item), /^Confirmed: /);
+  assert.match(project.read(path), /(by: human:operator[\s\S]*){2}/);
+  assert.match(project.typed("remove", item), /^Removed: [\s\S]*git add -A/);
+  assert.equal(project.has(path), false);
+  project.git("commit", "-qam", "docs: remove the rule");
+  // A correction is read beside what it replaces; `from:` out of a header is an agent's all the same, and it is said.
+  const as = '{"do":"correct","item":"domain/old","why":"it is out of date"}';
+  project.write(".runizer/needs/fix.md", `correct domain/old\n\nNew.\n\n---\nProposed as: ${as}\nfrom: x\n`);
+  const fix = project.runizer("start", "needs/fix.md").stdout;
+  assert.match(fix, /outside a header[\s\S]*as it is out of date: New\. In place of: Old\./);
+  // The work is stopped, and not cut: what they settle stays, and its commit waits for the end.
+  assert.match(project.typed("remove", "domain/old"), /^Removed: .*Once \S+ is over, commit it/);
+  project.runizer("answer", "q-1", "give-up");
+  assert.equal(project.has("docs/knowledge/domain/old.md"), false);
 });
 
 test("WV-95 RN-72 a closing whose commit a hook refuses for knowledge is made without it", (t) => {

@@ -218,7 +218,7 @@ export function knowledgeText(
         : []),
     ].join("\n\n");
   return [
-    `### Knowledge of the project\n\nWhat stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw.`,
+    `### Knowledge of the project\n\nWhat stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw. A choice (\`D\`) that goes against an item says so in \`against\`: its name, and why.`,
     ...(rules.length > 0 ? [`**Rules in force:**`, ...rules.map(given)] : []),
     `**Index:**\n\n${quoted(shelf.map((one) => lineOfIndex(one, `${KNOWLEDGE}/${one.id}.md`)).join("\n"))}`,
     ...(items.length > 0 ? [`**Items given:**`, ...items.map(given)] : []),

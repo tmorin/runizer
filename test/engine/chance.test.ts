@@ -14,7 +14,7 @@ import {
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
-import { needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
+import { NOWHERE, needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
 import { objective, PASS, ROADMAP, roadmap, run as runOf } from "../tools/wave.ts";
 
 /** The same series of numbers for the same seed: a game that fails can be played again. */
@@ -208,7 +208,7 @@ const worldOf =
 
 /** What chance says is what the script would accept. */
 function mustBeRight(result: object, now: State): void {
-  const said = judge("diagnosis", result, resultsOf(now), null as never);
+  const said = judge("diagnosis", result, resultsOf(now), NOWHERE);
   assert.ok("returned" in said, JSON.stringify(said));
 }
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { type LineOf, ofPhase, PLACES, PLAN, type Place } from "../line.ts";
-import { type Common, type LoopAction, stopped, write } from "../loop.ts";
+import { AGAINST, type Common, type LoopAction, stopped, write } from "../loop.ts";
 import { asks, type Question } from "../question.ts";
 import { type Statements, text } from "../statements.ts";
 import { isShown, type Tested } from "../tests.ts";
@@ -92,6 +92,22 @@ export function orAsked(
   const why = state.stuck ? `${stuck.reason}; and no direction was given: ${reason}` : reason;
   const place = places(stuck).at(-1);
   if (!place) throw new Error("the work is stuck, and may go on nowhere");
+  if (stuck.why === AGAINST)
+    return asks(state, {
+      ...{ ...cameFrom(state, stuck), why, asks: "It goes against what you confirmed. Which one stands?" },
+      options: [
+        {
+          ...{ id: "keep", option: "keep what you confirmed", goes_on_at: place },
+          follows: "another way is chosen, that does not go against it",
+        },
+        {
+          ...{ id: "change", option: "let this choice stand", goes_on_at: place },
+          follows:
+            "it is made so, in this work and in the same words; another choice against it is asked again. The item stays as it is until you change its file, or type `runizer remove` and its name, now or later",
+        },
+      ],
+      advice: "keep, unless what you want has changed: no agent can know it",
+    });
   const follows = `it is done again, at ${place}, and is counted from zero; your words are its direction`;
   return asks(state, {
     ...{ ...cameFrom(state, stuck), why, asks: "How does this work go on?" },

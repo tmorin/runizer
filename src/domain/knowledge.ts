@@ -64,6 +64,9 @@ export interface Item {
   /** Its text was changed outside Runizer since Runizer wrote it, and the human has not confirmed it since (KN-53, KN-54). */
   readonly edited: boolean;
 }
+/** Never by an agent (KN-11). */
+export const isConfirmed = ({ verified }: Pick<Item, "verified">): boolean =>
+  verified.some(({ by }) => by === "human:operator");
 export interface Shelved extends Item {
   readonly doubtful: boolean;
   readonly unconfirmed: boolean;
@@ -80,6 +83,18 @@ export interface Proofs {
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 /** `repo:<repository>:<path>` is another repository: not looked at yet. */
 const fileOf = (resource: string) => /^(?:repo|document):([^:]+)$/.exec(resource)?.[1];
+
+/** On the words of the human, and on nothing else. */
+const restsOnWords = ({ sources }: Pick<Item, "sources">): boolean =>
+  sources.length > 0 && sources.every((one) => /^human(:|$)/.test(one.resource));
+/** Their words that became doubtful: only they confirm them again, and nothing waits for it (KN-38). */
+export const wordsInDoubt = (shelf: readonly Shelved[]): string | null => {
+  const all = shelf.filter((one) => one.doubtful && restsOnWords(one));
+  const typed = all.map(({ id }) => `\`runizer confirm ${id}\``).join(", ");
+  return typed
+    ? `Your own words, old by now or changed by hand. Type it for what still holds: ${typed}.`
+    : null;
+};
 
 /** The two states that are computed, and never written. */
 export function shelve(items: readonly Item[], proofs: Proofs): Shelved[] {
@@ -114,7 +129,7 @@ export function shelve(items: readonly Item[], proofs: Proofs): Shelved[] {
     if (type === "Reference" || sources.some((one) => /^(repo|document|item):/.test(one.resource)))
       return false;
     // Only the human confirms their own words again (S-56); until then they date from their writing.
-    const words = sources.length > 0 && sources.every((one) => /^human(:|$)/.test(one.resource));
+    const words = restsOnWords({ sources });
     const counts = verified.filter((one) => !words || one.by === "human:operator").at(-1);
     const at = counts ? counts.at : words ? generated_at : undefined;
     return at !== undefined && at < proofs.old_before;
@@ -124,7 +139,7 @@ export function shelve(items: readonly Item[], proofs: Proofs): Shelved[] {
     doubtful: isDoubtful(item),
     unconfirmed:
       (item.type === "Decision" || item.id.startsWith("domain/")) &&
-      !item.verified.some((one) => one.by === "human:operator") &&
+      !isConfirmed(item) &&
       !item.sources.some((one) => one.resource.startsWith("document:") && one["x-runizer-quote"]),
   }));
 }

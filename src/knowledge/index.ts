@@ -14,7 +14,7 @@ import {
   TEST_ITEM,
   VERSION,
 } from "../domain/index.ts";
-import { allIn, exists, isFolder, isLink, isNoFolder, readInside } from "../files/index.ts";
+import { allIn, exists, isFolder, isLink, isNoFolder, readInside, remove, write } from "../files/index.ts";
 
 const ITEM = /^---\n([\s\S]*?)\n---\n/;
 
@@ -73,6 +73,7 @@ export function testItem(top: string, suites: readonly Suite[], from: string, at
 }
 
 type Written = Extract<Operation, { do: "add" | "correct" | "check" }>;
+/** `by`: `process:` and its name, or `human:operator`, which only a word of theirs gives (KN-11). */
 type Stamp = { readonly at: string; readonly by: string; readonly wave: string };
 const fileText = (header: object, text: string) =>
   `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
@@ -90,11 +91,24 @@ const listIn = (header: Record<string, unknown>, field: string): unknown[] => {
 };
 
 /** A new check replaces the last one of a process, never one of the human. */
-function checked(before: Record<string, unknown>, { at, by }: Stamp): unknown[] {
-  return [
-    ...listIn(before, "verified").filter((entry) => !/process:/.test(JSON.stringify(entry))),
-    { by: `process:${by}`, at },
-  ];
+function checked(before: Record<string, unknown>, { at, by }: Pick<Stamp, "at" | "by">): unknown[] {
+  const last = (entry: unknown) => by.startsWith("process:") && /process:/.test(JSON.stringify(entry));
+  return [...listIn(before, "verified").filter((entry) => !last(entry)), { by, at }];
+}
+
+/** What the human types of an item (KN-54): done in its file, or why not. */
+export function settleItem(top: string, id: string, does: "confirm" | "remove", at: string): string | null {
+  const header = (old: string) => headerOf(unix(old));
+  const place = ITEM_ID.test(id) ? placeOf(top, `${KNOWLEDGE}/${id}.md`) : null;
+  if (!place || place.old === undefined) return `${id} is no item: its name is in ${INDEX}`;
+  if (does === "remove") remove(place.path);
+  else if (!itemHeaderForm.safeParse(header(place.old)).success)
+    return `${id} has no valid header (type, title, description)`;
+  else {
+    const verified = checked(header(place.old), { by: "human:operator", at });
+    write(place.path, fileText({ ...header(place.old), verified }, textIn(unix(place.old))));
+  }
+  return null;
 }
 
 /** Shorter, and as confirmed as before: neither who wrote it nor who checked it changes (spec-04, section 4). */
@@ -205,13 +219,14 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
           ...(one.keep ? { "x-runizer-keep": true } : {}),
         }
       : one.do === "correct"
-        ? { ...before, generated, verified, sources: written(one.sources) }
+        ? // The text is another: what was checked of the old one says nothing of it (spec-04, section 2).
+          { ...before, generated, verified: [{ by: stamp.by, at: stamp.at }], sources: written(one.sources) }
         : {
             ...before,
             // Of an item that had no valid header: what it lacked.
             ...(one.title
               ? {
-                  type: ITEM_TYPES.find((type) => type === before["type"]) ?? one.type,
+                  type: one.type,
                   title: one.title,
                   description: one.description,
                 }
@@ -239,7 +254,8 @@ export function readKnowledge(
   const items: Item[] = [];
   const problems: string[] = [];
   /** Followed, and without a valid header: a retrospective completes it (KN-53). */
-  const headless: { readonly id: string; readonly text: string }[] = [];
+  const headless: { readonly id: string; readonly text: string; readonly type?: Item["type"] | undefined }[] =
+    [];
   const folder = join(top, KNOWLEDGE);
   if ([dirname(folder), folder].some(isNoFolder)) return { items, problems, headless };
   for (const name of allIn(folder).sort()) {
@@ -255,10 +271,12 @@ export function readKnowledge(
       problems.push(`${path} is not followed by git: it is not given to the agents until it is committed`);
       continue;
     }
-    const header = itemHeaderForm.safeParse(headerOf(file.replace(/\r/g, "")));
+    const raw = headerOf(unix(file));
+    const header = itemHeaderForm.safeParse(raw);
     if (!header.success) {
       problems.push(`${path} has no valid header (type, title, description): it is not given to the agents`);
-      headless.push({ id: name.slice(0, -".md".length), text: textIn(file) });
+      const type = ITEM_TYPES.find((one) => one === raw["type"]);
+      headless.push({ id: name.slice(0, -".md".length), text: textIn(file), type });
       continue;
     }
     const { type, title, description, sources, verified, generated } = header.data;

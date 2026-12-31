@@ -701,7 +701,7 @@ function lostBy(learnt: Run["learnt"]): string[] {
 }
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */
-export function commitMessage(run: Run, needs: Needs, work: Work | undefined): string {
+export function commitMessage(run: Run, needs: Needs | undefined, work: Work | undefined): string {
   const { created } = run;
   // Out of its wave, the name of a check is written with that of its run (FM-08).
   // Its text is on the page: the project may limit the length of a line.

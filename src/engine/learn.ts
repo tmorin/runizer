@@ -12,6 +12,7 @@ import {
 } from "../agents/index.ts";
 import {
   type Activity,
+  type Ask,
   answersIn,
   CLOSED,
   decided,
@@ -23,23 +24,27 @@ import {
   itemsOf,
   KNOWLEDGE,
   LEARNING,
+  type Line,
   type LineContent,
   type LineOf,
   LOCAL,
   linesOf,
   MOST,
   type Operation,
+  proposedIn,
   type Results,
   type Run,
   refusals,
   refusedByReader,
   resultsOf,
   type State,
+  stateAfter,
   TEST_ITEM,
   WAVES,
   type Wave,
   type World,
   workOf,
+  YES,
 } from "../domain/index.ts";
 import { exists, hashOf, readInside, remove, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
@@ -94,7 +99,7 @@ async function headlessOf(top: string) {
 export async function worldOf({ top, journal }: Reading, run: State, results: Results): Promise<World> {
   const { shelf } = await shelfOf(top);
   const bare = await headlessOf(top);
-  const headless = new Map(bare.map((one) => [one.id, one.text]));
+  const headless = new Map(bare.map((one) => [one.id, one]));
   const files = [...shelf.map((one) => one.id), ...headless.keys()].map(
     (id) => [id, placeOf(top, pathOf(id))?.old ?? ""] as const,
   );
@@ -102,6 +107,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
   const theirs = new Set(await uncommitted(top));
   const followed = new Set(await namesFollowed(top));
   const lines = journal.read().lines;
+  const proposed = proposedIn(run.created);
   const checks = [...(results.needs?.statements.K ?? []), ...(results.objective?.statements.C ?? [])];
   const complete =
     run.complete && lines.find((one) => one.kind === "tests-ended" && one.tests === run.complete?.tests);
@@ -109,8 +115,9 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
     shelf,
     proposes: run.what === "run" && run.within !== null,
     headless,
+    typed: proposed !== undefined,
     named,
-    allowed: new Set([...given, ...headless.keys()]),
+    allowed: new Set([...given, ...headless.keys(), ...(proposed ? itemsOf(proposed) : [])]),
     held: (id) => {
       const path = pathOf(id);
       const place = placeOf(top, path);
@@ -299,7 +306,8 @@ export async function doLearn(begun: Begun, run: State, results: Results, undo: 
     journal.add(await dropLearnt(begun, run.learnt, why));
     return;
   }
-  const operations = results.retrospective?.fields.operations ?? [];
+  const proposed = proposedIn(run.created);
+  const operations = proposed ? [proposed] : (results.retrospective?.fields.operations ?? []);
   const refused = new Map([
     ...refusals(operations, await worldOf(begun, run, results)),
     ...refusedByReader(results),
@@ -328,6 +336,26 @@ export async function doLearn(begun: Begun, run: State, results: Results, undo: 
     files: await takePoint(top),
   });
 }
+/** What a need proposes is looked at before the human is asked: their yes would write nothing. */
+export async function refusedProposal(top: string, created: Omit<LineOf<"created">, "files">) {
+  const one = proposedIn(created);
+  const run = one && stateAfter([{ ...created, files: "", n: 1, at: "" }]);
+  if (!run) return undefined;
+  const journal = { read: () => ({ lines: [], unreadable: [] }), clean: <T>(said: T) => said, raw: () => "" };
+  const world = await worldOf({ top, journal }, run, {});
+  const why = refusals([one], { ...world, answerOf: () => YES.option }).get(one.id);
+  return why ?? (await outOfGit(top, one)) ?? undefined;
+}
+/** A correction is read beside what it replaces. */
+export async function besideOld(top: string, { created }: State, line: Ask): Promise<Ask> {
+  const one = proposedIn(created);
+  const old = one?.do === "correct" && (await shelfOf(top)).shelf.find(({ id }) => id === one.item);
+  if (!old) return line;
+  const options = line.options.map((option) =>
+    option.id === YES.id ? { ...option, follows: `${option.follows}\nIn place of: ${old.text}` } : option,
+  );
+  return { ...line, options };
+}
 const NOT_SEEN = "its command, run again, does not give what it says";
 
 /** Git would leave a new file out of the commit, and it would stay as nobody's; an old one must be followed. */
@@ -344,9 +372,12 @@ const idsOf = async (top: string) => (await shelfOf(top)).shelf.map((one) => one
 /** Who read what is written, and when; in a wave, by the name of the wave and the number of the launch in it. */
 function stampOf(journal: Pick<Journal, "read">, run: Run | Wave) {
   const wave = run.what === "run" ? (run.within?.wave ?? run.created.id) : run.created.id;
+  const last = (kind: Line["kind"]) => journal.read().lines.findLast((one) => one.kind === kind)?.at ?? "";
+  // Nothing is written of what a need proposes before they typed yes (CG-67).
+  if (proposedIn(run.created)) return { at: last("question-closed"), by: "human:operator", wave };
   return {
-    at: journal.read().lines.findLast((one) => one.kind === "accepted")?.at ?? "",
-    by: `${wave}-${run.accepted["review-knowledge"]?.launch ?? ""}`,
+    at: last("accepted"),
+    by: `process:${wave}-${run.accepted["review-knowledge"]?.launch ?? ""}`,
     wave,
   };
 }

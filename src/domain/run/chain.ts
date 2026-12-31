@@ -111,7 +111,7 @@ const closedIn = (where: string, files: readonly string[], seen: Seen): string[]
 
 const unknownItems = (where: string, names: readonly string[], { items }: Seen): string[] =>
   names
-    .filter((name) => !items.includes(name))
+    .filter((name) => !items.some((one) => one.id === name))
     .map((name) => `${where}: ${name} is not an item of knowledge, by its name in the index`);
 
 const unknownChecks = (names: readonly string[], K: readonly Named[]): string[] =>

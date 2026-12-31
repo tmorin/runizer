@@ -8,7 +8,7 @@ import { givenTo, judge, type Results, readAgain, STEPS } from "../../src/domain
 export const NOWHERE = {
   need: "",
   textOf: (path: string) => (path === "src/total.js" ? "export const total" : undefined),
-  answerOf: () => undefined,
+  answers: [],
   closed: () => false,
   known: null,
   items: [],

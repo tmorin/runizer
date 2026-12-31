@@ -218,7 +218,8 @@ test("CG-09 KN-11 a work starts from a need filed, which the human may complete 
   const filed = ".runizer/needs/20261231-total-0001.md";
   project.write(
     filed,
-    '---\nform: 1\ntitle: "Taxes"\nfrom: 20261230-total-0001\n---\nThey are not counted.\n',
+    // As an editor of Windows leaves it.
+    '---\r\nform: 1\r\ntitle: "Taxes"\r\nfrom: 20261230-total-0001\r\n---\r\nThey are not counted.\r\n',
   );
   project.commit();
   project.write(filed, project.read(filed).replace("counted.", "counted. Ask the price list."));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { answer, askedFor, close, pause, start } from "../commands/index.ts";
+import { answer, askedFor, close, pause, settle, start } from "../commands/index.ts";
 import { type Line, Refusal, VERSION } from "../domain/index.ts";
 import { dashboard, HELP, type Outcome, refused, saidOf, status, told } from "../queries/index.ts";
 
@@ -70,6 +70,20 @@ program
   .action(() => {
     say(dashboard(process.cwd()));
   });
+
+for (const [does, what] of [
+  ["confirm", "Confirms an item of knowledge: agents may no longer change it."],
+  ["remove", "Removes an item of knowledge, a rule for instance."],
+] as const)
+  program
+    .command(does)
+    .description(`${what} Only the human, in a terminal.`)
+    .argument("<item>", "its name in the index: domain/refund")
+    .action((item: string) => {
+      const said = settle(process.cwd(), does, item);
+      if (typeof said === "string") say(said);
+      else end(said);
+    });
 
 program
   .command("mcp")

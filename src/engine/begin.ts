@@ -20,6 +20,7 @@ import {
   NEEDS,
   notOurs,
   type Problem,
+  proposedIn,
   RESTORE,
   Refusal,
   resultsOf,
@@ -49,6 +50,7 @@ import {
 } from "../workspace/index.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
 import { makeIndex, placeOfIndex, shelfOf } from "./knowledge.ts";
+import { refusedProposal } from "./learn.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
 export async function begin({ place, asked, answer, close }: Given): Promise<{
@@ -109,7 +111,13 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
   if (answer) {
     const state = stateAfter(lines);
     const at = state && moving(state);
-    const wrong = whyNotAnswered(at?.question ?? null, answer, at?.spent ?? 0);
+    const refused = (by: typeof answer.by) =>
+      whyNotAnswered(at?.question ?? null, { ...answer, by }, at?.spent ?? 0);
+    const wrong = refused(answer.by);
+    if (wrong && !refused("typed"))
+      throw new Refusal("CG-67", [
+        { found: wrong, type_this: `runizer answer ${answer.question} ${answer.option}` },
+      ]);
     if (wrong) throw notAnswered(wrong);
     // By a journal of its own: the pages that are there are not ours yet for the one that goes on.
     new Journal(top, dead.wave, now).add({ kind: "question-closed", ...answer });
@@ -183,10 +191,10 @@ const justTaken = () =>
   ]);
 
 /** `needs/<need>.md` stands for the text of the need that was filed there (CG-09). */
-function filedNeed(top: string | null, asked: Asked): Asked & { need_filed?: true } {
+function filedNeed(top: string | null, asked: Asked): Asked & { need_filed?: true; unsure?: true } {
   const name = /^(?:\.runizer\/)?needs\/([^/\\\s]+\.md)$/.exec(asked.need.trim())?.[1];
   if (name === undefined || top === null) return asked;
-  const text = placeOf(top, `${NEEDS}/${name}`)?.old;
+  const text = placeOf(top, `${NEEDS}/${name}`)?.old?.replace(/\r\n?/g, "\n");
   if (text === undefined)
     throw new Refusal("CG-09", [{ found: `No need is filed as ${name}`, type_this: `ls ${NEEDS}` }]);
   const [, head = "", body = text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
@@ -194,8 +202,13 @@ function filedNeed(top: string | null, asked: Asked): Asked & { need_filed?: tru
   const said = /^title: (.*)$/m.exec(head)?.[1] ?? "";
   const title = String(fromJsonOrNothing(said) ?? said);
   const need = [title, body.trim()].filter(Boolean).join("\n\n");
-  // `from` a work: the words of its agents, that prove nothing of what the human wants (KN-11).
-  return { ...asked, need, ...(/^from: /m.test(head) ? { need_filed: true } : {}) };
+  // `from` a work: the words of its agents, that prove nothing of what the human wants (KN-11). Wherever it is said, as
+  // a header that cannot be read must not make them those of the human.
+  const need_filed = /^\W*from\W*:/im.test(text) || undefined;
+  const unsure = (need_filed && !/^from: /m.test(head)) || undefined;
+  // What loosens a protection is one question, whatever the form asked for (WV-94).
+  const what = proposedIn({ need, need_filed }) ? "run" : asked.what;
+  return { ...asked, need, what, ...(need_filed ? { need_filed } : {}), ...(unsure ? { unsure } : {}) };
 }
 
 async function beginNew(place: string, given: Asked): Promise<Begun> {
@@ -238,6 +251,11 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   };
   const created = acceptStart(asked, seen, now(), random(4));
   if (top === null) throw new Error("a start was accepted without a project");
+  const refused = await refusedProposal(top, created);
+  if (refused)
+    throw new Refusal("WV-94", [
+      { found: `Your yes would write nothing: ${refused}`, type_this: `Correct ${given.need}, or delete it` },
+    ]);
   const taken = await branchTaken(top, created.repositories.main.branch);
   if (taken !== null)
     throw new Refusal("FM-31", [
@@ -254,6 +272,11 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   await makeIndex(top);
   journal.add({ ...created, files: await takePoint(top) });
   for (const text of (await shelfOf(top)).problems) journal.add({ kind: "noted", what: "knowledge", text });
+  if (asked.unsure)
+    journal.add({
+      ...{ kind: "noted", what: "knowledge" },
+      text: `${given.need} says \`from:\` outside a header: it is taken as the words of an agent, and proves nothing of what you want (KN-11). If it is yours, close this work, and write this line otherwise`,
+    });
   if (project.submodules)
     journal.add({
       kind: "noted",

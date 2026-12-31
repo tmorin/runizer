@@ -29,15 +29,19 @@ const world: World = {
   shelf: [
     item("domain/rule", { type: "Rule" }),
     item("domain/sure", { verified: [{ by: "human:operator", at: "" }] }),
-    item("domain/kept", { keep: true }),
+    item("domain/kept", { keep: true, sources: [{ resource: "human:q-1", "x-runizer-quote": "x" }] }),
     item("domain/mine"),
     item("domain/unseen"),
-    item("architecture/read"),
+    item("architecture/read", { sources: [{ resource: "repo:a.js", "x-runizer-quote": "14 days" }] }),
   ],
   proposes: false,
+  typed: false,
   chosen: "One rounding, at the end",
-  headless: new Map([["domain/bare", "x\n".repeat(MOST.lines + 1)]]),
-  allowed: new Set(["domain/rule", "domain/sure", "domain/kept", "domain/mine", "domain/bare"]),
+  headless: new Map([
+    ["domain/bare", { text: "x\n".repeat(MOST.lines + 1) }],
+    ["domain/says", { text: "x", type: "Rule" }],
+  ]),
+  allowed: new Set(["rule", "sure", "kept", "mine", "bare", "says"].map((name) => `domain/${name}`)),
   named: [],
   held: (id) => (id === "domain/mine" ? "it holds what is not committed" : undefined),
   linked: () => [],
@@ -86,6 +90,8 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     [/not written yet/, add({ type: "Reference" })],
     [/a rule is proved/, add({ type: "Rule", sources: quoted("repo:a.js") })],
     [/a rule is proved/, add({ type: "Rule", sources: [{ resource: "choice", quote: "One rounding" }] })],
+    // The code, through a fact that rests on it alone.
+    [/a rule is proved/, add({ type: "Rule", sources: [{ resource: "item:architecture/read" }] })],
     [/is no fact/, add({ type: "Rule", sources: [{ resource: "item:domain/rule" }] })],
     [/a decision is proved/, add({ type: "Decision" })],
     [/did not choose/, add({ type: "Decision", sources: quoted("choice") })],
@@ -107,6 +113,9 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
       { ...on("domain/bare", "check"), type: "Fact", title: "Bare", description: "when" } as Operation,
     ],
   ];
+  // Under another type, it would escape what is asked of a rule.
+  const says = { ...on("domain/says", "check"), type: "Fact", title: "Says", description: "when" };
+  refused.push([/says that it is a Rule/, says as Operation]);
   for (const [why, one] of refused)
     assert.match(refusals([one], world).get("P1") ?? "accepted", why, JSON.stringify(one));
   assert.deepEqual([...refusals([add()], world)], []);
@@ -116,10 +125,16 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     assert.deepEqual([...refusals([one], world)], []);
     assert.match(refusals([one], { ...world, proposes: true }).get("P1") ?? "", /only proposed/);
   }
+  // No agent changes what they confirmed; they do, by their yes.
+  assert.deepEqual([...refusals([on("domain/sure", "correct")], { ...world, typed: true })], []);
   assert.match(refusals([add(), add()], world).get("P1") ?? "", /twice/);
-  const free = { ...world, shelf: [item("domain/a")], allowed: new Set(["domain/a"]) };
+  const free = {
+    ...{ ...world, allowed: new Set(["domain/a"]) },
+    shelf: [item("domain/a", { sources: [{ resource: "human" }] })],
+  };
   const orphan = add({ id: "P2", ...rule, sources: [{ resource: "item:domain/a" }] });
-  assert.deepEqual([...refusals([on("domain/a"), orphan], free).keys()], ["P2"]);
+  const lost = refusals([on("domain/a"), orphan], free).get("P2");
+  assert.match(lost ?? "", /is removed/);
   const full = { ...world, shelf: Array.from({ length: MOST.entries }, (_, at) => item(`domain/i${at}`)) };
   assert.match(refusals([add()], full).get("P1") ?? "", /150 entries/);
 });
@@ -201,7 +216,7 @@ test("KN-13 100 lines for all the rules together, as if every operation were app
   assert.deepEqual(refused(rule("P1", 8), rule("P2", 8)), ["P2"]);
   assert.deepEqual(refused(rule("P1", 8), rule("P2", 30), shorten), []);
   const bare = { ...on("domain/bare", "check"), type: "Rule", title: "Bare", description: "d" } as Operation;
-  const headless = new Map([["domain/bare", long(11)]]);
+  const headless = new Map([["domain/bare", { text: long(11) }]]);
   const allowed = new Set(["domain/bare"]);
   assert.match(refusals([bare], { ...full, headless, allowed }).get("P1") ?? "", /100 lines/);
 });

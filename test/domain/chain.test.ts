@@ -8,7 +8,7 @@ type Name = keyof typeof STEPS_OF_WAVE;
 const seen = {
   need: `Hello.\n${NEED.replace(" ", "\n  ")}`,
   textOf: (path: string) => (path === "src/total.js" ? "export  const\n total = 1" : undefined),
-  answerOf: () => undefined,
+  answers: [],
   closed: () => false,
   items: [],
   known: null,
@@ -215,7 +215,7 @@ test("CG-08 in a rework, a name given in a round before to something else, or ta
 test("CG-C1 CG-A8 a criterion may come from an item of knowledge, or from a test not green before", () => {
   const given = {
     ...seen,
-    items: ["operational/rounding"],
+    items: [{ id: "operational/rounding", verified: [] }],
     known: { red: ["t › red"], unstable: ["t › flaky"] },
   };
   for (const [from, expected] of [

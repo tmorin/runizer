@@ -132,6 +132,14 @@ export class Project {
       encoding: "utf8",
     });
   }
+  /** As a human does, in a terminal. */
+  typed(...args: string[]): string {
+    const line = [process.execPath, PROGRAM, ...args].map((one) => `'${one}'`).join(" ");
+    const { stdout } = spawnSync("script", ["-qec", line, "/dev/null"], {
+      ...{ cwd: this.top, env: this.env, encoding: "utf8" },
+    });
+    return stdout.replaceAll("\r", "");
+  }
   wave(): SpawnSyncReturns<string> {
     return this.runizer("start", NEED);
   }

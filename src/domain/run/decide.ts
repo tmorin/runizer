@@ -3,11 +3,11 @@
 import { type Command, type CommandAction, judgedHarmless, seenByCommand } from "../commands.ts";
 import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
-import { closes, DROPPED, learning } from "../learn.ts";
+import { closes, DROPPED, itemOf, learning, type Operation, proposedIn, YES } from "../learn.ts";
 import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
-import { chosen, decided, type Question } from "../question.ts";
+import { asks, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, lookUp, type TestAction, tests } from "../tests.ts";
@@ -76,6 +76,8 @@ function goesOn(run: Run, results: Results): Action | null {
   const { needs, work, verdict } = results;
   if (isOver(run)) return null;
   if (run.state === "not-started") return write(begins("not-started", "needs", "launch-accepted"));
+  const proposed = proposedIn(run.created);
+  if (proposed && run.phase !== "closing") return byHuman(run, proposed);
   if (run.phase === "retrospective") return retrospective(run, results);
   if (run.launch) return afterLaunch(run, run.launch);
   if (run.phase && ofPhase(run.phase)) return testsReady(run, results) ?? plan(run, run.phase, results);
@@ -84,14 +86,44 @@ function goesOn(run: Run, results: Results): Action | null {
     if (run.full || run.added.length > 0) return tasks(run, results);
     return work ? afterCode(run, work) : launch(run, "light-work");
   }
-  if (!needs) throw new Error("the code is written, and the needs are not known");
-  if (run.phase === "verification") {
+  if (!needs && !proposed) throw new Error("the code is written, and the needs are not known");
+  if (needs && run.phase === "verification") {
     if (repair(run)) return write(begins("running", "code", "returned"));
     const seen = seenByTests(run, needs, results);
     return seen ?? (verdict ? afterVerdict(run, needs, results, verdict) : launch(run, "verification"));
   }
   // Nothing to change, nor knowledge: no commit (RN-71).
   return run.changed?.count || run.learnt?.applied.length ? { do: "commit", line: DONE } : write(DONE);
+}
+
+/** No agent has a part in it: what loosens a protection is written as the human read it, once they typed yes (WV-94, CG-67). */
+function byHuman(run: Run, one: Operation): Action {
+  if (run.phase === "retrospective")
+    return run.learnt ? write(closes("learnt")) : { do: "learn", undo: false };
+  // Only a yes gives a direction to this run.
+  if (run.directions.length > 0)
+    return { do: "branch", line: begins("running", "retrospective", "answered") };
+  const { text = "" } = one as { text?: string };
+  const what =
+    one.do === "add"
+      ? `${one.type}, ${one.title} (${one.description})`
+      : `${one.do}, as ${"why" in one ? one.why : ""}`;
+  return asks(run, {
+    ...{
+      phase: "needs",
+      cause: PROTECTION,
+      why: "an agent proposed it, and its reader said that it loosens a protection",
+    },
+    asks: "Is it written? You alone say yes, in a terminal.",
+    options: [
+      {
+        ...YES,
+        follows: `in \`${itemOf(one)}\`, as confirmed by you: ${what}: ${text}`,
+        goes_on_at: "needs",
+      },
+    ],
+    advice: "yes only if you accept to lose this protection",
+  });
 }
 
 /** Once verified, alone or in a wave, it says what the project should keep (spec-03, section 7). */

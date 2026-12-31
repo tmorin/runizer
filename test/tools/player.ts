@@ -6,7 +6,7 @@ import {
   type Activity,
   answersIn,
   decide,
-  decided,
+  type Item,
   isAsking,
   isOver,
   itemOf,
@@ -134,12 +134,26 @@ interface Game {
   /** A limit of cost, and the new totals given when it is reached; then it is given up. */
   readonly limit?: number;
   readonly raised?: readonly string[];
+  /** The options taken at the other questions, one after the other; then it is given up. */
+  readonly takes?: readonly string[];
+  /** The items of its knowledge. */
+  readonly items?: readonly Pick<Item, "id" | "verified">[];
 }
 /**
  * The agents answer one launch after the other, as in a story: a launch without an answer gives no result.
  */
 export function played(
-  { what = "run", need = "The total is wrong", profile = "LOW", untold, broken, limit, raised = [] }: Game,
+  {
+    what = "run",
+    need = "The total is wrong",
+    profile = "LOW",
+    untold,
+    broken,
+    limit,
+    raised = [],
+    takes = [],
+    items = [],
+  }: Game,
   ...told: readonly Told[]
 ): Played {
   const example = exampleOf("created");
@@ -156,6 +170,7 @@ export function played(
   const passes = new Map<string, ReturnType<typeof pass>>();
   const asked: string[] = [];
   const totals = [...raised];
+  const options = [...takes];
   let now_there = { files: new Map(Object.entries(AT_START)), red: [] as readonly string[] };
   /** As the code of the run found it. */
   let before = now_there;
@@ -228,17 +243,13 @@ export function played(
       }
       case "judge": {
         const { launch, activity } = action;
-        const answer = (question: string) => answersIn(all).find((one) => one.opened.question === question);
         const said = judge(activity, last.result, resultsOf(now), {
           need,
           textOf: (path) => now_there.files.get(path),
-          answerOf: (question) => {
-            const one = answer(question);
-            return one && decided(one);
-          },
+          answers: answersIn(all),
           known: now.known,
           closed: () => false,
-          items: [],
+          items,
         });
         const errors = "errors" in said ? said.errors : [];
         const instead = "instead" in said ? { instead: said.instead } : {};
@@ -316,8 +327,9 @@ export function played(
         const state = stateAfter(waits);
         assert.ok(state && isAsking(moving(state)));
         asked.push(awaited(state, waits));
-        const words = action.line.cause === "limit" ? (totals.shift() ?? null) : null;
-        const option = words === null ? "give-up" : "go-on";
+        const limit = action.line.cause === "limit";
+        const words = limit ? (totals.shift() ?? null) : null;
+        const option = (limit ? words && "go-on" : options.shift()) ?? "give-up";
         return [
           line,
           { kind: "question-closed", question, option, words, by: "typed" },

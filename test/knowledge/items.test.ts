@@ -78,7 +78,7 @@ test("KN-04 the links to an item that changes its name lead where they led, and 
   // Out of the folder of knowledge, whatever the folder of this process.
   const up = `../../../${basename(dirname(process.cwd()))}/x.md`;
   assert.ok(relinked(`[d](${up})`, "domain/a", "operational/a", new Map()).includes(`](${up})`));
-  const stamp = { at: "2026-12-01", by: "w-L1", wave: "w" };
+  const stamp = { at: "2026-12-01", by: "process:w-L1", wave: "w" };
   const dated = (at: string) => `generated: { at: ${at} }\nverified: [{ by: process:${at}, at: ${at} }]\n`;
   const one = merged(
     file(source("repo:a") + source("repo:b"), "x").replace("sources", `${dated("2026-11-01")}sources`),

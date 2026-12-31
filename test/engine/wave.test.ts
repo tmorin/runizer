@@ -380,3 +380,41 @@ test("CG-AH the time of the tests of a wave ends on the pass that it keeps, not 
   const played = wave(...steps(C2_READ), ...run("one"), asked, wrote, back, { result: ASK });
   assert.match(pageOf(played), /^All the tests: .*; 1 name more\.$/m);
 });
+
+test("WV-26 KN-33 a choice against what the human confirmed is asked, and their answer holds until the end", () => {
+  const { statements } = solution;
+  const against = (one: object) => ({ ...one, against: ["domain/refund: it says 14 days"] });
+  const goes = {
+    result: { ...solution, statements: statements.map((one) => ("principle" in one ? against(one) : one)) },
+  };
+  const game = (by: string, ...takes: string[]) =>
+    ({ what: "wave", need: NEED, takes, items: [{ id: "domain/refund", verified: [{ by }] }] }) as const;
+  const before = all.slice(0, 3);
+  const sure = "human:operator";
+  const stands = played(game(sure, "change"), ...before, goes, goes, { result: PASS });
+  assert.match(
+    stands.said,
+    /confirmed. Which one stands\?\nWhy: solution: .*`domain\/refund` .*it says 14 days/,
+  );
+  assert.deepEqual(stands.launched.slice(3, 6), ["solution 1", "solution 1", "review-analysis 1"]);
+  // Their yes is to the choice that they read, not to another one against the same item.
+  const other = {
+    result: {
+      ...goes.result,
+      statements: goes.result.statements.map((one) =>
+        "principle" in one ? { ...one, text: "Another way" } : one,
+      ),
+    },
+  };
+  const twice = played(game(sure, "change", "change"), ...before, goes, other, other, { result: PASS });
+  assert.deepEqual(
+    twice.launched.slice(3, 7),
+    [..."111"].map(() => "solution 1").concat("review-analysis 1"),
+  );
+  // Kept, it is not to be named again.
+  const keeps = played(game(sure, "keep"), ...before, goes, goes, all[3] ?? {}, { result: PASS });
+  assert.match(keeps.errors.join(), /domain\/refund: the human keeps it \(q-1\)/);
+  assert.equal(keeps.launched[6], "review-analysis 1");
+  // What a process checked is no word of theirs.
+  assert.equal(played(game("process:x"), ...before, goes, { result: PASS }).launched[4], "review-analysis 1");
+});

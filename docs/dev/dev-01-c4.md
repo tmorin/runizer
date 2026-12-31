@@ -161,7 +161,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | Piece | Holds | Touches the outside |
 | --- | --- | --- |
 | **cli**, **mcp** | doors: names, help, exit codes; tools for an assistant (CG-94). They add no rule | yes |
-| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? start the working process, or stop it (CG-B4). `start` then follows the work, as a query does. `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. How a work that moves is told is settled with them (0.5) | the working process; `confirm`, `remove`: one item |
+| **commands** | one per change that may be asked. Each one: is it possible (`accept`)? start the working process, or stop it (CG-B4). `start` then follows the work, as a query does. `confirm` and `remove` (KN-54) need no wave: they change the item of knowledge, as the human could by hand, without a line. While a work moves in the folder they are refused, as what changes there during a launch is put back (KN-20), and so after a cut (CG-90); while it is stopped, the commit waits for its end | the working process; `confirm`, `remove`: one item |
 | **queries** | what only shows: journal, state, `report` | reads only, but the page of `dashboard` (CG-95) |
 | **engine** | the working process: asks `decide`, has the actions done, adds the lines, writes the readable files, tells the human | yes |
 | **domain** | the lines, the states, the actions, and all the rules, by subject | **no** |

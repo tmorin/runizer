@@ -1,6 +1,6 @@
 // The needs found on the way, and what a wave did not reach: each one is a file from which a new work starts (CG-09).
 import { KNOWLEDGE } from "./knowledge.ts";
-import { itemOf, loosening, slugOf } from "./learn.ts";
+import { itemOf, loosening, proposal, slugOf } from "./learn.ts";
 import { STEPS } from "./line.ts";
 import type { Run } from "./run/state.ts";
 import { workOf } from "./run/tasks.ts";
@@ -35,12 +35,11 @@ const found = (from: string, parts: readonly ({ readonly fields: object } | unde
 const loose = (from: string, results: Results): Filed[] =>
   loosening(results).map((one) => {
     const title = one.do === "add" ? one.title : `${one.do} ${itemOf(one)}`;
-    const text = [
-      ...("text" in one ? [one.text] : []),
-      ...("why" in one ? [`Why: ${one.why}`] : []),
-      ...("sources" in one ? one.sources.map((source) => `Evidence: ${JSON.stringify(source)}`) : []),
-      `It loosens a protection: it was not written. Only the human may, by hand, in \`${KNOWLEDGE}/\`.`,
-    ].join("\n\n");
+    const LOOSE = "It loosens a protection: it was not written.";
+    const text =
+      one.do === "add" || one.do === "correct"
+        ? `${proposal(one)}\n${LOOSE} \`runizer start\` with this file asks for your yes, and writes the text above as it is then.`
+        : `${LOOSE} Only the human may, by hand, in \`${KNOWLEDGE}/\`.\n\n${JSON.stringify(one)}`;
     return filed(from, "rule-proposed", title, text);
   });
 

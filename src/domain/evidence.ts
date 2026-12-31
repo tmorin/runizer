@@ -1,8 +1,11 @@
 // The words quoted are looked for where they are said to be (CG-C1), and what no script can judge is shown to a reader
 // (CG-C3).
 import type { Around } from "./around.ts";
+import { type Item, isConfirmed } from "./knowledge.ts";
 import type { World } from "./learn.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
+import { AGAINST, GOES_AGAINST } from "./loop.ts";
+import { decided, type Question } from "./question.ts";
 import { everyOne, type Named, type Statement, type Statements } from "./statements.ts";
 import type { Known } from "./tests.ts";
 
@@ -11,12 +14,12 @@ export interface Seen {
   readonly need: string;
   /** The text of a file of the project, or nothing. */
   readonly textOf: (path: string) => string | undefined;
-  /** What the human answered to a question, by its name (CG-64). Never a file: an agent may write one of any name. */
-  readonly answerOf: (question: string) => string | undefined;
+  /** What the human answered (CG-64). Never a file: an agent may write one of any name. */
+  readonly answers: readonly Question[];
   /** The knowledge, and what sets up Runizer or a harness: no task may name them (RN-30). */
   readonly closed: (path: string) => boolean;
-  /** The names of the items of knowledge. */
-  readonly items: readonly string[];
+  /** The items of knowledge. */
+  readonly items: readonly Pick<Item, "id" | "verified">[];
   /** The tests that were not green before the work. */
   readonly known: Known | null;
   /** For a retrospective; `strict` the first time only (RN-63). */
@@ -25,7 +28,65 @@ export interface Seen {
 
 /** What a statement may come from, that is no statement: an item of knowledge, a test not green before (CG-C1). */
 export const cited = ({ items, known }: Seen): Named[] =>
-  [...items, ...(known?.red ?? []), ...(known?.unstable ?? [])].map((id) => ({ id, from: [] }));
+  [...items.map((one) => one.id), ...(known?.red ?? []), ...(known?.unstable ?? [])].map((id) => ({
+    id,
+    from: [],
+  }));
+
+/**
+ * The items that a choice goes against, or that a design makes false. Confirmed by the human, one is asked (WV-26,
+ * KN-33). In this work, "keep" holds for the item; "change" for the choice that they read, and what comes from it.
+ */
+export function againstHuman(
+  choices: Statements["D"],
+  items_false: readonly string[],
+  { items, answers }: Seen,
+): { readonly errors: readonly string[]; readonly instead?: string } {
+  const errors = new Set<string>();
+  const asked = new Map<string, string[]>();
+  const named = (words: string) => {
+    const names = words.split(/[^\p{L}\p{M}\p{N}/-]+/u);
+    return items.filter(({ id }) => names.includes(id));
+  };
+  const look = (item: Seen["items"][number], one?: Statement<"D">, words = "") => {
+    if (!isConfirmed(item)) return;
+    const name = `\`${item.id}\``;
+    const said = answers
+      .filter(({ opened }) => opened.cause === AGAINST)
+      .map(({ opened, closed }) => ({ opened, closed, lines: opened.why.split("\n") }))
+      .filter(({ lines }) => lines[0]?.includes(name));
+    const isRead = (line: string) =>
+      !one ||
+      (line.includes(name) &&
+        (line.includes(textOfChoice(one)) || one.from.some((id) => line.startsWith(`${id}, `))));
+    if (said.some(({ closed, lines }) => closed?.option === "change" && lines.some(isRead))) return;
+    const keeps = said.find(({ closed }) => closed?.option === "keep");
+    if (keeps)
+      errors.add(
+        `${item.id}: the human keeps it (${keeps.opened.question}): choose what does not go against it`,
+      );
+    else
+      asked.set(item.id, [
+        ...(asked.get(item.id) ?? []),
+        ...(one ? [`${one.id}${textOfChoice(one)}${name}: ${words}`] : []),
+      ]);
+  };
+  for (const one of choices)
+    for (const words of one.against) {
+      const found = named(words);
+      if (found.length === 0) errors.add(`${one.id}: against: no item of knowledge is named: ${words}`);
+      for (const item of found) look(item, one, words);
+    }
+  for (const item of items_false.flatMap(named)) look(item);
+  if (asked.size === 0) return { errors: [...errors] };
+  const names = [...asked.keys()].map((id) => `\`${id}\``).join(", ");
+  return {
+    errors: [...errors],
+    instead: [`${GOES_AGAINST}${names}`, ...[...asked.values()].flat()].join("\n"),
+  };
+}
+/** As the question says it, and as it is found there again: short, as the line that holds it is cut. */
+const textOfChoice = ({ text }: Statement<"D">): string => `, ${flat(text).slice(0, 200)}, against `;
 
 /** What is wrong in the sources of the demands and of the facts. */
 export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: Seen): string[] => [
@@ -36,15 +97,17 @@ export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: See
 ];
 
 /** A quote is looked for whole, whatever its spaces and its lines. A command is run again once its reader has read it (CG-1A). */
-function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf, answerOf }: Seen): string[] {
+function unseen({ id, sources }: Statement<"N" | "E">, { need, textOf, answers }: Seen): string[] {
   return sources.flatMap(({ resource, quote = "" }) => {
     const isIn = (text: string) => flat(text).includes(flat(quote));
     if (flat(quote) === "" && !resource.startsWith("command:"))
       return [`${id}: sources: quote is missing for ${resource}`];
     const missing = (where: string) => [`${id}: sources: these words are not in ${where}: ${quote}`];
     if (resource === "human") return isIn(need) ? [] : missing("the need");
-    if (resource.startsWith("human:"))
-      return isIn(answerOf(resource.slice("human:".length)) ?? "") ? [] : missing(`the answer ${resource}`);
+    if (resource.startsWith("human:")) {
+      const answer = answers.find(({ opened }) => `human:${opened.question}` === resource);
+      return answer && isIn(decided(answer)) ? [] : missing(`the answer ${resource}`);
+    }
     if (resource.startsWith("command:")) return [];
     if (!resource.startsWith("repo:"))
       return [

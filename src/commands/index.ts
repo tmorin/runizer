@@ -1,16 +1,28 @@
 // What may be asked of Runizer (DR-0B).
 import {
+  filesAtStop,
   type Given,
   type Held,
   isAsking,
+  KNOWLEDGE,
   type Line,
   moving,
   readAnswered,
   stateAfter,
 } from "../domain/index.ts";
 import { Journal, works } from "../journal/index.ts";
+import { settleItem } from "../knowledge/index.ts";
 import { askToPause, isAlive, isInside, isTyped, now, startApart } from "../process/index.ts";
-import { asOutcome, follow, goesOn, lastWords, type Outcome, whereIs, workAt } from "../queries/index.ts";
+import {
+  asOutcome,
+  follow,
+  goesOn,
+  lastWords,
+  type Outcome,
+  topAt,
+  whereIs,
+  workAt,
+} from "../queries/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
 const ENGINE = new URL(
@@ -145,6 +157,35 @@ export async function pause(place: string): Promise<Outcome> {
   if (isAlive(held) === null) return no("CG-B4", `${held.wave} works in another container`, "Type it there");
   askToPause(held);
   return asOutcome(journal, await follow(top, journal, held, 0, () => undefined));
+}
+
+/** The human confirms an item of knowledge, or removes one, a rule for instance: nobody types it for them (KN-54). */
+export function settle(place: string, does: "confirm" | "remove", item: string): Outcome | string {
+  const inside = fromInside(place);
+  if (inside) return inside;
+  const type_this = `runizer ${does} ${item}`;
+  if (!isTyped())
+    return no("CG-67", "Only the human says it, in a terminal: an assistant does not", type_this);
+  const top = topAt(place);
+  if (!top) return no("CG-B6", `${place} is not in a project followed by git`, "Type it in the project");
+  const work = workAt(place);
+  // What changes there during a launch is put back (KN-20).
+  if (work && works(work.top, work.held))
+    return no("KN-54", `${work.held.wave} works in this folder`, `runizer pause, then ${type_this}`);
+  // After a cut, the next start puts the files back (CG-90); after a line of stop, what the human changes stays (CG-89).
+  if (work && !filesAtStop(new Journal(work.top, work.held.wave, now).read().lines))
+    return no(
+      "KN-54",
+      `${work.held.wave} was cut, and the next start puts back what is changed before it`,
+      `runizer start, and once it stops or ends, ${type_this}`,
+    );
+  const wrong = settleItem(top, item, does, now());
+  if (wrong) return no("KN-54", wrong, `ls ${KNOWLEDGE}`);
+  const path = `${KNOWLEDGE}/${item}.md`;
+  // A commit now would move the project away from the work (CG-91).
+  const when = work ? `Once ${work.held.wave} is over, commit it` : "Commit it";
+  return `${does === "confirm" ? "Confirmed" : "Removed"}: ${path}. ${when}, for the next works to know:
+  git add -A -- ${path} && git commit -m "docs: ${does} ${item}" -- ${path}`;
 }
 
 const no = (id: string, found: string, type_this: string): Outcome => ({

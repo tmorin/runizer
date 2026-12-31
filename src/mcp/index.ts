@@ -2,7 +2,7 @@
 import { McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { answering, askedFor, type Began, begin, closing, pause } from "../commands/index.ts";
+import { answering, askedFor, type Began, begin, closing, pause, settle } from "../commands/index.ts";
 import { type Given, Refusal, VERSION } from "../domain/index.ts";
 import { awaitStop, failed, HELP, type Outcome, saidOf, status, told, toldAfter } from "../queries/index.ts";
 
@@ -110,6 +110,17 @@ export function serve(place: string): void {
     tool("status", "Where the work is, and what to do. It changes nothing.", {}, async () =>
       text(status(place)),
     );
+    // Refused here: the reply says what the human types (CG-94).
+    for (const does of ["confirm", "remove"] as const)
+      tool(
+        does,
+        `Says what the human types to ${does} an item of knowledge: only they may.`,
+        { item: z.string().describe("its name in the index: domain/refund") },
+        async ({ item }) => {
+          const said = settle(place, does, item);
+          return typeof said === "string" ? text(said) : reply(said);
+        },
+      );
     return mcp;
   };
   serveStdio(server);

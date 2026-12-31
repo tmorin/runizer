@@ -77,6 +77,10 @@ export const newly = (created: LineOf<"created">): Common => ({
 });
 
 const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
+/** A choice goes against what the human confirmed: two of their intentions disagree, and they say which stands (WV-26). */
+export const AGAINST = "against-confirmed";
+/** How the script begins to say it: the words of an agent begin by how it answered. */
+export const GOES_AGAINST = "goes against what you confirmed: ";
 /** What a work says that the human closed. */
 export const CLOSED = "closed by the human";
 export const isOver = ({ state }: Common): boolean => OVER.includes(state);
@@ -297,6 +301,7 @@ export function afterLaunch(state: Common, launched: Launch): LoopAction {
   // A stop between this line and that of the result: it is judged again (EN-37).
   if (judged.instead === undefined) return { do: "judge", launch: name, activity };
   const instead = `${activity}: ${judged.instead}`;
+  if (judged.instead.startsWith(GOES_AGAINST)) return stop(AGAINST, instead);
   return missing ? halted(state, "right-missing", `${missing}; ${instead}`) : stop("handed-back", instead);
 }
 

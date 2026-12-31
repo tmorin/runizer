@@ -27,7 +27,11 @@ test("WP-14 CG-94 CG-B7 by MCP: start replies at once, follow tells the question
   assert.ok(mcp.instructions.length <= 4096);
   assert.match(mcp.instructions, /`follow`[\s\S]*Never answer for them/);
   const { tools = [] } = await mcp.ask("tools/list", {}).reply;
-  assert.equal(tools.map((one) => one.name).join(), "start,follow,answer,pause,close,status");
+  assert.equal(tools.map((one) => one.name).join(), "start,follow,answer,pause,close,status,confirm,remove");
+  assert.match(
+    await mcp.call("remove", { item: "domain/x" }),
+    /Only the human.*\n.*runizer remove domain\/x/,
+  );
 
   const started = await mcp.call("start", { need: "x", run: true });
   assert.match(started, /^Run \S+\n {2}harness[\s\S]*cost {8}no limit[\s\S]*call `follow`/);

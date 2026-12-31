@@ -4,8 +4,9 @@
 import { z } from "zod";
 import { type Command, commandsOfFacts, judgedHarmless, seenByCommand } from "./commands.ts";
 import { AUTHOR, anyHarmless, type Form, isAgainst, REVIEW } from "./form.ts";
-import { FAMILIES, ITEM_ID, ITEM_TYPES, KNOWLEDGE, type Shelved } from "./knowledge.ts";
-import { type LineContent, TEST_ITEM } from "./line.ts";
+import { fromJsonOrNothing } from "./json.ts";
+import { FAMILIES, ITEM_ID, ITEM_TYPES, isConfirmed, KNOWLEDGE, type Shelved } from "./knowledge.ts";
+import { type LineContent, type LineOf, TEST_ITEM } from "./line.ts";
 import { afterLaunch, launch, write } from "./loop.ts";
 import { paysTwo } from "./question.ts";
 import type { Action } from "./run/decide.ts";
@@ -44,6 +45,33 @@ const operation = z.discriminatedUnion("do", [
 ]);
 export type Operation = z.infer<typeof operation>;
 
+/** What the human says to write what loosens a protection. */
+export const YES = { id: "yes", option: "yes, write it" };
+const AS = "\n\n---\nProposed as: ";
+/** The text of a need for it (WV-94), which gives the operation back as it is then: the human may have changed it. */
+export function proposal(one: Extract<Operation, { do: "add" | "correct" }>): string {
+  const said =
+    one.do === "add"
+      ? { do: one.do, family: one.family, type: one.type, description: one.description }
+      : { do: one.do, item: one.item, why: one.why };
+  return `${one.text.trim()}${AS}${JSON.stringify(said)}`;
+}
+export function proposedIn({
+  need,
+  need_filed,
+}: Pick<LineOf<"created">, "need" | "need_filed">): Operation | undefined {
+  const at = need_filed ? need.lastIndexOf(AS) : -1;
+  if (at < 0) return undefined;
+  const said = fromJsonOrNothing(need.slice(at + AS.length).split("\n")[0] ?? "");
+  const { do: does, family, type, description, item, why } = Object(said);
+  const [title, ...text] = need.slice(0, at).split("\n\n");
+  return operation.safeParse({
+    ...{ id: "P1", do: does, text: text.join("\n\n") },
+    ...(does === "add" ? { title, family, type, description } : { item, why }),
+    sources: [{ resource: "human:q-1", quote: YES.option }],
+  }).data;
+}
+
 export const LEARN_FORMS = {
   retrospective: {
     outcomes: AUTHOR,
@@ -70,8 +98,10 @@ export interface World {
   readonly shelf: readonly Shelved[];
   /** A run of a wave: a rule or a decision is only proposed, for the closing (RN-65). */
   readonly proposes: boolean;
-  /** The items followed by git that have no valid header, and their text. */
-  readonly headless: ReadonlyMap<string, string>;
+  /** The items followed by git that have no valid header: their text, and the type that they already say. */
+  readonly headless: ReadonlyMap<string, { readonly text: string; readonly type?: Type | undefined }>;
+  /** What is written is what the human types yes to: no agent changes what they confirmed (KN-33), they may. */
+  readonly typed: boolean;
   /** Those that this run may touch (KN-31). */
   readonly allowed: ReadonlySet<string>;
   /** Named by the design as made false: each one is answered (RN-60). */
@@ -169,7 +199,7 @@ function evidence(type: Type, family: string, all: z.infer<typeof sources>, worl
   if (type === "Decision")
     return "a decision is proved by the words of the human, or `choice` and its reason";
   if (type === "Rule")
-    return "a rule is proved by a fact seen in this project: `item:` and its name, the words of the human, a file or a command; in the domain, neither the code nor a document that this work wrote";
+    return "a rule is proved by a fact seen in this project: `item:` and its name, the words of the human, a file or a command; in the domain, neither the code, nor a fact that rests on it, nor a document that this work wrote";
   return {
     domain:
       "the domain is proved by the words of the human or a document that the starting commit holds as it is now, never by the code alone (say what the code does, its intention unknown, in the architecture)",
@@ -182,9 +212,10 @@ function evidence(type: Type, family: string, all: z.infer<typeof sources>, worl
 function proves(type: Type, family: string, resource: string, world: World): boolean {
   if (type === "Decision") return /^(human|choice)(:|$)/.test(resource);
   if (type === "Rule") {
-    // A fact seen in this project; in the domain, code and a document of the work itself say nothing of what is wanted.
-    if (resource.startsWith("item:")) return true;
     if (family !== "domain") return !resource.startsWith("choice");
+    // In the domain, code says nothing of what is wanted: neither itself, nor through a fact that rests on it.
+    const fact = world.shelf.find(({ id }) => resource === `item:${id}`);
+    if (fact) return isConfirmed(fact) || !unfit(family, [fact], world);
   }
   if (family === "operational") return resource.startsWith("command:");
   const path = fileOf(resource);
@@ -198,7 +229,6 @@ function proves(type: Type, family: string, resource: string, world: World): boo
 type Type = Shelved["type"];
 const familyOf = (id: string) => id.split("/")[0] ?? "";
 const linesOfText = (words: string) => words.split("\n").length;
-const confirmed = (item: Shelved) => item.verified.some(({ by }) => by === "human:operator");
 const TEST_KEPT = "the item of the test command is written by the script alone (KN-27)";
 
 function refusal(one: Operation, world: World): string | null {
@@ -224,7 +254,7 @@ function written(one: Extract<Operation, { do: "add" | "correct" | "check" | "re
   if (held) return held;
   if (one.do === "remove") return null;
   // A check writes no text, but one without a valid header becomes an item by it.
-  const words = one.do === "check" ? world.headless.get(one.item) : one.text;
+  const words = one.do === "check" ? world.headless.get(one.item)?.text : one.text;
   if (linesOfText(words ?? "") > MOST.lines) return TOO_LONG;
   return evidence(typesOf(one, world)[0] ?? "Fact", familyOf(itemOf(one)), one.sources, world);
 }
@@ -243,18 +273,21 @@ function refusedAdd(one: Extract<Operation, { do: "add" }>, world: World): strin
 function refusedChange(one: Extract<Operation, { do: "correct" | "check" | "remove" }>, world: World) {
   const id = one.item;
   const there = world.shelf.find((item) => item.id === id);
-  const headless = world.headless.has(id);
+  const headless = world.headless.get(id);
   if (!there && !headless) return `${id} is no item`;
   if (!world.allowed.has(id)) return `${id} was not given to this run, nor named by its design`;
   if (headless && !(one.do === "check" && one.type && one.title && one.description))
     return `${id} has no valid header: a check completes it, with type, title and description`;
   if (headless && one.do === "check" && one.type === "Reference") return "a reference is not written yet";
+  if (headless?.type && one.do === "check" && one.type !== headless.type)
+    return `its file says that it is a ${headless.type}: a check does not change it`;
   if (there && one.do === "check")
     return (one.type ?? one.title ?? one.description)
       ? "its header is valid: a check changes nothing of it"
       : null;
   if (!there) return null;
-  if (confirmed(there)) return "the human confirmed it: no agent changes it, report the gap (KN-33)";
+  if (isConfirmed(there) && !world.typed)
+    return "the human confirmed it: no agent changes it, report the gap (KN-33)";
   if (one.do === "remove" && there.type === "Rule")
     return `only the human removes a rule: propose it to them in \`reported\` (${one.why})`;
   return one.do === "remove" && there.keep ? "marked keep: only the human removes it" : null;
@@ -327,7 +360,7 @@ function refusedMerge(
   if (new Set(items.map((item) => item.type)).size > 1) return "they are not of the same type";
   if (items.some((item) => item.keep && item.id !== one.into))
     return "one is marked keep: only the human removes it; it is the one that stays";
-  if (items.some(confirmed) && !items.every(confirmed))
+  if (items.some(isConfirmed) && !items.every(isConfirmed))
     return "the human confirmed one and not all: its confirmation would be lost (KN-33)";
   // Each one that comes from another family, by its own evidence: that of the one that stays says nothing of it.
   const wrong = items
@@ -340,7 +373,7 @@ function refusedMerge(
 
 /** How many lines more, or fewer, this operation gives to all the rules together. */
 function moreOfRules(one: Operation, { shelf, headless }: World): number {
-  if (one.do === "check") return one.type === "Rule" ? linesOfText(headless.get(one.item) ?? "") : 0;
+  if (one.do === "check") return one.type === "Rule" ? linesOfText(headless.get(one.item)?.text ?? "") : 0;
   if (one.do === "add") return one.type === "Rule" ? linesOfText(one.text) : 0;
   if (!("text" in one)) return 0;
   const named = one.do === "merge" ? one.items : [one.item];
