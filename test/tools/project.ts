@@ -107,7 +107,7 @@ export class Project {
   /** But what is kept of a work without a commit, that waits for the next one (CG-07). */
   status(): string {
     const rows = this.git("status", "--porcelain").split("\n");
-    return rows.filter((one) => !one.endsWith(" .runizer/waves/")).join("\n");
+    return rows.filter((one) => !/ \.runizer\/(waves|needs)\/$/.test(one)).join("\n");
   }
   commit(): void {
     this.git("add", "-A");

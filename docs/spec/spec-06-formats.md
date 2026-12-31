@@ -120,7 +120,7 @@ A customer whose name holds a comma shifts the columns of the export.
 Seen in `src/export.js`, function `toCsv`.
 ```
 
-`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `protected-file` (CG-24), `late-defect` (WV-66). `runizer start needs/<need>.md` takes its text as the need.
+`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `protected-file` (CG-24), `late-defect` (WV-66). `runizer start needs/<need>.md` takes its title and its text as the need. The files are written when the work ends.
 
 ## 4. Measures
 

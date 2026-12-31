@@ -6,6 +6,8 @@ import {
   DROPPED,
   directionOf,
   dollars,
+  type Filed,
+  filedOfRun,
   isOfLimit,
   isOnlyShown,
   isOver,
@@ -61,7 +63,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   const lines = linesOf(every, run);
   // What a rework had not done again yet is shown as it was.
   const all: Results = { ...results.earlier, ...results };
-  const { needs, design, planning } = all;
+  const { needs, planning } = all;
   const work = workOf(all);
   const tasks = [...(planning?.statements.T ?? []), ...run.added];
   const { created, changed, committed, reason } = run;
@@ -71,7 +73,6 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
       (one) =>
         `- ${code(one.path)}, ${one.how}${plannedFiles(all).includes(one.path) ? plannedBy(one.path, planning?.statements.T ?? []) : ", outside the plan"}`,
     ) ?? [];
-  const authors = [needs, design, planning, work, all.retrospective];
   const { noted, undone } = meanwhile(lines);
   const { foreign, foreign_count } = main;
   const theirs =
@@ -80,9 +81,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
           `- Your files unknown to git were there at the start, and for the tests (${foreign_count}): ${foreign.map(code).join(", ")}`,
         ]
       : [];
-  const other = authors
-    .flatMap((one) => one?.fields.other_needs ?? [])
-    .map((one) => `- ${told(one.title)}: ${told(one.text)}`);
+  const other = filedOfRun(run, results).map((one) => filedRow(one));
   return [
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     "",
@@ -135,6 +134,10 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ),
   ];
 }
+
+/** A need filed, with the line that starts a work from it (CG-09). */
+export const filedRow = ({ name, title, text }: Filed, who = ""): string =>
+  `- ${who}${told(title)}: ${told(text).replaceAll("\n", " ")} (${code(`runizer start needs/${name}.md`)})`;
 
 /** What was written of knowledge and what was not, with what is only shown (RN-70, KN-33, KN-36, KN-37). */
 export function knowledgeSaid(

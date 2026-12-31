@@ -6,6 +6,7 @@ import {
   acceptStart,
   decide,
   filesAtStop,
+  fromJsonOrNothing,
   type Given,
   type Held,
   INDEX,
@@ -16,6 +17,7 @@ import {
   lastFiles,
   leavesNothing,
   moving,
+  NEEDS,
   notOurs,
   type Problem,
   RESTORE,
@@ -30,7 +32,7 @@ import {
 } from "../domain/index.ts";
 import { hashOf, isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
-import { rememberedTest } from "../knowledge/index.ts";
+import { placeOf, rememberedTest } from "../knowledge/index.ts";
 import { gitLeftBy, killLeftBy, myself, now, random, sleep, stopwatch, system } from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
@@ -180,7 +182,21 @@ const justTaken = () =>
     { found: "Another start has just taken this folder", type_this: "runizer start, to follow it" },
   ]);
 
-async function beginNew(place: string, asked: Asked): Promise<Begun> {
+/** `needs/<need>.md` stands for the text of the need that was filed there (CG-09). */
+function filedNeed(top: string | null, asked: Asked): Asked {
+  const name = /^(?:\.runizer\/)?needs\/([^/\\\s]+\.md)$/.exec(asked.need.trim())?.[1];
+  if (name === undefined || top === null) return asked;
+  const text = placeOf(top, `${NEEDS}/${name}`)?.old;
+  if (text === undefined)
+    throw new Refusal("CG-09", [{ found: `No need is filed as ${name}`, type_this: `ls ${NEEDS}` }]);
+  const [, head = "", body = text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+  // As Runizer writes it, or as a human does.
+  const said = /^title: (.*)$/m.exec(head)?.[1] ?? "";
+  const title = String(fromJsonOrNothing(said) ?? said);
+  return { ...asked, need: [title, body.trim()].filter(Boolean).join("\n\n") };
+}
+
+async function beginNew(place: string, given: Asked): Promise<Begun> {
   const [found, harnesses] = await Promise.all([look(place), harnessesInstalled(place)]);
   // The index is made by the script, at each start: its change is nobody's work (KN-02, CG-83).
   const project = {
@@ -188,6 +204,7 @@ async function beginNew(place: string, asked: Asked): Promise<Begun> {
     changed: found.changed.filter((path) => path !== INDEX || !placeOfIndex(found.top ?? place)),
   };
   const { top } = project;
+  const asked = filedNeed(top, given);
   const settled = settle(top === null ? undefined : read(join(top, SETTINGS)));
   let settings = "settings" in settled ? settled.settings : null;
   // What the settings do not give, knowledge may (CG-A0), if its result files can still be removed.

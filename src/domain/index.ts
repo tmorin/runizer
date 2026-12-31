@@ -2,6 +2,7 @@ export type { Around } from "./around.ts";
 export type { Command, Showed } from "./commands.ts";
 export { namesTaken, roundBefore } from "./document.ts";
 export { doubts } from "./evidence.ts";
+export { type Filed, filedOfRun, filedOfWave } from "./filed.ts";
 export { shortly } from "./form.ts";
 export { failedIn, fromJson, fromJsonOrNothing, listOfChanges, listOfTexts, passedIn } from "./json.ts";
 export {
@@ -47,6 +48,7 @@ export {
   type LineOf,
   LOCAL,
   mayChange,
+  NEEDS,
   ofPart,
   ofWave,
   type Part,

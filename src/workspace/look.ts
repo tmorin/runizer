@@ -1,6 +1,6 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
-import { LOCAL, WAVES } from "../domain/index.ts";
+import { LOCAL, NEEDS, WAVES } from "../domain/index.ts";
 import {
   append,
   blobId,
@@ -171,7 +171,8 @@ export function files(status: string): Pick<Project, "changed" | "unknown"> {
       index += 1;
     }
   }
-  const theirs = (path: string) => !isOurs(path);
+  // A need filed is the human's to complete or to delete: that stops nothing (CG-09).
+  const theirs = (path: string) => !isOurs(path) && !path.startsWith(`${NEEDS}/`);
   return { changed: changed.filter(theirs), unknown: unknown.filter(theirs) };
 }
 

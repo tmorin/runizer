@@ -2,6 +2,8 @@
 import {
   doubts,
   everyOne,
+  filedOfRun,
+  filedOfWave,
   isOver,
   type Line,
   linesOf,
@@ -24,6 +26,7 @@ import {
   afterwards,
   directionsOf,
   figures,
+  filedRow,
   knowledgeSaid,
   meanwhile,
   stateOf,
@@ -74,13 +77,14 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
     }),
   ];
   const missingLinks = objective ? doubts(all, created.need, wave.today).map((one) => `- ${told(one)}`) : [];
+  const ofWave = filedOfWave(wave, all);
+  // What is still to reach comes last.
   const others = [
-    ...STEPS.flatMap((step) => (all[step]?.fields.other_needs ?? []).map((one) => ["", one] as const)),
-    ...made.flatMap(([run, { needs, design, planning, ...its }]) =>
-      [needs, design, planning, workOf(its)].flatMap((part) =>
-        (part?.fields.other_needs ?? []).map((one) => [`${toRun(nameOfRun(run))}, `, one] as const),
-      ),
+    ...ofWave.filter((one) => one.why !== "missing").map((one) => filedRow(one)),
+    ...made.flatMap(([run, results]) =>
+      filedOfRun(run, results).map((one) => filedRow(one, `${toRun(nameOfRun(run))}, `)),
     ),
+    ...ofWave.filter((one) => one.why === "missing").map((one) => filedRow(one)),
   ];
   const [end, why] = endOf(wave);
   // Before its closing, the wave keeps what its last run done showed.
@@ -133,10 +137,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       "Left out of the need, and why",
       X.map((one) => `- ${one.id}. ${told(one.why)}`),
     ),
-    ...section(
-      "Met on the way, not done when it was said",
-      others.map(([who, one]) => `- ${who}${told(one.title)}: ${told(one.text)}`),
-    ),
+    ...section("Met on the way, not done when it was said", others),
     // Before the objective, nothing else says what was understood; after it, each criterion gives the words asked.
     ...section("What was understood of the need", objective ? [] : (findings?.statements.N ?? []).map(row)),
     ...section(

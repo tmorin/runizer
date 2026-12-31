@@ -1,0 +1,52 @@
+// The needs found on the way, and what a wave did not reach: each one is a file from which a new work starts (CG-09).
+import { slugOf } from "./learn.ts";
+import { STEPS } from "./line.ts";
+import type { Run } from "./run/state.ts";
+import { workOf } from "./run/tasks.ts";
+import type { Results } from "./wave/judge.ts";
+import type { Wave } from "./wave/state.ts";
+
+export interface Filed {
+  readonly name: string;
+  readonly why: "found-on-the-way" | "missing";
+  readonly from: string;
+  readonly title: string;
+  readonly text: string;
+}
+
+/** The same for the same words, so that nothing is filed twice after a stop. */
+function filed(from: string, why: Filed["why"], title: string, text: string): Filed {
+  let hash = 0;
+  for (const one of `${from}\n${title}\n${text}`) hash = (hash * 31 + (one.codePointAt(0) ?? 0)) % 65521;
+  const slug = slugOf(title).slice(0, 40) || "need";
+  const name = `${from.slice(0, 8)}-${slug}-${hash.toString(16).padStart(4, "0")}`;
+  return { name, why, from, title, text };
+}
+
+const found = (from: string, parts: readonly ({ readonly fields: object } | undefined)[]): Filed[] =>
+  parts.flatMap((part) => {
+    const { other_needs = [] } = (part?.fields ?? {}) as { other_needs?: { title: string; text: string }[] };
+    return other_needs.map((one) => filed(from, "found-on-the-way", one.title, one.text));
+  });
+
+export function filedOfRun({ created, within }: Run, results: Results): Filed[] {
+  // What a rework had not done again yet is still met.
+  const { needs, design, planning, ...its }: Results = { ...results.earlier, ...results };
+  const from = within ? `${within.wave}-${within.run}` : created.id;
+  return found(from, [needs, design, planning, workOf(its), its.retrospective]);
+}
+
+/** What its steps met, and, once it is closed, what it did not reach (WV-24, WV-92). */
+export function filedOfWave({ created, state, checks }: Wave, results: Results): Filed[] {
+  const met = found(
+    created.id,
+    STEPS.map((step) => results[step]),
+  );
+  const left =
+    state === "closed"
+      ? (results.objective?.statements.C ?? []).filter((one) => checks[one.id] !== "yes")
+      : [];
+  if (left.length === 0) return met;
+  const text = left.map((one) => `- ${one.text}`).join("\n");
+  return [...met, filed(created.id, "missing", `Still to reach: ${created.need.slice(0, 60)}`, text)];
+}

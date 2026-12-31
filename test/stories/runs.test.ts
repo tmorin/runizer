@@ -38,7 +38,10 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
     ...[`${folder}/journal.jsonl`, ...pages("r02"), `${folder}/wave.md`],
     ...["src/two.js", "test/two.test.js"],
   ]);
-  assert.deepEqual(filesOf(project, "HEAD"), [`${folder}/journal.jsonl`, `${folder}/wave.md`]);
+  // What was met on the way is filed once, with the closing (CG-09).
+  const filed = filesOf(project, "HEAD").filter((path) => path.startsWith(".runizer/needs/"));
+  assert.equal(filed.length, 2);
+  assert.deepEqual(filesOf(project, "HEAD"), [...filed, `${folder}/journal.jsonl`, `${folder}/wave.md`]);
   // Each commit holds the lines of its run, down to its end; nothing is left after the last one.
   assert.match(project.git("show", `HEAD~2:${folder}/journal.jsonl`), /"to":"done"[^\n]*$/);
   assert.equal(project.git("status", "--porcelain"), "");
@@ -89,7 +92,7 @@ test("CG-84 a hook adds a file to the closing: its commit is there, and it is sa
   hook(
     project,
     "pre-commit",
-    "git diff --cached --name-only | grep -v waves || { echo > more; git add more; }",
+    "git diff --cached --name-only | grep -vE 'waves|needs' || { echo > more; git add more; }",
   );
   project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
   const { stdout } = project.wave();
@@ -216,4 +219,16 @@ test("CG-A2 a criterion that an earlier run met is run again: a run that breaks 
   project.wave();
   const repair = lines(project, "statement-written").map((one) => JSON.stringify(one));
   assert.match(repair.join(), /C4: this command does not give what was announced/);
+});
+
+test("CG-09 a work starts from a need filed, which the human may complete or delete", (t) => {
+  const project = new Project(t);
+  const filed = ".runizer/needs/20261231-total-0001.md";
+  project.write(filed, '---\nform: 1\ntitle: "Taxes"\n---\nThey are not counted.\n');
+  project.commit();
+  project.write(filed, project.read(filed).replace("counted.", "counted. Ask the price list."));
+  const started = project.toTheEnd("--run", "needs/20261231-total-0001.md");
+  assert.doesNotMatch(started.stdout, /Refused/);
+  assert.match(project.launches()[0]?.brief ?? "", /Taxes[\s\S]*price list/);
+  assert.match(project.runizer("start", "--run", "needs/none.md").stdout, /No need is filed as none\.md/);
 });

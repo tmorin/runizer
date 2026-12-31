@@ -2,13 +2,17 @@
 import { join, relative } from "node:path";
 import {
   endedWell,
+  filedOfRun,
+  filedOfWave,
   type Line,
   type LineContent,
   type LineOf,
   leavesNothing,
   listOfChanges,
   makesCommit,
+  NEEDS,
   REFORMATTED,
+  RESTORE,
   type Results,
   type Run,
   type State,
@@ -17,8 +21,10 @@ import {
   type Wave,
   workOf,
 } from "../domain/index.ts";
-import { hashOf, remove, write } from "../files/index.ts";
+import { hashOf, isFolder, remove, write } from "../files/index.ts";
 import { freeLock } from "../journal/index.ts";
+import { placeOf } from "../knowledge/index.ts";
+import { now } from "../process/index.ts";
 import {
   closingMessage,
   commitMessage,
@@ -177,7 +183,7 @@ async function makeRun(begun: Begun, run: Run, resultsOf: ResultsOf): Promise<vo
   if (!needs) throw new Error("a commit without a change that was read");
   const commitAs = async (of: Run) => {
     writePages(begun, resultsOf);
-    return commitWith(begun, paths, {
+    return commitWith(begun, resultsOf, paths, {
       again: !run.reformatted,
       verified: changed?.after ?? (await takePoint(top)),
       message: commitMessage(of, needs, work),
@@ -261,7 +267,7 @@ async function makeWave(begun: Begun, wave: Wave, resultsOf: ResultsOf): Promise
   const commitAs = async (of: Wave) => {
     // After a stop too: lines may have come since.
     writePages(begun, resultsOf);
-    return commitWith(begun, [], {
+    return commitWith(begun, resultsOf, [], {
       verified: await takePoint(top),
       message: closingMessage(of),
       mark: markOf(wave.created, "closing"),
@@ -360,6 +366,7 @@ function holdItem(begun: Begun): void {
 
 async function commitWith(
   begun: Begun,
+  resultsOf: ResultsOf,
   paths: readonly string[],
   {
     message,
@@ -369,9 +376,10 @@ async function commitWith(
 ) {
   const { top, journal } = begun;
   const item = await keptTest(begun);
+  const needs = fileNeeds(begun, resultsOf);
   // With the item just written, and only in a commit that is made anyway.
   const index = await makeIndex(top, [...item.paths, ...learnt]);
-  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...learnt];
+  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...learnt, ...needs];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const keeps = keepsTried(begun);
@@ -430,7 +438,8 @@ export function everyPage(
 }
 
 /** Those of the last run, and of its wave. */
-function writePages({ journal }: Begun, resultsOf: ResultsOf): void {
+function writePages(begun: Begun, resultsOf: ResultsOf): void {
+  const { journal } = begun;
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) return;
@@ -478,8 +487,41 @@ async function pushed({ top, journal }: Begun, state: State): Promise<string> {
 export function finish(begun: Begun, resultsOf: ResultsOf): void {
   const { top, journal } = begun;
   writePages(begun, resultsOf);
+  // The first time it ends only: a need that the human deletes does not come back.
+  if (isFolder(join(top, RESTORE))) fileNeeds(begun, resultsOf, false);
   forgetRestore(top);
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (state && leavesNothing(state, lines)) freeLock(top);
+}
+
+/**
+ * Once, when the work ends: a file for each need that it met, from which a work may start (CG-09). Returns their paths,
+ * for its commit. What is there under one of these names and does not say it is not ours.
+ */
+function fileNeeds(begun: Begun, resultsOf: ResultsOf, committing = true): string[] {
+  const { top, journal } = begun;
+  const state = stateAfter(journal.read().lines);
+  if (!state || (state.what === "wave" && state.state !== "closed")) return [];
+  const runs = state.what === "run" ? [state] : state.runs;
+  const filed = [
+    ...(state.what === "wave" ? filedOfWave(state, resultsOf(state)) : []),
+    ...runs.flatMap((run) => filedOfRun(run, resultsOf(run))),
+  ];
+  return filed.flatMap(({ name, title, from, why, text }) => {
+    const path = `${NEEDS}/${name}.md`;
+    // Never through a link, nor out of the project.
+    const place = placeOf(top, path);
+    if (!place) return [];
+    // Once committed, a hook may have put it in the form of the project.
+    if (committing ? !place.old?.endsWith(`---\n${text}\n`) : place.old === undefined) {
+      const head = `form: 1\ntitle: ${JSON.stringify(title)}\nfrom: ${from}\nat: ${now()}\nwhy: ${why}`;
+      write(place.path, `---\n${head}\n---\n${text}\n`);
+      // Ours, as the item of the test command: no change of a set-up file.
+      const held = setUpOf(top, journal).get(path);
+      if (held) begun.set_up.set(path, held);
+      keepSetUp(begun);
+    }
+    return [path];
+  });
 }

@@ -125,6 +125,8 @@ export const reads = (one: Activity): boolean => /^(review-|read-|verification$)
 export const LOCAL = ".runizer/local";
 /** What the project keeps of each wave, or run alone: the journal, and the pages made from it (S-173). */
 export const WAVES = ".runizer/waves";
+/** The needs filed for later, one file each (CG-09). */
+export const NEEDS = ".runizer/needs";
 /** Where the script keeps the test command that was found (KN-27). */
 export const TEST_ITEM = "docs/knowledge/operational/test-command.md";
 /** The restore points, and what a stop in the middle of a change needs: gone, all is done, its page too. */
