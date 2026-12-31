@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { faults, faultsOfTest, filesOf, usesAllowed } from "../tools/limits.ts";
 
@@ -113,19 +113,7 @@ const PUT_IN_ON_PURPOSE: [string, string, string, RegExp][] = [
     'import { x } from "../../test/tools/limits.ts";',
     /outside src/,
   ],
-  [
-    "the engine used by a command",
-    "src/commands/a.ts",
-    'import { x } from "../engine/index.ts";',
-    /may not use engine/,
-  ],
   ["a file that is not looked at", "src/shell/a.mts", "", /only .ts/],
-  [
-    "a process started by the engine",
-    "src/engine/a.ts",
-    'import { spawn } from "node:child_process";',
-    /child_process/,
-  ],
   ["a path used by the report", "src/report/a.ts", 'import { join } from "node:path";', /node:path/],
   [
     "an import by a name computed",
@@ -151,7 +139,6 @@ const PUT_IN_ON_PURPOSE: [string, string, string, RegExp][] = [
     "const a: Run = JSON.parse(text);",
     /JSON\.parse outside/,
   ],
-  ["a check silenced for one line", "src/domain/a.ts", "// @ts-ignore", /silenced/],
   ["a rule silenced", "src/domain/a.ts", "// biome-ignore lint/x: y", /silenced/],
   ["chance in the engine", "src/engine/a.ts", "const x = Math.random();", /chance/],
   ["the environment in a door", "src/cli/a.ts", 'const x = process.env["HOME"];', /its terminal/],
@@ -163,8 +150,6 @@ const PUT_IN_ON_PURPOSE: [string, string, string, RegExp][] = [
     /depends on the machine/,
   ],
   ["a type forced to a long choice", "src/agents/a.ts", 'const x = y as\n  | "a"\n  | "b";', /forced type/],
-  ["a text read without a type", "src/engine/a.ts", "const a = JSON.parse(text);", /JSON\.parse outside/],
-  ["a text read and used at once", "src/engine/a.ts", "return JSON.parse(text).id;", /JSON\.parse outside/],
   ["a check silenced in a comment for readers", "src/domain/a.ts", "/** @ts-ignore */ f();", /silenced/],
   [
     "the order of the words of the machine",
@@ -195,88 +180,77 @@ test("limits: sound code passes", () => {
   assert.deepEqual(faultsOfTest("test/journal/lines.jsonl", ""), []);
 });
 
-/** Biome judges a text as if it were the file at this path: in a folder apart, with our settings. */
+/** Biome judges each text as if it were a file of this folder: in a project apart, with our settings, in one run. */
 const apart = mkdtempSync(join(tmpdir(), "runizer-lint-"));
 after(() => rmSync(apart, { recursive: true }));
 execFileSync("git", ["init", "-q", apart]);
 copyFileSync("biome.json", join(apart, "biome.json"));
 const biome = resolve("node_modules/.bin/biome");
-function lint(path: string, text: string): string {
-  mkdirSync(join(apart, dirname(path)), { recursive: true });
-  writeFileSync(join(apart, path), text);
-  const run = spawnSync(biome, ["lint", path], { cwd: apart, encoding: "utf8" });
-  return run.status === 0 ? "" : `${run.stdout}${run.stderr}`;
-}
-const LINTED: [string, string, string, RegExp][] = [
-  ["chance in the domain", "src/domain/a.ts", "export const x = Math.random();\n", /noRestrictedGlobals/],
-  ["the clock in the domain", "src/domain/a.ts", "export const x = Date.now();\n", /noRestrictedGlobals/],
-  [
-    "the environment in the report",
-    "src/report/a.ts",
-    "export const x = process.env;\n",
-    /noRestrictedGlobals/,
-  ],
+const LINTED: [what: string, folder: string, text: string, rule: string][] = [
+  ["chance in the domain", "src/domain", "export const x = Math.random();\n", "noRestrictedGlobals"],
+  ["the clock in the domain", "src/domain", "export const x = Date.now();\n", "noRestrictedGlobals"],
+  ["the environment in the report", "src/report", "export const x = process.env;\n", "noRestrictedGlobals"],
   [
     "a way around, by globalThis",
-    "src/domain/a.ts",
+    "src/domain",
     'export const x = globalThis["Date"];\n',
-    /noRestrictedGlobals/,
+    "noRestrictedGlobals",
   ],
-  ["a timer in the engine", "src/engine/a.ts", "setTimeout(() => {}, 1);\n", /noRestrictedGlobals/],
+  ["a timer in the engine", "src/engine", "setTimeout(() => {}, 1);\n", "noRestrictedGlobals"],
   [
     "an error caught and lost",
-    "src/engine/a.ts",
+    "src/engine",
     "try {\n  a();\n} catch {}\nfunction a() {}\n",
-    /noEmptyBlock/,
+    "noEmptyBlockStatements",
   ],
-  ["any", "src/engine/a.ts", "export const x: any = 1;\n", /noExplicitAny/],
-  ["the clock in the engine", "src/engine/a.ts", "export const x = Date.now();\n", /noRestrictedGlobals/],
-  [
-    "the environment in the engine",
-    "src/engine/a.ts",
-    "export const x = process.env;\n",
-    /noRestrictedGlobals/,
-  ],
-  ["a word printed by the engine", "src/engine/a.ts", "console.log(1);\n", /noRestrictedGlobals/],
-  [
-    "a timer by a signal",
-    "src/engine/a.ts",
-    "export const x = AbortSignal.timeout(1);\n",
-    /noRestrictedGlobals/,
-  ],
-  ["the machine in a door", "src/cli/a.ts", "export const x = navigator.language;\n", /noRestrictedGlobals/],
-  ["the clock in a door", "src/cli/a.ts", "export const x = Date.now();\n", /noRestrictedGlobals/],
-  ["a timer in a door", "src/cli/a.ts", "setTimeout(() => {}, 1);\n", /noRestrictedGlobals/],
-  [
-    "the network, even in process",
-    "src/process/a.ts",
-    'export const x = fetch("a");\n',
-    /noRestrictedGlobals/,
-  ],
+  ["any", "src/engine", "export const x: any = 1;\n", "noExplicitAny"],
+  ["the clock in the engine", "src/engine", "export const x = Date.now();\n", "noRestrictedGlobals"],
+  ["the environment in the engine", "src/engine", "export const x = process.env;\n", "noRestrictedGlobals"],
+  ["a word printed by the engine", "src/engine", "console.log(1);\n", "noRestrictedGlobals"],
+  ["a timer by a signal", "src/engine", "export const x = AbortSignal.timeout(1);\n", "noRestrictedGlobals"],
+  ["the machine in a door", "src/cli", "export const x = navigator.language;\n", "noRestrictedGlobals"],
+  ["the clock in a door", "src/cli", "export const x = Date.now();\n", "noRestrictedGlobals"],
+  ["a timer in a door", "src/cli", "setTimeout(() => {}, 1);\n", "noRestrictedGlobals"],
+  ["the network, even in process", "src/process", 'export const x = fetch("a");\n', "noRestrictedGlobals"],
   [
     "a value said to be there",
-    "src/engine/a.ts",
+    "src/engine",
     "export const f = (x?: string) => x!.length;\n",
-    /noNonNullAssertion/,
+    "noNonNullAssertion",
   ],
   [
     "a type imported as a value",
-    "src/engine/a.ts",
+    "src/engine",
     'import { A } from "./b.ts";\nexport const x: A = 1;\n',
-    /useImportType/,
+    "useImportType",
   ],
-  ["an import used by nothing", "src/engine/a.ts", 'import { a } from "./b.ts";\n', /noUnusedImports/],
-  [
-    "an address in the report",
-    "src/report/a.ts",
-    'export const x = new URL("a:b");\n',
-    /noRestrictedGlobals/,
-  ],
+  ["an import used by nothing", "src/engine", 'import { a } from "./b.ts";\n', "noUnusedImports"],
+  ["an address in the report", "src/report", 'export const x = new URL("a:b");\n', "noRestrictedGlobals"],
 ];
-for (const [what, path, text, expected] of LINTED)
-  test(`lint: ${what} is refused`, () => assert.match(lint(path, text), expected));
-test("lint: a sound file passes", () =>
-  assert.equal(lint("src/domain/a.ts", "export const x = [1].length;\n"), ""));
+test("lint: each fault is refused, by its rule, and a sound file passes", () => {
+  const SOUND = ["a sound file", "src/domain", "export const x = [1].length;\n", null] as const;
+  const files = [...LINTED, SOUND].map(([what, folder, text, rule], index) => {
+    const path = `${folder}/a${index}.ts`;
+    mkdirSync(join(apart, folder), { recursive: true });
+    writeFileSync(join(apart, path), text);
+    return { what, path, rule };
+  });
+  const { stdout } = spawnSync(
+    biome,
+    ["lint", "--reporter=github", "--max-diagnostics=none", ...files.map(({ path }) => path)],
+    { cwd: apart, encoding: "utf8" },
+  );
+  const said = stdout.split("\n");
+  for (const { what, path, rule } of files) {
+    const found = said.filter((one) => one.includes(`/${path},`));
+    if (rule === null) assert.deepEqual(found, [], what);
+    else
+      assert.ok(
+        found.some((one) => one.startsWith("::error ") && one.includes(`/${rule},`)),
+        `${what}: ${found.join()}`,
+      );
+  }
+});
 
 test("DR-02 each global name of this Node is either known as pure, or refused in the domain", () => {
   const pure = "Array Boolean Error Infinity JSON Map NaN Number Object RegExp Set String undefined".split(

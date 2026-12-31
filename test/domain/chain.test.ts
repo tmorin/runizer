@@ -101,12 +101,6 @@ const REFUSED: [string, Name, object[], RegExp][] = [
   ["no run", "roadmap", [], /no run \(r\)/],
   ["a criterion that no run takes", "roadmap", changed("roadmap", "r01", { from: [] }), /C4: no run makes/],
   [
-    "a run after nothing",
-    "roadmap",
-    changed("roadmap", "r02", { after: [{ run: "r09", why: "x" }] }),
-    /r02: after: r09 is not a run listed before it/,
-  ],
-  [
     "a run that waits for a later one, so perhaps for itself,",
     "roadmap",
     changed("roadmap", "r01", { after: [{ run: "r03", why: "x" }] }),

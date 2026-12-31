@@ -44,6 +44,9 @@ test("CG-75 given up, a run alone launches nothing more", () => {
   const run = played({ limit: 2 }, ...LIGHT);
   assert.deepEqual(run.launched, ["needs 1"]);
   assert.match(run.said, /closed by the human/);
+  // The words awaited are the new total, that no agent reads.
+  assert.match(run.said, /runizer answer q-1 <go-on\|give-up> "<new total, e\.g\. 30>"/);
+  assert.doesNotMatch(run.said, /that the agents will read/);
 });
 
 test("CG-75 WV-13 given up in a run of a wave, the wave is closed, and its closing is not asked about", () => {
@@ -71,12 +74,6 @@ test("CG-75 a sum of floats that reaches the limit is seen as reached", () => {
 
 test("CG-75 an amount is shown with the decimals that it has", () => {
   assert.deepEqual([0.001, 2.004, 30].map(dollars), ["0.001 $", "2.004 $", "30.00 $"]);
-});
-
-test("CG-75 the question of a limit asks for the new total, not for words that agents read", () => {
-  const { said } = played({ limit: 2 }, ...LIGHT);
-  assert.match(said, /runizer answer q-1 <go-on\|give-up> "<new total, e\.g\. 30>"/);
-  assert.doesNotMatch(said, /that the agents will read/);
 });
 
 test("CG-75 FM-21 a launch without an end has an unknown cost, but for the one that moves now", () => {

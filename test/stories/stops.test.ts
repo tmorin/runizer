@@ -9,7 +9,7 @@ import { hook } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, ASK, NEED, verdict, work } from "../tools/results.ts";
-import { END, ROADMAP, run } from "../tools/wave.ts";
+import { END, ONLY, ROADMAP, run, SEEN, SHORT } from "../tools/wave.ts";
 
 interface Game {
   readonly form: readonly string[];
@@ -30,33 +30,6 @@ interface Game {
 }
 
 const [NEEDS, WORK, VERDICT] = ALL_WELL;
-/** The tests write a file that git follows, and an agent that may write nothing does: both are put back. */
-const REWRITES = {
-  prepare: (project: Project) => {
-    project.write("seen.txt", "0\n");
-    const settings = project.read(".runizer/settings.yaml");
-    project.write(".runizer/settings.yaml", settings.replace(/run: ([^,]*)/, 'run: "echo 1 > seen.txt; $1"'));
-    project.commit();
-    project.write("notes.txt", "mine");
-  },
-  answers: [
-    { ...NEEDS, files: { "src/total.js": "broken", "left.txt": "x" } },
-    { ...WORK, files: { ...WORK?.files, "made/by.log": "x" }, unnamed: ["made/by.log"] },
-    VERDICT,
-  ] as Answer[],
-};
-const HANDED_BACK = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
-const ASKS = [
-  run("one")[0],
-  { ...HANDED_BACK, files: { "src/one.js": "x", "src/total.js": "x" } },
-  { result: ASK },
-];
-/** Writes its work, then lacks a right. */
-const LACKS = {
-  files: WORK?.files,
-  words: "I may not",
-  refused: [{ tool_name: "Bash", tool_input: { command: "make" } }],
-};
 const LEARNS: Answer[] = [
   {
     result: {
@@ -74,6 +47,34 @@ const LEARNS: Answer[] = [
   },
   { result: verdict({ fields: { harmless: [] } }) },
 ];
+/** The tests write a file that git follows, and an agent that may write nothing does: both are put back. */
+const REWRITES = {
+  prepare: (project: Project) => {
+    project.write("seen.txt", "0\n");
+    const settings = project.read(".runizer/settings.yaml");
+    project.write(".runizer/settings.yaml", settings.replace(/run: ([^,]*)/, 'run: "echo 1 > seen.txt; $1"'));
+    project.commit();
+    project.write("notes.txt", "mine");
+  },
+  answers: [
+    { ...NEEDS, files: { "src/total.js": "broken", "left.txt": "x" } },
+    { ...WORK, files: { ...WORK?.files, "made/by.log": "x" }, unnamed: ["made/by.log"] },
+    VERDICT,
+    ...LEARNS,
+  ] as Answer[],
+};
+const HANDED_BACK = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+const ASKS = [
+  ONLY[0],
+  { ...HANDED_BACK, files: { "src/three.js": "x", "src/total.js": "x" } },
+  { result: ASK },
+];
+/** Writes its work, then lacks a right. */
+const LACKS = {
+  files: WORK?.files,
+  words: "I may not",
+  refused: [{ tool_name: "Bash", tool_input: { command: "make" } }],
+};
 const GAMES: Readonly<Record<string, Game>> = {
   "a run that is closed once it is paused": {
     form: ["--run"],
@@ -83,10 +84,10 @@ const GAMES: Readonly<Record<string, Game>> = {
     answers: [NEEDS, LACKS, LACKS, LACKS] as Answer[],
     cuts: ["pause during claude -p", "before git update-ref"],
   },
-  "a small run": {
+  "a small run that learns": {
     form: ["--run"],
     page: "result.md",
-    ends: /^\*\*Done/m,
+    ends: /^\*\*Done[\s\S]*`architecture\/one-file`: added/m,
     ...REWRITES,
     cuts: [
       "^line created",
@@ -101,17 +102,12 @@ const GAMES: Readonly<Record<string, Game>> = {
       "^line state",
       "^line launch-ended",
       "^rmSync (?!.*saved/).*/made/by\\.log$",
+      "^renameSync .*knowledge/architecture/",
+      "^line knowledge-changed",
       "before git commit",
       "during git commit",
       "restore\\.over$ then rmSync .*/lock$",
     ],
-  },
-  "a run that learns": {
-    form: ["--run"],
-    page: "result.md",
-    ends: /`architecture\/one-file`: added/,
-    answers: [...ALL_WELL, ...LEARNS],
-    cuts: ["^renameSync .*knowledge/architecture/", "^line knowledge-changed", "during git commit"],
   },
   "a commit that a hook refuses": {
     form: ["--run"],
@@ -134,12 +130,12 @@ const GAMES: Readonly<Record<string, Game>> = {
       "during git commit",
     ],
   },
-  "a wave whose first run asks twice, and is given up": {
+  "a wave whose run asks twice, and is given up": {
     form: [],
     said: ["a", "give-up"],
     page: "wave.md",
     ends: /r01 was given up[\s\S]*objective/,
-    answers: [...ROADMAP, ...[...ASKS, ...ASKS], ...run("two"), ...run("three"), ...END],
+    answers: [...SHORT, ...[...ASKS, ...ASKS], ...SEEN],
     cuts: [
       "^line resumed",
       "before git update-ref",

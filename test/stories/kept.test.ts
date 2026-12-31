@@ -8,7 +8,7 @@ import { hook, page, status, toType, type } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, task, verdict, work } from "../tools/results.ts";
 import { setTell, told } from "../tools/told.ts";
-import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
+import { ONLY, SEEN, SHORT, STOP } from "../tools/wave.ts";
 
 test("CG-07 CG-70 S-173 the commit holds the journal, whole: its launches, their figures, its end, no place of the machine", (t) => {
   const project = new Project(t);
@@ -61,8 +61,8 @@ test("CG-07 CG-24 a hook that formats the pages of a work before does not stop t
     "pre-commit",
     "for one in $(git diff --cached --name-only | grep result.md); do echo >> $one; git add $one; done",
   );
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
-  assert.match(project.wave().stdout, /the commits of 3 runs, then that of the closing/);
+  project.agentsAnswer(...SHORT, ...ONLY, ...SEEN);
+  assert.match(project.wave().stdout, /the commit of one run, then that of the closing/);
 });
 
 test("CG-24 what is kept of a work before is not changed by this one", (t) => {
@@ -171,14 +171,6 @@ test("CG-06 a lock that an agent takes away is put back: files left still stop t
   assert.match(project.runizer("start", "--run", "y").stdout, /left its files in this folder/);
 });
 
-test("RN-72 a hook that puts the page in the form of the project changes nothing of what was verified", (t) => {
-  const project = new Project(t);
-  hook(project, "pre-commit", "for one in .runizer/waves/*/result.md; do echo >> $one; git add $one; done");
-  project.agentsAnswer(...ALL_WELL);
-  assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
-  assert.equal(status(project), "");
-});
-
 test("RN-72 a hook that changes a file and leaves it so: it is said, and the line to type works", (t) => {
   const project = new Project(t);
   hook(
@@ -205,7 +197,9 @@ test("RN-72 a hook that writes in the journal: the page and the lines to type sa
     if (ignored) project.write(".gitignore", "junit.xml\n.runizer/waves/\n");
     if (ignored) project.commit();
     hook(project, "pre-commit", `for one in .runizer/waves/*/journal.jsonl; do echo x >> $one; done; ${end}`);
-    project.agentsAnswer(...ALL_WELL);
+    // A name that the shell, or git, could read in another way.
+    const files = { ...FILES, ...(ignored ? { "it's *new*.txt": "x" } : {}) };
+    project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
     const { stdout } = project.runizer("start", "--run", "x");
     assert.match(stdout, said);
     assert.doesNotMatch(stdout, /A defect/);
@@ -213,12 +207,13 @@ test("RN-72 a hook that writes in the journal: the page and the lines to type sa
     type(project, toType(project).at(-1));
     assert.equal(project.git("branch", "--list", "runizer/*"), "");
     assert.equal(project.held(), null);
+    if (ignored) assert.equal(status(project), "");
   }
 });
 
-test("RN-72 a hook that puts the page in form and leaves it so: the project is as its commit", (t) => {
+test("RN-72 a hook that puts the pages in form, in the commit or beside it: nothing verified changed, and the project is as its commit", (t) => {
   const project = new Project(t);
-  hook(project, "pre-commit", "for one in .runizer/waves/*/result.md; do echo >> $one; done");
+  hook(project, "pre-commit", "cd .runizer/waves/*; echo >> result.md; git add result.md; echo >> needs.md");
   project.agentsAnswer(...ALL_WELL);
   assert.match(project.runizer("start", "--run", "x").stdout, /Done\.\nOne commit/);
   assert.equal(status(project), "");

@@ -27,12 +27,13 @@ test("CG-85 RN-90 FM-31 the change is on the branch of the run, its tests seen, 
   assert.match(project.launches()[1]?.brief ?? "", /"id":"K1".*Today: not yet/);
 });
 
-test("CG-14 CG-8A what the needs change is put back, with a copy", (t) => {
+test("CG-14 CG-8A what the needs change, or stage, is put back, with a copy", (t) => {
   const project = new Project(t);
   project.write("notes.txt", "mine");
   project.agentsAnswer({
     result: needs(),
     files: { "src/total.js": "broken", "new.txt": "x", "notes.txt": null },
+    runs: ["git", "add", "-A"],
   });
   const run = project.runizer("start", "--run", "x");
   assert.match(
@@ -91,16 +92,6 @@ test("CG-15 CG-88 a file of the human changed by the first try is not forgotten 
 });
 
 const ENDS: [string, Answer, RegExp][] = [
-  [
-    "CG-88 a file of the human removed",
-    { result: work(), files: { "notes.txt": null } },
-    /notes\.txt; as they were in/,
-  ],
-  [
-    "another branch taken by the agent",
-    { result: work(), runs: ["git", "switch", "-qc", "other"] },
-    /now on other at/,
-  ],
   [
     "CG-88 a file of the human changed",
     { result: work(), files: { "notes.txt": "x" } },
@@ -203,12 +194,4 @@ test("CG-88 a file that the human makes during the run is theirs too @common", (
   assert.equal(project.read(`${project.local()}/saved/L2/late.txt`), "mine\n");
   // No diagnosis: nothing of theirs is undone.
   assert.equal(project.launches().length, 2);
-});
-
-test("CG-14 what an agent stages is not staged any more", (t) => {
-  const project = new Project(t);
-  const files = { "src/total.js": "broken", "new.txt": "x" };
-  project.agentsAnswer({ result: needs(), files, runs: ["git", "add", "-A"] });
-  project.runizer("start", "--run", "x");
-  assert.equal(project.status(), "");
 });

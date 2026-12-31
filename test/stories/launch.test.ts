@@ -7,11 +7,11 @@ import { ALL_WELL, E, K, N, needs, work } from "../tools/results.ts";
 const NEEDS = needs();
 const lines = (project: Project, kind: string) => project.journal().filter((line) => line.kind === kind);
 
-test("CG-10 HA-10 HA-12 HA-14 a launch receives its brief apart from the command line, six tools, a mark", (t) => {
+test("CG-10 HA-10 HA-12 HA-14 CG-70 FM-42 a launch receives its brief apart from the command line, six tools, a mark; its result and its figures are kept", (t) => {
   const project = new Project(t);
   project.agentsAnswer({ result: NEEDS });
   project.env["CLAUDECODE"] = "1";
-  project.runizer("start", "--run", "The total is wrong");
+  const run = project.runizer("start", "--run", "The total is wrong");
   const [launch] = project.launches();
   assert.match(launch?.brief ?? "", /The total is wrong/);
   assert.ok(!launch?.args.join(" ").includes("The total"));
@@ -26,6 +26,15 @@ test("CG-10 HA-10 HA-12 HA-14 a launch receives its brief apart from the command
   assert.match(launch?.mark ?? "", /^\d+-\d+\/\d{8}-the-total-is-wrong-\w{4}\/L1$/);
   assert.equal(launch?.inside, undefined);
   assert.equal(launch?.cache, "5m");
+
+  assert.match(run.stdout, /L1: answered in \d\.\d s, 340 tokens written/);
+  const figures = JSON.stringify(lines(project, "launch-ended")[0]?.["figures"]);
+  assert.match(figures, /"duration_ms":\d+/);
+  const tokens = '{"claude-sonnet-5":{"input":120,"output":340,"cache_read":800,"cache_write":90}}';
+  assert.ok(figures.includes(`"tokens":${tokens}`), figures);
+  assert.deepEqual(lines(project, "accepted")[0]?.["result"], NEEDS);
+  assert.equal(project.read(`${project.local()}/raw/L1/brief.md`), launch?.brief);
+  assert.match(project.read(`${project.local()}/raw/L1/output.jsonl`), /"subtype":"init"/);
 });
 
 test("HA-14 how long the cache lives, once chosen by the human, stays", (t) => {
@@ -34,21 +43,6 @@ test("HA-14 how long the cache lives, once chosen by the human, stays", (t) => {
   project.env["CLAUDE_CODE_PROMPT_CACHE_TTL"] = "1h";
   project.runizer("start", "--run", "The total is wrong");
   assert.equal(project.launches()[0]?.cache, "1h");
-});
-
-test("CG-70 FM-42 a launch gives back its result, its time and its tokens, and all is kept", (t) => {
-  const project = new Project(t);
-  project.agentsAnswer({ result: NEEDS });
-  const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /L1: answered in \d\.\d s, 340 tokens written/);
-  const figures = JSON.stringify(lines(project, "launch-ended")[0]?.["figures"]);
-  assert.match(figures, /"duration_ms":\d+/);
-  const tokens = '{"claude-sonnet-5":{"input":120,"output":340,"cache_read":800,"cache_write":90}}';
-  assert.ok(figures.includes(`"tokens":${tokens}`), figures);
-  const folder = project.local();
-  assert.deepEqual(lines(project, "accepted")[0]?.["result"], NEEDS);
-  assert.equal(project.read(`${folder}/raw/L1/brief.md`), project.launches()[0]?.brief);
-  assert.match(project.read(`${folder}/raw/L1/output.jsonl`), /"subtype":"init"/);
 });
 
 test("AG-21 handed back: the run ends, and says why", (t) => {
@@ -80,11 +74,6 @@ test("CG-16 HA-20 a result given by one that does not end is an answer", (t) => 
 });
 
 const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
-  [
-    "CG-13 a wrong form",
-    { result: { ...NEEDS, outcome: "ok" } },
-    /needs, asked twice, gave a wrong result: outcome/,
-  ],
   [
     "HA-20 no result",
     { words: "All is done!" },

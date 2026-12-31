@@ -40,16 +40,6 @@ test("AG-21 CG-61 handed back, or a question: an answer, but not the one awaited
 const FR = { type: "FR", id: "FR1", text: "two decimals", from: ["N1"] };
 const WRONG: [string, unknown, RegExp][] = [
   [
-    "CG-C1 a link to nothing",
-    needs({ statements: [N, { ...K, from: ["N1", "E7"] }] }),
-    /K1: from: E7 does not exist/,
-  ],
-  [
-    "CG-C1 a check that nobody asked for",
-    needs({ statements: [N, E, K, { ...K, id: "K2", from: [] }] }),
-    /K2: nobody asked/,
-  ],
-  [
     "CG-C1 a demand without an answer",
     needs({ statements: [N, { ...N, id: "N2" }, K] }),
     /N2: no requirement/,

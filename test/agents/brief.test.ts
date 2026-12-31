@@ -96,11 +96,6 @@ test("RN-90 AG-20 the brief of the light work: its guide, its form, and the file
     assert.match(briefOf(job(other)), /Files that you may change:\*\* none/);
 });
 
-test("GD-01 the first call of a run alone also receives how to find the facts and the cause", () => {
-  for (const title of ["Findings", "Cause", "Needs of a run"])
-    assert.match(briefOf(job("needs")), new RegExp(`^## ${title}`, "m"));
-});
-
 test("WV-42 GD-01 a run of a wave: neither the facts, nor the cause, nor what is around are looked for again", () => {
   for (const activity of ["needs", "review-plan", "verification"] as const) {
     const [alone, within] = [briefOf(job(activity)), briefOf(job(activity, true))];

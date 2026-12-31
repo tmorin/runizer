@@ -3,19 +3,16 @@ import { test } from "node:test";
 import { hook, page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ASK } from "../tools/results.ts";
-import { C2_READ, END, ONLY, observed, PASS, roadmap, run, SHORT, steps } from "../tools/wave.ts";
-
-const READ = steps(C2_READ);
-const RUNS = [...run("one"), ...run("two"), ...run("three")];
+import { END, ONLY, observed, PASS, roadmap, SHORT } from "../tools/wave.ts";
 
 const [asked, wrote, verified] = ONLY;
 const C2 = (answer: string, place = "src/three.js:1: its name") => observed({ check: "C2", answer, place });
-/** The launches of the closing, after those of the steps and of the runs. */
-const closing = (project: Project, runs = 1) => project.launches().slice(7 + 3 * runs);
+/** The launches of the closing, after those of the steps and of the run. */
+const closing = (project: Project) => project.launches().slice(10);
 
 test("WV-90 CG-CA each criterion is looked at again: by its test, or by an agent that another one reads", (t) => {
   const project = new Project(t);
-  project.agentsAnswer(...READ, ...RUNS, C2("yes"), { result: PASS });
+  project.agentsAnswer(...SHORT, ...ONLY, C2("yes"), { result: PASS });
   const { stdout } = project.wave();
   assert.match(stdout, /C1: yes, looked for[\s\S]*C4: yes[\s\S]*observation: an agent[\s\S]*C2: yes/);
   assert.match(stdout, /^Closed, objective reached\.$/m);
@@ -23,11 +20,11 @@ test("WV-90 CG-CA each criterion is looked at again: by its test, or by an agent
   const said = page(project, "wave");
   assert.match(
     said,
-    /- C2, \*\*confirmed\*\*(.*\n)* {2}- at the end: judged by an agent \(L20\), and by the one that read it \(L21\), .*three\.js:1/,
+    /- C2, \*\*confirmed\*\*(.*\n)* {2}- at the end: judged by an agent \(L12\), and by the one that read it \(L13\), .*three\.js:1/,
   );
   assert.match(said, /- C1, \*\*confirmed\*\*(.*\n)* {2}- at the end: the script saw it pass/);
   assert.match(said, /## To try by hand\n\n- Open the page, and choose Export/);
-  const [author, reader] = closing(project, 3).map((one) => one.brief);
+  const [author, reader] = closing(project).map((one) => one.brief);
   assert.match(author ?? "", /To be answered[^{]*\{"type":"C","id":"C2"[^\n]*\n\n\*\*Answered by the script/);
   // Only the project says what is there.
   assert.doesNotMatch(author ?? "", /The total is rounded|Done before|"id":"r01"/);
@@ -97,6 +94,7 @@ test("CG-24 WV-91 the last reader of a wave changes a set-up file: it is named, 
   const { stdout } = project.wave();
   assert.match(stdout, /set-up files changed since the start: \.claude\/settings\.json.*not observed: C2/);
   assert.notEqual(project.held(), null);
+  assert.match(stdout, /^ {4}rm \.runizer\/local\/lock$/m);
   assert.doesNotMatch(project.git("ls-tree", "-r", "--name-only", "HEAD"), /\.claude/);
 });
 

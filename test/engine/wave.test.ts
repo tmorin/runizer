@@ -266,6 +266,14 @@ test("CG-A4 WV-90 SC-11 the closing runs no test, and sees in the last pass that
   assert.match(pageOf(played), /- C4, \*\*false\*\*(.*\n)* {2}- at the end: the script did not see it pass/);
 });
 
+test("CG-B9 CG-91 a right missing in a run of a wave: given, this run goes on where it was", () => {
+  const [asked, ...rest] = ONLY;
+  const refused: Told = { tools_refused: [{ to: "run", what: "Bash make" }] };
+  const made = wave(...SHORT, asked, refused, ...rest, C2("yes"), { result: PASS });
+  assert.match(made.said, /^Closed, objective reached\.$/m);
+  assert.equal(made.lines.filter((one) => one.kind === "paused").length, 1);
+});
+
 test("CG-B9 WV-91 a right missing at a closing: nothing is left to close, and the page does not say to", () => {
   const refused: Told = { tools_refused: [{ to: "run", what: "Bash make" }] };
   const made = pageOf(wave(...SHORT, ...ONLY, refused, refused));

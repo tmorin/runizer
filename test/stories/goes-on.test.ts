@@ -8,7 +8,6 @@ import { hook, letItWrite, page, writesLate } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, FILES, NEED, needs, verdict, work } from "../tools/results.ts";
 import { hasTold, setTell, told } from "../tools/told.ts";
-import { ROADMAP, run } from "../tools/wave.ts";
 
 /** Kills the working process, as a crash would, and goes on alone. */
 const KILLS = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
@@ -91,18 +90,6 @@ test("CG-06 two starts at once on a work that was cut: one goes on with it, and 
   assert.equal(project.git("rev-list", "--count", "main..HEAD"), "1");
 });
 
-test("CG-16 EN-32 in a wave too, what a run that was cut left alive is ended", async (t) => {
-  const project = new Project(t);
-  const [asked, wrote] = run("one");
-  const runs = killed(`${writesLate("src/one.js")} & sleep 30`);
-  project.agentsAnswer(...ROADMAP, asked, { runs }, wrote, ...run("one").slice(2));
-  assert.equal(project.wave().status, 4);
-  project.runizer("start");
-  await letItWrite(project);
-  assert.equal(project.git("show", "HEAD:src/one.js"), wrote.files?.["src/one.js"]?.trim());
-  assert.equal(project.read("src/one.js"), wrote.files?.["src/one.js"]);
-});
-
 /** Dead, but not yet taken back by the first process of the machine: gone, for what is said here. */
 const runs_still = (left: string) =>
   existsSync(left) && !readFileSync(`${left}/stat`, "utf8").includes(") Z ");
@@ -146,6 +133,7 @@ test("EN-35 a git that a hook holds after a stop: `start` names it, and does not
   hook(project, "pre-commit", `${KILLS}; exec sleep 25`);
   project.agentsAnswer(...ALL_WELL);
   assert.equal(project.runizer("start", "--run", NEED).status, 4);
+  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/soon.ts")}`;
   const refused = project.runizer("start");
   assert.equal(refused.status, 2);
   const [, git] = /its git still works here.*: (\d+)/.exec(refused.stdout) ?? [];

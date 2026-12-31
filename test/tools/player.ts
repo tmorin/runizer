@@ -66,6 +66,7 @@ export function play(lines: Line[], world: World, most: number): State {
       state.launches <= most + 40 * state.questions,
       `${state.launches} launches, ${state.questions} questions`,
     );
+    assert.ok(lines.length < 2_000, `it turns round: ${action.do}`);
     const now = moving(state);
     if (action.do === "commit" && now.what === "run") mustBeAccepted(now);
     for (const one of linesOf(action, now, lines, world)) lines.push(lineAt(lines.length + 1, one));

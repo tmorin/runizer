@@ -70,6 +70,11 @@ export const SHORT = steps(
   { ...C2_READ, C1: by_three, C4: by_three },
   { ...roadmap, statements: [{ ...roadmap.statements[0], from }] },
 );
+/** The closing sees it. */
+export const SEEN: readonly [Answer, Answer] = [
+  observed({ check: "C2", answer: "yes", place: "src/three.js:1: its name" }),
+  { result: PASS },
+];
 const fields = { run_form: "light", files: [] };
 export const ONLY: readonly [Answer, Answer, Answer] = [
   { result: needs({ statements: [{ ...K, from, see: by_three }], fields }) },

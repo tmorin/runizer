@@ -1,6 +1,6 @@
 // What moves in the project beside the work of the agents.
 import assert from "node:assert/strict";
-import { existsSync, rmSync, statSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { Project, SETTINGS } from "../tools/project.ts";
@@ -142,13 +142,6 @@ test("CG-85 the work changes what git ignores: a file of the human is neither it
     [".gitignore", "src/total.js", "test/total.test.js"],
   );
   assert.deepEqual([project.read(".env"), project.read("dist.js")], ["secret", "mine"]);
-});
-
-test("nobody else on the machine looks in our folder", (t) => {
-  const project = new Project(t);
-  project.runizer("start", "--run", "x");
-  assert.ok(existsSync(join(project.top, ".runizer/local")));
-  assert.equal(statSync(join(project.top, ".runizer/local")).mode & 0o777, 0o700);
 });
 
 test("AG-06 the reader receives the facts on which the choices rest", (t) => {

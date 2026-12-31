@@ -6,7 +6,7 @@ import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
 import { verdict, work } from "../tools/results.ts";
-import { END, NO, PASS, ROADMAP, run, STOP, steps } from "../tools/wave.ts";
+import { END, ONLY, PASS, ROADMAP, run, SEEN, SHORT, STOP, steps } from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
 const filesOf = (project: Project, commit: string) =>
@@ -19,6 +19,8 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   assert.match(stdout, /^Closed, objective reached\.$/m);
   const [folder = ""] = project.runs();
   const wave = folder.slice(folder.lastIndexOf("/") + 1);
+  // One mark for the whole wave: what a run that was cut left alive is found by it (CG-16, EN-32).
+  assert.ok(project.launches().every((one) => one.mark?.includes(`/${wave}/L`)));
   assert.match(stdout, /step 6, the runs[\s\S]*r01 begins: needs[\s\S]*r02 begins: needs[\s\S]*r03 begins/);
   assert.match(stdout, new RegExp(`On the branch .runizer/${wave}.: the commits of 3 runs, then that of`));
 
@@ -77,16 +79,6 @@ test("WV-40 WV-41 WV-43 WV-80 FM-08 three runs, one after the other: a commit ea
   assert.equal(project.git("log", "-1", "--format=%s", "main"), "closing of let users export their invoices");
 });
 
-test("CG-B9 CG-91 a right is missing in a run: given, this run goes on, and those after it are made", (t) => {
-  const [asked, wrote, read] = run("two");
-  const project = new Project(t);
-  const refused = [{ tool_name: "Bash", tool_input: { command: "make" } }];
-  const no = { ...NO, files: wrote.files ?? {}, refused };
-  project.agentsAnswer(...ROADMAP, ...run("one"), asked, no, wrote, read, ...run("three"), ...END);
-  assert.match(project.wave().stdout, /is paused in code of r02\.\nTo put right: the harness does not let/);
-  assert.match(project.runizer("start").stdout, /the commits of 3 runs, then that of the closing/);
-});
-
 test("CG-84 a hook adds a file to the closing: its commit is there, and it is said", (t) => {
   const project = new Project(t);
   hook(
@@ -94,7 +86,7 @@ test("CG-84 a hook adds a file to the closing: its commit is there, and it is sa
     "pre-commit",
     "git diff --cached --name-only | grep -vE 'waves|needs' || { echo > more; git add more; }",
   );
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
+  project.agentsAnswer(...SHORT, ...ONLY, ...SEEN);
   const { stdout } = project.wave();
   assert.match(stdout, /A hook changed the commit of the closing: more\./);
   assert.match(stdout, /then that of the closing/);

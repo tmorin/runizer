@@ -24,30 +24,16 @@ test("RN-11 each check is looked for in the tests that passed at the start, and 
   assert.equal(project.status(), "");
 });
 
-const ENDS: [string, (project: Project) => void, RegExp][] = [
-  [
-    "a command that does not exist",
-    (project) =>
-      project.write(".runizer/settings.yaml", SETTINGS.replace(/run: .*?, one/, "run: nowhere, one")),
-    /cannot run\n[\s\S]*said:\n {2}.*nowhere/,
-  ],
-  [
-    "a way to run one test that runs another thing",
-    (project) =>
-      project.write(".runizer/settings.yaml", SETTINGS.replace("pattern={test}", "pattern=nothing{test}")),
-    /test\.one does not show the test/,
-  ],
-];
-for (const [what, prepare, said] of ENDS)
-  test(`CG-A0 CG-A3 ${what}: a run, or a wave, ends before any agent, and the next one may start`, (t) => {
-    const project = new Project(t);
-    prepare(project);
-    project.commit();
-    assert.match(project.runizer("start", "--run", "x").stdout, said);
-    assert.match(project.wave().stdout, said);
-    assert.deepEqual(project.launches(), []);
-    assert.match(project.runizer("start", "--run", "x").stdout, said);
-  });
+test("CG-A0 CG-A3 a command that does not exist: a run, or a wave, ends before any agent, and the next one may start", (t) => {
+  const project = new Project(t);
+  project.write(".runizer/settings.yaml", SETTINGS.replace(/run: .*?, one/, "run: nowhere, one"));
+  project.commit();
+  const said = /cannot run\n[\s\S]*said:\n {2}.*nowhere/;
+  assert.match(project.runizer("start", "--run", "x").stdout, said);
+  assert.match(project.wave().stdout, said);
+  assert.deepEqual(project.launches(), []);
+  assert.match(project.runizer("start", "--run", "x").stdout, said);
+});
 
 test("a report that git follows is refused at the start", (t) => {
   const project = new Project(t);
@@ -145,21 +131,6 @@ test("CG-A0 S-181 nobody gave the test command: it is found, read, corrected, re
   assert.match(read ?? "", /Accepted: test-command[\s\S]*npm test \{test\}/);
   assert.match(again ?? "", /The round before[\s\S]*web is left out/);
   assert.match(plan ?? "", /All: `node --test[\s\S]*known to work/);
-});
-
-test("CG-1A a command that does not do what was said of it goes back to its author, with what the try said", (t) => {
-  const project = untold(t);
-  const wrong = { ...SEARCHED, one: SEARCHED.one.replace("{test}", "nothing{test}") };
-  project.agentsAnswer(
-    ...[command({ suites: [wrong] }), pass, command(), pass, needs()].map((one) => ({ result: one })),
-  );
-  const run = project.runizer("start", "--run", "x");
-  assert.equal(activities(project)[4], "needs first");
-  assert.deepEqual(answers(project), ["K1 not-yet"]);
-  const [, , again, read] = project.launches().map((one) => one.brief);
-  for (const brief of [again, read])
-    assert.match(brief ?? "", /its try by the script said[\s\S]*does not show/);
-  assert.match(run.stdout, /P3/);
 });
 
 test("KN-27 KN-01 KN-03 CG-A0 the command found is kept with the work, read and tried by the next one, and replaced when it fails @common", (t) => {
@@ -279,23 +250,7 @@ test("EN-39 a command kept that rewrites a file of the project is looked for aga
   assert.match(project.runizer("start", "--run", "x").stdout, /the test command, again:.*src\/other\.js/);
 });
 
-test("EN-39 CG-1A a command found by an agent that rewrites a file of the project goes back to its author", (t) => {
-  const project = untold(t);
-  const run = `echo 'export const total = () => 0;' > src/other.js; ${SEARCHED.run}`;
-  project.write("src/other.js", "");
-  project.commit();
-  project.agentsAnswer(
-    ...[command({ suites: [{ ...SEARCHED, run }] }), pass, command(), pass, needs()].map((one) => ({
-      result: one,
-    })),
-  );
-  project.runizer("start", "--run", "x");
-  assert.match(project.launches()[2]?.brief ?? "", /changes files that git follows: src\/other\.js/);
-  assert.equal(activities(project)[4], "needs first");
-  assert.equal(project.read("src/other.js"), "");
-});
-
-test("EN-39 a command that rewrites a file of the project, given again once this was said, is kept", (t) => {
+test("EN-39 CG-1A a command found that rewrites a file of the project goes back to its author; given again, it is kept", (t) => {
   const project = untold(t);
   project.write("coverage.txt", "");
   project.commit();
@@ -303,22 +258,29 @@ test("EN-39 a command that rewrites a file of the project, given again once this
   const given = command({ suites: [{ ...SEARCHED, run }] });
   project.agentsAnswer(...[given, pass, given, pass, needs()].map((one) => ({ result: one })));
   project.toTheEnd("--run", "x");
+  assert.match(project.launches()[2]?.brief ?? "", /changes files that git follows: coverage\.txt/);
+  assert.equal(project.read("coverage.txt"), "");
   assert.equal(activities(project)[4], "needs first");
   assert.match(page(project), /Changed by the tests, and put back: `coverage\.txt`/);
 });
 
-test("EN-39 sent back for another reason, a command that rewrites a file is still told so", (t) => {
+test("CG-1A EN-39 a command goes back with what its try said; then one that rewrites a file is still told so", (t) => {
   const project = untold(t);
   project.write("coverage.txt", "");
   project.commit();
   const given = command({ suites: [{ ...SEARCHED, run: `date > coverage.txt; ${SEARCHED.run}` }] });
-  const other = command({ suites: [{ ...SEARCHED, run: "true" }] });
+  const other = command({
+    suites: [{ ...SEARCHED, one: SEARCHED.one.replace("{test}", "nothing{test}") }],
+  });
   project.agentsAnswer(
     ...[other, pass, given, pass, command(), pass, needs()].map((one) => ({ result: one })),
   );
   project.runizer("start", "--run", "x");
-  assert.match(project.launches()[2]?.brief ?? "", /the test command wrote no report/);
-  assert.match(project.launches()[4]?.brief ?? "", /files that git follows: coverage\.txt/);
+  const [, , again, read, last] = project.launches().map((one) => one.brief);
+  for (const brief of [again, read])
+    assert.match(brief ?? "", /its try by the script said[\s\S]*does not show/);
+  assert.match(last ?? "", /files that git follows: coverage\.txt/);
+  assert.deepEqual(answers(project), ["K1 not-yet"]);
   assert.equal(activities(project)[6], "needs first");
 });
 

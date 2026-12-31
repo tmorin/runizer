@@ -74,7 +74,7 @@ test("SC-07 CG-89 one that it touches, put back: the work goes on as if nothing 
   assert.doesNotMatch(project.git("show", "HEAD:src/total.js"), /mine/);
 });
 
-test("SC-07 CG-89 changed while an agent that writes was stopped: named first, then a part of its work", (t) => {
+test("SC-07 CG-89 CG-8A changed while an agent that writes was stopped: named first, then a part of its work, and copied", (t) => {
   const project = started(
     t,
     ASKED ?? {},
@@ -84,7 +84,11 @@ test("SC-07 CG-89 changed while an agent that writes was stopped: named first, t
   );
   project.write("test/total.test.js", `${project.read("test/total.test.js")}${MINE}`);
   assert.match(start(project), /To put right: files of this work.*: test\/total\.test\.js/);
-  assert.match(start(project), /taken in the work: test\/total\.test\.js[\s\S]*Done\.\nOne commit/);
+  const said = start(project);
+  assert.match(said, /taken in the work: test\/total\.test\.js[\s\S]*Done\.\nOne commit/);
+  // The agent wrote over it.
+  const [, saved] = /taken in the work: .*; a copy is in (\S+)/.exec(said) ?? [];
+  assert.match(project.read(`${saved}/test/total.test.js`), /mine/);
 });
 
 test("CG-89 what the human put right before an answer goes in the work with it", (t) => {
@@ -140,36 +144,30 @@ test("CG-24 CG-90 an agent that hid its set-up file in what is kept of them, the
   assert.match(start(project), /set-up files changed since the start: \.mcp\.json/);
 });
 
-test("CG-89 a file of the work that the human has git ignore during a stop is not in the commit", (t) => {
-  const project = started(
-    t,
-    ASKED ?? {},
-    { ...WROTE, files: { ...FILES, "src/key.js": "x" } },
-    NO_RIGHT,
-    READ ?? {},
-  );
-  project.write(".gitignore", "junit.xml\nsrc/key.js\n");
-  project.write("src/key.js", "a secret");
-  assert.match(start(project), /left alone: \.gitignore, src\/key\.js[\s\S]*Done\.\nOne commit/);
-  assert.doesNotMatch(inCommit(project), /key/);
-  assert.equal(project.read("src/key.js"), "a secret");
-});
-
-test("CG-89 it is not even when nothing else changed, nor when the agent that goes on writes; all is tested and read again", (t) => {
+test("CG-89 a file of the work that the human has git ignore during a stop is not in the commit, even when the agent that goes on writes; all is tested and read again", (t) => {
   const key = { ...WROTE, files: { ...FILES, "src/key.js": "x" } };
-  const ignored = (...answers: Parameters<Project["agentsAnswer"]>) => {
+  const ignored = (rules: string, ...answers: Parameters<Project["agentsAnswer"]>) => {
     const project = started(t, ASKED ?? {}, ...answers);
     if (answers.length > 3) start(project);
-    project.write(".git/info/exclude", "src/key.js\n");
-    assert.match(start(project), /Done\.\nOne commit/);
-    assert.doesNotMatch(inCommit(project), /key/);
-    assert.equal(project.read("src/key.js"), "x");
+    project.write(rules, "junit.xml\nsrc/key.js\n");
+    if (rules === ".gitignore") project.write("src/key.js", "a secret");
+    const said = start(project);
+    assert.match(said, /Done\.\nOne commit/);
+    if (rules === ".gitignore") assert.match(said, /left alone: \.gitignore, src\/key\.js\n/);
+    assert.doesNotMatch(inCommit(project), /key|ignore/);
+    assert.equal(project.read("src/key.js"), rules === ".gitignore" ? "a secret" : "x");
     return project;
   };
-  assert.equal(times(ignored(key, NO_RIGHT, READ ?? {}), "tests-ended"), 4);
-  ignored({ files: key.files, ...NO_RIGHT }, WROTE ?? {}, READ ?? {});
+  assert.equal(times(ignored(".gitignore", key, NO_RIGHT, READ ?? {}), "tests-ended"), 4);
+  ignored(".git/info/exclude", { files: key.files, ...NO_RIGHT }, WROTE ?? {}, READ ?? {});
   // Written by an agent, then another one cut in its code.
-  ignored({ files: key.files, ...NO_RIGHT }, { runs: ["sh", "-c", KILLS] }, WROTE ?? {}, READ ?? {});
+  ignored(
+    ".git/info/exclude",
+    { files: key.files, ...NO_RIGHT },
+    { runs: ["sh", "-c", KILLS] },
+    WROTE ?? {},
+    READ ?? {},
+  );
 });
 
 const BUSY = { status: 429, words: "Limit reached" };
@@ -283,12 +281,17 @@ test("EN-38 what cannot be copied, or a link where the copies go, does not keep 
   assert.match(start(project), /Done\./);
 });
 
-test("CG-93 EN-35 paused between two runs of a wave: the commit is found, and the wave goes on", (t) => {
+test("CG-93 EN-35 CG-84 CG-91 paused between two runs of a wave: the commit is found, or named if the human made one since, and the wave goes on", (t) => {
   const project = new Project(t);
   project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
   const pause = KILLS.replace("-9", "-TERM");
   hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${pause}; sleep 1; }`);
   assert.match(project.runizer("start", NEED).stdout, /paused, as asked/);
+  const made = project.git("rev-parse", "HEAD");
+  project.write("mine.txt", "x");
+  project.commit();
+  assert.ok(start(project).includes(`git reset --soft ${made},`));
+  project.git("reset", "-q", "--soft", made);
   const said = start(project);
   assert.doesNotMatch(said, /changed by something else/);
   assert.match(said, /objective reached/);
@@ -377,26 +380,6 @@ test("CG-90 cut: what is staged, and is not on disk any more, is copied too", (t
   project.write("README.md", "on disk\n");
   const [, saved = ""] = /a copy is in ([^,\n]+)/.exec(start(project)) ?? [];
   assert.equal(project.read(`${saved}/README.md`), "staged\n");
-});
-
-test("CG-8A CG-89 what is taken in the work is copied: the next agent writes over it", (t) => {
-  const half = { files: { "src/total.js": "half" }, ...NO_RIGHT };
-  const project = started(t, ASKED ?? {}, half, WROTE ?? {}, READ ?? {});
-  add(project, "test/total.test.js");
-  start(project);
-  const [, saved] = /taken in the work: .*; a copy is in (\S+)/.exec(start(project)) ?? [];
-  assert.match(project.read(`${saved}/test/total.test.js`), /mine/);
-});
-
-test("CG-84 CG-91 a commit of the human after that of a run: the one of the run is named", (t) => {
-  const project = new Project(t);
-  project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
-  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${TERM}; sleep 1; }`);
-  project.runizer("start", NEED);
-  const made = project.git("rev-parse", "HEAD");
-  project.write("mine.txt", "x");
-  project.commit();
-  assert.ok(start(project).includes(`git reset --soft ${made},`));
 });
 
 test("CG-90 cut again before any line: what was undone is not said twice", (t) => {

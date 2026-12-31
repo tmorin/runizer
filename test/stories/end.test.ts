@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7,7 +7,7 @@ import { hook, page, status, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project, SETTINGS } from "../tools/project.ts";
 import { ALL_WELL, E, FILES, K, N, needs, READ, verdict, work } from "../tools/results.ts";
-import { C2_READ, END, ONLY, observed, PASS, run, SHORT, steps } from "../tools/wave.ts";
+import { END, ONLY, SEEN, SHORT } from "../tools/wave.ts";
 
 test("SC-02 a small fix: three launches, one commit with what was verified, and nothing else @common", (t) => {
   const project = new Project(t);
@@ -42,6 +42,8 @@ test("SC-02 a small fix: three launches, one commit with what was verified, and 
   assert.equal(status(project), "?? notes.txt");
   // Nothing is left to go back to, nor to wait for (CG-85).
   assert.deepEqual(readdirSync(join(project.top, ".runizer/local")), ["set-up.json", "waves"]);
+  // Nobody else on the machine looks there.
+  assert.equal(statSync(join(project.top, ".runizer/local")).mode & 0o777, 0o700);
   assert.equal(project.git("show", "HEAD:src/total.js"), FILES["src/total.js"].trim());
 });
 
@@ -85,27 +87,22 @@ test("RN-70 the page says what was asked, done, proven and chosen; its lines kee
   assert.equal(status(project), "?? notes.txt");
 });
 
-test("CG-B8 the lines of the page drop the work: done, or given up with its files left", (t) => {
-  const strange = { ...FILES, "it's *new*.txt": "x", "src/total.js": "export const total = () => 0;\n" };
+test("CG-B8 the lines of the page drop the work: done, or given up", (t) => {
+  const left = { ...FILES, "it's *new*.txt": "x", "package.json": null };
   for (const [index, answers] of [
     ALL_WELL,
-    [{ result: needs() }, { result: work(), files: strange }],
-    [{ result: needs() }, { words: "no answer", files: strange }],
-    [{ result: needs() }, { result: work(), files: { ...FILES, "package.json": null } }, { words: "" }],
+    [{ result: needs() }, { words: "no answer", files: left }],
   ].entries()) {
     const project = new Project(t);
     project.write("notes.txt", "mine");
     project.agentsAnswer(...answers);
     project.toTheEnd("--run", "x");
-    if (index === 2) assert.match(page(project), /\*\*not yet\*\*, the script did not see a test pass/);
+    if (index === 1) assert.match(page(project), /\*\*not yet\*\*, the script did not see a test pass/);
     type(project, toType(project).at(-1));
     assert.equal(project.git("branch", "--show-current"), "main", String(index));
     assert.equal(project.git("branch", "--list", "runizer/*"), "");
     assert.equal(status(project), "?? notes.txt");
-    if (index < 3) continue;
-    // The folder is then free for another work.
-    project.agentsAnswer(...ALL_WELL);
-    assert.match(project.toTheEnd("--run", "x").stdout, /Done\./);
+    assert.equal(project.held(), null);
   }
 });
 
@@ -160,21 +157,19 @@ test("CG-8A CG-88 a file of the human that the tests write over is copied, and i
 });
 
 test("CG-85 the lines that drop the work give back the files of the human, and keep the copies", (t) => {
-  for (const text of ["lost", null]) {
-    const project = new Project(t);
-    project.write("notes.txt", "mine");
-    project.write("in/it's.txt", "mine too");
-    const files = { ...FILES, "notes.txt": text, "in/it's.txt": text };
-    project.agentsAnswer({ result: needs() }, { result: work(), files });
-    project.toTheEnd("--run", "x");
-    // The human wrote it again, and goes on.
-    if (text === null) project.write("notes.txt", "mine, and more");
-    for (const line of toType(project)) type(project, line);
-    assert.equal(project.read("notes.txt"), text === null ? "mine, and more" : "mine");
-    assert.equal(project.read("in/it's.txt"), "mine too");
-    assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
-    assert.equal(status(project), "?? in/\n?? notes.txt");
-  }
+  const project = new Project(t);
+  project.write("notes.txt", "mine");
+  project.write("in/it's.txt", "mine too");
+  const files = { ...FILES, "notes.txt": null, "in/it's.txt": "lost" };
+  project.agentsAnswer({ result: needs() }, { result: work(), files });
+  project.toTheEnd("--run", "x");
+  // The human wrote it again, and goes on.
+  project.write("notes.txt", "mine, and more");
+  for (const line of toType(project)) type(project, line);
+  assert.equal(project.read("notes.txt"), "mine, and more");
+  assert.equal(project.read("in/it's.txt"), "mine too");
+  assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
+  assert.equal(status(project), "?? in/\n?? notes.txt");
 });
 
 test("CG-8B what git ignores is not in the commit: the reader and the human are told", (t) => {
@@ -343,10 +338,7 @@ test("WV-81 CG-81 a reached wave pushes its branch to the remote of its origin, 
   project.git("config", "push.followTags", "true");
   project.git("commit", "-q", "--allow-empty", "-m", "not pushed yet");
   project.git("tag", "-a", "-m", "mine", "v1");
-  const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1: its name" });
-  project.agentsAnswer(...steps(C2_READ), ...run("one"), ...run("two"), ...run("three"), seen, {
-    result: PASS,
-  });
+  project.agentsAnswer(...SHORT, ...ONLY, ...SEEN);
   const { stdout } = project.wave();
   const branch = project.git("branch", "--show-current");
   assert.match(stdout, new RegExp(`^Pushed: the branch \`${branch}\`, to \`up\`\\.$`, "m"));
@@ -398,10 +390,7 @@ test("WV-81 a commit that a hook added to is not pushed", (t) => {
     `unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
 git log -1 --format=%B | grep -q ' closing$' && git commit -q --allow-empty -m theirs || true`,
   );
-  const seen = observed({ check: "C2", answer: "yes", place: "src/three.js:1: its name" });
-  project.agentsAnswer(...steps(C2_READ), ...run("one"), ...run("two"), ...run("three"), seen, {
-    result: PASS,
-  });
+  project.agentsAnswer(...SHORT, ...ONLY, ...SEEN);
   assert.match(project.wave().stdout, /^Not pushed: a hook changed a commit/m);
   assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
 });

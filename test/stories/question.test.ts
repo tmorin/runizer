@@ -1,5 +1,6 @@
 // What only the human can say: the work stops, their answer sends it on (SC-05).
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { type TestContext, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { Project } from "../tools/project.ts";
@@ -171,6 +172,7 @@ test("SC-05 CG-64 in a wave, an answer given to a step reaches its runs, and tha
 test("CG-6A CG-6B CG-6C CG-64 told of a question and of the end; the answer typed meanwhile is taken; a command that hangs or fails changes nothing", async (t) => {
   const project = new Project(t);
   setTell(project, "cat >> told; sleep 30");
+  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/soon.ts")}`;
   project.agentsAnswer(STOP, { result: ASK }, ...ALL_WELL);
   project.runizerLeft("start", "--run", "x");
   while (!hasTold(project)) await wait(20);
