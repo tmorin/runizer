@@ -71,7 +71,7 @@ models:
 | `repos.<name>` | the name: letters, figures, hyphens | the project alone, with the values below |
 | `.path` | a folder, from the project | required if there is `repos`; one, and only one, is `.` |
 | `.branch` | [later]: `wave`, `current`, `run` | `wave` |
-| `.commit` | `per-run`, `never` | `per-run` |
+| `.commit` | [later]: `per-run`, `never` | `per-run` |
 | `.exit` | `none`, `push`; `pull-request` [later] | `none` |
 | `.test` | one suite, with the keys below, or a list of suites: they are run one after the other, each with its own commands | found (CG-A0) |
 | `.test.run` | the command of all the tests of the suite. `run`, `one` and `report` go together | found |
