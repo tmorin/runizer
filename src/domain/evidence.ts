@@ -3,7 +3,7 @@
 import type { Around } from "./around.ts";
 import type { World } from "./learn.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
-import { everyOne, type Statement, type Statements } from "./statements.ts";
+import { everyOne, type Named, type Statement, type Statements } from "./statements.ts";
 import type { Known } from "./tests.ts";
 
 /** What the script looks at to believe an agent. */
@@ -22,6 +22,10 @@ export interface Seen {
   /** For a retrospective; `strict` the first time only (RN-63). */
   readonly learn?: { readonly world: World; readonly strict: boolean } | undefined;
 }
+
+/** What a statement may come from, that is no statement: an item of knowledge, a test not green before (CG-C1). */
+export const cited = ({ items, known }: Seen): Named[] =>
+  [...items, ...(known?.red ?? []), ...(known?.unstable ?? [])].map((id) => ({ id, from: [] }));
 
 /** What is wrong in the sources of the demands and of the facts. */
 export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: Seen): string[] => [

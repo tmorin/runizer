@@ -2,6 +2,7 @@
 import { join, relative } from "node:path";
 import {
   endedWell,
+  type Filed,
   filedOfRun,
   filedOfWave,
   type Line,
@@ -42,6 +43,7 @@ import {
   changedSince,
   commit,
   follows,
+  ignores,
   isUncommitted,
   kept,
   lacked,
@@ -302,6 +304,7 @@ function saidOfWave({ journal }: Begun, made: Final): void {
 export async function findCommit(
   begun: Begun,
   state: State,
+  resultsOf: ResultsOf,
 ): Promise<{ readonly work: State; readonly found: boolean } | null> {
   const { top, journal } = begun;
   const { lines } = journal.read();
@@ -314,7 +317,9 @@ export async function findCommit(
   // A closing has no file to compare with.
   const verified = (work.what === "run" && work.changed?.after) || "";
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
-  const learnt = writtenBy(work.learnt);
+  // Ours too: what it learnt, and the needs that it files.
+  const filed = needsOf(work, resultsOf).map((one) => `${NEEDS}/${one.name}.md`);
+  const learnt = [...writtenBy(work.learnt), ...filed];
   const found = await madeSince(top, from, paths, { verified, learnt, mark, keeps: keepsTried(begun) });
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
@@ -376,7 +381,9 @@ async function commitWith(
 ) {
   const { top, journal } = begun;
   const item = await keptTest(begun);
-  const needs = fileNeeds(begun, resultsOf);
+  // What git ignores stays here, out of it.
+  const needs: string[] = [];
+  for (const path of fileNeeds(begun, resultsOf)) if (!(await ignores(top, path))) needs.push(path);
   // With the item just written, and only in a commit that is made anyway.
   const index = await makeIndex(top, [...item.paths, ...learnt]);
   const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...learnt, ...needs];
@@ -495,6 +502,14 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
   if (state && leavesNothing(state, lines)) freeLock(top);
 }
 
+/** What a work files when it ends: of a wave, once closed, that of its runs too (CG-09). */
+function needsOf(state: State, resultsOf: ResultsOf): Filed[] {
+  if (state.what === "run") return state.within ? [] : filedOfRun(state, resultsOf(state));
+  if (state.state !== "closed") return [];
+  const ofRuns = state.runs.flatMap((run) => filedOfRun(run, resultsOf(run)));
+  return [...filedOfWave(state, resultsOf(state)), ...ofRuns];
+}
+
 /**
  * Once, when the work ends: a file for each need that it met, from which a work may start (CG-09). Returns their paths,
  * for its commit. What is there under one of these names and does not say it is not ours.
@@ -502,13 +517,7 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
 function fileNeeds(begun: Begun, resultsOf: ResultsOf, committing = true): string[] {
   const { top, journal } = begun;
   const state = stateAfter(journal.read().lines);
-  if (!state || (state.what === "wave" && state.state !== "closed")) return [];
-  const runs = state.what === "run" ? [state] : state.runs;
-  const filed = [
-    ...(state.what === "wave" ? filedOfWave(state, resultsOf(state)) : []),
-    ...runs.flatMap((run) => filedOfRun(run, resultsOf(run))),
-  ];
-  return filed.flatMap(({ name, title, from, why, text }) => {
+  return (state ? needsOf(state, resultsOf) : []).flatMap(({ name, title, from, why, text }) => {
     const path = `${NEEDS}/${name}.md`;
     // Never through a link, nor out of the project.
     const place = placeOf(top, path);

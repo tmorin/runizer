@@ -1,8 +1,9 @@
 // The result of any launch, judged by the script (CG-13), and those accepted so far.
+
 import { z } from "zod";
 import { unnamed } from "../commands.ts";
 import { type Rounds, wrongFindings, wrongNames } from "../document.ts";
-import type { Seen } from "../evidence.ts";
+import { cited, type Seen } from "../evidence.ts";
 import { ownWays } from "../form.ts";
 import { unnamedIn, wrongLearning } from "../learn.ts";
 import { type Activity, isReader, ofPart, ofPhase, ofWave, type WaveActivity } from "../line.ts";
@@ -50,12 +51,13 @@ function disagrees(
     ];
   if (activity === "diagnosis" && returned.diagnosis)
     return wrongDirection(returned.diagnosis.fields, before);
-  if (activity === "light-work") return wrongNames(activity, everyOne(returned.work?.statements), before);
+  if (activity === "light-work")
+    return wrongNames(activity, everyOne(returned.work?.statements), before, cited(seen));
   const mine = ofPart(activity) && returned[activity];
   if (!mine) return [];
   const { C, K, T } = mine.statements;
   return [
-    ...wrongNames(activity, everyOne(mine.statements), before),
+    ...wrongNames(activity, everyOne(mine.statements), before, cited(seen)),
     ...namesUnstable([...C, ...K, ...ownWays(T)], seen.known),
     ...(ofWave(activity) ? refusedBy(activity, returned, before, seen) : []),
     ...(ofPhase(activity) ? refusedInPlan(activity, returned, before, seen) : []),

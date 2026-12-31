@@ -18,7 +18,8 @@ export interface Filed {
 function filed(from: string, why: Filed["why"], title: string, text: string): Filed {
   let hash = 0;
   for (const one of `${from}\n${title}\n${text}`) hash = (hash * 31 + (one.codePointAt(0) ?? 0)) % 65521;
-  const slug = slugOf(title).slice(0, 40) || "need";
+  // By letters, never inside one.
+  const slug = [...slugOf(title)].slice(0, 40).join("") || "need";
   const name = `${from.slice(0, 8)}-${slug}-${hash.toString(16).padStart(4, "0")}`;
   return { name, why, from, title, text };
 }

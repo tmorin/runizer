@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   decide,
   endedWell,
+  ITEM_ID,
   type LineContent,
   MOST,
   type Operation,
@@ -12,6 +13,7 @@ import {
   stateAfter,
   type World,
 } from "../../src/domain/index.ts";
+import { slugOf } from "../../src/domain/learn.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, played } from "../tools/player.ts";
 import { FILES, needs, verdict, work } from "../tools/results.ts";
@@ -183,4 +185,15 @@ test("RN-73 EN-35 closed once knowledge is written, a run puts it back; dropped 
   const dropped: LineContent = { kind: "knowledge-changed", applied: [], dropped: [], files: "x" };
   assert.match(JSON.stringify(next(close, dropped)), /"given-up"/);
   assert.ok(endedWell([...lines, lineAt(lines.length + 1, dropped)]));
+});
+
+test("KN-01 an item is named in the letters of its language", () => {
+  for (const [title, name] of [
+    ["Возврат за 14 дней", "возврат-за-14-дней"],
+    ["ば返金は14日", "ば返金は14日"],
+    ["Arrondi à l’été", "arrondi-a-l-ete"],
+  ] as const) {
+    assert.equal(slugOf(title), name);
+    assert.match(`domain/${name}`, ITEM_ID);
+  }
 });

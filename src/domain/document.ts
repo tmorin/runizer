@@ -56,7 +56,12 @@ function partHolding(name: string | undefined, parts: readonly Part[], results: 
 }
 
 /** What is wrong in the names and the links of a part (CG-08, CG-C1). */
-export function wrongNames(activity: Part | "light-work", mine: readonly Named[], before: Results): string[] {
+export function wrongNames(
+  activity: Part | "light-work",
+  mine: readonly Named[],
+  before: Results,
+  others: readonly Named[],
+): string[] {
   const steps: readonly Part[] = ofWave(activity) ? STEPS : PLAN;
   const done = [before.work, ...Object.values(before.tasks ?? {})];
   const all = [
@@ -70,7 +75,7 @@ export function wrongNames(activity: Part | "light-work", mine: readonly Named[]
     ...mine
       .filter(({ id }) => taken.includes(id))
       .map(({ id }) => `${id}: this name was given to something else in a round before`),
-    ...brokenLinks(mine, new Set(all.map((one) => one.id))),
+    ...brokenLinks(mine, new Set([...all, ...others].map((one) => one.id))),
   ];
 }
 

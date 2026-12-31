@@ -226,7 +226,7 @@ A profile answers one question: is this work worth the large model, and one more
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| CG-30 | S | The model and the effort of a launch come from the need and the profile, and from CG-32 after a `retry`, never from an agent. Agents only name the kind of work: mechanical, hard, sensitive |
+| CG-30 | S | The model and the effort of a launch come from the need and the profile, and from CG-32 after a `retry`, never from an agent. Agents only name the kind of work: mechanical, hard, sensitive. Before the plan names them, a run of a wave is sensitive if its line of the roadmap says so; no run is known to be hard yet |
 | CG-31 | S | The measures hold the size needed and the size given |
 | CG-32 | S | A new attempt keeps its model. It receives the failure, and repairs what exists. After the first `retry` of a run, its parts included, or of the steps of a wave, the authors launched in the loop where the work goes on receive the large model until that loop ends; their readers keep theirs. It is used up whatever their model was, and an answer of the human does not give it back |
 | CG-33 | S | `models` of the settings replaces the model behind a size, once the profile has given it. It never changes the size nor the effort |

@@ -86,12 +86,17 @@ export interface World {
 
 /** The name of a new item says its title (KN-01). */
 export const slugOf = (title: string): string =>
-  title
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
+  [
+    ...title
+      .normalize("NFKD")
+      // The accents of Latin letters only: elsewhere a mark is a part of the letter.
+      .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-"),
+  ]
     .slice(0, 60)
+    .join("")
     .replace(/^-+|-+$/g, "");
 export const itemOf = (one: Operation): string => {
   if (one.do === "add") return `${one.family}/${slugOf(one.title)}`;

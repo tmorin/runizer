@@ -8,8 +8,10 @@ export const INDEX = `${KNOWLEDGE}/index.md`;
 export const FAMILIES = ["domain", "architecture", "operational"] as const;
 export type Family = (typeof FAMILIES)[number];
 export const ITEM_TYPES = ["Fact", "Decision", "Rule", "Reference"] as const;
+/** Letters of any language, in lower case. */
+const WORD = "[\\p{Ll}\\p{Lo}\\p{Lm}\\p{M}\\p{N}]+";
 /** `<family>/<a-name>`, in lower case with hyphens; `index` and `log` are not allowed (KN-01). */
-export const ITEM_ID = new RegExp(`^(${FAMILIES.join("|")})/(?!(index|log)$)[a-z0-9]+(-[a-z0-9]+)*$`);
+export const ITEM_ID = new RegExp(`^(${FAMILIES.join("|")})/(?!(index|log)$)${WORD}(-${WORD})*$`, "u");
 /** Lines of text of the items given to one launch (KN-40). */
 const MOST_LINES = 200;
 /** Days after which evidence that is neither a file nor an item is doubted (spec-04, section 2). */

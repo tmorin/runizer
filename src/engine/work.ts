@@ -188,7 +188,7 @@ export async function mend(begun: Begun): Promise<boolean> {
     ),
   );
   const paths_changed = isOver(state) ? [] : await changedMeanwhile(begun, state);
-  const commit = await findCommit(begun, state);
+  const commit = await findCommit(begun, state, resultsOf);
   const to_make = commit && !commit.found ? commit.work : null;
   const since = journal.read().lines;
   const now = stateAfter(since);
@@ -426,7 +426,9 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   // The first that did not end well says it for all, one that did not end at all before the others.
   const bad = suites.find((one) => one.exit === null) ?? suites.find((one) => one.exit !== 0);
   const words = [bad?.stopped, bad?.words].filter(Boolean).join("\n");
-  journal.keepRaw(tests, { ...seen, words });
+  // Each suite has said its own: an item that quotes a green one is believed (KN-12).
+  const each = suites.map((one) => ({ exit: one.exit, words: one.words }));
+  journal.keepRaw(tests, { ...seen, words, suites: each });
   // Asked alone for a check, a test that never ends is not true: the work is refused, and not the command.
   const whys = suites.map((one) =>
     scope === "complete" ? whyNotGreen(one) : scope === "check" && one.stopped ? null : whyNotSeen(one),
@@ -577,7 +579,7 @@ async function doLaunch(
       result: journal.raw(once.started.launch),
     },
   });
-  const work = task?.work ?? hardest(run, results);
+  const work = task?.work ?? hardest(run, results) ?? marked(activity, results);
   // Its readers keep theirs.
   const enlarged = state.enlarged && !reads(activity) && activity !== "diagnosis";
   const sized = modelFor(activity, settings.profile, work, enlarged);
@@ -823,6 +825,12 @@ function taskNamed(id: string, { added }: Run, { planning }: Results) {
 const hardest = (run: Run | null, { planning }: Results): WorkKind | undefined =>
   run?.phase === "verification"
     ? planning?.statements.T.find((one) => isDelicate(one.work))?.work
+    : undefined;
+
+/** Before the plan names the kinds of work, what the roadmap says of the run is all that is known. */
+const marked = (activity: Activity, { within }: Results): WorkKind | undefined =>
+  within?.line.sensitive && ["needs", "design", "planning", "review-plan"].includes(activity)
+    ? "sensitive"
     : undefined;
 
 /** Refused by the script or by its reader: what it gave, and why that was not enough. */

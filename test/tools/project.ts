@@ -18,7 +18,8 @@ import type { Answer } from "./false-claude.ts";
 import { NEED } from "./results.ts";
 
 export const PROGRAM = resolve("src/cli/main.ts");
-const RUN = "node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=junit.xml";
+export const RUN =
+  "node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=junit.xml";
 export const SETTINGS = `repos:
   main:
     path: .

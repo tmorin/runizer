@@ -12,6 +12,15 @@ export const passedIn = (value: unknown): string[] =>
 export const failedIn = (value: unknown) =>
   z.looseObject({ failed: z.array(z.string()), words: z.string() }).parse(value);
 
+/** How each suite of a complete pass ended, and what it said last, in their order. */
+export const endedIn = (value: unknown) =>
+  z
+    // Kept by a version before them, a pass has none: its commands are not believed by it.
+    .looseObject({
+      suites: z.array(z.strictObject({ exit: z.int().nullable(), words: z.string() })).default([]),
+    })
+    .parse(value).suites;
+
 /** `unknown` until a form has read it; an error if the text is not JSON (DR-05). */
 export const fromJson = (text: string): unknown => JSON.parse(text);
 

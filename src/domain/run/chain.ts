@@ -1,6 +1,6 @@
 // What the script sees by itself in the plan of a run, before a reader is paid (spec-03, sections 2 to 4; CG-C1).
 import { withoutAnswer } from "../around.ts";
-import { type Seen, withoutEvidence } from "../evidence.ts";
+import { cited, type Seen, withoutEvidence } from "../evidence.ts";
 import type { PLAN } from "../line.ts";
 import { leadsTo, type Named, NO_DEMAND, nobodyAsked } from "../statements.ts";
 import { namesRefused } from "../tests.ts";
@@ -27,7 +27,7 @@ function inNeeds(needs: Needs, within: Within | undefined, seen: Seen): string[]
   const { N, E, FR, NFR, K, X, D } = statements;
   const cites = (from: readonly Named[], id: string) => from.some((one) => one.from.includes(id));
   const required = [...FR, ...NFR];
-  const asked = within ? askedOf(within) : N;
+  const asked = [...(within ? askedOf(within) : N), ...cited(seen)];
   return [
     ...(within ? notAsPromised(within, needs) : N.length === 0 ? [NO_DEMAND] : []),
     ...withoutEvidence(statements, seen),

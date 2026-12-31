@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { makeIndex } from "../../src/engine/knowledge.ts";
 import { hook } from "../tools/ends.ts";
-import { Project } from "../tools/project.ts";
+import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
 import { F, FILES, needs, verdict, work } from "../tools/results.ts";
 import { ONLY, observed, PASS, ROADMAP, run, SHORT } from "../tools/wave.ts";
 
@@ -231,4 +231,20 @@ test("RN-73 a run given up after it learnt keeps nothing of it, index included",
   assert.doesNotMatch(stdout, /does not give what it gave/);
   assert.equal(project.has("docs/knowledge/index.md"), false);
   assert.equal(project.has("docs/knowledge/operational/the-tests-need-node-alone.md"), false);
+});
+
+test("KN-12 the words of a test pass that was green are believed", (t) => {
+  const project = new Project(t);
+  const run = `${RUN_TESTS} && echo all good`;
+  project.write(".runizer/settings.yaml", SETTINGS.replace(`run: ${RUN_TESTS},`, `run: "${run}",`));
+  project.commit();
+  const quoted = fact("P4", "operational", "The tests say it is good", {
+    ...{ resource: `command:${run}`, exit: 0, output: "all good", harmless: true },
+  });
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(quoted), agreed("P4")],
+  );
+  project.runizer("start", "--run", "Two decimals");
+  assert.equal(project.has("docs/knowledge/operational/the-tests-say-it-is-good.md"), true);
 });

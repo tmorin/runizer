@@ -217,3 +217,28 @@ test("CG-08 in a rework, a name given in a round before to something else, or ta
   assert.match(again(choice("D2")), /^D2: this name was given to something else/);
   assert.match(again({ ...objective.statements[0], id: "C9" }), /^C9: this name was given/);
 });
+
+test("CG-C1 CG-A8 a criterion may come from an item of knowledge, or from a test not green before", () => {
+  const given = {
+    ...seen,
+    items: ["operational/rounding"],
+    known: { red: ["t › red"], unstable: ["t › flaky"] },
+  };
+  for (const [from, expected] of [
+    ["operational/rounding", true],
+    ["t › red", true],
+    ["t › flaky", true],
+    ["operational/none", false],
+  ] as const) {
+    const statements = [
+      ...STEPS_OF_WAVE.objective.statements,
+      {
+        ...changed("objective", "C1", {}).find((one) => "id" in one && one.id === "C1"),
+        id: "C9",
+        from: [from],
+      },
+    ];
+    const step = { ...STEPS_OF_WAVE.objective, statements };
+    assert.equal("returned" in judge("objective", step, before("objective"), given), expected, from);
+  }
+});

@@ -7,7 +7,7 @@ import {
   answersIn,
   CLOSED,
   decided,
-  failedIn,
+  endedIn,
   gone,
   INDEX,
   isOfLimit,
@@ -126,12 +126,10 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
       (run.what === "run" && run.within?.started) || run.created.repositories.main.commit,
     ),
     tested: new Map(
-      complete && complete.kind === "tests-ended"
-        ? run.created.settings.test.map((one) => [
-            one.run,
-            { exit: complete.exit, words: failedIn(journal.raw(complete.tests)).words },
-          ])
-        : [],
+      run.created.settings.test.flatMap((one, at) => {
+        const ended = complete?.kind === "tests-ended" ? endedIn(journal.raw(complete.tests))[at] : undefined;
+        return ended ? [[one.run, ended] as const] : [];
+      }),
     ),
   };
 }

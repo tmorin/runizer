@@ -144,7 +144,7 @@ export const everyOne = (statements: Statements | undefined): Named[] =>
   KINDS.flatMap((kind): readonly Named[] => statements?.[kind] ?? []);
 const KINDS = Object.keys(forms) as Kind[];
 
-/** Links to a statement that does not exist (CG-C1). Knowledge and tests to repair are not given yet. A finding is of a
+/** Links to a statement that does not exist (CG-C1). `known` holds the items and the tests that may be cited too. A finding is of a
  * reading, not of the chain: an agent may cite the one it was given, though its round is over. */
 export const brokenLinks = (all: readonly Named[], known: ReadonlySet<string>): string[] =>
   all.flatMap((one) =>

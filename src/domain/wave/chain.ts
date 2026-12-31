@@ -1,6 +1,6 @@
 // What the script sees by itself in a step of a wave, before a reader is paid (spec-02, sections 3 and 4; CG-C1).
 import { withoutAnswer } from "../around.ts";
-import { type Seen, withoutEvidence } from "../evidence.ts";
+import { cited, type Seen, withoutEvidence } from "../evidence.ts";
 import { isAgainst } from "../form.ts";
 import type { WaveActivity } from "../line.ts";
 import { wrongAnswers } from "../run/verdict.ts";
@@ -25,7 +25,7 @@ const REFUSED: {
     const facts = [...(findings?.statements.E ?? []), ...(cause?.statements.E ?? []), ...E];
     return [
       ...none(C, "no criterion (C): nothing would say that it is reached"),
-      ...C.filter((one) => !leadsTo(one, [...N, ...D], C)).map((one) => nobodyAsked(one)),
+      ...C.filter((one) => !leadsTo(one, [...N, ...D, ...cited(seen)], C)).map((one) => nobodyAsked(one)),
       ...N.filter((one) => ![...C, ...X].some((other) => leadsTo(other, [one], [...C, ...D]))).map(
         (one) => `${one.id}: no criterion nor exclusion answers this demand`,
       ),
