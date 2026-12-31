@@ -47,6 +47,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-11 | Each requirement of the script has, at the end of its version, a test with its id, which is neither skipped nor without a check | T |
 | DR-12 | The program is killed at one moment of each kind: what may be left on the disk since the last line of the journal; then `start` gives the same final state and the same files as without the kill (`test/stories/stops.test.ts`, cuts named in `test/tools/kill.ts`). What is between two lines alone is replayed without a disk, after every line of games where nothing fails (`test/engine/chance.test.ts`). Several processes that find a dead lock are part of it: only one wins. All of it in `npm run check:all`; a new thing left on the disk brings its cut. An unstable test is a defect, never launched again until it passes | T |
 | DR-13 | No automatic test uses a real model, a secret, or anything outside the machine (PR-18): they run without network | T |
+| DR-19 | The tests run at least 90% of the lines and 90% of the branches of `src/`, all together (`npm run coverage`; S-209). Node measures no paths: branches stand for them. A floor, not a target: it never justifies to remove a test that catches a named bug, nor to add one that checks nothing | T |
 | DR-18 | The lines under `test/` are no more than those under `src/` | T |
 | DR-17 | **Nothing is added without a real case (S-152):** a rule, a requirement, a line of a guide, a defence in the code names the trial or the real run that showed the failure. A finding of a reader that no real case nor test shows is noted, not corrected; one that loses work of the human, or makes the program say something false, is shown by a test, then corrected | R |
 | DR-16 | A defect met in a trial or in use becomes a test with its name, before its correction. The first ones are those of the trials (`ana-20261222-language.md`, section 5) | T, R |
@@ -55,8 +56,6 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-21 | Each change of the code is read by one fresh agent, which receives the requirement and the code, not the explanations. **It also says what can be removed (S-152).** One round; a second agent checks the findings against the files (S-156). It breaks the code under one of the tests and sees it fail. It leaves no file in the repository (S-147): what it found and is not corrected is said in the commit or in the analysis of the package | R |
 | DR-22 | When code and specification differ, the specification is corrected first, or the code is wrong | R |
 | DR-23 | A new dependency is a decision of the operator, who is told how long it is maintained (DP-07). A version of Node is taken once it is LTS, and left when its maintenance ends. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
-
-No target for coverage: a figure is easy to reach without proving anything.
 
 **Later.** At 1.0 (WP-24), before anyone else uses it: versions of the files committed in projects (DR-24), licences and notices of what is given (DR-26), how to report a security problem and how to contribute (DR-27). When the tests become slow: limits of time (DR-14).
 

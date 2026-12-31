@@ -22,6 +22,7 @@
     "test:common": "npm run guides && node --test \"test/!(stories)/*.test.ts\" && node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "check": "npm run types && npm run lint && npm run test:common",
     "check:all": "npm run types && npm run lint && timeout 360 npm test",
+    "coverage": "npm run guides && node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include-all --test-coverage-lines=90 --test-coverage-branches=90 \"test/**/*.test.ts\"",
     "build": "npm run guides && rm -rf dist && tsc -p tsconfig.build.json"
   },
   "dependencies": {
