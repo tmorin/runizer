@@ -92,7 +92,7 @@ command and target of what cannot be undone; the tests that must not be weakened
 | --- | --- | --- |
 | RN-30 | S | A check that no task serves is shown to the reviewer: the script proves it anyway. A task waits only for tasks listed before it: so they exist, and form no cycle. No file is off limits. No task, nor the needs of a light run, names `docs/knowledge/`, `.runizer/` or a set-up file of a harness; what is really changed in the last two is seen after each launch (CG-24) |
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human was asked or accepted, on that target? Are the partial tests right? Are there several subjects? |
-| RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan` or an answer of the human changes them, never weaker, and the new list is reviewed |
+| RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan`, an answer of the human or a `retry` at the needs changes them, never weaker: the new list is reviewed, with the one before (CG-52) |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is set aside as advice (WV-51), and the files are put back as at its start: the tasks and what they proved hold no more, and what the tests said at its start holds again. When it goes on in its code, the files and the tasks already passed stay in place; from its verification, the direction is one task more (RN-55). The verification alone is made again only if every finding is closed. A light run then goes on in the full form; one that was too big never goes on at its code. No name of a task is given twice |
 | RN-35 | S | When the review passes, an action not yet asked about (WV-44) nor allowed by the settings (CG-6G), or judged different from what was asked or accepted, is asked about at once, with its exact command; this question replaces the one still open, if any. The run goes on up to the action |
 | RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
@@ -134,7 +134,7 @@ It never changes the verdict. **The script gives:** the failures and rounds, the
 | RN-61 | S | The agent changes no file. The script applies the operations accepted: only knowledge, and the documents they name, change |
 | RN-62 | V | Only if there is an operation: is each one true, useful, in the right place? Is something useful lost? |
 | RN-63 | S | An operation refused is corrected once, then dropped and noted. There is no diagnosis |
-| RN-64 | S | The checks that read a file changed here are run again. If one fails, the operations are dropped and the verdict stands |
+| RN-64 | S | The checks whose command names `docs/knowledge` are run again. If one fails, the operations are dropped and the verdict stands |
 | RN-65 | S | In a wave, the decisions and rules proposed are kept for its closing. In a run alone, they are written here |
 
 ## 8. Closing
@@ -201,7 +201,7 @@ By the script alone, in this order:
 | The same with one word of the command changed | asked |
 | An action on a target under `never` | refused, another approach |
 | A check that is a command other than a test | not run before the review of the planning |
-| A run changes `.claude/settings.json` | its verification does not pass |
+| A run changes `.claude/settings.json` | the work is paused, and names it (CG-24) |
 | The action fails | asked again; never executed twice by itself |
 | A light run finds a real choice | diagnosis: `retry` at the design, in the full form, from clean files |
 | The hook of the project refuses the commit | diagnosis: `retry` at the code, with its message |

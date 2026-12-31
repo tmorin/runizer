@@ -76,7 +76,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-20 | S | Each step receives the accepted results of the earlier ones, and cites their statements, not the conversation that produced them |
 | WV-21 | S | A result whose checks fail goes back to the author without calling a validator, once (CG-15) |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
-| WV-24 | A | If there are several objectives, keeps the first and files the others as needs. The demands put aside are answered by exclusions that name the needs filed |
+| WV-24 | A | If there are several objectives, keeps the first and files the others as needs. |
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-28 | A | A choice of technology that binds several runs is made here, not in the runs |
@@ -139,13 +139,14 @@ estimated.
 | WV-53 | S | If its work no longer fits, the diagnosis is launched (CG-50), with both sides |
 | WV-54 | S | **[later]** Without commits, nothing can be set aside: the wave stops at the first wait |
 
-**Answers when a run cannot go on** (kind `go-on`)
+**Answers when a run cannot go on**
 
 | Answer | Effect | Offered |
 | --- | --- | --- |
 | Go on | the run resumes at the phase named by the option, with what the human said; its attempts start again from zero | always |
 | Give up the run | it and those that depend on it are `given-up`; the others go on | always |
-| Close the wave | `closing` | always |
+
+To close the wave, the human types `runizer close` (WV-13).
 
 **Changing the roadmap (S-22, S-42)**
 
@@ -179,8 +180,8 @@ estimated.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| WV-80 | S | With `branch: wave` or `current`, each run is one commit on that branch (and a second one in the project when it changed another repository, CG-8I) |
-| WV-81 | S | With `exit: push`, a wave or a run alone whose objective is reached pushes the branch of its work, and nothing else, no tag and never forced, once it is over, after its last commit (S-193). It goes to the remote of the upstream of the origin branch; without one, it is said that nothing can be pushed. Only the tip of the branch is sent, and only if it is the commit that Runizer made and compared with what was verified, kept by the working process only: none if a hook changed a commit or made one, nor if the push addresses of the remote, as git resolves them, and the config of git that may change a push (`remote`, `url`, `branch` remotes, `http`, `credential`, `ssh`, `protocol`, `push`, `include`, `core.sshCommand`, `core.gitProxy`, `core.hooksPath`) are not, just before the push, those of the start, kept as a hash. The push asks for nothing (no terminal, no window, ssh in batch mode) and is stopped after 2 minutes, with all that it started, and then said not confirmed; the hooks of the project run. Pushed or not, the screen says it, with no login nor token of a URL, and nothing is undone. Neither the journal nor the page says it, as the commit holds them (CG-03). Stopped before the end of the work, it is pushed again (EN-37) A doubt ends in no push, said, and left to the human: a stop during the very commit, or a config of git changed during the work by a tool of the project. These checks guard against carelessness, not against a hostile agent, which has the rights of the human and can push by itself (accepted risk, `decisions.md`): neither what a `pre-push` hook holds nor the commits under the verified one are compared |
+| WV-80 | S | **[later]** With `branch: wave` or `current`, each run is one commit on that branch (and a second one in the project when it changed another repository, CG-8I) |
+| WV-81 | S | With `exit: push`, a wave or a run alone whose objective is reached pushes the branch of its work, and nothing else, no tag and never forced, once it is over, after its last commit (S-193). It goes to the remote of the upstream of the origin branch; without one, it is said that nothing can be pushed. Only the tip of the branch is sent, and only if it is the commit that Runizer made and compared with what was verified, kept by the working process only: none if a hook changed a commit or made one, nor if the push addresses of the remote, as git resolves them, and the config of git that may change a push (`remote`, `url`, `branch` remotes, `http`, `credential`, `ssh`, `protocol`, `push`, `include`, `core.sshCommand`, `core.gitProxy`, `core.hooksPath`) are not, just before the push, those of the start, kept as a hash. The push asks for nothing (no terminal, no window, ssh in batch mode) and is stopped after 2 minutes, with all that it started, and then said not confirmed; the hooks of the project run. Pushed or not, the screen says it, with no login nor token of a URL, and nothing is undone. Neither the journal nor the page says it, as the commit holds them (CG-03). A doubt ends in no push, said, and left to the human: a stop during the very commit, or a config of git changed during the work by a tool of the project. These checks guard against carelessness, not against a hostile agent, which has the rights of the human and can push by itself (accepted risk, `decisions.md`): neither what a `pre-push` hook holds nor the commits under the verified one are compared |
 | WV-82 | S | **[later]** With `exit: pull-request` and `branch: wave`, it is opened at the closing. Its text is the page of the wave |
 | WV-83 | S | **[later]** With `branch: run`, a run starts from the origin, or from the branch of the run it depends on. If it depends on several, the script joins their branches in a new one, from which the run starts; its pull request targets the origin and names those that must be merged before |
 
@@ -206,7 +207,7 @@ In this order:
 
 **The page,** in this order: objective reached, partly or not; **right under it, what was left out of the need**; criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; how to keep or drop the work (CG-B8); what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
 "not confirmed", with what was set aside for each, first those on which the most was built; what to try by hand; runs given up, split, changed or added, each with the direction and its reason; foreign changes met; loops stopped at their maximum and why; light runs; knowledge
-added, removed; needs found, as they were when they were said; the facts that all this cites; time, waiting, time of the tests, tokens per model, share redone.
+added, removed; needs found, as they were when they were said; the facts that all this cites; time, time of the tests, tokens.
 
 ## 7. Stories to test
 

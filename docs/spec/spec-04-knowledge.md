@@ -24,7 +24,7 @@ docs/knowledge/
 | KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens; `index` and `log` are not allowed. A folder is created with its first item. A project starts with none |
 | KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict. A file or a link there that Runizer did not make is left as it is, and said |
 | KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are |
-| KN-04 | S | Every link leads somewhere. When an item is renamed or merged, the script corrects the links to it |
+| KN-04 | S | When an item is renamed or merged, the script corrects the links to it. Any other link that leads nowhere is said at the next start |
 
 ## 2. An item
 
@@ -35,17 +35,17 @@ docs/knowledge/
 | `description` | when to read it |
 | `generated` | who wrote the text (Runizer and its version, or `human:operator`), date and time. Unchanged by `shorten` and `move` |
 | `verified` | a list: who checked it (`process:<wave>-<launch>` or `human:operator`), date and time. A new check replaces the last `process:`, never a `human:`. A `correct`, refused on an item confirmed by the human, removes those there are |
-| `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or the hash of the file when nothing can be quoted; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, or the full name of the statement `D`, with the reason of a decision and who chose |
+| `sources` | the evidence: `repo:<path>` (`repo:<repository>:<path>` outside the project) or `document:<path>` with the **passage relied on, quoted**, or, written by a human only, the hash of the file; `command:` with its exit code and the words of its output that matter; `human:` with the answer recorded; `item:<identifier>`, the fact a rule comes from; `choice:<run or wave>`, or the full name of the statement `D`, with the reason of a decision and who chose |
 | `x-runizer-keep` | `true`: only the human may remove it |
 
 The text is short. A decision has three parts: context, decision, rejected. A `Reference` has only a link and what is found there. The ADR of the project are read and indexed, never written (S-66).
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| KN-10 | S | Only the script writes the header. An agent gives family, type, title, description, text, sources and the mark "keep"; the script computes the rest |
+| KN-10 | S | Only the script writes the header. An agent gives family, type, title, description, text, sources and the mark "keep"; the script computes the rest. A file is evidence by a passage quoted: the script writes no hash |
 | KN-11 | S | `human:operator` comes only from the human: an answer recorded, the command of KN-54, or `human:operator` added by hand to `verified`. Editing the text confirms nothing (S-55). Never from an agent. No name of a person is written |
 | KN-12 | S | Refused: an item without source, a source that does not exist, a quote not found, a command whose exit code differs when it is run again, once the validator has read it (CG-1A), or whose output no longer holds the words quoted. A command not declared harmless to repeat is not run again; for the test command, the last result recorded is used. A document proves the domain only if the commit from which the run started holds it, and it did not change since: otherwise an agent may have written it |
-| KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. Lines are those of the text, without the header, and the limits are computed once all the operations of a result are applied. What goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
+| KN-13 | S | Limits: 60 lines for an item, 100 lines for all the rules together, 150 entries for the index. Lines are those of the text, without the header, and the limits are computed as if all the operations that the script accepts were applied: one that the reader then refuses may leave the index a little over, and the next addition is refused. What goes beyond is refused until something is shortened, merged or removed. A `Reference` counts in the index only |
 
 **Two states computed, never written:**
 

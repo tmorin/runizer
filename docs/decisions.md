@@ -208,6 +208,7 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-202 | **The rewording of KN-12 made with the fixes of change 3 of what is learnt is accepted:** a document proves a fact of the domain only as the starting commit of the run holds it, unchanged since |
 | S-203 | **The three sentences added with change 4 of WP-08 are accepted:** CG-75 (the knowledge of a closing is dropped when the limit cannot pay its two agents), spec-04 (a merge is refused if only some of its items are confirmed, and keeps the oldest dates), spec-06 (`knowledge-dropped` and `link` in the journal) |
 | S-204 | **The specifications changed by the fixes of the gaps are accepted:** RN-72 (a hook may only rewrite files of the change), CG-A2 (a command declared long is left to the closing), CG-30 (before the plan, only `sensitive` is known), CG-14 (what is not seen of an ignored file) and the needs filed, written when the work ends. **A corrected statement keeps its number** (CG-C7, FM-41): the journal holds each version, so no link is rewritten |
+| S-205 | **The specifications are adjusted to the code, on the operator's word** (the gaps of low severity), and the roadmap names what was put off (WV-80 is [later]; RN-A0 with WP-15; CG-B7 with WP-19). Not changed, because they go against decisions: the setting `tools` (S-86) and a run made only for tests (S-43) |
 
 **How they replace one another**
 

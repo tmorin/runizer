@@ -208,8 +208,8 @@ Settings: `repos` names `web` (the project) and `api`; `parallel.runs: 2`; `prep
 | a second `start` in the same folder | refused by the lock, naming the work under way; in another worktree, accepted | CG-06 |
 | for a wave, "the total of an empty invoice must be zero", which is true today | findings show it; another agent confirms; the human is asked: stop there, or say more | CG-61 |
 | "make it better" | the agent chooses what to observe by the principles, and marks it "not confirmed": no question | WV-23, CG-6D |
-| an agent makes a test weaker so that it passes | on the list of the script; the validator refuses; back to the code | RN-51, CG-AD |
-| an agent changes `.claude/settings.json` | put back, the work failed, the wish filed as a need | CG-14, CG-24 |
+| an agent makes a test weaker so that it passes | the reader of the change refuses it; back to the code | RN-52, CG-AD |
+| an agent changes `.claude/settings.json` | the work is paused, and names the file: the human puts it back, or `start` takes it as it is | CG-24, CG-91 |
 | an agent types `runizer answer q-1 yes` | refused: an agent does not drive the run it works for | CG-96 |
 
 ## SC-12 What is learnt, wave after wave

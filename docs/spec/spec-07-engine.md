@@ -16,8 +16,8 @@ The tables of states are in `spec-02-wave.md`, section 2, and `spec-03-run.md`, 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | EN-01 | S | A turn: compute the state from the lines; decide what is to be done; do it; write the line. What was decided before is never kept: it is decided again at each line |
-| EN-02 | S | **One decision is one line.** When a decision changes several things (a run is `waiting` and its question is open; a run is split and its parts take its place), they are in one line, `decided`. Otherwise a stop between two lines leaves a state that no rule expects |
-| EN-03 | S | **A result is used once.** An accepted result, a refusal, an answer or a join waits until a line names it in `uses`. It is not looked at again afterwards |
+| EN-02 | S | **Each change is a line.** When a decision changes several things, a stop between two of its lines leaves a state that the rules expect: the rest is decided again, and the end is the same |
+| EN-03 | S | **A result is used once.** An accepted result, a refusal, an answer or a join waits until it is used. That it was is worked out from the lines that follow it |
 | EN-04 | S | What does not wait for anything else is started in the same turn. The engine then sleeps until something ends, something is asked, or a time comes (section 5) |
 | EN-05 | S | When there is nothing to do, nothing moves, no question is open, there is no pause and the wave is not closed, it is a defect: the work stops with the state in its message. It never waits in silence |
 
@@ -53,7 +53,7 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 | --- | --- | --- |
 | EN-35 | S | **Two actions only are looked for in git before they are made again.** **The commit,** when the journal ends on the line that ends the run or the wave: by its last line (CG-84), from where the run started to where the branch is. Found, it is compared, and not the folder, with what was verified, and no file is put back; if it differs, a hook changed it (RN-72). Not found, the files are put back as they were verified, and it is made. **The branch,** when the code is about to begin: by its name, at the commit of the start, whether the project is on it yet or not. Found, the project goes on it. A project moved by one of these two is not elsewhere |
 | EN-36 | S | **An action that cannot be undone is never guessed:** the human is asked, with the output already seen (CG-65) |
-| EN-37 | S | **Everything else is done again.** A result compared is judged again; a push, a page, a message to the human are simply done once more. So is this section, if it is cut |
+| EN-37 | S | **Everything else is done again.** A result compared is judged again; a page, a message to the human are simply done once more. So is this section, if it is cut. A push is not, after a stop around the last commit: "not pushed" is said (WV-81) |
 | EN-32 | S | With or without stops, even while these rules are applied, the wave ends in the same way: no commit made twice, no action done without its yes, nothing accepted lost. An action may be asked about once more, a message sent twice |
 | EN-34 | S | After a defect of Runizer (`defect.txt`), or with a journal that no rule can read, nothing is repaired. `start` says what failed and leaves everything as it is; launched once more, it tries again |
 
@@ -66,13 +66,13 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 | --- | --- | --- |
 | Launch of an agent without a step | 30 minutes | stopped, as cut; the second time, paused (CG-16) |
 | Tests | CG-AG | CG-AG |
-| Between asking a process to stop and killing it | 10 seconds | killed, with all that bears its mark |
+| Between asking a silent launch to stop and killing it (CG-16) | 5 seconds; at a pause, and for the tests, none | killed, with all that bears its mark |
 | Command that tells the human | 10 seconds (CG-6C) | stopped |
 | Harness unavailable | 30 minutes (CG-92) | tried again |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| EN-40 | S | The clock is looked at every minute, never one long timer: a machine that slept does not count the sleep as work, nor as a launch without a step |
+| EN-40 | S | While a harness unavailable is waited for (CG-92), the clock is looked at every minute, never one long timer: the time when the machine slept counts too. That sleep counts neither as work, nor as a launch without a step |
 
 ## 6. It always ends
 
@@ -85,7 +85,7 @@ Without the human, the number of launches is bounded: each loop has its maximum 
 - **10 000 waves, 435 987 launches, 131 427 stops** (`node play.mjs 5000 10001`, then `20001`): all closed. Never twice the same commit, nor two writers in a folder, nor an action done more often than it was allowed, nor a launch during a pause; the state read again from the lines is always the same. The longest wave without a limit of cost has 257 launches.
 - **Does the trial see a fault?** Thirteen were put in one by one, and each was seen, one of them by a crash of the trial. At first, five were not: the trial had to be made harder. A fresh reader then found one more in the model itself, which gave the folder back too early after a join (EN-21); it is corrected, and now looked for.
 - **Before S-158:** this model still holds the ten causes and the one repair run; it is played again on the new tables before the third step of the roadmap is coded.
-- **What it taught:** EN-02 comes from it: the first model wrote a decision in several lines, and waves stayed stuck. The rule that a run waits for a run added without *depending* on it (WV-66) was confirmed: a model where they *depended* on it left three waves in ten thousand stuck. Without CG-53, or with a "human" who says "go on" each time, waves never end.
+- **What it taught:** the first model wrote a decision in several lines, and waves stayed stuck between two of them: EN-02 comes from it, and Runizer is tried with a stop after every line (DR-12). The rule that a run waits for a run added without *depending* on it (WV-66) was confirmed: a model where they *depended* on it left three waves in ten thousand stuck. Without CG-53, or with a "human" who says "go on" each time, waves never end.
 - **Runizer keeps its own engine** (S-89, to be looked at again with waves and parallel runs): on this model, some 170 lines hold the rules of the wave, of the run and of the lanes. The settling is beside them, much simpler than the real one.
 
 **Not in the model:** real files, git and processes (tried apart, for one run, in the other trials); foreign changes; the origin; `pause`; the limits; work set aside; several repositories; the repair of the tests; `close` given as a command; a kill during the settling. Each has a row or a story here, not a proof.
@@ -128,7 +128,6 @@ EN-10, EN-22, EN-30, EN-31, EN-41, EN-50 (S-132): said elsewhere, or part of EN-
 
 Not settled before, open to correction:
 
-- One line per decision, with the parts inside (EN-02).
 - The order of section 2.
-- 10 seconds before a process is killed.
+- 5 seconds before a silent launch is killed.
 - An agent cut is followed by a new launch, never by the same session continued: one way only, for every harness.

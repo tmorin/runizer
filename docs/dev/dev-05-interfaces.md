@@ -183,7 +183,7 @@ N2 "It must stay quick with many invoices"
 
 ## 4. What a CLI command answers
 
-The same content in two forms: text for a human, JSON for a program (`--json`, to come). By MCP, the text, never JSON.
+The same content in two forms: text for a human, JSON for a program (`--json`, [later]). By MCP, the text, never JSON.
 
 The fields and the exit codes are in `../spec/spec-06-formats.md`, section 7.
 

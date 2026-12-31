@@ -93,7 +93,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-20 | **To see** (finished, `../spikes/trials/first-use/README.md`, step 5) | `dashboard`, one page written when asked; the works side by side and the figures from one wave to the next wait | a wave of the false harness followed on the page (S-198) |
 | WP-08 | **What is learnt** (S-188) | items read, added, corrected, removed; retrospective; commands written by an agent | SC-12; the next run receives what this one learnt |
 | WP-29 | **The plan changes** | what the diagnosis may change more (S-183): a run cut in parts, a run alone that becomes a wave, its limits, a run added to repair a finished one; a commit that a hook of the project refuses | SC-05 whole |
-| WP-19 | **To measure before choosing** | technical analysis, its copy | SC-14 |
+| WP-19 | **To measure before choosing** | technical analysis, its copy; the range of cost measured in the project, said at the start (CG-B7) | SC-14 |
 | WP-16 | **Only the tests that serve** (in part, S-191: no state tested twice, the slowest named) | durations, partial or complete, clock, debt, which run broke a test | SC-08 |
 | WP-07 | **What cannot be undone** (in part, S-194: the advice on a refusal) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 |
 | | **0.7 Several at once** | | |
@@ -102,13 +102,13 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **1.0 For everybody** | | |
 | WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, npm, one file for those without Node | someone who does not know Runizer does SC-01 alone |
 | | **1.1 Pull requests** | | |
-| WP-25 | **Pull requests and one branch by run** | what the specifications mark [later] | the variant of SC-03 |
+| WP-25 | **Pull requests and one branch by run** | what the specifications mark [later]; the choice of the working branch (`branch`, WV-80) | the variant of SC-03 |
 
 **Parked (S-196),** out of this order until a need shows:
 
 | Id | Package | Holds | Proof |
 | --- | --- | --- | --- |
-| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, S-192, and `exit: push` pushes the branch of a reached work, S-193) | origin taken in, conflict repaired | SC-07, its last rows |
+| WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, S-192, and `exit: push` pushes the branch of a reached work, S-193) | the fetch at the start and the warning that an earlier wave is not merged (WV-03, RN-A0); origin taken in, conflict repaired | SC-07, its last rows |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
 | WP-23 | **OpenCode** | its adapter, and nothing else (PR-16); the simulated model written again to play the facts of `spec-08` (HA-02) | SC-13, then SC-02 and SC-03 with the real OpenCode |
 
@@ -132,10 +132,10 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | 0.3 | CG-50 to CG-56, CG-A7, CG-A8, CG-AG, RN-34, AG-13, AG-21, FM-56 |
 | 0.4 | CG-19, CG-60, CG-61, CG-63, CG-64, CG-89, CG-90 to CG-93, CG-B4, CG-B9, WV-12, WV-13, RN-A4, EN-32, EN-34, EN-35, EN-37, EN-38 |
 | 0.5 | CG-16, CG-6A to CG-6C, CG-75, KN-01, KN-03, KN-27 |
-| 0.6 | CG-1A, RN-12, CG-67, CG-68, WV-26, WV-94, RN-04, RN-60 to RN-65, KN-02, KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-25, AG-26, CG-65, CG-6F to CG-6H, WV-44, RN-35, RN-36, RN-45, RN-46, EN-36, CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-60, WV-62 to WV-66, WV-81, RN-03, RN-80 to RN-86, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, FM-55 |
+| 0.6 | CG-1A, RN-12, CG-67, CG-68, WV-26, WV-94, RN-04, RN-60 to RN-65, KN-02, KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-25, AG-26, CG-65, CG-6F to CG-6H, WV-44, RN-35, RN-36, RN-45, RN-46, EN-36, CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, CG-B7 (its range of cost), WV-60, WV-62 to WV-66, WV-81, RN-03, RN-80 to RN-86, KN-25, KN-38, KN-50, KN-51, KN-55, AG-27 to AG-29, FM-55 |
 | 0.7 | CG-62, WV-45, WV-52, WV-53, CG-8C to CG-8I, WV-70 to WV-79, RN-A6, EN-21 |
-| 1.1 | CG-CC, RN-A5, WV-54, WV-82, WV-83, WV-96 |
-| Parked | WV-47 (but its count of commits, made), WV-48, WV-49, RN-A3, AG-30 to AG-35, AG-37, AG-38, HA-21 |
+| 1.1 | CG-CC, RN-A5, WV-54, WV-80, WV-82, WV-83, WV-96 |
+| Parked | WV-03 (its fetch and its warning), WV-47 (but its count of commits, made), WV-48, WV-49, RN-A3, AG-30 to AG-35, AG-37, AG-38, HA-21 |
 
 ## 7. The real use that goes with the work (S-165)
 

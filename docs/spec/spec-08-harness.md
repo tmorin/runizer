@@ -55,7 +55,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | --- | --- | --- |
 | HA-02 | S | Each fact of this table is a test, run with the real harness and a simulated model. It is how a change in a new version is seen. The version is written in the measures; none is refused |
 | HA-41 | S | **Claude Code ignores the permissions written in a project whose folder was never trusted by the human** (tried), and says it on the error output only. The adapter reads it, and CG-B9 gives the line to type. A copy made by `git worktree` keeps the trust; a clone does not |
-| HA-42 | S | **The login of a subscription may stop working without a conversation.** The documentation of Claude Code (read on 2026-12-23) says that `--bare`, which does not use it, "will become the default for `-p` in a future release", without a date nor a way out. Then every launch is `unavailable`, and the message says this cause, not only "log in" |
+| HA-42 | S | **The login of a subscription may stop working without a conversation.** The documentation of Claude Code (read on 2026-12-23) says that `--bare`, which does not use it, "will become the default for `-p` in a future release", without a date nor a way out. Then every launch is `unavailable`, with the words of the harness |
 
 ## 3. Stories to test, for each adapter
 

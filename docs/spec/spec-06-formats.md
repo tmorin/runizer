@@ -70,16 +70,16 @@ models:
 | `parallel.runs` | `false`, `true` (3), a number from 2 | `false` |
 | `repos.<name>` | the name: letters, figures, hyphens | the project alone, with the values below |
 | `.path` | a folder, from the project | required if there is `repos`; one, and only one, is `.` |
-| `.branch` | `wave`, `current`; `run` [later] | `wave` |
+| `.branch` | [later]: `wave`, `current`, `run` | `wave` |
 | `.commit` | `per-run`, `never` | `per-run` |
 | `.exit` | `none`, `push`; `pull-request` [later] | `none` |
 | `.test` | one suite, with the keys below, or a list of suites: they are run one after the other, each with its own commands | found (CG-A0) |
-| `.test.run` | the command of all the tests of the suite | found |
+| `.test.run` | the command of all the tests of the suite. `run`, `one` and `report` go together | found |
 | `.test.in`, `.prepare.in` | a folder of the repository | `.` |
-| `.test.one` | a command that runs one named test; `{test}` receives its name, as the report writes it. In the `see` of a check, `<file> › <name>`, only what follows the first ` › ` is given | found; without it, CG-AE |
+| `.test.one` | a command that runs one named test; `{test}` receives its name, as the report writes it. In the `see` of a check, `<file> › <name>`, only what follows the first ` › ` is given | found |
 | `.test.related` | a command; `{files}` receives the files changed | none |
 | `.test.fast` | a command | none |
-| `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git ignores it | found; without it, CG-AE |
+| `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git ignores it | found |
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
 | `.prepare.run` | the command that makes a copy ready | found |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
@@ -120,15 +120,15 @@ A customer whose name holds a comma shifts the columns of the export.
 Seen in `src/export.js`, function `toCsv`.
 ```
 
-`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `protected-file` (CG-24), `late-defect` (WV-66). `runizer start needs/<need>.md` takes its title and its text as the need. The files are written when the work ends.
+`why` is one of `found-on-the-way`, `put-aside` (WV-24), `missing` (WV-92), `rule-proposed` (WV-94), `late-defect` (WV-66). `runizer start needs/<need>.md` takes its title and its text as the need. The files are written when the work ends.
 
 ## 4. Measures
 
 What `measures --json` gives (CG-76), computed from the journals of `.runizer/waves/` each time, kept nowhere (S-173). One object per line.
 
 ```jsonl
-{"kind":"launch","at":"2026-12-22T10:05:00.000Z","launch":"L17","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"task","task":"T2","why":"rework","attempt":2,"runner":"laptop","harness":"claude-code","harness_version":"2.1.357","runizer":"0.3.1","profile":"LOW","run_form":"full","work":"hard","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"cost_usd":0.21,"partial":false,"duration_ms":182000,"knowledge":["operational/integration-tests-need-redis"],"knowledge_bytes":2100,"skills_listed":6,"lane":null,"inputs_bytes":14000,"refusals":0,"ended":"answered"}
-{"kind":"launch","at":"2026-12-22T10:09:00.000Z","launch":"L18","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"tests","scope":"partial","why":"first","runner":"laptop","runizer":"0.3.1","tests":212,"red":0,"unstable":1,"not_run":0,"duration_ms":41000,"ended":"answered"}
+{"kind":"launch","at":"2026-12-22T10:05:00.000Z","launch":"L17","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"task","task":"T2","why":"rework","attempt":2,"harness":"claude-code","harness_version":"2.1.357","runizer":"0.3.1","profile":"LOW","run_form":"full","work":"hard","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"cost_usd":0.21,"partial":false,"duration_ms":182000,"knowledge":["operational/integration-tests-need-redis"],"knowledge_bytes":2100,"skills_listed":6,"lane":null,"inputs_bytes":14000,"refusals":0,"ended":"answered"}
+{"kind":"launch","at":"2026-12-22T10:09:00.000Z","launch":"L18","wave":"20261222-export-csv-91bd","run":"20261222-export-csv-91bd-r02","repository":"main","activity":"tests","scope":"partial","why":"first","runizer":"0.3.1","tests":212,"red":0,"unstable":1,"not_run":0,"duration_ms":41000,"ended":"answered"}
 {"kind":"verdict","at":"2026-12-22T10:10:00.000Z","launches":["L17"],"by":"L18","passed":true,"serious":0,"noted":0,"open":0}
 {"kind":"state","at":"2026-12-22T10:10:01.000Z","of":"task","name":"20261222-export-csv-91bd-r02/T2","from":"running","to":"passed","why":"check-passed"}
 {"kind":"miss","at":"2026-12-22T18:00:00.000Z","files":["src/export.js"],"test":"list.test.ts › pages","run_at_fault":"20261222-export-csv-91bd-r01"}
@@ -136,7 +136,7 @@ What `measures --json` gives (CG-76), computed from the journals of `.runizer/wa
 
 | Key | Values |
 | --- | --- |
-| `why` of a launch | `first`, `rework`, `returned` (from the verification), `redone` (goes back to an earlier phase), `split`, `goes-on` (after a launch cut, or that ended with its work begun, CG-46), `malformed`, `with-analysis` (AG-27) |
+| `why` of a launch | `first`, `rework`, `returned` (from the verification), `split`, `cut` (after a launch cut, or that ended with its work begun, CG-46), `malformed`, `with-analysis` (AG-27) |
 | `activity` | an activity of `spec-05-agents.md`, or `tests`, `check`, `prepare`, `action` for the script |
 | `at` of a launch | its start |
 | `knowledge` | the identifiers of the items given (KN-30, KN-44) |
@@ -147,7 +147,7 @@ What `measures --json` gives (CG-76), computed from the journals of `.runizer/wa
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| FM-20 | S | On the change of state of a run to an end state, the line also holds `work`, `tasks` and `files_changed`. A light run has neither `work` nor `tasks`. The time stopped is computed from the lines `question-opened`, `paused` and `resumed`; after a cut, it is not known |
+| FM-20 | S | Once `measures` is there (CG-76): on the change of state of a run to an end state, the line also holds `work`, `tasks` and `files_changed`. A light run has neither `work` nor `tasks`. The time stopped is computed from the lines `question-opened`, `paused` and `resumed`; after a cut, it is not known |
 | FM-21 | S | `cost_usd` is the figure of the harness (CG-70), absent when it gives none; a sum that lacks one is said as such |
 
 ## 5. Knowledge
@@ -189,7 +189,7 @@ Found in: the jobs of `.github/workflows/ci.yml`
 
 | Kind | `resource` | Other keys |
 | --- | --- | --- |
-| a file | `repo:<path>`, `repo:<repository>:<path>` | `quote`: the passage; or `hash`, written by the script when nothing can be quoted |
+| a file | `repo:<path>`, `repo:<repository>:<path>` | `quote`: the passage; or `hash`, in knowledge only, written by a human (KN-10) |
 | a document | `document:<path>` | the same |
 | a command | `command:<command>` | `exit`; `output`: the words that matter; `in`: the folder; `harmless`: to repeat |
 | the human | `human` for the need, from an agent; the script gives the whole name, `human:<wave>`; `human:<question>` for an answer in the same work | `quote` |
@@ -221,9 +221,9 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 ## 7. What Runizer answers
 
-**The commands.** By MCP, the text of the command line, never JSON (CG-94). With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
+**The commands.** By MCP, the text of the command line, never JSON (CG-94). **[later]** With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
 
-`kind` and `who` come with 0.5, `waits` and `goes_on_meanwhile` with 0.7.
+`kind` and `who` come with the answers that must be typed, if they need them (WP-07), `waits` and `goes_on_meanwhile` with 0.7.
 
 ```json
 {
@@ -387,26 +387,26 @@ Runizer: 20261222-export-csv-91bd-r02 run
 `journal.jsonl`, one object per line, only added (CG-01 to CG-04):
 
 ```jsonl
-{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":5,"runizer":"0.3.1","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{},"options":{"profile":"LOW"},"harness":"claude-code","harness_version":"2.1.357","models":{"small":"haiku","medium":"sonnet","large":"opus"},"runner":"laptop","repositories":{"main":{"path":".","origin":"main","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1,"tests":null}}}
+{"n":1,"at":"2026-12-22T10:00:00.000Z","kind":"created","form":18,"runizer":"0.6.0","what":"wave","id":"20261222-export-csv-91bd","title":"export csv","need":"let users export their invoices","settings":{"harness":null,"profile":"LOW","instruction":null,"test":[],"commit_trailer":null,"cost":null,"models":{}},"harness":"claude-code","harness_version":"2.1.357","models":{"small":"haiku","medium":"sonnet","large":"opus"},"repositories":{"main":{"path":".","origin":"main","branch":"runizer/20261222-export-csv-91bd","commit":"3f2a9c1","foreign":["notes.txt"],"foreign_count":1}},"files":"8c1d07e"}
 {"n":2,"at":"2026-12-22T10:00:00.200Z","kind":"state","of":"wave","from":"not-started","to":"analysing","step":1,"why":"launch-accepted"}
-{"n":3,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","repository":"main","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","knowledge":[],"skills_listed":0,"inputs_bytes":2100,"may_change":[],"restore":null}
-{"n":4,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000}}
-{"n":5,"at":"2026-12-22T10:03:10.100Z","kind":"judged","launches":["L1"],"by":"script","passed":true}
-{"n":6,"at":"2026-12-22T10:03:10.200Z","kind":"accepted","launch":"L1","activity":"findings","result":{"outcome":"done","reason":"","statements":[],"fields":{},"question":null}}
-{"n":7,"at":"2026-12-22T10:03:10.300Z","kind":"decided","uses":["L1"],"lines":[{"kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"},{"kind":"noted","what":"submodules","text":"The inside of the submodule `lib` is not covered."}]}
+{"n":3,"at":"2026-12-22T10:00:01.000Z","kind":"launch-started","launch":"L1","activity":"findings","attempt":1,"why":"first","size_wanted":"large","size":"medium","effort":"high","model_asked":"sonnet","inputs_bytes":2100,"may_change":false,"restore":"8c1d07e"}
+{"n":4,"at":"2026-12-22T10:03:10.000Z","kind":"launch-ended","launch":"L1","ended":"answered","figures":{"duration_ms":129000,"tokens":{"claude-sonnet-5":{"input":120,"output":3400,"cache_read":81000,"cache_write":9200}},"cost_usd":0.21},"tools_refused":[]}
+{"n":5,"at":"2026-12-22T10:03:10.100Z","kind":"changed","launch":"L1","count":0,"files":[],"yours":[],"ignored":[],"ignored_count":0,"after":"8c1d07e","undone":false,"saved":null,"moved":null}
+{"n":6,"at":"2026-12-22T10:03:10.200Z","kind":"judged","launches":["L1"],"by":"script","passed":true,"errors":[]}
+{"n":7,"at":"2026-12-22T10:03:10.300Z","kind":"accepted","launch":"L1","activity":"findings","result":{"outcome":"done","reason":"","statements":[],"fields":{},"question":null}}
+{"n":8,"at":"2026-12-22T10:03:10.400Z","kind":"state","of":"wave","from":"analysing","to":"analysing","step":2,"why":"result-accepted"}
 ```
 
 `n` follows `n`, without a hole. Every line may name `run`, `task`, `launch` and `repository`.
 
 | Kind | Holds | Changes |
 | --- | --- | --- |
-| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the options, the repositories: their departure, the files unknown to git (the first 50, and how many), with `exit: push` the hash of where a push would go (WV-81), the state of the files, and the state of their tests as read at the start (FM-55) | first line, once |
-| `decided` | `uses`: the results, answers or joins that this decision uses; `lines`: what changes, each part in the form of its own kind, without `n` nor `at` (EN-02, EN-03) | all that its parts change |
+| `created` | the form, the versions of Runizer and of the harness, the need, the settings read, the model of each size, the repositories: their departure, the files unknown to git (the first 50, and how many), with `exit: push` the hash of where a push would go (WV-81), the state of the files, and the state of their tests as read at the start (FM-55) | first line, once |
 | `state` | wave, run or task: from (`not-started` before the first), to, why; the step or the phase. For a run that waits, or what stops before its end: the `subject`. For a run that goes back to its verification after its commit, as a hook changed its files (`why`: `reformatted-by-hook`, RN-72): `after`, the state of the files then; there is one such return. For a wave that closes after its runs: `commit`, where they left the project, and `untested` if its files are not those of the last complete pass (CG-A4). For a wave `closed`: its `result`. For a run of a wave that begins: its name in the roadmap, `run`, and `commit`, where it starts; until 0.7, when runs go side by side, the lines that follow are of this run, down to its end | the tables of states |
 | `launch-started` | all that a line of measures needs and that is known before (section 4); files allowed, restore point | it moves |
 | `launch-ended` | how, figures (duration, tokens by model, `cost_usd` as FM-21 says), tools refused: for each one, `to` (`write`, `run`, `other`) and `what` | it no longer moves |
 | `changed` | what moved during a launch, whoever did it: the files, how many, the state of the files after it; `yours`, those that held work of the human, not committed, when a launch that may write began (CG-88); `undone`, if it had no right to change them (CG-14); `taken_out`, what nobody named and was put back (RN-51); `saved`, where the copies are (CG-8A); `off_limits`, the files of `limits.off_limits` that it changed, put back with a copy, and the work counts as failed (CG-14); one that git ignores has no copy: it stays as written; one removed, written by the code of the tests, or by a try that was undone without being compared, is not seen; `knowledge`, what was written there and put back (KN-20), with `knowledge_saved` for its copies; `ignored` and `ignored_count`, the files that git ignores written meanwhile: they have no copy and are not in the commit, so the reader and the page are told; `moved`, if a commit, a branch, or another repository inside the project was made, or if a file came out of what git ignores (CG-85). Written after each launch, before its result is read | the files; what the commit will hold |
-| `judged` | the launches judged, by whom, passed, numbers of findings, errors of form; `instead`: the right form, but handed back or a question | the loop |
+| `judged` | the launch judged, by the script: passed, errors of form; `instead`: the right form, but handed back or a question. What a reader says is its `accepted` line | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `exception` when it stands for another one; until 0.6, only a task (RN-55) | the chain, the tasks |
 | `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included, or the command of a check or of a fact), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; of a complete pass, its three slowest tests (CG-AH); the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
@@ -418,17 +418,17 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `origin-taken` | repository, from, to; `fits`, `repaired`, `undone` | the base |
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
-| `set-aside`, `taken-again` | the run, the reference, the commit; until WP-11, a `noted` line says it for a run given up | WV-51, WV-52 |
+| `set-aside`, `taken-again` | the run, the reference, the commit; until 0.7, a `noted` line (`put-back`) says it for a run given up | WV-51, WV-52 |
 | `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
 | `knowledge-changed` | the operations applied, with `link` for an item of which only the links were corrected (KN-04), dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `reference-moved`, `line-unreadable` (CG-04), `submodules` (CG-85), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
+| `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
 | FM-50 | S | The list of kinds is closed. A kind of line that this version does not know makes the journal unreadable for it: refused, as in CG-90 |
-| FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`, named with its hash. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
+| FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
 | FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. **Every line that ends an action that may change the files of the project, or that stops the work, holds their state,** as `created` and `resumed` do. The last one is where a cut goes back to (CG-90): a launch ends at `changed`, and not at `launch-ended`. What misses its line of end was cut: it is done again under a new number (section 4 of `spec-07-engine.md`). Its figures are not known, and the page says so |
 | FM-53 | S | A journal that is not, byte for byte, what the working process wrote stops the work: it is put back as it was, `start` says so, and nothing goes on (CG-02, EN-38). The same holds for a file put beside it, which is taken out |
 | FM-56 | S | The diagnosis has no line of its own: the `state` that launches it holds what stopped the work, and its direction is in its accepted result. CG-53 counts these |
@@ -437,13 +437,12 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24).
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `push.txt` what became of the push, `verified.txt` the only commit that may be pushed (WV-81); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `push.txt` what became of the push (WV-81); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 
 | Story | Expected |
 | --- | --- |
-| Each example of this page | read, written again, and equal |
 | The settings hold `profil: LOW`, `share: 1.10`, or `profile` twice | refused, with the key and what is allowed; nothing written |
 | Measures written by a newer version, with one key more | read; the key is still there after a merge |
 | A journal of form 2 with a version that knows 1 | refused, naming a version that reads it |
@@ -451,8 +450,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | An agent writes `confirmed: true` | refused, by name |
 | A name of test that holds quotes, accents, a line end | the same in the journal, on the page and in the command |
 | A journal edited by hand | the work stops, and says so |
-| `--json` on each command | one object, nothing else on the standard output; for `start`, one per line |
-| A review of the four steps of a wave | one line `judged` that names four launches |
+| **[later]** `--json` on each command | one object, nothing else on the standard output; for `start`, one per line |
 | The program is killed during a join | the folder is put back, the join done again; nothing is taken for a foreign change |
 
 ## 11. Chosen here
