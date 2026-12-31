@@ -11,6 +11,7 @@ export interface SetUp {
 interface Adapter {
   readonly NAME: string;
   readonly SET_UP: SetUp;
+  readonly INSTRUCTIONS: string;
   find(folder: string): Promise<Harness | null>;
   launch(order: LaunchOrder): Promise<Launched>;
 }
@@ -23,6 +24,9 @@ export const SET_UP: SetUp = {
   files: ADAPTERS.flatMap((one) => one.SET_UP.files),
   but: ADAPTERS.flatMap((one) => one.SET_UP.but),
 };
+
+/** The names of the instruction files for agents: that of each harness, then the one that many read. */
+export const INSTRUCTIONS: readonly string[] = [...ADAPTERS.map((one) => one.INSTRUCTIONS), "AGENTS.md"];
 
 /** Those installed on this machine. */
 export async function installed(folder: string): Promise<Harness[]> {

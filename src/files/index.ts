@@ -56,6 +56,13 @@ export function readInside(top: string, path: string, but: readonly string[]): s
     : undefined;
 }
 
+/** Where this path of a folder is once the links are followed, from that folder; nothing if it is not in it. */
+export function realIn(top: string, path: string): string | undefined {
+  const whole = join(top, path);
+  const real = existsSync(whole) ? relative(realpathSync(top), realpathSync(whole)) : "..";
+  return real.split(sep)[0] === ".." ? undefined : real;
+}
+
 /** Nothing if it does not exist, or if one of its parents is a file. */
 function lookAt(path: string) {
   if (!existsSync(dirname(path)) || !statSync(dirname(path)).isDirectory()) return undefined;

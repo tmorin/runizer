@@ -1,12 +1,13 @@
 // The commands of a suite of tests, whoever writes them: the human in the settings, or an agent (CG-A0, FM-12).
 import { z } from "zod";
 
+/** Blank or without a shape, a character is read as a space or as nothing: a shell, a terminal or an agent reads it otherwise. */
+export const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u;
 /** What is read is what is run: nothing hidden, and one line. */
 export const oneLine = z
   .string()
   .min(1)
-  // Blank or without a shape, a character is read as a space or as nothing: the shell reads it otherwise.
-  .refine((one) => !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]|(?! )\p{Z}/u.test(one), {
+  .refine((one) => !HIDDEN.test(one) && !/(?! )\p{Z}/u.test(one), {
     message: "one line, without any hidden character, nor any space but the usual one",
   });
 export const inRepository = oneLine.refine(

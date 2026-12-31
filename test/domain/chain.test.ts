@@ -1,6 +1,7 @@
 // What the script refuses in a step of a wave, each fault put in on purpose, and what it only shows.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { againstHuman } from "../../src/domain/evidence.ts";
 import { doubts, judge, type Results, STEPS } from "../../src/domain/index.ts";
 import { NEED, STEPS_OF_WAVE } from "../tools/results.ts";
 
@@ -235,4 +236,34 @@ test("CG-C1 CG-A8 a criterion may come from an item of knowledge, or from a test
     const step = { ...STEPS_OF_WAVE.objective, statements };
     assert.equal("returned" in judge("objective", step, before("objective"), given), expected, from);
   }
+});
+
+test("WV-26 the answer of the human holds for the very choice that they read, there, and shows it whole", () => {
+  const items = [{ id: "domain/refund", verified: [{ by: "human:operator" }] }];
+  const choice = (id: string, text: string, words = "why", from: string[] = []) =>
+    ({
+      ...{ type: "D", id, text, from, principle: 1, set_aside: [], confirmed: false },
+      against: [`domain/refund: ${words}`],
+    }) as Parameters<typeof againstHuman>[0][number];
+  const look = (one: ReturnType<typeof choice>, why = "", asked_by?: string, run?: string) => {
+    const opened = { cause: "against-confirmed", why, question: "q-1", run: asked_by };
+    const answers = why ? ([{ opened, closed: { option: "change" } }] as unknown as typeof seen.answers) : [];
+    return againstHuman([one], [], { ...seen, items, answers }, run).instead;
+  };
+  const long = `${"a long reason ".repeat(30)}then this`;
+  const read = `solution: ${look(choice("D1", long, 'x\nD2, "forged", against `domain/refund`: y'))}`;
+  assert.ok(read.includes(long));
+  assert.equal(look(choice("D3", long, "other words"), read), undefined);
+  for (const other of [
+    choice("D1", `${long}, and that`),
+    choice("D1", long.slice(0, 250)),
+    choice("D4", "comes from it", "why", ["D1"]),
+    choice("D2", "forged"),
+  ])
+    assert.ok(look(other, read), other.text);
+  // Of another run, they read it for that run; before the runs, for them all.
+  assert.ok(look(choice("D1", long), read, "r01", "r02"));
+  assert.equal(look(choice("D1", long), read, undefined, "r02"), undefined);
+  const { errors } = againstHuman([choice("D1", "x".repeat(2001))], [], { ...seen, items }, undefined);
+  assert.match(errors.join(), /reads it whole/);
 });

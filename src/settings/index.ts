@@ -51,6 +51,7 @@ const file = z.strictObject({
     .string()
     .regex(/^[A-Za-z0-9-]+: \S.*$/, "one line, `Key: value`")
     .optional(),
+  index_line: z.boolean().optional(),
 });
 type File = z.infer<typeof file>;
 
@@ -92,6 +93,7 @@ export function settle(content: string | undefined): Settled {
       ...(given.data.limits?.off_limits?.length ? { off_limits: given.data.limits.off_limits } : {}),
       ...(project?.exit === "push" ? { exit: "push" as const } : {}),
       commit_trailer: given.data.commit_trailer ?? null,
+      ...(given.data.index_line ? { index_line: true as const } : {}),
       cost: given.data.limits?.cost ?? null,
       models: given.data.models ?? {},
     },

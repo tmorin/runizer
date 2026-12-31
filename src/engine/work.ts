@@ -1,5 +1,5 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
-import { basename, join, normalize, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import {
   answerText,
   briefOf,
@@ -19,7 +19,6 @@ import {
   readingsText,
   reworkText,
   runText,
-  SET_UP,
   some,
   stepText,
   stuckText,
@@ -41,6 +40,7 @@ import {
   dropped,
   failedIn,
   filesAtStop,
+  GOES_AGAINST,
   halted,
   isAsking,
   isDelicate,
@@ -51,7 +51,6 @@ import {
   isReadAlone,
   isSearch,
   judge,
-  KNOWLEDGE,
   type Known,
   LEARNING,
   type Line,
@@ -128,6 +127,7 @@ import {
   doCompare,
   doOthers,
   goBack,
+  isClosed,
   keepOurs,
   keepSetUp,
   LONGEST_WORDS,
@@ -873,9 +873,6 @@ const AFTER_DESIGN: readonly Activity[] = [
   ...(["planning", "review-plan", "task", "read-task", "verification", "diagnosis"] as const),
 ];
 
-/** What no task may name (RN-30). */
-const CLOSED = [KNOWLEDGE, ".runizer", ...SET_UP.files];
-
 export async function doJudge(
   {
     top,
@@ -900,7 +897,7 @@ export async function doJudge(
     answers: answersIn(journal.read().lines),
     known: state.known,
     items: (await shelfOf(top)).shelf,
-    closed: (path) => CLOSED.some((one) => `${normalize(path)}/`.startsWith(`${one}/`)),
+    closed: isClosed,
   });
   // What is not listed is counted: it is asked twice only (AG-05).
   const found = "errors" in judged ? judged.errors.map((one) => cut(one, 500, "cut here")) : [];
@@ -910,7 +907,9 @@ export async function doJudge(
   // Room is left for the rest of its line (FM-51).
   const bytes = Buffer.byteLength(JSON.stringify(journal.raw(name)));
   if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);
-  const instead = "instead" in judged ? { instead: judged.instead.slice(0, LONGEST_WORDS) } : {};
+  const said = "instead" in judged ? judged.instead : undefined;
+  const whole = said?.startsWith(GOES_AGAINST);
+  const instead = said === undefined ? {} : { instead: whole ? said : said.slice(0, LONGEST_WORDS) };
   // Said already, if a stop came between the two lines: but what was passed, and does not pass any more, is said.
   if (!state.launch?.judged || errors.length > 0)
     journal.add({

@@ -30,10 +30,11 @@ function headerOf(text: string): Record<string, unknown> {
   }
 }
 
-/** The place and the text of a file of knowledge; nothing if a link or a folder is there, or on the way. */
+/** The place and the text of a file that Runizer may write; nothing if a link or a folder is there, or on the way. */
 export function placeOf(top: string, name: string) {
   const path = join(top, name);
-  const folders = [dirname(dirname(dirname(path))), dirname(dirname(path)), dirname(path)];
+  const steps = name.split("/").slice(0, -1);
+  const folders = steps.map((_, at) => join(top, ...steps.slice(0, at + 1)));
   if (folders.some(isNoFolder) || isLink(path) || isFolder(path)) return null;
   return { path, old: readInside(top, name, []) };
 }

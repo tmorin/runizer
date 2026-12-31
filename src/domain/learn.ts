@@ -5,7 +5,17 @@ import { z } from "zod";
 import { type Command, commandsOfFacts, judgedHarmless, seenByCommand } from "./commands.ts";
 import { AUTHOR, anyHarmless, type Form, isAgainst, REVIEW } from "./form.ts";
 import { fromJsonOrNothing } from "./json.ts";
-import { FAMILIES, ITEM_ID, ITEM_TYPES, isConfirmed, KNOWLEDGE, type Shelved } from "./knowledge.ts";
+import {
+  DOCUMENT,
+  FAMILIES,
+  ITEM_ID,
+  ITEM_TYPES,
+  isConfirmed,
+  isDecision,
+  KNOWLEDGE,
+  pathOfItem,
+  type Shelved,
+} from "./knowledge.ts";
 import { type LineContent, type LineOf, TEST_ITEM } from "./line.ts";
 import { afterLaunch, launch, write } from "./loop.ts";
 import { paysTwo } from "./question.ts";
@@ -13,11 +23,12 @@ import type { Action } from "./run/decide.ts";
 import type { Returned } from "./run/judge.ts";
 import type { Run } from "./run/state.ts";
 import { path as inProject, type Statements, source, text, texts } from "./statements.ts";
+import { HIDDEN } from "./suite.ts";
 import type { Results } from "./wave/judge.ts";
 import type { Wave } from "./wave/state.ts";
 
-/** Lines of the text of an item, of all the rules together, and entries of the index (KN-13). */
-export const MOST = { lines: 60, rules: 100, entries: 150, operations: 20 };
+/** Lines of the text of an item, of all the rules together, and entries of the index (KN-13); lines of a passage of a document. */
+export const MOST = { lines: 60, rules: 100, entries: 150, operations: 20, passage: 10 };
 /** A line of a header. */
 const line = text.max(200).regex(/^[^\n\r]*$/, "one line");
 const body = text.max(8000);
@@ -42,6 +53,10 @@ const operation = z.discriminatedUnion("do", [
     ...{ text: body, why: line },
   }),
   z.strictObject({ ...on, do: z.literal("move"), to: line, why: line }),
+  z.strictObject({
+    ...{ id: op, do: z.literal("correct-document"), document: inProject },
+    ...{ passage: body, text: body, sources, why: line },
+  }),
 ]);
 export type Operation = z.infer<typeof operation>;
 
@@ -108,6 +123,10 @@ export interface World {
   readonly named: readonly string[];
   /** Why the file of this item may not be written: it is the human's, or not a file of ours. */
   readonly held: (id: string) => string | undefined;
+  /** The text of a document of the project that may be corrected, as it is: nothing of another file (KN-34). */
+  readonly documentOf: (path: string) => string | undefined;
+  /** A file that instructs agents, by its name or because one of these imports it or leads to it. */
+  readonly instructs: (path: string) => boolean;
   /** The items, with or without a valid header, whose links lead to this one (KN-04). */
   readonly linked: (id: string) => readonly string[];
   /** Files of knowledge that a check reads. */
@@ -138,8 +157,10 @@ export const slugOf = (title: string): string =>
     .slice(0, 60)
     .join("")
     .replace(/^-+|-+$/g, "");
+/** Its item, or its document. */
 export const itemOf = (one: Operation): string => {
   if (one.do === "add") return `${one.family}/${slugOf(one.title)}`;
+  if (one.do === "correct-document") return one.document;
   return one.do === "merge" ? one.into : one.item;
 };
 /** All the items that it names: those that it changes, takes away or makes. */
@@ -154,7 +175,6 @@ export const gone = (one: Operation): string[] => {
 };
 
 const flat = (words: string) => words.replace(/\s+/g, " ").trim();
-const DOCUMENT = /\.(md|mdx|txt|rst|adoc)$/i;
 const fileOf = (resource: string) => /^(?:repo|document):(.+)$/.exec(resource)?.[1];
 /** Written in one way only; nothing if it is out of the project. */
 const inside = (one: string) => inProject.safeParse(one).data;
@@ -167,8 +187,8 @@ function toldBy(resource: string, world: World): { who: string; said: string } |
   return { who: "the human did not say", said: said ?? "" };
 }
 
-/** What is wrong in the evidence of one operation, for its type and the family of its item (KN-12; spec-04, section 3). */
-function evidence(type: Type, family: string, all: z.infer<typeof sources>, world: World): string | null {
+/** What is wrong in the evidence of one operation, whatever it proves (KN-12). */
+function unseen(all: z.infer<typeof sources>, world: World): string | null {
   for (const { resource, quote = "", exit, output = quote } of all) {
     const words = flat(quote);
     const file = fileOf(resource);
@@ -195,7 +215,14 @@ function evidence(type: Type, family: string, all: z.infer<typeof sources>, worl
     } else
       return `${resource}: resource: human, human:<question>, choice, item:, repo:, document: or command:`;
   }
-  if (all.some(({ resource }) => proves(type, family, resource, world))) return null;
+  return null;
+}
+
+/** The same, for the type and the family of its item (spec-04, section 3). */
+function evidence(type: Type, family: string, all: z.infer<typeof sources>, world: World): string | null {
+  const wrong = unseen(all, world);
+  if (wrong || all.some(({ resource }) => proves(type, family, resource, world))) return wrong;
+  if (type === "Reference") return "a reference is proved by its document, a passage quoted";
   if (type === "Decision")
     return "a decision is proved by the words of the human, or `choice` and its reason";
   if (type === "Rule")
@@ -210,6 +237,7 @@ function evidence(type: Type, family: string, all: z.infer<typeof sources>, worl
 
 /** Whether a source of this name is evidence of the kind that the type and the family ask (spec-04, section 3). */
 function proves(type: Type, family: string, resource: string, world: World): boolean {
+  if (type === "Reference") return DOCUMENT.test(fileOf(resource) ?? "");
   if (type === "Decision") return /^(human|choice)(:|$)/.test(resource);
   if (type === "Rule") {
     if (family !== "domain") return !resource.startsWith("choice");
@@ -231,15 +259,78 @@ const familyOf = (id: string) => id.split("/")[0] ?? "";
 const linesOfText = (words: string) => words.split("\n").length;
 const TEST_KEPT = "the item of the test command is written by the script alone (KN-27)";
 
+/** What the human approves, and what the agents receive, is what is seen: a terminal hides these, or obeys them. */
+function hidden(one: unknown): boolean {
+  if (typeof one === "string") return HIDDEN.test(one.replace(/[\n\t]/g, ""));
+  return typeof one === "object" && one !== null && Object.values(one).some(hidden);
+}
+
 function refusal(one: Operation, world: World): string | null {
-  if (itemsOf(one).some((id) => `${KNOWLEDGE}/${id}.md` === TEST_ITEM)) return TEST_KEPT;
-  const read = itemsOf(one).find((id) => world.read.includes(`${KNOWLEDGE}/${id}.md`));
-  if (read) return "a check of this run reads this item";
+  if (hidden(one)) return "its words hold a hidden character: write them without it";
+  if (itemsOf(one).some((id) => pathOfItem(id) === TEST_ITEM)) return TEST_KEPT;
+  const read = itemsOf(one).find((id) => world.read.includes(pathOfItem(id)));
+  if (read) return `a check of this run reads ${DOCUMENT.test(read) ? "this document" : "this item"}`;
+  if (one.do === "correct-document") return refusedDocument(one, world);
   if (world.proposes && typesOf(one, world).some((type) => type === "Rule" || type === "Decision"))
     return "in a run of a wave, a rule or a decision is only proposed, in `rules` or `decisions` (RN-65)";
   if (one.do === "add") return refusedAdd(one, world) ?? written(one, world);
   if (one.do === "shorten" || one.do === "merge" || one.do === "move") return refusedOrder(one, world);
   return refusedChange(one, world) ?? written(one, world);
+}
+
+type Correction = Extract<Operation, { do: "correct-document" }>;
+/** The document once corrected; nothing if the passage is not there, word for word and once only. */
+export function corrected(held: string, { passage, text }: Pick<Correction, "passage" | "text">) {
+  // Its ends of line stay as they are.
+  const as = (words: string) => (held.includes("\r\n") ? words.replace(/\r?\n/g, "\r\n") : words);
+  const parts = held.split(as(passage));
+  return parts.length === 2 ? parts.join(as(text)) : undefined;
+}
+
+/** Whether it is a fact, proven false, is for the reader (KN-34); what the script sees is here. */
+function refusedDocument(one: Correction, world: World): string | null {
+  const { document, passage, text, sources } = one;
+  if (isDecision(document)) return "an ADR is read, never written: report what is false there";
+  const held = world.documentOf(document);
+  if (held === undefined) return `${document} is no document that may be corrected: report it`;
+  const why = world.held(document);
+  if (why) return why;
+  if ([passage, text].some((words) => linesOfText(words) > MOST.passage))
+    return `more than ${MOST.passage} lines: correct the fact alone, and report the rest`;
+  const now = corrected(held, one);
+  if (now === undefined) return `the passage is not in ${document}, word for word and once only`;
+  if (!sources.some(({ resource }) => resource !== "choice" && inside(fileOf(resource) ?? "") !== document))
+    return "neither the document itself nor a choice of this work proves that it is false";
+  return (
+    unseen(sources, world) ?? (world.instructs(document) ? refusedInstruction(held, now, one, world) : null)
+  );
+}
+
+/** Words that a shell reads as they are: no comment, no second command, nothing between quotes that is a sentence. */
+const PLAIN = /^[\w./:=@,+*-]+( [\w./:=@,+*-]+)*$/;
+/**
+ * In a file that instructs agents, an instruction is an intention (KN-34): no word of the author enters there, and none goes.
+ * Only the test command of this work, which passed, takes the place of a command between backquotes that was run again and
+ * failed. The rest, a path or a block of code too, is for the human.
+ */
+function refusedInstruction(held: string, now: string, { sources }: Correction, world: World): string | null {
+  // One part out of two is between backquotes.
+  const [old, made] = [held, now].map((text) => text.split(/`([^`\n]+)`/)) as [string[], string[]];
+  const changed = made.flatMap((part, at) => (part === old[at] ? [] : [at]));
+  if (old.length !== made.length || changed.some((at) => at % 2 === 0))
+    return "in an instruction file for agents, or one that it imports, only a command between backquotes takes the place of another: report the rest (KN-34)";
+  for (const at of changed) {
+    const [before = "", after = ""] = [old[at], made[at]];
+    if (!PLAIN.test(after) || world.tested.get(after)?.exit !== 0)
+      return `\`${after}\` is not the test command of this work, in plain words, that passed: report it (KN-34)`;
+    const fails = sources.some(
+      (one) =>
+        one.resource === `command:${before}` && one.harmless && one.exit !== 0 && (one.in ?? ".") === ".",
+    );
+    if (!fails || world.tested.has(before))
+      return `no source shows that \`${before}\` fails, harmless and run at the top of the project: report it (KN-34)`;
+  }
+  return null;
 }
 
 /** Of what it writes, and of the items that it names. */
@@ -262,7 +353,6 @@ const TOO_LONG = `more than ${MOST.lines} lines: shorten it (KN-13)`;
 
 function refusedAdd(one: Extract<Operation, { do: "add" }>, world: World): string | null {
   const id = itemOf(one);
-  if (one.type === "Reference") return "a reference is not written yet";
   if (!ITEM_ID.test(id)) return "its title gives no name";
   if (world.shelf.some((item) => item.id === id) || world.headless.has(id)) return `${id} is there already`;
   return world.shelf.some((item) => flat(item.title) === flat(one.title))
@@ -278,7 +368,6 @@ function refusedChange(one: Extract<Operation, { do: "correct" | "check" | "remo
   if (!world.allowed.has(id)) return `${id} was not given to this run, nor named by its design`;
   if (headless && !(one.do === "check" && one.type && one.title && one.description))
     return `${id} has no valid header: a check completes it, with type, title and description`;
-  if (headless && one.do === "check" && one.type === "Reference") return "a reference is not written yet";
   if (headless?.type && one.do === "check" && one.type !== headless.type)
     return `its file says that it is a ${headless.type}: a check does not change it`;
   if (there && one.do === "check")
@@ -318,11 +407,10 @@ function refusedOrder(
 /** An item that links to what goes away is written too, to correct the link (KN-04): it must be one that may be. */
 function refusedLinks(one: Operation, world: World): string | null {
   for (const id of gone(one).flatMap(world.linked)) {
-    if (`${KNOWLEDGE}/${id}.md` === TEST_ITEM) return TEST_KEPT;
+    if (pathOfItem(id) === TEST_ITEM) return TEST_KEPT;
     if (world.headless.has(id))
       return "an item without a valid header links to it, and its text is not changed (KN-04, KN-53)";
-    if (world.read.includes(`${KNOWLEDGE}/${id}.md`))
-      return "a check of this run reads an item that links to it";
+    if (world.read.includes(pathOfItem(id))) return "a check of this run reads an item that links to it";
     if (world.shelf.some((item) => item.id === id && item.edited))
       return `${id} links to it, and was changed outside Runizer: check it first (KN-53)`;
     const held = world.held(id);
@@ -375,7 +463,7 @@ function refusedMerge(
 function moreOfRules(one: Operation, { shelf, headless }: World): number {
   if (one.do === "check") return one.type === "Rule" ? linesOfText(headless.get(one.item)?.text ?? "") : 0;
   if (one.do === "add") return one.type === "Rule" ? linesOfText(one.text) : 0;
-  if (!("text" in one)) return 0;
+  if (!("text" in one) || one.do === "correct-document") return 0;
   const named = one.do === "merge" ? one.items : [one.item];
   const before = linesOfRules(shelf.filter(({ id }) => named.includes(id)));
   return before > 0 ? linesOfText(one.text) - before : 0;
@@ -558,9 +646,14 @@ export function learning(work: Run | Wave, results: Results, by: Learner): Actio
   if (command && !work.learnt) return seenByCommand(work, command, harmless, answers);
   if (!work.learnt) return { do: "learn", undo: false };
   if (work.learnt.applied.length === 0) return by.over();
-  // The checks that read a file of knowledge are run again (RN-64).
+  // The checks that read a file of knowledge are run again (RN-64); those that read a document corrected too: a command
+  // proves only what it was seen to pass on these files (CG-C2, CG-8B).
+  const changed = [
+    KNOWLEDGE,
+    ...work.learnt.applied.map(({ item }) => item).filter((one) => DOCUMENT.test(one)),
+  ];
   const again = by.checks
-    .filter((one) => one.command.includes(KNOWLEDGE))
+    .filter((one) => changed.some((path) => one.command.includes(path)))
     .map((one) => ({ ...one, id: `${one.id} again` }));
   const next = again.find((one) => !work.checks[one.id]);
   if (next) return seenByCommand(work, next, new Set(again.map((one) => one.id)), answers);

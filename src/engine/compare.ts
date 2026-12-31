@@ -1,8 +1,9 @@
 // What moved in the files during a launch or a pass of the tests: seen, put back or left, and said (CG-14, CG-8A).
-import { basename, join, relative, resolve } from "node:path";
+import { basename, join, normalize, relative, resolve } from "node:path";
 import { SET_UP } from "../agents/index.ts";
 import {
   type Action,
+  AGAINST,
   type Ask,
   beforeCode,
   endedWell,
@@ -71,6 +72,10 @@ export interface Begun {
 /** The journals and pages of the works before are among them; those of this one change all the time. */
 export const setUpOf = (top: string, { kept }: Journal): Begun["set_up"] =>
   imprint(top, [".runizer", TEST_ITEM, ...SET_UP.files], [LOCAL, relative(top, kept), ...SET_UP.but]);
+
+/** What no task may name (RN-30), nor any operation correct: knowledge, and what sets up Runizer or a harness. */
+export const isClosed = (path: string): boolean =>
+  [KNOWLEDGE, ".runizer", ...SET_UP.files].some((one) => `${normalize(path)}/`.startsWith(`${one}/`));
 
 export const setUpNames = ({ top, journal, set_up }: Begun): string[] => [
   ...set_up.keys(),
@@ -175,7 +180,8 @@ export async function tell({ top, journal }: Begun, how?: "ended" | "defect"): P
 /** The human is asked; what they do meanwhile in the folder is compared with its state now (CG-89). */
 export async function ask(begun: Begun, line: Ask): Promise<void> {
   keepOurs(begun);
-  const why = line.why.slice(0, LONGEST_WORDS);
+  // Their answer holds for what they read, so it is whole (WV-26).
+  const why = line.cause === AGAINST ? line.why : line.why.slice(0, LONGEST_WORDS);
   begun.journal.add({ ...line, why, files: await takePoint(begun.top) });
   await tell(begun);
 }
@@ -254,7 +260,7 @@ type Compare = Extract<Action, { do: "compare" }>;
  * Whether no agent may change this path (`limits.off_limits`): what is listed, with all that is under it, and the folders
  * above, by their names, as a link or a file may have taken their place.
  */
-function barredBy({ created }: State): (path: string) => boolean {
+export function barredBy({ created }: State): (path: string) => boolean {
   const listed = (created.settings.off_limits ?? []).map((one) => one.replace(/\/+$/, ""));
   return (path) =>
     listed.some((one) => path === one || path.startsWith(`${one}/`) || one.startsWith(`${path}/`));

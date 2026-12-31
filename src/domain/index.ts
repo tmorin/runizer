@@ -22,10 +22,14 @@ export {
   ITEM_TYPES,
   type Item,
   indexOf,
+  isDecision,
+  isDocument,
   itemHeaderForm,
   KNOWLEDGE,
   lineOfIndex,
+  linesOfDocuments,
   nameOfItem,
+  pathOfItem,
   type Shelved,
   selected,
   shelve,
@@ -33,6 +37,7 @@ export {
   wordsInDoubt,
 } from "./knowledge.ts";
 export {
+  corrected,
   DROPPED,
   dropped,
   gone,
@@ -78,7 +83,7 @@ export {
   WAVES,
   type WaveActivity,
 } from "./line.ts";
-export { CLOSED, type Common, halted, isOver, type Pause, suitesIn } from "./loop.ts";
+export { AGAINST, CLOSED, type Common, GOES_AGAINST, halted, isOver, type Pause, suitesIn } from "./loop.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export {
   type Ask,

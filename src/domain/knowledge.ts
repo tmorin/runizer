@@ -17,6 +17,20 @@ const MOST_LINES = 200;
 /** Days after which evidence that is neither a file nor an item is doubted (spec-04, section 2). */
 export const AGE_DAYS = 180;
 
+/** A text to be read, by the end of its name. */
+export const DOCUMENT = /\.(md|mdx|txt|rst|adoc)$/i;
+/** The file of an item, or a document of the project, named by its path: the name of an item holds no dot (KN-01). */
+export const pathOfItem = (item: string): string => (DOCUMENT.test(item) ? item : `${KNOWLEDGE}/${item}.md`);
+/** The README, the guide of contribution, `docs/` and the ADR (KN-50). A `.txt` elsewhere may be read by a program. */
+export const isDocument = (path: string): boolean =>
+  /(^|\/)(README|CONTRIBUTING)[^/]*\.(md|mdx|txt|rst|adoc)$|^docs?\/.*\.(md|mdx|rst|adoc)$/i.test(path) ||
+  (SAYS_DECISION.test(path) && /\.(md|mdx|rst|adoc)$/i.test(path));
+/** `adr`, `madr` or `decision` in a name of the path, whatever is around. */
+const SAYS_DECISION = /(^|[^a-z])m?adrs?([^a-z]|$)|decision/i;
+/** One of the ADR: read, never written (S-66). In doubt it is one, as a numbered document is. */
+export const isDecision = (path: string): boolean =>
+  SAYS_DECISION.test(path) || /(^|\/)\d{3,}[-_ .][^/]*$/.test(path);
+
 const word = z.string().regex(/\S/);
 /** What a human must write for an item to be given: the rest may be left out. Unknown fields stay (KN-03). */
 export const itemHeaderForm = z.looseObject({
@@ -159,6 +173,34 @@ const inLine = (text: string, most: number) =>
 /** In the form of OKF, which gives its version here (spec-06, section 5). */
 export const indexOf = (shelf: readonly Shelved[]): string =>
   `---\nokf_version: "0.3"\n---\n# Knowledge\n\n${shelf.map((one) => `${lineOfIndex(one, `${one.id}.md`)}\n`).join("")}`;
+
+/** Lines of the list of the documents (KN-50). */
+const MOST_DOCUMENTS = 50;
+/** One line for each document that no `Reference` names, or for each of their folders if they are too many (KN-50). */
+export function linesOfDocuments(
+  paths: readonly string[],
+  shelf: readonly Shelved[],
+  titleOf: (path: string) => string,
+): string[] {
+  const references = shelf.filter((one) => one.type === "Reference");
+  const indexed = references.flatMap((one) => one.sources.map(({ resource }) => fileOf(resource)));
+  const left = paths.filter((path) => !indexed.includes(path));
+  if (left.length <= MOST_DOCUMENTS)
+    return left.map((path) =>
+      [path, titleOf(path)]
+        .map((one) => inLine(one, 200))
+        .filter(Boolean)
+        .join(": "),
+    );
+  const folders = new Map<string, number>();
+  for (const path of left) {
+    const folder = path.slice(0, path.lastIndexOf("/") + 1) || "./";
+    folders.set(folder, (folders.get(folder) ?? 0) + 1);
+  }
+  const lines = [...folders].map(([folder, count]) => `${inLine(folder, 200)}: ${count} documents`);
+  const more = lines.length - MOST_DOCUMENTS;
+  return more > 0 ? [...lines.slice(0, MOST_DOCUMENTS - 1), `and ${more + 1} more folders`] : lines;
+}
 
 const [D, A, O] = FAMILIES;
 /** The table of KN-40, by the step of a wave or the phase of a run. */

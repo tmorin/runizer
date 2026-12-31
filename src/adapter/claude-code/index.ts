@@ -14,6 +14,8 @@ export const NAME = "claude-code";
 const COMMAND = "claude";
 /** Names that last: each stands for the latest model of its size. */
 const MODELS = { small: "haiku", medium: "sonnet", large: "opus" };
+/** Where a project tells it what to do. */
+export const INSTRUCTIONS = "CLAUDE.md";
 /** What steers the next launch: read at the top of the project, where each one is made (CG-24). */
 export const SET_UP = { files: [".claude", ".mcp.json"], but: [".claude/worktrees"] };
 /** The one that says "from inside me", and what goes with it (HA-14). No other is touched: the login may be there. */

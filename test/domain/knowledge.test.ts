@@ -1,7 +1,15 @@
 // Who receives which item, and what the script computes of them (spec-04), all in memory.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Activity, type Item, selected, shelve } from "../../src/domain/index.ts";
+import {
+  type Activity,
+  type Item,
+  isDecision,
+  isDocument,
+  linesOfDocuments,
+  selected,
+  shelve,
+} from "../../src/domain/index.ts";
 
 const item = (id: string, over: Partial<Item> = {}): Item => ({
   ...{ id, type: "Fact", title: id, description: "when", text: "one line", sources: [], verified: [] },
@@ -17,6 +25,42 @@ const file = (quote?: string, hash?: string) => [
   { resource: "repo:a.md", "x-runizer-quote": quote, "x-runizer-hash": hash },
 ];
 const OLD = "2026-01-01T00:00:00.000Z";
+
+test("KN-50 the documents that no reference names are listed with their titles, by folder beyond 50 lines", () => {
+  const all = ["README.md", "docs/a.md", "docs/adr/0001-x.md", "requirements.txt", "src/a.md"];
+  const documents = all.filter(isDocument);
+  assert.deepEqual(documents, all.slice(0, 3));
+  const reference = item("domain/r", { type: "Reference", sources: [{ resource: "document:docs/a.md" }] });
+  const lines = linesOfDocuments(documents, shelve([reference], proofs), (path) => `[x](y)\u202e of ${path}`);
+  assert.deepEqual(lines, [
+    "README.md: (x)(y) of README.md",
+    "docs/adr/0001-x.md: (x)(y) of docs/adr/0001-x.md",
+  ]);
+  const many = (folder: (at: number) => string) =>
+    linesOfDocuments(
+      Array.from({ length: 60 }, (_, at) => `docs/${folder(at)}a${at}.md`),
+      [],
+      () => "",
+    );
+  assert.deepEqual(
+    many((at) => (at < 9 ? "api/" : "")),
+    ["docs/api/: 9 documents", "docs/: 51 documents"],
+  );
+  const folders = many((at) => `${at}/`);
+  assert.deepEqual([folders.length, folders.at(-1)], [50, "and 11 more folders"]);
+});
+
+test("S-66 an ADR is known by the usual names of its file or of its folder", () => {
+  const names = [
+    "docs/adr/x.md",
+    "docs/architectural-decisions/x.md",
+    "docs/decision_log.md",
+    "doc/ADR-use-x.md",
+  ];
+  for (const path of [...names, "docs/arch/0001-use-x.md", "docs/0002_adr.md"])
+    assert.ok(isDecision(path), path);
+  for (const path of ["docs/quadrant.md", "docs/2-start.md", "README.md"]) assert.ok(!isDecision(path), path);
+});
 
 test("KN-40 each step and phase receives its families, a validator those of what it judges", () => {
   const shelf = shelve(

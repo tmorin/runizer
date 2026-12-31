@@ -35,12 +35,15 @@ export const cited = ({ items, known }: Seen): Named[] =>
 
 /**
  * The items that a choice goes against, or that a design makes false. Confirmed by the human, one is asked (WV-26,
- * KN-33). In this work, "keep" holds for the item; "change" for the choice that they read, and what comes from it.
+ * KN-33). In this work, "keep" holds for the item; "change" for the very choice that they read, in this run or before the
+ * runs: neither another one, nor what comes from it.
  */
 export function againstHuman(
   choices: Statements["D"],
   items_false: readonly string[],
   { items, answers }: Seen,
+  /** The run of a wave that says it. */
+  run: string | undefined,
 ): { readonly errors: readonly string[]; readonly instead?: string } {
   const errors = new Set<string>();
   const asked = new Map<string, string[]>();
@@ -55,20 +58,23 @@ export function againstHuman(
       .filter(({ opened }) => opened.cause === AGAINST)
       .map(({ opened, closed }) => ({ opened, closed, lines: opened.why.split("\n") }))
       .filter(({ lines }) => lines[0]?.includes(name));
-    const isRead = (line: string) =>
-      !one ||
-      (line.includes(name) &&
-        (line.includes(textOfChoice(one)) || one.from.some((id) => line.startsWith(`${id}, `))));
-    if (said.some(({ closed, lines }) => closed?.option === "change" && lines.some(isRead))) return;
+    // Its name may be another one: the choice is what it says.
+    const isRead = (line: string) => !one || line.replace(/^D\d+, /, "").startsWith(asRead(one, name));
+    const isHere = ({ opened }: Question) => opened.run === undefined || opened.run === run;
+    if (said.some((all) => all.closed?.option === "change" && isHere(all) && all.lines.some(isRead))) return;
     const keeps = said.find(({ closed }) => closed?.option === "keep");
     if (keeps)
       errors.add(
         `${item.id}: the human keeps it (${keeps.opened.question}): choose what does not go against it`,
       );
+    else if (one && one.text.length > LONGEST_READ)
+      errors.add(
+        `${one.id}: the human reads it whole, as it goes against ${item.id}: ${LONGEST_READ} characters at most`,
+      );
     else
       asked.set(item.id, [
         ...(asked.get(item.id) ?? []),
-        ...(one ? [`${one.id}${textOfChoice(one)}${name}: ${words}`] : []),
+        ...(one ? [`${one.id}, ${asRead(one, name)}${flat(words)}`] : []),
       ]);
   };
   for (const one of choices)
@@ -85,8 +91,10 @@ export function againstHuman(
     instead: [`${GOES_AGAINST}${names}`, ...[...asked.values()].flat()].join("\n"),
   };
 }
-/** As the question says it, and as it is found there again: short, as the line that holds it is cut. */
-const textOfChoice = ({ text }: Statement<"D">): string => `, ${flat(text).slice(0, 200)}, against `;
+/** As the question says it, and as it is found there again: whole, between quotes that it cannot close. */
+const asRead = ({ text }: Statement<"D">, item: string): string =>
+  `${JSON.stringify(flat(text))}, against ${item}: `;
+const LONGEST_READ = 2000;
 
 /** What is wrong in the sources of the demands and of the facts. */
 export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: Seen): string[] => [

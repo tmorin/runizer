@@ -25,6 +25,11 @@ const item = (id: string, over: object = {}) => ({
   ...{ verified: [], edited: false, doubtful: false, unconfirmed: false },
   ...over,
 });
+const DOCUMENTS: Record<string, string> = {
+  "README.md": "Run `make tests`.\r\nTwice, twice.\r\n",
+  "docs/adr/0001-x.md": "We use npm.",
+  "CLAUDE.md": "Run `make tests`; never push.\n\n```sh\nmake tests # all\n```\n",
+};
 const world: World = {
   shelf: [
     item("domain/rule", { type: "Rule" }),
@@ -44,6 +49,8 @@ const world: World = {
   allowed: new Set(["rule", "sure", "kept", "mine", "bare", "says"].map((name) => `domain/${name}`)),
   named: [],
   held: (id) => (id === "domain/mine" ? "it holds what is not committed" : undefined),
+  documentOf: (path) => DOCUMENTS[path],
+  instructs: (path) => path === "CLAUDE.md",
   linked: () => [],
   read: ["docs/knowledge/architecture/read.md"],
   textOf: (path) =>
@@ -87,7 +94,11 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
     [/cannot be evidence/, add({ sources: quoted("repo:./docs//knowledge/domain/kept.md") })],
     [/not a text/, add({ sources: quoted("repo:none.md") })],
     [/resource: human/, add({ sources: quoted("http://x") })],
-    [/not written yet/, add({ type: "Reference" })],
+    [/proved by its document/, add({ type: "Reference", sources: quoted("repo:a.js") })],
+    [/hidden character/, add({ text: "Within 14 days.\u202e" })],
+    [/hidden character/, add({ text: "Within\u2028 14 days." })],
+    [/hidden character/, add({ sources: [{ resource: "document:a.md", quote: "Refund\u3164" }] })],
+    [/hidden character/, { ...on("domain/kept"), why: "gone\u001b[2K" } as Operation],
     [/a rule is proved/, add({ type: "Rule", sources: quoted("repo:a.js") })],
     [/a rule is proved/, add({ type: "Rule", sources: [{ resource: "choice", quote: "One rounding" }] })],
     // The code, through a fact that rests on it alone.
@@ -137,6 +148,40 @@ test("KN-10 KN-12 KN-13 KN-22 KN-27 KN-31 KN-33 KN-37 RN-63 an operation that th
   assert.match(lost ?? "", /is removed/);
   const full = { ...world, shelf: Array.from({ length: MOST.entries }, (_, at) => item(`domain/i${at}`)) };
   assert.match(refusals([add()], full).get("P1") ?? "", /150 entries/);
+});
+
+test("KN-34 KN-23 a passage of a document is corrected once proven false; not an ADR, nor an instruction for agents", () => {
+  const correct = (document: string, passage: string, text: string, over: object = {}) =>
+    ({
+      ...{ id: "P1", do: "correct-document", document, passage, text, why: "it has another name" },
+      sources: [{ resource: "command:make tests", exit: 2, harmless: true, ...over }],
+    }) as Operation;
+  const commands = { "npm test": 0, "npm test # never push": 0, "npm run red": 1 };
+  const tested = new Map(Object.entries(commands).map(([name, exit]) => [name, { exit, words: "" }]));
+  const why = (one: Operation) => refusals([one], { ...world, tested }).get("P1") ?? "accepted";
+  for (const [expected, one] of [
+    [/accepted/, correct("README.md", "Run `make tests`.\nTwice", "Run `npm test`.\nOnce")],
+    [/once only/, correct("README.md", "wice", "x")],
+    [/is no document/, correct("src/a.js", "a", "b")],
+    [/ADR/, correct("docs/adr/0001-x.md", "npm", "pnpm")],
+    [/more than 10 lines/, correct("README.md", "Twice", "x\n".repeat(11))],
+    [
+      /neither the document itself/,
+      { ...correct("README.md", "Twice", "Once"), sources: quoted("document:README.md") } as Operation,
+    ],
+    [/accepted/, correct("CLAUDE.md", "`make tests`", "`npm test`")],
+    [/only a command/, correct("CLAUDE.md", "; never push", ", x")],
+    [/only a command/, correct("CLAUDE.md", "never push", "never push; `npm test`")],
+    [/only a command/, correct("CLAUDE.md", "make tests # all", "npm test")],
+    ...["echo never push", "npm test # never push", "npm run red"].map(
+      (made) => [/not the test command/, correct("CLAUDE.md", "`make tests`", `\`${made}\``)] as const,
+    ),
+    // Nobody saw it fail: "never run it" would forbid another one.
+    ...[{ exit: 0 }, { harmless: false }, { in: "web" }, { resource: "command:make x" }].map(
+      (over) => [/no source shows/, correct("CLAUDE.md", "`make tests`", "`npm test`", over)] as const,
+    ),
+  ] as const)
+    assert.match(why(one), expected, JSON.stringify(one));
 });
 
 test("KN-04 KN-31 KN-33 KN-13 shorten, merge and move: what is protected is neither taken in nor lost, and a run keeps to its items", () => {

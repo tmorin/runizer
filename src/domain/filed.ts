@@ -39,7 +39,7 @@ const loose = (from: string, results: Results): Filed[] =>
     const text =
       one.do === "add" || one.do === "correct"
         ? `${proposal(one)}\n${LOOSE} \`runizer start\` with this file asks for your yes, and writes the text above as it is then.`
-        : `${LOOSE} Only the human may, by hand, in \`${KNOWLEDGE}/\`.\n\n${JSON.stringify(one)}`;
+        : `${LOOSE} Only the human may, by hand, in \`${one.do === "correct-document" ? one.document : `${KNOWLEDGE}/`}\`.\n\n${JSON.stringify(one)}`;
     return filed(from, "rule-proposed", title, text);
   });
 

@@ -15,6 +15,7 @@ import {
   type Ask,
   answersIn,
   CLOSED,
+  corrected,
   decided,
   endedIn,
   gone,
@@ -31,6 +32,7 @@ import {
   linesOf,
   MOST,
   type Operation,
+  pathOfItem,
   proposedIn,
   type Results,
   type Run,
@@ -70,11 +72,10 @@ import {
   uncommitted,
 } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
-import { movedSince } from "./compare.ts";
-import { shelfOf, timesGiven } from "./knowledge.ts";
+import { barredBy, movedSince } from "./compare.ts";
+import { correctable, shelfOf, timesGiven } from "./knowledge.ts";
 
 type Changed = LineOf<"knowledge-changed">;
-const pathOf = (item: string) => `${KNOWLEDGE}/${item}.md`;
 
 /**
  * The items whose text was given to a launch of this run, and those that its design named (KN-31). The closing of a
@@ -101,7 +102,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
   const bare = await headlessOf(top);
   const headless = new Map(bare.map((one) => [one.id, one]));
   const files = [...shelf.map((one) => one.id), ...headless.keys()].map(
-    (id) => [id, placeOf(top, pathOf(id))?.old ?? ""] as const,
+    (id) => [id, placeOf(top, pathOfItem(id))?.old ?? ""] as const,
   );
   const { named, given } = await touchable({ top, journal }, run, results);
   const theirs = new Set(await uncommitted(top));
@@ -119,7 +120,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
     named,
     allowed: new Set([...given, ...headless.keys(), ...(proposed ? itemsOf(proposed) : [])]),
     held: (id) => {
-      const path = pathOf(id);
+      const path = pathOfItem(id);
       const place = placeOf(top, path);
       if (!place) return `${path} is a link, or a folder, or behind one`;
       // The human's, not committed: it is never written over, nor removed.
@@ -127,6 +128,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
         ? `${path} holds what is not committed`
         : undefined;
     },
+    ...correctable(top, [...followed], barredBy(run)),
     linked: (id) =>
       files.filter(([from, file]) => from !== id && linksTo(file, from, id)).map(([from]) => from),
     read: checks.flatMap(({ see }) => ("read" in see ? [see.read] : [])),
@@ -253,7 +255,7 @@ const quotedJson = (value: unknown) =>
 /** Puts back what the script had written: unless somebody else has changed it since. */
 export async function unwrite(top: string, applied: Changed["applied"]): Promise<void> {
   for (const { item, hash } of applied) {
-    const path = pathOf(item);
+    const path = pathOfItem(item);
     const place = placeOf(top, path);
     if (!place || (place.old === undefined ? hash !== undefined : hashOf(place.old) !== hash)) continue;
     const held = await atHead(top, path);
@@ -264,7 +266,7 @@ export async function unwrite(top: string, applied: Changed["applied"]): Promise
 
 /** The files of knowledge that the run wrote, or removed. */
 export const writtenBy = (learnt: Changed | null): string[] =>
-  (learnt?.applied ?? []).map(({ item }) => pathOf(item));
+  (learnt?.applied ?? []).map(({ item }) => pathOfItem(item));
 /** Nothing is left to drop, once all of it is. */
 export const hasLearnt = (learnt: Changed | null): learnt is Changed => Boolean(learnt?.applied.length);
 
@@ -275,11 +277,11 @@ export const hasLearnt = (learnt: Changed | null): learnt is Changed => Boolean(
 export function learntPaths(top: string, { applied }: Pick<Changed, "applied">): string[] {
   const together = (one: Changed["applied"][number]) => ["merge", "move", "link"].includes(one.do);
   const same = applied.filter(({ item, hash }) => {
-    const old = placeOf(top, pathOf(item))?.old;
+    const old = placeOf(top, pathOfItem(item))?.old;
     return old === undefined ? hash === undefined : hashOf(old) === hash;
   });
   const whole = applied.every((one) => !together(one) || same.includes(one));
-  return same.filter((one) => whole || !together(one)).map(({ item }) => pathOf(item));
+  return same.filter((one) => whole || !together(one)).map(({ item }) => pathOfItem(item));
 }
 
 /** All dropped at once: what was applied is put back, and said. */
@@ -361,9 +363,9 @@ const NOT_SEEN = "its command, run again, does not give what it says";
 /** Git would leave a new file out of the commit, and it would stay as nobody's; an old one must be followed. */
 async function outOfGit(top: string, one: Operation): Promise<string | null> {
   const made = one.do === "add" ? itemOf(one) : one.do === "move" ? one.to : null;
-  if (made && (await ignores(top, pathOf(made)))) return "git ignores its file";
+  if (made && (await ignores(top, pathOfItem(made)))) return "git ignores its file";
   for (const id of itemsOf(one))
-    if (id !== made && !(await follows(top, pathOf(id)))) return "git does not follow its file";
+    if (id !== made && !(await follows(top, pathOfItem(id)))) return "git does not follow its file";
   return null;
 }
 
@@ -392,7 +394,7 @@ function writeAll(
   others: readonly string[],
   stamp: ReturnType<typeof stampOf>,
 ): Changed["applied"] {
-  const old = (id: string) => placeOf(top, pathOf(id))?.old;
+  const old = (id: string) => placeOf(top, pathOfItem(id))?.old;
   type Entry = Omit<Changed["applied"][number], "item" | "hash"> & { text: string | undefined; from: string };
   const planned = new Map<string, Entry>();
   const renamed = new Map<string, string>();
@@ -405,6 +407,8 @@ function writeAll(
     const item = itemOf(one);
     if (one.do === "remove") plan(item, undefined);
     else if (one.do === "shorten") plan(item, shortened(old(item), one.text));
+    // Its passage was found just before: refused otherwise.
+    else if (one.do === "correct-document") plan(item, corrected(old(item) ?? "", one) ?? old(item));
     else if (one.do === "move") plan(one.to, old(one.item), one.item);
     else if (one.do === "merge") plan(item, merged(old(item) ?? "", gone(one).map(old), one.text, stamp));
     else plan(item, itemFile(old(item), one, stamp));
@@ -415,6 +419,7 @@ function writeAll(
   }
   for (const id of new Set([...others, ...planned.keys()])) {
     const mine = planned.get(id);
+    if (mine?.do === "correct-document") continue;
     const file = mine ? mine.text : old(id);
     if (file === undefined) continue;
     const text = relinked(file, mine?.from ?? id, id, renamed);
@@ -422,8 +427,8 @@ function writeAll(
     else if (text !== file) planned.set(id, { op: "link", do: "link", text, from: id });
   }
   return [...planned].flatMap(([item, { text, from: _, ...said }]) => {
-    const place = placeOf(top, pathOf(item));
-    if (!place || pathOf(item) === TEST_ITEM || pathOf(item) === INDEX) return [];
+    const place = placeOf(top, pathOfItem(item));
+    if (!place || pathOfItem(item) === TEST_ITEM || pathOfItem(item) === INDEX) return [];
     if (text === undefined) remove(place.path);
     else write(place.path, text);
     return [{ ...said, item, ...(text === undefined ? {} : { hash: hashOf(text) }) }];

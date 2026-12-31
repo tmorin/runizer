@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { chmodSync } from "node:fs";
+import { chmodSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { givenTo, makeIndex } from "../../src/engine/knowledge.ts";
+import { correctable, givenTo, makeIndex, pointedAtHead, pointToIndex } from "../../src/engine/knowledge.ts";
 import { takePoint } from "../../src/workspace/index.ts";
 import { hook, page } from "../tools/ends.ts";
 import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
@@ -74,6 +74,46 @@ test("KN-24 a rule written since the start is not even in the index, where an ag
   assert.doesNotMatch(text, /domain\/new/);
 });
 
+test("KN-55 EN-35 the line of the index is added once, known as ours in the commit, and what the human changes is left", async (t) => {
+  const project = new Project(t);
+  const add = async (barred = false) => (await pointToIndex(project.top, [], () => barred)).paths;
+  assert.deepEqual(await add(), []);
+  project.write("AGENTS.md", "Be brief.");
+  project.commit();
+  assert.deepEqual(await add(true), []);
+  project.write("AGENTS.md", "Be very brief.");
+  assert.deepEqual(await add(), []);
+  project.commit();
+  assert.deepEqual(await add(), ["AGENTS.md"]);
+  assert.match(project.read("AGENTS.md"), /^Be very brief\.\n\nWhat .*\(docs\/knowledge\/index\.md\)\.\n$/);
+  project.commit();
+  assert.deepEqual(await pointedAtHead(project.top), ["AGENTS.md"]);
+  assert.deepEqual(await add(), []);
+  project.write("AGENTS.md", `${project.read("AGENTS.md")}By a hook.\n`);
+  project.commit();
+  assert.deepEqual(await pointedAtHead(project.top), []);
+});
+
+test("KN-34 what an instruction file imports or links to instructs agents too; the set-up of a harness is no document", (t) => {
+  const project = new Project(t);
+  const files = {
+    ...{ "CLAUDE.md": "See @docs/a.md, first.", "docs/a.md": "@./deep/b.md", "docs/deep/b.md": "x" },
+    // Followed by nobody, and read by the harness.
+    ...{ "CLAUDE.local.md": "@docs/c.md", "docs/c.md": "x", "docs/linked.md": "x", "docs/free.md": "x" },
+    ...{ "docs/CLAUDE.local.md": "x", "docs/.claude/rules/r.md": "x" },
+  };
+  for (const [path, text] of Object.entries(files)) project.write(path, text);
+  symlinkSync("docs/linked.md", join(project.top, "AGENTS.md"));
+  const followed = [...Object.keys(files), "AGENTS.md"].filter((path) => path !== "CLAUDE.local.md");
+  const { documentOf, instructs } = correctable(project.top, followed, () => false);
+  assert.deepEqual(
+    followed.filter((path) => !instructs(path)),
+    ["docs/free.md"],
+  );
+  assert.equal(documentOf("docs/.claude/rules/r.md"), undefined);
+  assert.equal(documentOf("docs/free.md"), "x");
+});
+
 const fact = (id: string, family: string, title: string, source: object) => ({
   ...{ id, do: "add", family, type: "Fact", title, description: "Read before changing the total." },
   ...{ text: `${title}.`, sources: [source] },
@@ -130,6 +170,56 @@ test("RN-72 a hook that formats a learnt item with the code: the item is still i
     /operational\/the-tests-need-node-alone/,
   );
   assert.equal(project.status(), "");
+});
+
+test("KN-34 KN-36 KN-50 KN-51 KN-55 a command that is no more is corrected in the instruction file, with the line of the index; a document read is indexed, and listed no more", (t) => {
+  const project = new Project(t);
+  project.write("CLAUDE.md", "# Rules\n\nTest with `node gone.js`. Never push.\n");
+  project.write("README.md", "# The shop\n\nTotals, and nothing else.\n");
+  project.write(".runizer/settings.yaml", `${SETTINGS}index_line: true\n`);
+  project.commit();
+  const reference = {
+    ...fact("P1", "domain", "What the shop does", {
+      ...{ resource: "document:README.md", quote: "Totals, and nothing else" },
+    }),
+    ...{ type: "Reference", text: "[README](../../../README.md): what is sold, and what is not." },
+  };
+  const correct = {
+    ...{ id: "P2", do: "correct-document", document: "CLAUDE.md", why: "gone.js is no more" },
+    ...{
+      passage: "`node gone.js`",
+      text: `\`${RUN_TESTS}\``,
+      sources: [{ resource: "command:node gone.js", exit: 1, harmless: true }],
+    },
+  };
+  project.agentsAnswer(
+    ...[{ result: needs() }, { result: work(), files: FILES }, { result: verdict() }],
+    ...[learnt(reference, correct), agreed("P2")],
+    ...[{ result: needs() }, { result: work() }, { result: verdict() }],
+  );
+  // Killed once the commit is made, before anything says it: what is there is ours.
+  const kill = "kill -9 $(sed 's/.*\"pid\":\\([0-9]*\\).*/\\1/' .runizer/local/lock)";
+  hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${kill}; }`);
+  project.runizer("start", "--run", "Two decimals");
+  assert.match(project.runizer("start").stdout, /Done\./);
+  assert.equal(
+    project.git("show", "HEAD:CLAUDE.md").trim(),
+    `# Rules\n\nTest with \`${RUN_TESTS}\`. Never push.\n\nWhat the works on this project have learnt is listed in [docs/knowledge/index.md](docs/knowledge/index.md).`,
+  );
+  assert.match(
+    project.git("log", "-1", "--format=%B"),
+    /Documents corrected: CLAUDE\.md \(gone\.js is no more\)/,
+  );
+  assert.match(page(project), /`CLAUDE\.md`: corrected, gone\.js is no more/);
+  assert.equal(project.status(), "");
+  project.runizer("start", "--run", "Two decimals");
+  const briefs = project.launches().map((one) => one.brief);
+  assert.match(briefs[0] ?? "", /Documents of the project[\s\S]*> CLAUDE\.md: Rules\n> README\.md: The shop/);
+  assert.match(
+    briefs[5] ?? "",
+    /What the shop does[\s\S]*Documents of the project[\s\S]*> CLAUDE\.md: Rules/,
+  );
+  assert.doesNotMatch(briefs[5] ?? "", /README\.md: The shop/);
 });
 
 test("KN-25 RN-63 RN-72 what the human removed is named to the author and the reader; a commit that a hook refuses for an item is made without it", (t) => {

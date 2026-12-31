@@ -160,6 +160,7 @@ export function knowledgeSaid(
   const written = {
     ...{ add: "added", correct: "corrected", check: "seen again", remove: "removed" },
     ...{ shorten: "shortened", merge: "merged", move: "moved", link: "its links corrected" },
+    "correct-document": "corrected",
   };
   const why = lines.flatMap((one) => {
     if (one.kind === "noted") return one.what === DROPPED ? [one.text] : [];
@@ -690,14 +691,22 @@ const lastLines = (created: LineOf<"created">, kind: "run" | "closing"): string 
 export const closingMessage = ({ created, learnt }: Wave): string =>
   [`closing of ${shown(created.title)}`, ...lostBy(learnt), lastLines(created, "closing")].join("\n\n");
 
-/** What knowledge lost, and why (KN-36): removed, or taken into another item. */
+/** What knowledge lost, removed or taken into another item, and the documents corrected, with why (KN-36). */
 function lostBy(learnt: Run["learnt"]): string[] {
   const lost = (learnt?.applied ?? []).filter(
     (one) => one.do === "remove" || (one.do === "merge" && one.hash === undefined),
   );
-  return lost.length > 0
-    ? [`Knowledge removed: ${lost.map((one) => `${one.item} (${shown(one.why ?? "")})`).join("\n")}`]
-    : [];
+  const corrected = (learnt?.applied ?? []).filter((one) => one.do === "correct-document");
+  return (
+    [
+      ["Knowledge removed", lost],
+      ["Documents corrected", corrected],
+    ] as const
+  ).flatMap(([title, all]) =>
+    all.length > 0
+      ? [`${title}: ${all.map((one) => `${one.item} (${shown(one.why ?? "")})`).join("\n")}`]
+      : [],
+  );
 }
 
 /** The subject comes from the author; the last lines are read by git and by Runizer (FM-30, CG-84). */

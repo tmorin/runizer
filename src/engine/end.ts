@@ -5,6 +5,7 @@ import {
   type Filed,
   filedOfRun,
   filedOfWave,
+  INDEX,
   type Line,
   type LineContent,
   type LineOf,
@@ -61,6 +62,7 @@ import {
 } from "../workspace/index.ts";
 import {
   type Begun,
+  barredBy,
   branchOf,
   CHANGES,
   forgetRestore,
@@ -74,7 +76,7 @@ import {
   setUpChanged,
   setUpOf,
 } from "./compare.ts";
-import { makeIndex, shelfOf } from "./knowledge.ts";
+import { makeIndex, pointedAtHead, pointToIndex, shelfOf } from "./knowledge.ts";
 import { dropLearnt, hasLearnt, learntPaths, writtenBy } from "./learn.ts";
 
 type ResultsOf = (state: State) => Results;
@@ -322,7 +324,8 @@ export async function findCommit(
   const mark = markOf(work.created, work.what === "run" ? "run" : "closing");
   // Ours too: what it learnt, and the needs that it files.
   const filed = needsOf(work, resultsOf).map((one) => `${NEEDS}/${one.name}.md`);
-  const learnt = [...writtenBy(work.learnt), ...filed];
+  const line = work.created.settings.index_line ? await pointedAtHead(top) : [];
+  const learnt = [...writtenBy(work.learnt), ...filed, ...line];
   const found = await madeSince(top, from, paths, { verified, learnt, mark, keeps: keepsTried(begun) });
   if (!found) return { work, found: false };
   // What somebody staged on another branch is theirs.
@@ -389,7 +392,8 @@ async function commitWith(
   for (const path of fileNeeds(begun, resultsOf)) if (!(await ignores(top, path))) needs.push(path);
   // With the item just written, and only in a commit that is made anyway.
   const index = await makeIndex(top, [...item.paths, ...learnt]);
-  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...learnt, ...needs];
+  const line = await lineOfIndex(begun, index.paths, learnt);
+  const ours = [...(await toKeep(begun)), ...item.paths, ...index.paths, ...line.paths, ...learnt, ...needs];
   const file = join(journal.folder, "commit.txt");
   write(file, message);
   const keeps = keepsTried(begun);
@@ -403,9 +407,17 @@ async function commitWith(
   else {
     await item.undo();
     index.undo();
+    line.undo();
   }
   journal.putBack();
   return made;
+}
+
+/** If the settings ask for it, and in a commit after which the index is in the project (KN-55). */
+async function lineOfIndex({ top, journal }: Begun, made: readonly string[], learnt: readonly string[]) {
+  const state = stateAfter(journal.read().lines);
+  const asked = state?.created.settings.index_line && (made.includes(INDEX) || (await follows(top, INDEX)));
+  return state && asked ? pointToIndex(top, learnt, barredBy(state)) : { paths: [], undo: () => undefined };
 }
 
 async function afterCommit(begun: Begun, ours: readonly string[], here = true): Promise<void> {

@@ -40,6 +40,8 @@ export const settingsRead = z.strictObject({
   /** Said by the human in the settings: the branch of a reached work is pushed (CG-82). */
   exit: z.literal("push").optional(),
   commit_trailer: z.string().nullable(),
+  /** The instruction file for agents points to the index of knowledge (KN-55). */
+  index_line: z.literal(true).optional(),
   /** The limit of cost, in dollars (CG-75). */
   cost: z.number().positive().nullable(),
   /** By harness, then by size: what replaces the model of the adapter (CG-33). */
@@ -417,7 +419,18 @@ const contents = [
       z.strictObject({
         op: z.string(),
         /** `link`: an item whose links the script corrected (KN-04). */
-        do: z.enum(["add", "correct", "check", "remove", "shorten", "merge", "move", "link"]),
+        do: z.enum([
+          "add",
+          "correct",
+          "check",
+          "remove",
+          "shorten",
+          "merge",
+          "move",
+          "link",
+          "correct-document",
+        ]),
+        /** Of `correct-document`, the path of the document. */
         item: z.string(),
         why: z.string().optional(),
         hash: z.string().optional(),

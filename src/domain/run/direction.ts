@@ -103,7 +103,7 @@ export function orAsked(
         {
           ...{ id: "change", option: "let this choice stand", goes_on_at: place },
           follows:
-            "it is made so, in this work and in the same words; another choice against it is asked again. The item stays as it is until you change its file, or type `runizer remove` and its name, now or later",
+            "it is made so, in the same words, by the run that asks, or by them all if no run had begun; another choice against it is asked again. The item stays as it is until you change its file, or type `runizer remove` and its name, now or later",
         },
       ],
       advice: "keep, unless what you want has changed: no agent can know it",

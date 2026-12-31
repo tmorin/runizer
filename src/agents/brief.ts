@@ -203,11 +203,12 @@ function jobText({ activity, need, settings, known, from, inputs, refused, knowl
   ].join("\n\n");
 }
 
-/** The rules in force, the index, the items given, and those that the design declared soon false (AG-04). */
+/** The rules in force, the index, the items given, those that the design declared soon false (AG-04), then the documents that are not indexed (KN-50). */
 export function knowledgeText(
   shelf: readonly Shelved[],
   { rules, items }: { readonly rules: readonly Shelved[]; readonly items: readonly Shelved[] },
   soon_false: readonly string[],
+  documents: readonly string[],
 ): string {
   const given = (one: Shelved) =>
     [
@@ -217,13 +218,20 @@ export function knowledgeText(
         ? [`Evidence: ${one.sources.map((source) => JSON.stringify(source)).join(", ")}`]
         : []),
     ].join("\n\n");
-  return [
-    `### Knowledge of the project\n\nWhat stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw. A choice (\`D\`) that goes against an item says so in \`against\`: its name, and why.`,
+  const index = [
+    `What stays true from one work to the next, one file for each item in \`${KNOWLEDGE}/\`: read there what you need, and never change it. An item informs, a rule in force is followed. Do not rely on an item, doubtful or not, to skip a check or to make a choice without seeing its evidence again; say in your result what you relied on, and what you saw. A choice (\`D\`) that goes against an item says so in \`against\`: its name, and why.`,
     ...(rules.length > 0 ? [`**Rules in force:**`, ...rules.map(given)] : []),
     `**Index:**\n\n${quoted(shelf.map((one) => lineOfIndex(one, `${KNOWLEDGE}/${one.id}.md`)).join("\n"))}`,
     ...(items.length > 0 ? [`**Items given:**`, ...items.map(given)] : []),
     ...(soon_false.length > 0
       ? [`**The design says that this work makes these items false:** ${soon_false.join(", ")}.`]
+      : []),
+  ];
+  return [
+    "### Knowledge of the project",
+    ...(shelf.length > 0 ? index : []),
+    ...(documents.length > 0
+      ? [`**Documents of the project,** that the index does not hold:\n\n${quoted(documents.join("\n"))}`]
       : []),
   ].join("\n\n");
 }

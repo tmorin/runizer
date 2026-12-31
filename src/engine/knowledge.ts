@@ -1,23 +1,35 @@
 // The knowledge of the project as the work finds it: what is given to a launch, and its index (spec-04).
-import { join } from "node:path";
-import { knowledgeText } from "../agents/index.ts";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { INSTRUCTIONS, knowledgeText, SET_UP } from "../agents/index.ts";
 import {
   AGE_DAYS,
   INDEX,
   indexOf,
+  isDocument,
   KNOWLEDGE,
   LOCAL,
+  linesOfDocuments,
   type Shelved,
   selected,
   shelve,
   type ToGive,
   WAVES,
 } from "../domain/index.ts";
-import { exists, hashOf, names, readInside, remove, write } from "../files/index.ts";
+import { exists, hashOf, names, readInside, realIn, remove, write } from "../files/index.ts";
 import { Journal } from "../journal/index.ts";
 import { placeOf, readKnowledge, ruleIn } from "../knowledge/index.ts";
 import { minutesAgo, now } from "../process/index.ts";
-import { asWritten, ignores, isUncommitted, namesFollowed, namesIn, textAt } from "../workspace/index.ts";
+import {
+  asWritten,
+  atHead,
+  follows,
+  ignores,
+  isUncommitted,
+  namesFollowed,
+  namesIn,
+  textAt,
+} from "../workspace/index.ts";
+import { isClosed } from "./compare.ts";
 
 /** `ours`: what Runizer has just written, that git does not follow yet. */
 export async function shelfOf(top: string, ours: readonly string[] = []) {
@@ -46,21 +58,101 @@ export function timesGiven(top: string): Map<string, number> {
   return times;
 }
 
-/** The text for the brief, and what its line records (KN-44): nothing for a project without knowledge. */
+/** The text for the brief, and what its line records (KN-44): nothing for a project without knowledge nor document. */
 export async function givenTo(
   top: string,
   { start, ...asked }: Omit<ToGive, "times" | "rules_then"> & { readonly start: string },
   soon_false: readonly string[],
 ) {
   const { shelf } = await shelfOf(top);
-  if (shelf.length === 0) return { text: undefined, line: {} };
+  const documents = linesOfDocuments(documentsIn(await namesFollowed(top)), shelf, (path) =>
+    titleIn(top, path),
+  );
+  if (shelf.length + documents.length === 0) return { text: undefined, line: {} };
   const rules_then: ToGive["rules_then"] = await rulesAt(top, start, shelf);
   const chosen = selected(shelf, { ...asked, rules_then, times: timesGiven(top) });
   // A rule written since is not in the index either: it would be read there, and followed.
   const in_force = shelf.filter((one) => one.type !== "Rule" || rules_then.has(one.id));
-  const text = knowledgeText(in_force, chosen, soon_false);
+  const text = knowledgeText(in_force, chosen, soon_false, documents);
   const knowledge = [...chosen.rules, ...chosen.items].map((one) => one.id);
   return { text, line: { knowledge, knowledge_bytes: Buffer.byteLength(text) } };
+}
+
+/** By its name, with or without another word before its end: `AGENTS.override.md` too. */
+const isInstruction = (path: string) =>
+  INSTRUCTIONS.some((one) => basename(path).toLowerCase().startsWith(one.toLowerCase().replace(/md$/, "")));
+/** The set-up of a harness, in any folder: some read those that are nested. */
+const setsUp = (path: string) => SET_UP.files.some((one) => `/${path}/`.includes(`/${one}/`));
+/**
+ * The files that instruct agents: by their names, those of the set-up of a harness, then all that these import with `@` or
+ * lead to by a link, from one to the next. What is written there is an instruction, whatever the file is called (KN-34).
+ */
+function instructionsIn(top: string, followed: readonly string[]): ReadonlySet<string> {
+  // Those that git may not follow are read by a harness all the same.
+  const local = INSTRUCTIONS.flatMap((one) => [one, one.replace(/md$/, "local.md")]);
+  const all = new Set([...local, ...followed.filter((path) => isInstruction(path) || setsUp(path))]);
+  for (const path of all) {
+    const text = readInside(top, path, [LOCAL, WAVES]) ?? "";
+    const named = [...text.matchAll(/@((?:\\ |[^\s\\])+)/g)].map(([, to = ""]) =>
+      relative(top, resolve(top, dirname(path), to.replaceAll("\\ ", " "))),
+    );
+    for (const to of [...named, realIn(top, path) ?? path]) {
+      all.add(to);
+      // A sign may follow the name, and a link may lead to a folder.
+      for (const one of followed) if (to.startsWith(one) || one.startsWith(`${to}/`)) all.add(one);
+    }
+  }
+  return all;
+}
+/** The documents of the project, among these files (KN-50). */
+const documentsIn = (paths: readonly string[]): string[] =>
+  paths.filter((path) => (isDocument(path) || isInstruction(path)) && !isClosed(path) && !setsUp(path));
+const titleIn = (top: string, path: string): string =>
+  /^[#=] +(.+)$/m.exec(readInside(top, path, [LOCAL, WAVES]) ?? "")?.[1] ?? "";
+
+/** What `correct-document` may touch (KN-34): never through a link, nor what the settings close to agents (CG-14). */
+export function correctable(top: string, followed: readonly string[], isBarred: (path: string) => boolean) {
+  const documents = documentsIn(followed).filter((path) => !isBarred(path));
+  const instructions = instructionsIn(top, followed);
+  return {
+    documentOf: (path: string) => (documents.includes(path) ? placeOf(top, path)?.old : undefined),
+    instructs: (path: string) => instructions.has(path),
+  };
+}
+
+const POINTER = `What the works on this project have learnt is listed in [${INDEX}](${INDEX}).`;
+/** The line that points to the index, after all the rest (KN-55). */
+function pointed(text: string): string {
+  const end = text.includes("\r\n") ? "\r\n" : "\n";
+  return `${text}${text.endsWith("\n") ? "" : end}${end}${POINTER}${end}`;
+}
+/** Written once, in the first instruction file, with a commit that holds the index; what the human changes there is left. `ours`: just corrected. */
+export async function pointToIndex(
+  top: string,
+  ours: readonly string[],
+  isBarred: (path: string) => boolean,
+) {
+  const files = INSTRUCTIONS.flatMap((name) => {
+    const { path = "", old } = placeOf(top, name) ?? {};
+    return old === undefined ? [] : [{ name, path, old }];
+  });
+  const [first] = files;
+  if (!first || files.some(({ old }) => old.includes(INDEX)) || isBarred(first.name))
+    return { paths: [], undo: () => undefined };
+  const { name, path, old } = first;
+  if (!(await follows(top, name)) || (!ours.includes(name) && (await isUncommitted(top, name))))
+    return { paths: [], undo: () => undefined };
+  write(path, pointed(old));
+  return { paths: [name], undo: () => write(path, old) };
+}
+/** The files where the last commit added this line, and nothing else. */
+export async function pointedAtHead(top: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const name of INSTRUCTIONS) {
+    const before = await atHead(top, name, "HEAD^");
+    if (before !== undefined && (await atHead(top, name)) === pointed(before)) found.push(name);
+  }
+  return found;
 }
 
 /** What the rules said in the files of the start (KN-24). */
