@@ -49,11 +49,18 @@ export async function look(place: string): Promise<Project> {
     };
   const top = found.out.replace(/\n$/, "");
   const author = await git(top, ["var", "GIT_AUTHOR_IDENT"]);
+  const { branch, commit } = await position(top);
+  return { top, branch, commit, ...(await lookInside(top)), author: author.exit === 0 };
+}
+
+/** What may change while a work goes on: looked at around each launch, with as few programs as it takes. */
+export async function lookInside(
+  top: string,
+): Promise<Omit<Project, "top" | "branch" | "commit" | "author">> {
   const seen = files(await said(top, "status", "--porcelain=v2", "-z", "--untracked-files=all"));
   const followed = await followedIn(top);
+  const under = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
   return {
-    top,
-    ...(await position(top)),
     ...seen,
     submodules: followed.some((one) => one.mode === "160000"),
     out_of_reach: [
@@ -62,12 +69,14 @@ export async function look(place: string): Promise<Project> {
       ),
       ...(await hiddenEdits(top, followed)),
     ],
-    author: author.exit === 0,
     local_not_ours:
       [".runizer", WAVES, LOCAL, `${LOCAL}/waves`].some((folder) => isNoFolder(join(top, folder))) ||
-      (await said(top, "ls-files", "--", LOCAL)) !== "" ||
-      // Another project of git put at this place (a submodule).
-      /^160000 /m.test(await said(top, "ls-files", "--stage", "--", ".runizer")),
+      followed.some(
+        ({ mode, path }) =>
+          under(path, LOCAL) ||
+          // Another project of git put at this place (a submodule).
+          (mode === "160000" && under(path, ".runizer")),
+      ),
   };
 }
 

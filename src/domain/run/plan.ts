@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { AUTHOR, type Form, REVIEW, type Read } from "../form.ts";
 import { path, text, texts } from "../statements.ts";
-import { suiteForm } from "../suite.ts";
+import { prepareForm, suiteForm } from "../suite.ts";
 import { did, subject } from "./code.ts";
 import { directionFields } from "./direction.ts";
 import { otherNeeds } from "./needs.ts";
@@ -18,6 +18,7 @@ export const PLAN_FORMS = {
     kinds: [],
     fields: z.strictObject({
       suites: z.array(suiteForm).min(1),
+      prepare: prepareForm.nullable().optional(),
       from: text,
       left_out: z.array(z.strictObject({ suite: text, why: text })),
       tried: texts,

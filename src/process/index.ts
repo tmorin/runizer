@@ -363,7 +363,10 @@ export function isAlive({ pid, boot: when, since, space: where }: Living): boole
 /** It tells whose machine it is. */
 export const HOME = homedir();
 /** Where the configuration of the account is. A relative value would be read in the project: it is ignored. */
-export const configHome = (): string => {
-  const given = process.env["XDG_CONFIG_HOME"];
-  return given?.startsWith("/") ? given : `${HOME}/.config`;
+export const configHome = (): string => homeOf("XDG_CONFIG_HOME", ".config");
+/** Where what is made again at need is kept: the copies (spec-06, section 5). */
+export const stateHome = (): string => homeOf("XDG_STATE_HOME", ".local/state");
+const homeOf = (name: string, usual: string): string => {
+  const given = process.env[name];
+  return given?.startsWith("/") ? given : `${HOME}/${usual}`;
 };

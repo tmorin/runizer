@@ -68,6 +68,7 @@ export {
   ofPart,
   ofWave,
   type Part,
+  passBefore,
   RESTORE,
   type RunActivity,
   readLine,
@@ -83,7 +84,18 @@ export {
   WAVES,
   type WaveActivity,
 } from "./line.ts";
-export { AGAINST, CLOSED, type Common, GOES_AGAINST, halted, isOver, type Pause, suitesIn } from "./loop.ts";
+export {
+  AGAINST,
+  CLOSED,
+  type Common,
+  foundIn,
+  GOES_AGAINST,
+  halted,
+  isOver,
+  type Pause,
+  suitesIn,
+} from "./loop.ts";
+export { type Memory, memoryOf, readMemory } from "./memory.ts";
 export { isDelicate, isReadAlone, modelFor, SIZES, type Size } from "./model.ts";
 export {
   type Ask,
@@ -143,9 +155,10 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { suiteForm } from "./suite.ts";
+export { prepareForm, suiteForm } from "./suite.ts";
 export {
   ABSENT,
+  apart,
   type Check,
   isShown,
   isTried,
@@ -154,7 +167,11 @@ export {
   longestTool,
   nameOf,
   newlyRed,
+  newNames,
+  PASS_BEFORE,
+  passOfBefore,
   SILENT_MS,
+  SPEAKABLE,
   saidBy,
   sampleOf,
   shortNames,
@@ -179,6 +196,7 @@ export {
   filesAtStop,
   goesOnWith,
   isPaused,
+  isStartUnseen,
   lastFiles,
   leavesNothing,
   linesOf,

@@ -150,16 +150,18 @@ export const searchedBy = (state: Common) =>
   isSearching(state) ? SEARCH.find((one) => !state.accepted[one]) : undefined;
 
 /** What the author of the test command gave. */
-export const suitesIn = (result: LineOf<"accepted">["result"]) =>
-  z.object({ suites: settingsRead.shape.test }).parse(result["fields"]).suites;
+export const suitesIn = (result: LineOf<"accepted">["result"]) => foundIn(result).suites;
+const found = z.object({ suites: settingsRead.shape.test, prepare: settingsRead.shape.prepare.nullable() });
+export const foundIn = (result: LineOf<"accepted">["result"]) => found.parse(result["fields"]);
 
 /** Once accepted, it is that of the settings, and the work begins as if the human had given it. */
 function known<S extends Common>(state: S): S {
-  const { "test-command": found, "review-test-command": said } = state.accepted;
+  const { "test-command": gave, "review-test-command": said } = state.accepted;
   // Once only: what comes after has its own rounds.
-  if (!isSearching(state) || !found || said?.result["outcome"] !== "pass") return state;
-  const test = suitesIn(found.result);
-  const created = { ...state.created, settings: { ...state.created.settings, test } };
+  if (!isSearching(state) || !gave || said?.result["outcome"] !== "pass") return state;
+  const { suites: test, prepare } = foundIn(gave.result);
+  const settings = { ...state.created.settings, test, ...(prepare ? { prepare } : {}) };
+  const created = { ...state.created, settings };
   return { ...state, created, readings: 0, earlier: {} };
 }
 

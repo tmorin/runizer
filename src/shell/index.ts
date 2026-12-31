@@ -68,7 +68,7 @@ export function removeResults(top: string, suite: Suite): TestsSeen | null {
  */
 export async function runCommand(
   top: string,
-  { command, in: folder, expects }: Command,
+  { command, in: folder, expects }: Pick<Command, "command" | "in" | "expects">,
   mark: string,
   most_ms: number,
 ): Promise<{ showed: Showed; exit: number | null; words: string }> {

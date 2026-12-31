@@ -32,7 +32,7 @@ import {
 } from "../domain/index.ts";
 import { allIn, imprint, isFolder, isLink, read, removeFolder, removeWhole, write } from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
-import { suitesOf, testItem } from "../knowledge/index.ts";
+import { commandIn, testItem } from "../knowledge/index.ts";
 import { launchMark } from "../process/index.ts";
 import { markOf, messageOf } from "../report/index.ts";
 import { tellCommand } from "../settings/index.ts";
@@ -43,8 +43,7 @@ import {
   changedSince,
   ignoredBy,
   indexLock,
-  isMerging,
-  look,
+  lookInside,
   markedCommit,
   namesFollowed,
   type Point,
@@ -103,7 +102,7 @@ export function itemOfWork({ top, journal }: Pick<Begun, "top" | "journal">) {
   if (!state || !found || !isShown(state)) return null;
   const { from } = Object(found.result["fields"]);
   const { at = "" } = lines.find((one) => one.kind === "accepted" && one.launch === found.launch) ?? {};
-  return testItem(top, state.created.settings.test, journal.clean(String(from)), at);
+  return testItem(top, state.created.settings, journal.clean(String(from)), at);
 }
 
 function isItemWritten(begun: Pick<Begun, "top" | "journal">): boolean {
@@ -113,8 +112,8 @@ function isItemWritten(begun: Pick<Begun, "top" | "journal">): boolean {
 
 /** Whether an item, as a commit holds it, keeps the commands that this work tried: a hook may have written others. */
 export function keepsTried(begun: Pick<Begun, "top" | "journal">): (item: string) => boolean {
-  const tried = JSON.stringify(suitesOf(itemOfWork(begun)?.text ?? ""));
-  return (item) => JSON.stringify(suitesOf(item)) === tried;
+  const tried = JSON.stringify(commandIn(itemOfWork(begun)?.text ?? ""));
+  return (item) => JSON.stringify(commandIn(item)) === tried;
 }
 
 const setUpKept = (top: string) => join(top, LOCAL, "set-up.json");
@@ -189,11 +188,11 @@ export async function ask(begun: Begun, line: Ask): Promise<void> {
 export const LONGEST_WORDS = 1000;
 
 /** A repository inside the project, a file that cannot be read: what would be done there could not be undone. */
-const outOfReach = ({ out_of_reach }: Awaited<ReturnType<typeof look>>): string | null =>
+const outOfReach = ({ out_of_reach }: Awaited<ReturnType<typeof lookInside>>): string | null =>
   out_of_reach.length > 0
     ? `nothing here can be seen nor put back, take it away: ${out_of_reach.join(", ")}`
     : null;
-export const unreachable = async (top: string): Promise<string | null> => outOfReach(await look(top));
+export const unreachable = async (top: string): Promise<string | null> => outOfReach(await lookInside(top));
 
 /** The name of what this run leaves beside the journal: another one each time that it goes back. */
 export const nameNow = ({ within, directions }: Run): string =>
@@ -346,8 +345,8 @@ async function movedTo(
   state: State,
   commit: string | null = state.created.repositories.main.commit,
 ): Promise<string | null> {
-  if (await isMerging(top)) return "a merge is under way in the project: commit it, or `git merge --abort`";
   const now = await position(top);
+  if (now.merging) return "a merge is under way in the project: commit it, or `git merge --abort`";
   const branch = branchOf(state);
   return now.branch === branch && now.commit !== null && now.commit === commit
     ? null
@@ -465,7 +464,7 @@ export async function doCompare(
   const { ignored } = seen ?? (await unseenSince(top, since, restore));
   // New, or of the human and written over: nobody can tell, and a secret must not go in a commit.
   const shown = seen?.shown.slice(0, 20).join(", ");
-  const now = await look(top);
+  const now = await lookInside(top);
   if (!now.local_not_ours) removeFolder(join(top, TRIES_IN));
   // Those that git ignores have no copy to put back. Of this launch alone: another one has failed for its own.
   // Of this try alone: what the human wrote during a stop is not its own. Without a list, nothing to look for.

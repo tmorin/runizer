@@ -33,6 +33,8 @@ export interface Seen {
   readonly settings: SettingsRead | null;
   readonly settings_problems: readonly Problem[];
   readonly test_remembered?: boolean;
+  /** What the last work left of these tests (FM-55). */
+  readonly tests?: LineOf<"created">["tests"];
   readonly harnesses: readonly Harness[];
   readonly known_harnesses: readonly string[];
   /** A wave or a run that is not over in this folder: its name, and where it is. */
@@ -125,6 +127,7 @@ export function acceptStart(
     ...(asked.need_filed ? { need_filed: true as const } : {}),
     settings: { ...seen.settings, cost: asked.cost ?? limit },
     ...(seen.test_remembered ? { test_remembered: true as const } : {}),
+    ...(seen.tests ? { tests: seen.tests } : {}),
     harness: harness.name,
     harness_version: harness.version,
     models: { ...harness.models, ...seen.settings.models[harness.name] },

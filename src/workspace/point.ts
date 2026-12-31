@@ -3,6 +3,7 @@
 import { join, relative } from "node:path";
 import { LOCAL, WAVES } from "../domain/index.ts";
 import {
+  blobId,
   copy,
   isFolder,
   isLink,
@@ -113,11 +114,10 @@ async function ignoresNow(top: string, seen: readonly string[]): Promise<string>
   const ignores = found(
     top,
     all.filter((path) => /(^|\/)\.gitignore$/.test(path)),
-  );
-  return treeOf(
-    top,
-    ignores.filter((one) => one.kind !== "link"),
-  );
+  ).filter((one) => one.kind !== "link");
+  // They seldom change: git is asked once for the same ones.
+  const held = ignores.map(({ path, kind }) => `${kind} ${blobId(join(top, path), "")} ${path}`);
+  return once(top, `ignores\0${held.join("\0")}`, () => treeOf(top, ignores));
 }
 
 /** What was ignored at that point is, and nothing else; what it holds stays seen, whatever git now says of it. */

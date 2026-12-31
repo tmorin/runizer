@@ -5,6 +5,8 @@ import {
   type Line,
   type LineOf,
   linesOf,
+  PASS_BEFORE,
+  passOfBefore,
   type Results,
   type Run,
   type State,
@@ -43,9 +45,10 @@ export const alreadySo = ({ known, sample, complete, created }: State): string[]
 ];
 
 /** Said as soon as they are seen. */
-export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =>
+export const notGreen = ({ known, before, fixed = [] }: LineOf<"tests-ended">): string =>
   Object.entries({
     "already red": known?.red ?? [],
+    "already red where the work began": before?.red ?? [],
     unstable: known?.unstable ?? [],
     "red before, green now": fixed,
   })
@@ -60,12 +63,17 @@ export const notGreen = ({ known, fixed = [] }: LineOf<"tests-ended">): string =
 export const completePasses = (lines: readonly Line[]): string[] =>
   lines.flatMap((one) => (one.kind === "tests-started" && one.scope === "complete" ? [one.tests] : []));
 
+/** The ends of the passes, the first being that of the work before, if it was remembered (FM-55). */
+export const passesIn = (lines: readonly Line[]): LineOf<"tests-ended">[] =>
+  lines.flatMap((one) =>
+    one.kind === "created" ? (passOfBefore(one) ?? []) : one.kind === "tests-ended" ? [one] : [],
+  );
+
 /** The complete passes that proved something: all of them, or those of this run. */
 function goodPasses(lines: readonly Line[], run?: Run) {
-  const complete = completePasses(lines);
-  const own = run && linesOf(lines, run);
-  return lines.flatMap((one) =>
-    one.kind === "tests-ended" &&
+  const complete = [PASS_BEFORE, ...completePasses(lines)];
+  const own = run && passesIn(linesOf(lines, run));
+  return passesIn(lines).flatMap((one) =>
     one.problem === null &&
     complete.includes(one.tests) &&
     (!own || one.tests === run.departure || own.includes(one))
@@ -111,6 +119,9 @@ export function searchOf(work: State, results: Results): string[] {
   if (!found) return section("The test command", rows);
   return section("The test command, found by an agent and judged by another", [
     ...found.suites.map((one) => `- ${code(one.run)}, in ${code(one.in)}`),
+    ...(found.prepare
+      ? [`- A copy is made ready by ${code(found.prepare.run)}, in ${code(found.prepare.in)}`]
+      : []),
     `- Found in: ${told(found.from)}`,
     ...found.left_out.map((one) => `- **Left out:** ${told(one.suite)}. ${told(one.why)}`),
     ...found.tried.map((one) => `- Tried by its author: ${told(one)}`),

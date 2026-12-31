@@ -51,6 +51,7 @@ import {
   isPaused,
   isReadAlone,
   isSearch,
+  isStartUnseen,
   judge,
   type Known,
   LEARNING,
@@ -65,7 +66,10 @@ import {
   moving,
   namesTaken,
   newlyRed,
+  newNames,
+  PASS_BEFORE,
   type Part,
+  passedIn,
   passOf,
   pausedBy,
   plannedFiles,
@@ -110,13 +114,14 @@ import {
   between,
   changedSince,
   kept,
-  look,
+  lookInside,
   onNewBranch,
   position,
   takePoint,
   uncommitted,
   unstage,
 } from "../workspace/index.ts";
+import { keepMemory, lookBefore } from "./before.ts";
 import { wrongReports } from "./begin.ts";
 import {
   ask,
@@ -419,7 +424,7 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   }
   const suites = ran.map((one) => journal.clean(one));
   const seen = together(suites);
-  const known = {
+  const list = {
     red: suites.flatMap((one) => one.known?.red ?? []),
     unstable: suites.flatMap((one) => one.known?.unstable ?? []),
   };
@@ -427,6 +432,8 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   // They may have read the files of another branch: they are run again once the project is back.
   if (await pausedAway(begun, state)) return;
   const put_back = await doOthers(begun, state, { tests, before });
+  // Before the look at a copy, that lasts: what the human changes meanwhile was not tested.
+  const files = await takePoint(top, before);
   // The first that did not end well says it for all, one that did not end at all before the others.
   const bad = suites.find((one) => one.exit === null) ?? suites.find((one) => one.exit !== 0);
   const words = [bad?.stopped, bad?.words].filter(Boolean).join("\n");
@@ -439,33 +446,88 @@ async function doTests(begun: Begun, state: State, { tests, scope, names }: Of<"
   );
   const never = suites.findIndex((one, index) => one.stopped && whys[index]);
   const at = never >= 0 ? never : whys.findIndex((why) => why !== null);
-  const newly = scope === "complete" && state.known ? newlyRed(seen.failed, state.known) : null;
+  const before_too = scope === "complete" && at < 0 ? await redBefore(begun, state, tests, suites) : null;
+  const known = state.known && {
+    ...state.known,
+    red: [...state.known.red, ...(before_too?.before.red ?? [])],
+  };
+  const newly = scope === "complete" && known ? newlyRed(seen.failed, known) : null;
   const problem =
-    (whys[at] ?? newly)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(known) ?? rewrites(state, put_back);
-  journal.leaveWords((suites[at] ?? (newly ? bad : undefined))?.words ?? "");
+    (whys[at] ?? newly)?.slice(0, LONGEST_WORDS) ?? absent ?? tooMany(list) ?? rewrites(state, put_back);
+  const last = (suites[at] ?? (newly ? bad : undefined))?.words;
+  journal.leaveWords([last, before_too?.words].filter(Boolean).join("\n"));
   journal.add({
     ...{
       kind: "tests-ended",
       tests,
       duration_ms,
       exit: bad ? bad.exit : 0,
-      files: await takePoint(top, before),
+      files,
     },
     ...{ passed: seen.passed.length, failed: seen.failed.length },
     seen: names.filter((name, index) => (scope === "sample" ? suites[index] : seen)?.passed.includes(name)),
     ...(scope === "complete"
       ? {
           slowest: shortNames(seen.slowest),
+          ...(before_too ? { before: before_too.before } : {}),
           samples: suites.map((one, index) =>
             sampleOf(one.passed.filter((name) => ran[index]?.passed.includes(name))),
           ),
           ...(first
-            ? problem === null && { known }
+            ? problem === null && { known: list }
             : { fixed: (state.known?.red ?? []).filter((name) => seen.passed.includes(name)) }),
         }
       : {}),
     problem,
   });
+  if (scope === "complete" && problem === null) keepMemory(top, journal);
+}
+
+/**
+ * The files where the work began were tested by nobody: a test that is red now may have been so there (CG-A9). One that a
+ * pass has seen green is never cleared by it: the copy may only lack something.
+ */
+async function redBefore(
+  { top, journal, held }: Begun,
+  state: State,
+  tests: string,
+  suites: readonly Pick<TestsSeen, "passed" | "failed">[],
+) {
+  const { known, green_before } = state;
+  const names = known && isStartUnseen(state) ? newNames(together(suites).failed, known) : [];
+  if (!known || tooMany({ red: names, unstable: [] })) return null;
+  const left = names.filter((one) => !green_before.includes(one));
+  if (left.length === 0) return null;
+  const passedAt = (pass: string) => passedIn(journal.raw(pass));
+  const last = new Set(passedAt(PASS_BEFORE));
+  // Green in the last work and here: it is in the commit too, where a test of this run is not.
+  const samples = suites.map(({ passed }) => {
+    const both = passed.filter((one) => last.has(one));
+    return sampleOf(both) || (both[0] ?? "");
+  });
+  const looked = journal.clean(
+    await lookBefore(top, state, known, left, samples, launchMark(top, held.wave, tests)),
+  );
+  const note = (which: readonly string[], why: string) =>
+    journal.add({
+      ...{ kind: "noted", what: "copy-not-ready" },
+      text: `${which.slice(0, 5).join(", ")}: red now, and counted as broken here, as nobody knows if they were so where this work began: ${why}`.slice(
+        0,
+        LONGEST_WORDS,
+      ),
+    });
+  if ("not_ready" in looked) {
+    note(left, `a copy of it is not ready: ${looked.not_ready}`);
+    return { before: { red: [], green: [] }, words: looked.words };
+  }
+  const passes = journal
+    .read()
+    .lines.flatMap((one) => (one.kind === "tests-ended" && one.samples ? [one.tests] : []));
+  const seen = new Set([...last, ...passes.flatMap(passedAt)]);
+  const doubtful = looked.red.filter((one) => seen.has(one));
+  if (doubtful.length > 0) note(doubtful, "red in a copy of it too, but a pass has seen them green");
+  const red = looked.red.filter((one) => !seen.has(one));
+  return { before: { red, green: [...looked.green, ...doubtful] }, words: "" };
 }
 
 /** The command of a check or of a fact, as a pass of tests: what it writes is seen and put back alike (EN-39). */
@@ -604,7 +666,7 @@ async function doLaunch(
     ...{ inputs_bytes: Buffer.byteLength(brief), may_change: mayChange(activity), restore },
   });
   // Empty, as the brief says: a launch that was cut has left its tries (AG-14).
-  if (!(await look(top)).local_not_ours) removeFolder(join(top, TRIES_IN));
+  if (!(await lookInside(top)).local_not_ours) removeFolder(join(top, TRIES_IN));
   makeFolder(join(top, TRIES_IN));
   const elapsed = stopwatch();
   const order = {

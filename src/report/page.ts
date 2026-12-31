@@ -22,6 +22,7 @@ import {
   type Named,
   type Needs,
   nameOf,
+  PASS_BEFORE,
   plannedFiles,
   type Question,
   type Results,
@@ -36,7 +37,7 @@ import {
 } from "../domain/index.ts";
 import { documentsOf, warnings } from "./documents.ts";
 import { isTrue, readingsIn } from "./readings.ts";
-import { alreadySo, searchOf, slowestSaid, timeSaid } from "./suites.ts";
+import { alreadySo, passesIn, searchOf, slowestSaid, timeSaid } from "./suites.ts";
 import { code, seconds, section, shown, told } from "./words.ts";
 
 /** All the pages of a run, by their names: they are made from its journal, and from nothing else (CG-02). */
@@ -125,7 +126,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
     ...section("Also", [...theirs, ...noted]),
     ...section("Time and tokens", figures(lines)),
     ...section("What this version does not do", [
-      "An agent that gives no result, or a wrong form, is asked once more. All the tests are run each time. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
+      "An agent that gives no result, or a wrong form, is asked once more. All the tests are run at each verification. Tests made weaker are not looked for by the script: the reader judges them, as well as a change of what the test command runs. Files that git ignores are neither put back nor committed.",
     ]),
     ...section(
       run.state === "done" ? "To keep the work, or to drop it" : "To drop the work",
@@ -226,15 +227,14 @@ function plannedBy(path: string, tasks: readonly Statement<"T">[]): string {
 /** A test that this command does not reach proves nothing here: the count says it. */
 function testsRun(lines: readonly Line[], run: Run): string[] {
   const { created, departure, complete } = run;
-  const passes = lines.flatMap((one) => (one.kind === "tests-ended" ? [one] : []));
-  const first = passes.find((one) => one.tests === departure);
+  const first = passesIn(lines).find((one) => one.tests === departure);
   if (!first) return [];
   const said = ({ passed, failed }: LineOf<"tests-ended">) => `${passed} passed, ${failed} failed`;
   const last = complete && complete.tests !== departure ? `; on the change: ${said(complete)}` : "";
   const time = timeSaid(lines, run);
   const slowest = slowestSaid(lines, run);
   return [
-    `Before the change: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
+    `Before the change${departure === PASS_BEFORE ? ", from the last work" : ""}: ${said(first)}${last}. Run by ${created.settings.test.map((one) => code(one.run)).join(", then ")}: a test that is not among them was seen by nobody.`,
     ...(time ? ["", time] : []),
     ...(slowest ? ["", slowest] : []),
     ...(complete?.fixed?.length

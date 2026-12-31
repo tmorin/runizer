@@ -81,7 +81,7 @@ models:
 | `.test.fast` | a command | none |
 | `.test.report` | the result file, in the form JUnit XML, whose name ends with `.xml`; `*` stands for any part of the name of a file or of a folder. Removed before and after each pass, so git ignores it | found |
 | `.test.share` | 1 to 100: greatest share of the time given to complete passes | 20, which makes a clock of 4 |
-| `.prepare.run` | the command that makes a copy ready | found |
+| `.prepare.run` | the command that makes a copy ready (CG-A9); given with `.test`, refused without it | found with the tests, or none |
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
 | `limits.cost` | US dollars, above 0 | none |
 | `limits.off_limits` | paths; a folder ends with `/` | none |
@@ -339,7 +339,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 | Activity | `fields` |
 | --- | --- |
-| `test-command` | `suites`, one at least, each with `run`, `in`, `one` and `report`, as in the settings (section 3); `from`, where they were found; `left_out`: each `suite`, and `why`; `tried`, a list of texts |
+| `test-command` | `suites`, one at least, each with `run`, `in`, `one` and `report`, as in the settings (section 3); `prepare`, with `run` and `in`, or `null`: what makes a copy ready; `from`, where they were found; `left_out`: each `suite`, and `why`; `tried`, a list of texts |
 | `findings` | `not_observed`, `other_needs` |
 | `cause` | none of its own |
 | `tech-analysis` | `question`, `criteria`, `measured_by`: the command and the conditions; `table`: for each candidate, its answer to each criterion; `says`, `limits` |
@@ -409,7 +409,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `judged` | the launch judged, by the script: passed, errors of form; `instead`: the right form, but handed back or a question. What a reader says is its `accepted` line | the loop |
 | `accepted` | the launch, its activity, its result | the chain of statements |
 | `statement-written` | a statement made by the script, in the form of section 8, with `exception` when it stands for another one; until 0.6, only a task (RN-55) | the chain, the tasks |
-| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included, or the command of a check or of a fact), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; of a complete pass, its three slowest tests (CG-AH); the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8) | the clock, the list to repair |
+| `tests-started`, `tests-ended` | the restore point taken before (EN-39); repository, scope (one test, `check` and `prepare` included, or the command of a check or of a fact), files state, before and after; how it ended, duration; numbers by result, `raw/` having the names; of a complete pass, its three slowest tests (CG-AH); the first good pass gives `known`, the names already red and those unstable; a later one `fixed`, those that were red and pass (CG-A8), and `before`: of those newly red, which were `red` and which `green` where the work began (CG-A9) | the clock, the list to repair |
 | `checked` | check or criterion, answer, proof: test, command or reading with its place; files state | the proofs (CG-C2) |
 | `roadmap-changed` | what, before, after, reason | the runs |
 | `question-opened`, `question-closed` | the question of section 7, with the cause of the stop, and the state of the files; the option, the words added, `by`: `typed` or `passed-on` | what waits |
@@ -423,7 +423,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | `knowledge-changed` | the operations applied, with `link` for an item of which only the links were corrected (KN-04), dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `miss` | the files, the test, the run at fault (CG-AB) | the measures |
-| `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
+| `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `copy-not-ready` (why nobody knows if a test was red where the work began, CG-A9), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -433,7 +433,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 | FM-53 | S | A journal that is not, byte for byte, what the working process wrote stops the work: it is put back as it was, `start` says so, and nothing goes on (CG-02, EN-38). The same holds for a file put beside it, which is taken out |
 | FM-56 | S | The diagnosis has no line of its own: the `state` that launches it holds what stopped the work, and its direction is in its accepted result. CG-53 counts these |
 | FM-54 | S | The measures (section 4) are computed from the journal, never kept apart |
-| FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each pass, and read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines). Lost, it is made again by a complete pass (CG-A3) |
+| FM-55 | S | What lasts from one wave to the next in this folder is in `local/tests/<repository>.json`: the last complete pass and the state of its files, the durations, the list of tests to repair, the clock (CG-A1, CG-A4, CG-A8). It is written at the end of each complete pass that proved something, and when the work ends, as the clock goes on until its last launch and what a run given up had tested is not there any more: always from the journal, never from what the file says. It is read only at the start of a wave or of a run alone: from there the journal holds it (`created`, then its lines), and the names are in `raw/`, as those of a pass `P0`. Lost, cut, of another test command, or at odds with itself, it is made again by a complete pass (CG-A3). While no test command is known, it is neither read nor written |
 
 **What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24).
 

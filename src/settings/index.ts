@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { z } from "zod";
-import { type Problem, type SettingsRead, SIZES, suiteForm } from "../domain/index.ts";
+import { type Problem, prepareForm, type SettingsRead, SIZES, suiteForm } from "../domain/index.ts";
 import { read } from "../files/index.ts";
 import { configHome } from "../process/index.ts";
 
@@ -13,6 +13,7 @@ const suite = suiteForm.partial();
 const repository = z.strictObject({
   path: text,
   exit: z.enum(["none", "push", "pull-request"]).optional(),
+  prepare: prepareForm.extend({ in: prepareForm.shape.in.default(".") }).optional(),
   /** One suite, or a list. */
   test: z
     .preprocess(
@@ -83,6 +84,10 @@ export function settle(content: string | undefined): Settled {
     });
     return { problems };
   }
+  if (project?.prepare && test.length === 0)
+    problems.push({
+      found: `${SETTINGS}: prepare: it goes with test; without test, an agent looks for both`,
+    });
   if (problems.length > 0) return { problems };
   return {
     settings: {
@@ -90,6 +95,7 @@ export function settle(content: string | undefined): Settled {
       profile: given.data.profile ?? "LOW",
       instruction: given.data.instruction ?? null,
       test,
+      ...(project?.prepare ? { prepare: project.prepare } : {}),
       ...(given.data.limits?.off_limits?.length ? { off_limits: given.data.limits.off_limits } : {}),
       ...(project?.exit === "push" ? { exit: "push" as const } : {}),
       commit_trailer: given.data.commit_trailer ?? null,

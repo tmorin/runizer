@@ -118,14 +118,14 @@ test("CG-90 FM-52 a launch that ended and was not compared is done again after a
   }
 });
 
-test("of several suites, the three slowest names are kept, each once with its longest", () => {
+test("of several suites, the three slowest names are kept in the journal, each once with its longest", () => {
   const timed = (name: string, duration_ms: number) => ({ name, duration_ms });
   const suite = (...slowest: ReturnType<typeof timed>[]) => ({ passed: [], failed: [], slowest });
   const { slowest } = together([
     suite(timed("a", 1), timed("b", 5)),
     suite(timed("a", 9), timed("c", 3), timed("d", 2)),
   ]);
-  assert.deepEqual(slowest, [timed("a", 9), timed("b", 5), timed("c", 3)]);
+  assert.deepEqual(shortNames(slowest), [timed("a", 9), timed("b", 5), timed("c", 3)]);
   // A character of two halves at the cut stays whole: a half would not be read back from the journal.
   assert.equal(shortNames([timed(`${"n".repeat(199)}😀tail`, 1)])?.[0]?.name, `${"n".repeat(199)}😀`);
 });

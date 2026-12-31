@@ -162,6 +162,9 @@ test("CG-A3 the tests are for before the first agent, and a criterion is looked 
   // The criteria that a rework may change are looked for again.
   assert.deepEqual([kept(5), kept(4), kept(3), kept(1)], [1, 1, 0, 0]);
   refused(...objective, ...read, checked);
+  // Without a pass on these files, its test is run alone (RN-11).
+  const alone = { ...exampleOf("tests-started"), scope: "check" } as const;
+  assert.equal(after(created, ...objective, alone, ended)?.tests?.ended?.kind, "tests-ended");
 });
 
 test("CG-AG only a pass that proved something says how long the tests take, from the wave to its runs and back", () => {

@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, to be accepted.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, accepted (S-210); its change 1 is made.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -236,7 +236,7 @@ The vision, which promises the analysis, does not change: it is parked, not refu
 | 2 | **Who measures meanwhile?** It departs from S-142 | who chooses, in its folder for tries; or as today: nothing asks for it, and the choice says what was not measured | **who chooses:** it is what they do already, and their readers measured the same again |
 | 3 | **The trial** | yes, about 1.20 $, stopped at 2 $; or none, and a real work tells | **yes:** it is the cheapest way to know if parking is an error |
 
-## 10. The plan of WP-16, only the tests that serve: to be accepted
+## 10. The plan of WP-16, only the tests that serve: accepted (S-210)
 
 **In short:** the specifications are made as they are written. During a run, the tests that its change can break; all of them when the clock says so; what is owed is shown; an error found late is traced to the run that made it, and a run is added to repair it. **SC-08 is played whole.** The errors are caught before they are allowed: what repairs comes first, the partial passes last.
 
@@ -274,7 +274,7 @@ Three works on ArchiCode, their journals read again: the wave of `../../spikes/t
 
 | # | Change | Main rules | Seen when |
 | --- | --- | --- | --- |
-| 1 | **The tests are remembered from one work to the next** (500 lines): `local/tests/main.json` holds the last complete pass, its files, the names with their durations, the list to repair, the clock. The next work begins from it, without a complete pass; lost, or the test command changed, one is made. A check is then looked for in these names or, if files changed since, run alone. **As nothing is tested at the start any more, a test found red later, and not known on these files, is first run on the commit where the work began:** red there, it joins the list. So the copy comes here: `prepare`, given or found; one copy at a time, made, prepared, removed | CG-A0 (`prepare`), KN-27, CG-A1 (clock), CG-A3 (start), CG-A4, CG-A8, CG-A9 (its first look), FM-55, WV-27, RN-11 | in memory: the clock over two works, a file that lies or is cut, a copy that cannot be made ready. Story: a second work starts with no complete pass, knows the red test, and is not charged with the one that the human broke in between |
+| 1 | **Made. The tests are remembered from one work to the next** (500 lines): `local/tests/main.json` holds the last complete pass, its files, the names with their durations, the list to repair, the clock. The next work begins from it, without a complete pass; lost, or the test command changed, one is made. A check is then looked for in these names or, if files changed since, run alone. **As nothing is tested at the start any more, a test found red later, and not known on these files, is first run on the commit where the work began:** red there, it joins the list. So the copy comes here: `prepare`, given or found; one copy at a time, made, prepared, removed | CG-A0 (`prepare`), KN-27, CG-A1 (clock), CG-A3 (start), CG-A4, CG-A8, CG-A9 (its first look), FM-55, WV-27, RN-11 | in memory: the clock over two works, a file that lies or is cut, a copy that cannot be made ready. Story: a second work starts with no complete pass, knows the red test, and is not charged with the one that the human broke in between |
 | 2 | **A run is added at the closing** (450 lines): the reader of the observation names the finished run at fault; another agent judges it; `fix1` takes all the failures known and the page of that run; then the closing is made again | WV-41, WV-62 to WV-64, WV-66, WV-69, CG-52, step 3 of the closing | in memory: three at most, never one that leads to another; a need beyond, or when nothing depends on the defect; none after `close`. Story: a criterion false at the closing, repaired, `reached` |
 | 3 | **An earlier run at fault is found, and repaired, while another waits** (500 lines). Green where the wave began, the red test is run in the copy on the commit before the run under way. The diagnosis answers `replan`, `repair`, and names the run. The one that waits has its work set aside, then put back; what no longer fits goes to the diagnosis. **It may be set aside twice:** today the reference and the folder of the copies serve once, and the second time fails. The reference moves once its work was taken again, never before, and each time has its folder | CG-A9 (its second look), CG-50 to CG-55, WV-51 to WV-53 | in memory: the answers of the two looks; set aside twice, then given up; chance over runs that wait. Stories: a red test led to its run; killed while one waits, the same end (DR-12) |
 | 4 | **The tests touched** (450 lines): `related` and `fast`; the lists of the planning and of a light run; their order; the slowest left to the next complete pass, and named. **The tests that no longer run** are listed after a partial pass too, where today only a complete one tells (10.5, row 10) | CG-A2, CG-A5, CG-A6, CG-AD, FM-12, RN-32, RN-51, RN-90 | in memory: one test for each source, the order, what is left; a name that no pass knows, refused; a test removed, renamed or skipped, seen after a partial pass |
@@ -314,7 +314,7 @@ Nothing is changed to make the work simpler. Each is corrected in the commit of 
 
 **The code, against them:** the red test found late counts against the run under way, whoever broke it (CG-A9): changes 1 and 3. Every start makes a complete pass (CG-A3): change 1.
 
-**Roadmap, proposed, not changed yet.** Section 1: SC-08 whole in 0.6. Section 3: the four rows removed; the one on a change of the plan names the run added. Section 4: WP-16 proves "SC-08, whole", and holds the run added, taken out of what is parked of WP-29. Section 6: WV-62 to WV-64 and WV-66 from "Parked" to 0.6, WV-52 and WV-53 from 0.7 to 0.6.
+**Roadmap, changed with the acceptance (S-210),** but in section 3, where each row goes with its change. Section 1: SC-08 whole in 0.6. Section 3: the four rows removed; the one on a change of the plan names the run added. Section 4: WP-16 proves "SC-08, whole", and holds the run added, taken out of what is parked of WP-29. Section 6: WV-62 to WV-64 and WV-66 from "Parked" to 0.6, WV-52 and WV-53 from 0.7 to 0.6.
 
 ### 10.6 The trial, the size, the time of the tests
 
@@ -327,13 +327,13 @@ Nothing is changed to make the work simpler. Each is corrected in the commit of 
 | Their time, for a limit of 360 s | 341 to 350 s | **12 to 18 s more: 353 to 368 s. It does not fit on a slow day,** and WP-07 comes after |
 | Coverage of lines and branches (S-209) | 90% at least | the same: each branch has its test in memory; `npm run coverage` before each push |
 
-**So the room is made first, without removing a test nor what it checks:** before change 1, the slowest stories are measured, and what they share is made quicker (how a project is prepared, the number of programs started). If 20 s are not found, the work stops there and the operator is asked. The stories are few: six, SC-08 whole among them, the rest in memory.
+**So the room is made first, without removing a test nor what it checks:** before change 1, the slowest stories are measured, and what they share is made quicker (how a project is prepared, the number of programs started). If 20 s are not found, the work stops there and the operator is asked. **Done:** all the tests took 349.5 s before, 286 s after, on the same machine: 63 s found, no test removed. The product itself starts fewer programs of git (a wave of the stories: 1,230 before, 797 after). The stories are few: six, SC-08 whole among them, the rest in memory.
 
 **Finished** when SC-08 is played whole by the false harness, the trial is good, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
 
-### 10.7 What the operator decides
+### 10.7 What the operator decided (S-210): the advice, four times
 
-| # | Choice | Ways | Advice |
+| # | Choice | Ways | Advice, followed |
 | --- | --- | --- | --- |
 | 1 | **Does a work always end with a complete pass?** | **A.** as written (CG-A3, S-49): when the clock has reached 1; else it closes with a pass owed, said first. **B.** always: no debt from one work to the next; a fix of 20 minutes waits for a suite of one hour | **A,** as you asked for the specifications as they are. On the three works above both give the same: at their closing the clock was over 1, or the files already tested. B is a change of S-49, small to make: say so if you want it |
 | 2 | **A partial pass as long as the complete one:** the tests of the checks are always run, one by one, and may last longer than all of them (`wave-2`: 10 min for a pass of 3) | made, as written; or replaced by the complete one, which proves more: an improvement of CG-A3 | **replaced:** otherwise this package makes ArchiCode slower |

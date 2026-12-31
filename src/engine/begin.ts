@@ -19,6 +19,7 @@ import {
   moving,
   NEEDS,
   notOurs,
+  PASS_BEFORE,
   type Problem,
   proposedIn,
   RESTORE,
@@ -48,6 +49,7 @@ import {
   pushTarget,
   takePoint,
 } from "../workspace/index.ts";
+import { remembered } from "./before.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
 import { makeIndex, placeOfIndex, shelfOf } from "./knowledge.ts";
 import { refusedProposal } from "./learn.ts";
@@ -225,9 +227,11 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   // What the settings do not give, knowledge may (CG-A0), if its result files can still be removed.
   // Untracked, it is nobody's word: an agent may have written it (CG-1A).
   const asked_here = top !== null && settings?.test.length === 0 && (await follows(top, TEST_ITEM));
-  const kept = asked_here ? rememberedTest(top) : [];
-  const test_remembered = top !== null && kept.length > 0 && (await wrongReports(top, kept)).length === 0;
-  if (settings && test_remembered) settings = { ...settings, test: kept };
+  const kept = asked_here ? rememberedTest(top) : { test: [] };
+  const test_remembered =
+    top !== null && kept.test.length > 0 && (await wrongReports(top, kept.test)).length === 0;
+  if (settings && test_remembered) settings = { ...settings, ...kept };
+  const before = top !== null && settings ? remembered(top, settings.test) : null;
   const push =
     top !== null && settings?.exit === "push" && project.branch !== null
       ? await pushTarget(top, project.branch)
@@ -239,6 +243,7 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
     ...project,
     settings,
     test_remembered,
+    ...(before ? { tests: before.pass } : {}),
     settings_problems:
       "problems" in settled
         ? settled.problems
@@ -270,6 +275,7 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   forgetRestore(top);
   keepSetUp(begun);
   await makeIndex(top);
+  if (before) journal.keepRaw(PASS_BEFORE, before.names);
   journal.add({ ...created, files: await takePoint(top) });
   for (const text of (await shelfOf(top)).problems) journal.add({ kind: "noted", what: "knowledge", text });
   if (asked.unsure)

@@ -1,0 +1,111 @@
+// What a work leaves of the tests to the next one (FM-55): the pass that it keeps, what is not green, and the clock.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { decide, type LineContent, memoryOf, readMemory, resultsOf } from "../../src/domain/index.ts";
+import { lookUp } from "../../src/domain/tests.ts";
+import { exampleOf } from "../tools/lines.ts";
+import { lineAt } from "../tools/player.ts";
+import { after } from "../tools/state.ts";
+
+const created = exampleOf("created");
+const first = exampleOf("state");
+const names = { passed: ["green"], failed: ["old"] };
+const known = { red: ["old"], unstable: [] };
+const pass = (tests: string, scope: "complete" | "sample", more: object): LineContent[] => [
+  { ...exampleOf("tests-started"), tests, scope, names: scope === "sample" ? ["green"] : [] },
+  { ...exampleOf("tests-ended"), tests, passed: 1, failed: 1, samples: ["green"], problem: null, ...more },
+];
+/** Of an agent that worked for so long. */
+const worked = (launch: string, duration_ms: number): LineContent[] => [
+  { ...exampleOf("launch-started"), launch, activity: "needs" },
+  { ...exampleOf("launch-ended"), launch, figures: { duration_ms, tokens: {} } },
+  { ...exampleOf("changed"), launch },
+  { ...exampleOf("judged"), launches: [launch], passed: true, errors: [] },
+  { ...exampleOf("accepted"), launch, activity: "needs" },
+];
+const gives_up = { kind: "state", of: "run", from: "running", to: "given-up", why: "x" } as LineContent;
+const leftBy = (...lines: LineContent[]) => {
+  const state = after(...lines);
+  assert.ok(state);
+  return memoryOf(
+    state,
+    lines.map((one, index) => lineAt(index + 1, one)),
+    () => ({ ...names, words: "" }),
+  );
+};
+const left = (...lines: LineContent[]) => {
+  const memory = leftBy(...lines);
+  assert.ok(memory);
+  return memory;
+};
+const begun = [
+  created,
+  first,
+  ...pass("P1", "complete", { files: "f1", known }),
+  ...pass("P2", "sample", { seen: ["green"] }),
+];
+const memory = left(...begun, ...worked("L1", 100));
+
+test("CG-A1 CG-A3 FM-55 a work begins from the pass that the last one kept, and the clock goes on until a new one", () => {
+  assert.deepEqual([memory.pass.files, memory.pass.worked_ms], ["f1", 100]);
+  const next = { ...created, tests: memory.pass };
+  const state = after(next, first);
+  assert.deepEqual(state && [state.known, state.complete], [known, null]);
+  assert.equal(after({ ...next, files: "f1" }, first)?.complete?.tests, "P0");
+  // The next one is tried by its sample at once, and nothing else is run.
+  const tried = [next, first, ...pass("P1", "sample", { seen: ["green"] }), ...worked("L1", 50)];
+  const action = state && decide(state, resultsOf);
+  assert.deepEqual(action?.do === "test" && [action.scope, action.names], ["sample", ["green"]]);
+  assert.equal(left(...tried).pass.worked_ms, 150);
+  // Made on what a run then gives up, a pass says nothing of the files that stay.
+  const again = [...tried, ...pass("P2", "complete", { files: "f2" })];
+  assert.deepEqual([left(...again).pass.files, left(...again).pass.worked_ms], ["f2", 0]);
+  assert.deepEqual(
+    [left(...again, gives_up).pass.files, left(...again, gives_up).pass.worked_ms],
+    ["f1", 150],
+  );
+});
+
+test("CG-A3 FM-55 what is cut, of another test command, or does not agree with itself is not believed", () => {
+  const { test } = created.settings;
+  const read = (change: object) => readMemory(JSON.stringify({ ...memory, ...change }), test);
+  assert.deepEqual(read({}), memory);
+  assert.equal(readMemory(JSON.stringify(memory).slice(0, -9), test), null);
+  // Not even of none: the command to be found would get no pass of its own.
+  assert.equal(readMemory(JSON.stringify({ ...memory, test: [] }), []), null);
+  // A break hidden by who wrote the file: a red test that the list does not hold.
+  assert.equal(read({ names: { ...names, failed: ["new"] } }), null);
+});
+
+test("CG-A3 FM-55 a command looked for again leaves nothing: the passes of the journal are of another one", () => {
+  const refused = [
+    { ...created, test_remembered: true } as LineContent,
+    first,
+    ...pass("P1", "complete", { files: "f1", known }),
+    ...pass("P2", "sample", { seen: [] }),
+  ];
+  assert.ok(leftBy(...refused));
+  const again = { kind: "state", of: "run", from: "running", to: "running", why: "rework" } as LineContent;
+  assert.equal(leftBy(...refused, again), null);
+});
+
+test("CG-A3 RN-11 a memory whose sample is not seen here is dropped; if it is, a check is run alone at the start", () => {
+  const next = { ...created, tests: memory.pass };
+  const lost = after(next, first, ...pass("P1", "sample", { seen: [] }));
+  const action = lost && decide(lost, resultsOf);
+  assert.deepEqual(action?.do === "test" && [action.scope, action.tests], ["complete", "P2"]);
+  const looks = (...lines: LineContent[]) => {
+    const state = after(next, first, ...pass("P1", "sample", { seen: ["green"] }), ...lines);
+    return state && lookUp(state, [{ id: "K1", test: "a.js › new", name: "new" }]);
+  };
+  const alone = looks();
+  assert.deepEqual(alone?.do === "test" && [alone.scope, alone.names], ["check", ["new"]]);
+  const ended = (more: object) => {
+    const [started, end] = pass("P2", "sample", { seen: [], ...more });
+    const said = looks({ ...started, scope: "check", names: ["new"] } as LineContent, end as LineContent);
+    return said?.do === "write" && (said.line.kind === "checked" ? said.line.answer : said.line);
+  };
+  assert.equal(ended({}), "not-yet");
+  assert.equal(ended({ seen: ["new"] }), "already-true");
+  assert.match(JSON.stringify(ended({ problem: "cannot run" })), /check-not-run.*K1: cannot run/);
+});

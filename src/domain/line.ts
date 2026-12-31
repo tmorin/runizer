@@ -8,7 +8,7 @@ import { taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 18;
+export const JOURNAL_FORM = 19;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -37,6 +37,8 @@ export const settingsRead = z.strictObject({
   off_limits: z.array(z.string()).optional(),
   /** Empty: nobody gave it, and it is looked for first (CG-A0). */
   test: z.array(suite),
+  /** What makes a copy of the project ready for its tests (CG-A9): given, or found, with them. */
+  prepare: z.strictObject({ run: command, in: z.string() }).optional(),
   /** Said by the human in the settings: the branch of a reached work is pushed (CG-82). */
   exit: z.literal("push").optional(),
   commit_trailer: z.string().nullable(),
@@ -169,6 +171,16 @@ const state = z.strictObject({
   subject: z.string().optional(),
 });
 
+const timed = z.array(z.strictObject({ name: z.string(), duration_ms: count }));
+const notGreen = z.strictObject({ red: z.array(z.string()), unstable: z.array(z.string()) });
+/** What the last work of this folder knew of the tests (FM-55): its pass is that of the start of this one. */
+export const passBefore = z.strictObject({
+  ...{ files: z.string(), duration_ms: count, passed: count, failed: count },
+  ...{ samples: z.array(z.string()), slowest: timed.optional(), known: notGreen },
+  /** How long the agents have worked since this pass: the clock goes on (CG-A1). */
+  worked_ms: count,
+});
+
 /** What a line of the working process may hold, without `n` nor `at`. */
 const changes = z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) }));
 const contents = [
@@ -185,6 +197,8 @@ const contents = [
     settings: settingsRead,
     /** Its `test` comes from knowledge: if it fails its try, it is looked for (KN-27). */
     test_remembered: z.literal(true).optional(),
+    /** Absent: no work left its tests here, or not with this test command, and a complete pass is made (CG-A3). */
+    tests: passBefore.optional(),
     harness: z.string(),
     harness_version: z.string().nullable(),
     /** The model of each size, for all the launches. */
@@ -307,11 +321,13 @@ const contents = [
     /** One name that passed, to try the way to run one test. */
     samples: z.array(z.string()).optional(),
     /** Of the first pass that is good: the names that say nothing of the work to come (CG-A8). */
-    known: z.strictObject({ red: z.array(z.string()), unstable: z.array(z.string()) }).optional(),
+    known: notGreen.optional(),
+    /** Of a later one: what those newly red were where the work began, whose files nobody had tested (CG-A9). */
+    before: z.strictObject({ red: z.array(z.string()), green: z.array(z.string()) }).optional(),
     /** Of a later one: those that were red, and pass. */
     fixed: z.array(z.string()).optional(),
     /** Of a complete pass (CG-AH). */
-    slowest: z.array(z.strictObject({ name: z.string(), duration_ms: count })).optional(),
+    slowest: timed.optional(),
     /** Why this pass proves nothing. */
     problem: z.string().nullable(),
     /** The state of all the files after it, what it wrote put back. */
@@ -450,6 +466,7 @@ const contents = [
       "not-observed",
       "set-up-changed",
       "tests-gone",
+      "copy-not-ready",
       "origin",
       "knowledge",
       /** Nothing is learnt at this closing. */

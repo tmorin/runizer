@@ -15,6 +15,8 @@ export interface Tested {
   readonly sample: { readonly names: readonly string[]; readonly ended: TestsEnded } | null;
   /** The tests that were not green before the work: red twice on the same files, or once only (CG-A7). `null`: not seen yet. */
   readonly known: Known | null;
+  /** Newly red once, and green where the work began, or in a pass since: not looked at there again (CG-A9). */
+  readonly green_before: readonly string[];
   /** How long the last complete pass that proved something took, whatever changed since. */
   readonly lasted_ms: number | null;
   /** What each check, or each criterion of a wave, answered on the files as they are (CG-8B). */
@@ -27,9 +29,25 @@ export const UNTESTED: Tested = {
   complete: null,
   sample: null,
   known: null,
+  green_before: [],
   lasted_ms: null,
   checks: {},
 };
+
+/** The name of the pass that a work before made, in this one. */
+export const PASS_BEFORE = "P0";
+export function passOfBefore({ tests }: Common["created"]): TestsEnded | null {
+  if (!tests) return null;
+  const { worked_ms: _, ...pass } = tests;
+  return { ...{ kind: "tests-ended", tests: PASS_BEFORE, exit: 0, seen: [], problem: null }, ...pass };
+}
+/** It begins from what the last work knew; its pass holds only for the same files (CG-A3, CG-A4). */
+export function testedBefore(created: Common["created"]): Tested {
+  const pass = passOfBefore(created);
+  if (!pass) return UNTESTED;
+  const { known = null, duration_ms: lasted_ms, files } = pass;
+  return { ...UNTESTED, known, lasted_ms, complete: files === created.files ? pass : null };
+}
 
 /** What is left of it after a pass: one that was repaired counts like any other from then on. */
 export const stillKnown = ({ known, complete }: Pick<Tested, "known" | "complete">): Known | null =>
@@ -50,9 +68,18 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
   if (scope === "complete") {
     // One that broke at once says nothing of how long they take.
     const lasted_ms = line.problem === null ? line.duration_ms : state.lasted_ms;
-    return { ...state, tests: null, complete: line, known: line.known ?? state.known, lasted_ms };
+    const { red = [], green = [] } = line.before ?? {};
+    const known = line.known ?? (state.known && { ...state.known, red: [...state.known.red, ...red] });
+    const green_before = [...state.green_before, ...green];
+    return { ...state, tests: null, complete: line, known, green_before, lasted_ms };
   }
-  if (scope === "sample") return { ...state, tests: null, sample: { names, ended: line } };
+  if (scope === "sample") {
+    const tried = { ...state, tests: null, sample: { names, ended: line } };
+    if (isShown(tried) || !state.created.tests) return tried;
+    // What was remembered does not hold here: all begins as if nothing was.
+    const { tests: _, ...created } = state.created;
+    return { ...state, ...UNTESTED, passes: state.passes, created };
+  }
   return { ...state, tests: { ...state.tests, ended: line } };
 }
 
@@ -113,11 +140,11 @@ export const tests = (
 
 /** The tests can be believed, and one can be run alone: seen before any token is spent. */
 export function beforeWork(state: Common & Tested): LoopAction | TestAction | null {
-  const { complete, sample } = state;
+  const { complete, sample, known, created } = state;
   const stop = (why: string, subject: string) => write(stopped(state, why, subject));
-  if (!complete) return tests(state, "complete");
-  if (complete.problem) return stop("project-not-ready", `before any change, ${complete.problem}`);
-  if (!sample) return tests(state, "sample", complete.samples);
+  if (!complete && !known) return tests(state, "complete");
+  if (complete?.problem) return stop("project-not-ready", `before any change, ${complete.problem}`);
+  if (!sample) return tests(state, "sample", (complete ?? created.tests)?.samples);
   if (sample.ended.problem) return stop("one-test-not-run", sample.ended.problem);
   // One for each suite: each has its own way to run one test.
   if (isShown(state)) return null;
@@ -157,10 +184,17 @@ export interface Check {
 export const seenByTest = (all: readonly (Named & { readonly see: See })[]): Check[] =>
   all.flatMap(({ id, see }) => ("test" in see ? [{ id, test: see.test, name: nameOf(see.test) }] : []));
 
-/** The first that nothing was said of yet is looked for in the last complete pass. */
-export function lookUp({ complete, checks }: Tested, all: readonly Check[]): TestAction | null {
+/** The first that nothing was said of yet is looked for in the last complete pass; without one on these files, it is run alone (RN-11). */
+export function lookUp(state: Common & Tested, all: readonly Check[]): LoopAction | TestAction | null {
+  const { complete, checks, tests: now } = state;
   const next = all.find((one) => !checks[one.id]);
-  return next && complete ? { do: "look-up", check: next, tests: complete.tests } : null;
+  if (!next) return null;
+  if (complete) return { do: "look-up", check: next, tests: complete.tests };
+  if (!now?.ended) return tests(state, "check", [next.name]);
+  const { problem, seen } = now.ended;
+  if (problem) return write(stopped(state, "check-not-run", `${next.id}: ${problem}`));
+  const answer = seen.includes(next.name) ? "already-true" : "not-yet";
+  return write({ kind: "checked", check: next.id, answer, proof: `test: ${next.test}` });
 }
 
 export interface TestsSeen {
@@ -197,19 +231,18 @@ export function together(all: readonly Pick<TestsSeen, "passed" | "failed" | "sk
 }
 
 type Timed = NonNullable<LineOf<"tests-ended">["slowest"]>[number];
-/** A few, that a human can act on: each name once, with its longest. */
+/** Each name once, with its longest. */
 function slowestOf(all: readonly Timed[]): Timed[] {
   const found = new Map<string, number>();
   for (const { name, duration_ms } of all.toSorted((one, other) => other.duration_ms - one.duration_ms)) {
     if (!found.has(name)) found.set(name, duration_ms);
-    if (found.size === 3) break;
   }
   return [...found].map(([name, duration_ms]) => ({ name, duration_ms }));
 }
 
-/** Cut as they go in the journal, only once its places are hidden: a path cut in two is no longer seen. By whole characters. */
+/** A few, that a human can act on. Cut as they go in the journal, only once its places are hidden: a path cut in two is no longer seen. By whole characters. */
 export const shortNames = (slowest: readonly Timed[] | undefined): Timed[] | undefined =>
-  slowest?.map(({ name, duration_ms }) => ({
+  slowest?.slice(0, 3).map(({ name, duration_ms }) => ({
     name: [...name].slice(0, 200).join("").toWellFormed(),
     duration_ms,
   }));
@@ -252,8 +285,15 @@ export const tooMany = ({ red, unstable }: Known): string | null =>
     : null;
 
 /** Of all the suites: what was not green before the work does not count (CG-A9). */
+export const newNames = (failed: readonly string[], { red, unstable }: Known): string[] =>
+  beyond(failed, [...red, ...unstable]);
+/** Those of `names` that are red as well where the work began, and not already on the list; then the others. */
+export function apart(names: readonly string[], there: readonly string[], known: Known) {
+  const green = beyond(names, newNames(there, known));
+  return { red: beyond(names, green), green };
+}
 export function newlyRed(failed: readonly string[], known: Known): string | null {
-  const names = beyond(failed, [...known.red, ...known.unstable]);
+  const names = newNames(failed, known);
   return names.length > 0 ? `tests are red: ${firstOnes(names)}` : null;
 }
 

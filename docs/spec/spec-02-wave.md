@@ -80,7 +80,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-28 | A | A choice of technology that binds several runs is made here, not in the runs |
-| WV-27 | S | The list of tests to repair (CG-A8) is known before step 5 |
+| WV-27 | S | The list of tests to repair (CG-A8) is known before step 5, from what the last work left or from a pass; it may still grow by what was red where the wave began (CG-A9) |
 
 ## 4. Step 5: roadmap
 
@@ -171,7 +171,7 @@ To close the wave, the human types `runizer close` (WV-13).
 | WV-73 | S | In a repository on `branch: current`, the runs of a lane are done one after the other, and this is said once |
 | WV-74 | S | A run that waits does not stop those of its lane |
 | WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. |
-| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. Before the first lane, the script makes one copy, prepares it and runs there the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
+| WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. A copy made only to look at tests (CG-A9) is made, prepared and removed one at a time, and comes before the lanes. Before the first lane, the script makes one copy, prepares it and runs there the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
 | WV-77 | S | The next lane, a run added or any other run starts or resumes once every run of the lane has joined, or is `waiting` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
 | WV-78 | S | A run that leaves its lane unfinished keeps its work (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |

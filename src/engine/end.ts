@@ -61,6 +61,7 @@ import {
   unseenSince,
   unstage,
 } from "../workspace/index.ts";
+import { dropCopy, keepMemory } from "./before.ts";
 import {
   type Begun,
   barredBy,
@@ -526,6 +527,9 @@ export function finish(begun: Begun, resultsOf: ResultsOf): void {
   forgetRestore(top);
   const { lines } = journal.read();
   const state = stateAfter(lines);
+  // The clock goes on until its last launch; and a stop may have left the copy there.
+  if (state) dropCopy(state);
+  keepMemory(top, journal);
   if (state && leavesNothing(state, lines)) freeLock(top);
 }
 

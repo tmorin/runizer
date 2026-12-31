@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { hook } from "../tools/ends.ts";
 import { PROGRAM, Project, SETTINGS } from "../tools/project.ts";
-import { ALL_WELL, E, FILES, K, N, needs, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, needs, task, verdict, work } from "../tools/results.ts";
 import { command, PASSED as pass, REFUSAL as refusal, SEARCHED, SUITE } from "../tools/search.ts";
 
 const answers = (project: Project) =>
@@ -381,6 +381,61 @@ test("CG-A8 RN-50 a test that the run breaks is caught beside those already red"
   const { stdout } = project.runizer("start", "--run", "x");
   assert.match(stdout, /tests are red: total of nothing, total of one price\n/);
   assert.doesNotMatch(stdout, /tests are red:[^\n]*old/);
+});
+
+test("CG-A3 CG-A9 FM-55 a work begins from the tests of the last one, and does not answer for what broke between them @common", (t) => {
+  const project = withOld(t);
+  // What git does not keep, a copy lacks until it is prepared.
+  project.write(
+    ".runizer/settings.yaml",
+    `${project.read(".runizer/settings.yaml")}    prepare: {run: "touch ready.js; echo mine > ${project.top}/meanwhile.txt"}\n`,
+  );
+  // And this one, nobody prepares: its test is red in a copy, whatever is in it.
+  project.write("table.txt", "");
+  project.write(
+    "test/zone.test.js",
+    'import { existsSync } from "node:fs";\nimport { test } from "node:test";\nimport * as all from "../src/total.js";\ntest("zone", () => { if (all.wrong || !existsSync("table.txt")) throw new Error("zone"); });\n',
+  );
+  project.write(".gitignore", "junit.xml\nready.js\ntable.txt\n");
+  project.write("ready.js", "");
+  project.write("test/total.test.js", `import "../ready.js";\n${project.read("test/total.test.js")}`);
+  project.commit();
+  project.agentsAnswer({ result: { ...needs(), outcome: "handed-back", reason: "enough", statements: [] } });
+  project.toTheEnd("--run", "a");
+
+  project.write(
+    "test/late.test.js",
+    'import { test } from "node:test";\ntest("broken since", () => { throw new Error("late"); });\n',
+  );
+  project.commit();
+  const wrong = { ...FILES, "src/total.js": `${FILES["src/total.js"]}export const wrong = 1;\n` };
+  project.agentsAnswer(
+    { result: needs() },
+    { result: work(), files: wrong },
+    { result: task(), files: FILES },
+    { result: verdict() },
+  );
+  const { stdout } = project.runizer("start", "--run", "x");
+  assert.match(stdout, /known from the last work: 3 passed, 2 failed/);
+  const scopes = project.journal().filter((line) => line.kind === "tests-started");
+  assert.deepEqual(
+    scopes.map((line) => line["scope"]),
+    ["sample", "check", "complete", "complete"],
+  );
+  // Seen green by the last work, and red in the copy that lacks its table: the run answers for it.
+  assert.match(stdout, /zone: red now, and counted as broken here[\s\S]*tests are red: zone\n/);
+  // What was written while the copy was made was tested by nobody: these are not the files that the next agent finds.
+  const lines = project.journal();
+  const tested = lines.findIndex((line) => line["before"]);
+  const next = lines.slice(tested).find((line) => line.kind === "launch-started");
+  assert.notEqual(lines[tested]?.["files"], next?.["restore"]);
+  assert.match(stdout, /already red where the work began \(1\): broken since\n[\s\S]*Done\.\nOne commit/);
+  assert.match(
+    project.read(`${project.runs().at(-1)}/result.md`),
+    /from the last work: 3 passed, 2 failed[\s\S]*already red before the work[^#]*- `broken since`/,
+  );
+  assert.deepEqual(readdirSync(join(project.env["HOME"] ?? "", ".local/state/runizer/copies")), []);
+  assert.equal(JSON.parse(project.read(".runizer/local/tests/main.json")).pass.known.red.length, 2);
 });
 
 test("CG-A7 a check cannot name an unstable test; it may name one already red, and the page says that it is repaired", (t) => {

@@ -42,6 +42,7 @@ export { pageOfWave } from "./wave.ts";
 /** What a start will do, said at once (CG-B7). It asks nothing. */
 export function willDo({
   test_remembered,
+  tests,
   what,
   id,
   harness,
@@ -60,6 +61,11 @@ export function willDo({
       ? ["  tests       not known: looked for first, by an agent, then judged by another and tried"]
       : []),
     ...(test_remembered ? [`  tests       as kept in ${TEST_ITEM}`] : []),
+    ...(tests
+      ? [
+          `  tests       known from the last work: ${tests.passed} passed, ${tests.failed} failed; not all run again now`,
+        ]
+      : []),
     ...settings.test.flatMap((one) => [
       `  tests       ${shown(one.run)}${one.in === "." ? "" : `, in ${shown(one.in)}`}`,
       `  one test    ${shown(one.one)}, seen in ${shown(one.report)}`,

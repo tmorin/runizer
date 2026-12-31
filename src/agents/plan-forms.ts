@@ -31,6 +31,7 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
       },
     ],
     from: "the job `page` of the automatic build runs `npm test` in `web`",
+    prepare: { run: "npm ci --offline", in: "web" },
     left_out: [{ suite: "the tests in a browser, `npm run e2e`", why: "no browser here" }],
     tried: ["all: 214 passed in 12 s", "one, `keeps the order`: 1 passed"],
   }),
@@ -100,6 +101,7 @@ export const PLAN_EXAMPLES: Record<PlanActivity, ReturnType<typeof result>> = {
 export const PLAN_RULES: Record<PlanActivity, string> = {
   "test-command": `- **Statements allowed:** none.
 - **\`suites\`:** each with \`run\`, all its tests; \`in\`, the folder where both commands are run, \`.\` for the top; \`one\`, one test, with \`{test}\` out of any quote; \`report\`, its result file from \`in\`: it ends with \`.xml\`, \`*\` stands for any part of a name, and git ignores it.
+- **\`prepare\`:** the command that makes a new copy of the project ready for its tests, \`run\`, and its folder, \`in\`; \`null\` if they run at once in what git gives.
 - **\`from\`:** where they were found. **\`left_out\`:** each \`suite\` that is not run, and \`why\`; an empty list if there is none. **\`tried\`:** what you ran, and what the result files said.
 - **Hand back** if the project has no test, or if none can be named without adding something to it: say in \`reason\` what a human would add.`,
   "review-test-command": reviewRules(", or `test-command`"),

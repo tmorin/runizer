@@ -9,6 +9,8 @@ import {
   itemHeaderForm,
   KNOWLEDGE,
   type Operation,
+  prepareForm,
+  type SettingsRead,
   type Suite,
   suiteForm,
   TEST_ITEM,
@@ -39,21 +41,31 @@ export function placeOf(top: string, name: string) {
   return { path, old: readInside(top, name, []) };
 }
 
-/** The suites that it keeps; none if it cannot be used, and they are then looked for. */
-export const rememberedTest = (top: string): Suite[] => suitesOf(placeOf(top, TEST_ITEM)?.old ?? "");
+type TestCommand = { readonly test: Suite[] } & Pick<SettingsRead, "prepare">;
+/** The suites that it keeps, and what makes a copy ready; no suite if it cannot be used, and they are then looked for. */
+export const rememberedTest = (top: string): TestCommand => commandIn(placeOf(top, TEST_ITEM)?.old ?? "");
 
 /** Those that this text of an item keeps. */
-export function suitesOf(text: string): Suite[] {
-  const kept = headerOf(text)["x-runizer-test"];
+export function commandIn(text: string): TestCommand {
+  const { "x-runizer-test": kept, "x-runizer-prepare": how } = headerOf(text);
   const suites = (Array.isArray(kept) ? kept : []).map((one) => suiteForm.strip().safeParse(one));
-  return suites.every((one) => one.success) ? suites.flatMap((one) => one.data ?? []) : [];
+  const prepare = prepareForm.strip().safeParse(how).data;
+  return {
+    test: suites.every((one) => one.success) ? suites.flatMap((one) => one.data ?? []) : [],
+    ...(prepare ? { prepare } : {}),
+  };
 }
 
 /** The item as it is to be written over what is there. The fields that it does not know are kept (KN-03). */
-export function testItem(top: string, suites: readonly Suite[], from: string, at: string) {
+export function testItem(
+  top: string,
+  { test: suites, prepare }: Pick<SettingsRead, "test" | "prepare">,
+  from: string,
+  at: string,
+) {
   const item = placeOf(top, TEST_ITEM);
   if (!item) return null;
-  const { verified: _, ...old } = headerOf(item.old ?? "");
+  const { verified: _, "x-runizer-prepare": __, ...old } = headerOf(item.old ?? "");
   const header = stringify(
     {
       ...old,
@@ -67,6 +79,7 @@ export function testItem(top: string, suites: readonly Suite[], from: string, at
         "x-runizer-harmless": true,
       })),
       "x-runizer-test": suites,
+      ...(prepare ? { "x-runizer-prepare": prepare } : {}),
     },
     { lineWidth: 0 },
   );

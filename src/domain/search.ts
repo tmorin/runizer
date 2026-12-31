@@ -1,6 +1,6 @@
 // The test command, before any work: found by an agent and read by another when nobody gave it, then tried (CG-A0).
 import { afterReading, READINGS, type Results } from "./document.ts";
-import { type LineOf, SEARCH } from "./line.ts";
+import { type LineOf, SEARCH, type SettingsRead } from "./line.ts";
 import {
   backTo,
   type Common,
@@ -11,7 +11,7 @@ import {
   stopped,
   write,
 } from "./loop.ts";
-import { beforeWork, isNotReady, isShown, type TestAction, type Tested } from "./tests.ts";
+import { beforeWork, isNotReady, isShown, type TestAction, type Tested, UNTESTED } from "./tests.ts";
 
 /** Nothing once the tests are green, and one can be run alone. */
 export function testsReady(state: Common & Tested, results: Results): LoopAction | TestAction | null {
@@ -51,6 +51,8 @@ export const isSearchedAgain = (state: Common & Tested, { from, to, why }: LineO
 
 export const searchedAgain = <S extends Common & Tested>(state: S, { subject }: LineOf<"state">): S => ({
   ...backTo(state, "test-command"),
-  created: { ...state.created, settings: { ...state.created.settings, test: [] } },
-  ...{ complete: null, sample: null, known: null, lasted_ms: null, tried: subject ?? null },
+  ...{ ...UNTESTED, passes: state.passes, tried: subject ?? null },
+  created: { ...state.created, settings: without(state.created.settings) },
 });
+/** `prepare` was found with them. */
+const without = ({ prepare: _, ...settings }: SettingsRead): SettingsRead => ({ ...settings, test: [] });

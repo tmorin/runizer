@@ -13,7 +13,7 @@ import {
 import { evolveQuestion, isAsking } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
-import { evolveTests, goneOn, isOfTests, type Tested, UNTESTED } from "../tests.ts";
+import { evolveTests, goneOn, isOfTests, PASS_BEFORE, type Tested, testedBefore } from "../tests.ts";
 import { COMMIT_REFUSED, followed, type Stuck } from "./direction.ts";
 
 export type Phase = (typeof PHASES)[number];
@@ -57,7 +57,7 @@ export interface Run extends Common, Tested {
   readonly put_back: boolean;
   /** Where it is. */
   readonly kept_in: string | null;
-  /** The complete pass made before the code. */
+  /** The complete pass made before the code, by this work or by the one before. */
   readonly departure: string | null;
   /** Its branch is made: until then, the project is where it was. */
   readonly branched: boolean;
@@ -84,7 +84,7 @@ export interface Task {
 
 export const newRun = (created: LineOf<"created">, within: Run["within"] = null): Run => ({
   ...newly(created),
-  ...UNTESTED,
+  ...testedBefore(created),
   ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
   ...{
     task: null,
@@ -92,7 +92,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     read: [],
     added: [],
     began: null,
-    departure: null,
+    departure: created.tests ? PASS_BEFORE : null,
     before: {},
     complete_before: null,
   },
@@ -112,6 +112,8 @@ export function evolve(run: Run, line: Line): Run {
   if (isOfTests(line)) {
     if (run.state !== "running") throw impossible(run, line);
     const now = evolveTests(run, line);
+    // What it began from does not hold: it begins at the next pass.
+    if (!now.known) return { ...now, departure: null };
     return { ...now, departure: now.departure ?? now.complete?.tests ?? null };
   }
   switch (line.kind) {

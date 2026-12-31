@@ -1,7 +1,7 @@
 // The branch of a run. Nothing is fetched.
 import { join, resolve } from "node:path";
 import { LOCAL } from "../domain/index.ts";
-import { kindOf } from "../files/index.ts";
+import { exists, kindOf } from "../files/index.ts";
 import { git, said } from "./git.ts";
 
 /** The name is taken, or a branch stands where its folder must be: `runizer` forbids `runizer/x` (FM-31). */
@@ -17,20 +17,25 @@ const parents = (branch: string): string[] =>
 
 /** Where the project is: its branch, or nothing out of any, and its commit. */
 export interface Position {
+  /** Somebody has begun a merge and not committed it: no commit of ours can be made through it. */
+  readonly merging: boolean;
   readonly branch: string | null;
   readonly commit: string | null;
 }
 export async function position(top: string): Promise<Position> {
-  const both = await git(top, ["rev-parse", "-q", "HEAD^{commit}", "--symbolic-full-name", "HEAD"]);
-  const [hash = "", ref = ""] = both.out.trim().split("\n");
-  if (both.exit === 0) return { branch: /^refs\/heads\/(.+)$/.exec(ref)?.[1] ?? null, commit: hash };
+  const both = await git(top, ["rev-parse", "-q", "HEAD^{commit}", "--symbolic-full-name", "HEAD", ...MERGE]);
+  const [hash = "", ref = "", merge = ""] = both.out.trim().split("\n");
+  const merging = both.exit === 0 && exists(resolve(top, merge));
+  if (both.exit === 0) return { branch: /^refs\/heads\/(.+)$/.exec(ref)?.[1] ?? null, commit: hash, merging };
   const branch = await git(top, ["symbolic-ref", "--short", "-q", "HEAD"]);
   const commit = await git(top, ["rev-parse", "-q", "--verify", "HEAD^{commit}"]);
   return {
     branch: branch.exit === 0 ? branch.out.trim() : null,
     commit: commit.exit === 0 ? commit.out.trim() : null,
+    merging,
   };
 }
+const MERGE = ["--git-path", "MERGE_HEAD"];
 
 /**
  * How many commits of the origin, its local branch and the remote one as last fetched, the branch of a work lacks, or
@@ -120,10 +125,6 @@ export async function pushCommit(
   const why = ended.stopped ? "no answer in 2 minutes" : ended.err.trim() || "git failed";
   return { failed: ended.exit === 0 ? null : why, unconfirmed: ended.stopped };
 }
-
-/** A merge that somebody has begun and not committed: no commit of ours can be made through it. */
-export const isMerging = async (top: string): Promise<boolean> =>
-  (await git(top, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).exit === 0;
 
 /** Nothing was staged at the start (CG-83): what is staged now goes back to the files only, where it stays. */
 export async function unstage(top: string): Promise<void> {

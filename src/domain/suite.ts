@@ -34,6 +34,9 @@ function outOfQuotes(command: string, mark: string): boolean {
   });
 }
 
+/** What makes a copy of the project ready for its tests: it holds only what git knows (CG-A9). */
+export const prepareForm = z.strictObject({ run: oneLine, in: inRepository });
+
 export const suiteForm = z.strictObject({
   run: oneLine,
   in: inRepository,

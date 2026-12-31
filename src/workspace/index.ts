@@ -2,7 +2,6 @@
 export {
   branchTaken,
   indexLock,
-  isMerging,
   lacked,
   markedCommit,
   onNewBranch,
@@ -15,6 +14,7 @@ export {
   unstage,
 } from "./branch.ts";
 export { type Committed, commit, madeSince } from "./commit.ts";
+export { copyAt } from "./copy.ts";
 export {
   asWritten,
   atHead,
@@ -26,6 +26,7 @@ export {
   isUncommitted,
   kept,
   look,
+  lookInside,
   type Project,
   removedByHand,
   unchangedSince,

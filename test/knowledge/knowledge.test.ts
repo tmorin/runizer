@@ -22,6 +22,6 @@ for (const [what, put] of [
     t.after(() => rmSync(top, { recursive: true }));
     mkdirSync(dirname(join(top, TEST_ITEM)), { recursive: true });
     put(join(top, TEST_ITEM));
-    assert.deepEqual(rememberedTest(top), []);
-    assert.equal(testItem(top, [], "x", "2026-12-29T00:00:00.000Z"), null);
+    assert.deepEqual(rememberedTest(top), { test: [] });
+    assert.equal(testItem(top, { test: [] }, "x", "2026-12-29T00:00:00.000Z"), null);
   });

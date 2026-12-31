@@ -34,7 +34,7 @@ const REFUSED: [string, string | undefined, RegExp][] = [
   [
     "CG-21 an unknown key further down",
     project().replace("path: .", "path: .\n    brunch: wave"),
-    /repos\.main\.brunch is unknown \| Allowed here: path, exit, test/,
+    /repos\.main\.brunch is unknown \| Allowed here: path, exit, prepare, test/,
   ],
   ["CG-21 FM-10 an unknown value", project("profile: low\n"), /profile: .*LOW.*, found "low"/],
   ["FM-11 a number where a text is expected", project("instruction: 1.10\n"), /instruction/],

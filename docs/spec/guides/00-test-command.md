@@ -6,6 +6,7 @@
 
 > **Suite 1:** all `npx vitest run --reporter=junit --outputFile=out/junit.xml`; one `npx vitest run -t {test} --reporter=junit --outputFile=out/junit.xml`; in `web`; results `out/junit.xml`
 > **Suite 2:** all `mvn -q test`; one `mvn -q test -Dsurefire.failIfNoSpecifiedTests=false -Dtest='*#'{test}`; in `.`; results `*/target/surefire-reports/TEST-*.xml`
+> **A copy is ready by:** `npm ci --offline`, in `web`
 > **From:** the jobs `page` and `java` of the automatic build
 > **Left out:** the tests in a browser (`npm run e2e`): no browser here
 > **Tried:** suite 1: 214 passed in 12 s; one, `keeps the order`: 1 passed. Suite 2: 80 passed in 30 s; one, `totalOfNothing`: 1 passed
@@ -19,7 +20,8 @@
 5. What the tests need to be built is in the command. What a human installs once is not.
 6. `one` holds `{test}` out of any quote: the script puts the name there, between quotes, as the result file writes it. It may run more tests than this one, never fewer. **Keep it plain:** the script looks for this name among the tests that passed, and for nothing else. How the command ends, or what else it names, does not matter: no code of your own around it. A name holds only letters, figures, spaces and `_ . , : / = @ % -`: nothing to protect.
 7. Try both commands of each suite, and read the result files. A command that ends well without naming a test proves nothing. A suite that cannot run here (a service, a device, a right that is missing), or that is red because of this machine and not of the project, is left out, with the reason: one red test, and no work begins.
-8. No test in the project: hand back, and say so. A test that is red because of the project is not yours to correct: give the command, and say which one is red.
+8. A copy of the project, made by `git clone`, holds only what git knows. Give the one command that makes it ready for the tests: it installs what git does not keep, and never writes out of the copy but in the usual stores of the tools. Say that there is none if the tests run at once there.
+9. No test in the project: hand back, and say so. A test that is red because of the project is not yours to correct: give the command, and say which one is red.
 
 ## Verify
 

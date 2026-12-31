@@ -16,7 +16,15 @@ import { followed } from "../run/direction.ts";
 import { beforeCode, evolve as evolveRun, leavesFiles, newRun, type Run } from "../run/state.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
-import { evolveTests, goneOn, isOfTests, stillKnown, type Tested, UNTESTED } from "../tests.ts";
+import {
+  evolveTests,
+  goneOn,
+  isOfTests,
+  PASS_BEFORE,
+  stillKnown,
+  type Tested,
+  testedBefore,
+} from "../tests.ts";
 
 export interface Wave extends Common, Tested {
   readonly what: "wave";
@@ -54,7 +62,7 @@ function evolve(state: State | null, line: Line): State {
     ? newRun(line)
     : {
         ...newly(line),
-        ...UNTESTED,
+        ...testedBefore(line),
         what: "wave",
         step: 0,
         runs: [],
@@ -210,6 +218,25 @@ const lastDone = ({ runs }: Wave) => runs.findLast((one) => one.state === "done"
 /** What the last pass showed on the files as the wave left them. */
 export const passOf = (wave: Wave) => (lastDone(wave) ?? wave).complete;
 
+/** Whose pass is that of the files that stay (FM-55): a run not given up, a wave that closes; nothing if they are as at the start. */
+export function keptIn(state: State): Tested | null {
+  const seen = (one: State) => (one.complete && one.complete.problem === null ? one : null);
+  if (state.what === "run") return isOver(state) && state.state !== "done" ? null : seen(state);
+  const last = state.runs.at(-1);
+  return (
+    (["closing", "closed"].includes(state.state) ? seen(state) : null) ??
+    (last && !isOver(last) ? seen(last) : null) ??
+    lastDone(state) ??
+    null
+  );
+}
+
+/** Nobody has tested the files as the work found them: what is red there now may have been so (CG-A9). */
+export const isStartUnseen = (state: State): boolean =>
+  (state.what === "run" ? state.departure === PASS_BEFORE : !lastDone(state)) &&
+  state.created.tests !== undefined &&
+  state.created.tests.files !== state.created.files;
+
 /** Its journal goes on, and the numbers of launches and of passes too (FM-08). */
 function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string }): Wave {
   const { created, accepted, replaced, runs, launches, questions, passes, sample, lasted_ms } = wave;
@@ -242,7 +269,7 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
       sample,
       known,
       lasted_ms,
-      departure: complete?.tests ?? null,
+      departure: complete?.tests ?? (created.tests ? PASS_BEFORE : null),
     },
   };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
@@ -277,9 +304,10 @@ function evolveWave(before: Wave, line: Line): Wave {
   }
   if (isOfTests(line)) {
     // Before its first agent, then at its closing: nothing changes in between, but by its runs.
-    // In its steps, only commands: of a fact, of a criterion.
-    const command = line.kind === "tests-started" ? line.scope === "command" : line.command === true;
-    if (wave.state !== "closing" && (wave.state !== "analysing" || (wave.accepted.findings && !command)))
+    // In its steps, only commands, of a fact, of a criterion, and the test of a criterion.
+    const scope = line.kind === "tests-started" ? line.scope : wave.tests?.started.scope;
+    const one = scope === "command" || (scope === "check" && stepOf(wave) === "objective");
+    if (wave.state !== "closing" && (wave.state !== "analysing" || (wave.accepted.findings && !one)))
       throw impossible(wave, line);
     return evolveTests(wave, line);
   }
