@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, to be accepted.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -167,3 +167,71 @@ RN-72 and RN-04 are corrected in the commit of change 1 (DR-22). The vision, whi
 | 3 | **The trial** | yes, about 1.20 $, stopped at 3 $; or the false harness only, free | **yes:** nobody has seen what a real agent does before a hook that disturbs it |
 
 Even A rests on a supposed case. To park it too is coherent: the price is a verified run lost, the first time that a project with a strict hook is met.
+
+## 9. The plan of WP-19, to measure before choosing: to be accepted
+
+**In short: one sentence is made, and the rest is parked.** The agents already measure by themselves: their briefs say so. No real work needed the technical analysis, and the range of cost would have helped one start in nine works.
+
+### 9.1 Was the need seen?
+
+The journals of nine real works were read again (the waves of `../../spikes/trials/wave-1.md`, `wave-2.md`, `calm/night.md` and trial 2 of `learn/README.md`; the runs `calm/run-1.md`, `calm/button.md` and three of `learn/`): 7 solutions and 19 designs accepted, some of them twice after a reading.
+
+| Part | Seen? | What happens today |
+| --- | --- | --- |
+| **Technical analysis, in its own copy** (AG-27 to AG-29, SC-14) | **supposed.** One of the 26 chose between ways that a measure told apart (three layouts of a list on a phone), and it took the measure itself. In the others, what decided was what the human said, what the project already does, or the smaller change. The only analysis ever played was made for a trial of the guides (T1, `../../spikes/trials/guides-effect/RESULTS-2.md`) | **the authors and their readers measure alone,** in the empty folder that each launch has for its tries (AG-14): a small model of ArchiCode given to the official CALM tool, by a design; the width of a list in a real browser, by a design, then again by its reader. The nearest miss (`night.md`): the design tried a timeline with one date only; its reader tried two, and needs, design, planning and reading were done again, for 2.26 $. The design did not know that it had a doubt: it would not have asked for an analysis |
+| **The range of cost,** said at the start (CG-B7) | **hardly, and by us only.** Limits chosen by hand were too low three times: raised from 50 to 70 $ in the middle of `wave-2.md`; in trials 3 and 4 of `learn/`, a retrospective cut, another skipped. **But the range reads one folder, and most works began on a new copy:** it would have said nothing to either wave on ArchiCode, nor to `button.md` (the only work before it there was a wave). It helps one: the second work of trial 3, limit 1.85 $, after a first of 1.91 $. In trial 4, 2.25 $ under a limit of 2.30 $ would have warned of nothing | the page of each work says its cost |
+
+**One thing is unclear today:** the guide of a solution and of a design says "ask for a technical analysis"; the rules of the form say that none can be asked yet, "choose by the principles", and say what was not measured. The rules win, and nothing forbids to measure; but nothing says to do it either.
+
+### 9.2 The change
+
+One change: two texts, and one line in the tool that copies the guides.
+
+| # | Change, and what it gives alone | Rules | Seen when |
+| --- | --- | --- | --- |
+| 1 | **Who chooses measures** (two texts replaced). When the choice needs a measure, the solution or the design takes it itself, in its folder for tries, with the smallest thing that answers, what exists being a candidate; the command and the figures are a fact `E`. What it cannot measure, it says. Its reader already asks "does it rest on a supposition that should be measured?" and may try again | AG-14, RN-21, RN-24, S-143; guide 05, step 4; guide 08, step 1 | the trial (9.5). No test of a sentence: none is there today |
+
+### 9.3 What is left out, and what brings it back
+
+| Left out | Why | Brought back by | Price, supposed |
+| --- | --- | --- | --- |
+| The technical analysis: two activities, a question handed back, their rounds, two for a wave and two for each run | above. It adds three launches each time, to do what one launch does | a real work, or the trial, where a choice was wrong or made again for want of a measure **that a launch cannot take even with the commands allowed.** Close to it, twice: a reader to whom `mktemp` was refused raised a supposition, for a round of 1.07 $ (`calm/run-1.md`); in the night wave, another could not clear its folder for tries, and gave a serious finding "read in the code, not run" (L50). An analysis would have had the same rights: what was missing is a command allowed | 600 lines, 6 to 10 s of tests, a trial of 3 to 5 $; `measured_by` and its reader already have their guide (04) |
+| Its copy, thrown away | the folder for tries holds a small case. A copy holds only what git knows: neither dependencies nor rights recorded in a file that git ignores, so the harness may refuse to work there (six launches lost so, `../../spikes/trials/around.md`) | the same, if the measure needs the project changed or a package installed in it; or WP-22, which needs copies anyway | in the 600 |
+| `prepare`, found and kept (KN-27) | it serves a copy only | WP-22 (WV-76) | with it |
+| **The range of cost** (CG-B7) | 9.1: it helps one start | a project where works of the same form follow one another, and a limit is set too low. Then: a work that reached its limit is marked, as its cost is cut short (both works of trial 3); "at least" when a launch has no cost, or has started and never ended (a program that died leaves no `launch-ended`) | 60 lines |
+| A forecast for this need, by profile or by size; the command `measures` (CG-76) | finer than the range, which is parked; S-198 left `measures` to wait | the range, once made, misleads someone | none |
+
+**The risk accepted:** who measures is also who chooses, so may favour its choice. Its reader sees the figures and the command, not its reasons apart. And a package installed in the folder for tries, which is inside the project, may land in the project: what git knows is put back (CG-14), what it ignores (`node_modules/`) is not. The sentence of change 1 says to give the try its own folder of packages.
+
+**Removed:** the two sentences "cannot be asked yet"; from 0.6, SC-14, AG-27 to AG-29 and the range of CG-B7; the text of guide 04 in `src/agents/guides/index.ts`, which no brief uses (`test/tools/guides.ts` leaves it out). The guide itself stays in `docs/spec/`: it is the specification of what is parked.
+
+### 9.4 Where the documents disagree
+
+| Where | Disagreement | Corrected so, with the change |
+| --- | --- | --- |
+| Guides 05 (step 4) and 08 (step 1), and the rules of the two briefs | ask for an analysis; none can be asked | both say to measure oneself (change 1) |
+| S-142, AG-27 to AG-29, against AG-14 and what is done | "made by another agent in a copy", while each launch has a place to try, and uses it | the text stays, parked; the decision says that who chooses measures meanwhile |
+| `spec-02` and `spec-03` (tables of states), `spec-05` (`tech-analysis`, AG-21), `spec-06` (`with-analysis`, `analysis_asked`) | read as live | nothing to write there: `spec-01` says that the roadmap, section 6, lists what is parked, and AG-27 joins it |
+| CG-B7 | promises "the range measured in this project"; no `start` says it | the text stays, that part parked |
+| Section 4 of this plan | gives `prepare` to WP-19 | WP-22 |
+| Roadmap, sections 1, 3, 4 and 6 | SC-14 and AG-27 to AG-29 in 0.6; "measure before choosing" is promised by 0.6 | parked, with what brings them back. In section 3 the row "Technical analysis" stays and says parked, as others do: who chooses measures. WP-19 keeps the sentence and its trial |
+
+The vision, which promises the analysis, does not change: it is parked, not refused.
+
+### 9.5 The trial, and the time of the tests
+
+**Does a design that must measure do it well alone?** If yes, the parking is right; if not, the analysis has its real case. The need of SC-14, on the small shop: write a real spreadsheet of 10 000 lines in less than 5 s, two packages or what exists: **the limit is in the need,** so the choice cannot pass without a figure. Claude Code and Sonnet, profile LOW, a run alone stopped once its plan is read, before any code. The change is in the briefs. The candidates are measured by us before; `node`, `npm` and `mktemp` are allowed, and the packages can be installed. Only the design is tried: a run alone has no solution, whose sentence is the same.
+
+**It fails if** the design names no figure for each candidate, with its command, its figures put the candidates in another order than ours, what exists is not looked at, the reader lets one of these pass, or a file of the project is changed. **About 1.20 $,** 4 to 6 launches, **stopped at 2 $;** written in `../../spikes/trials/` before the first launch.
+
+**Tests:** 743 take up to 325 s, for a limit of 360 s. This plan adds none. With the analysis: 6 to 10 s more, of the 35 left for WP-16 and WP-07.
+
+**Finished** when the trial is played and its answer written, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
+
+### 9.6 What the operator decides
+
+| # | Choice | Ways | Advice |
+| --- | --- | --- | --- |
+| 1 | **What is made?** S-196 kept the whole package | **A.** the sentence and the range; the analysis is parked. **B.** the sentence only; the range is parked too. **C.** all: the analysis, its reader, its copy, then the range | **B.** The range is 60 lines that would have helped one start; C is 600 more for a need that none of nine works showed |
+| 2 | **Who measures meanwhile?** It departs from S-142 | who chooses, in its folder for tries; or as today: nothing asks for it, and the choice says what was not measured | **who chooses:** it is what they do already, and their readers measured the same again |
+| 3 | **The trial** | yes, about 1.20 $, stopped at 2 $; or none, and a real work tells | **yes:** it is the cheapest way to know if parking is an error |
