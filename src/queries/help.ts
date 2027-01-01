@@ -15,8 +15,8 @@ For an assistant that runs this for somebody:
      If it is refused, tell what is wrong, and what to type.
   5. Then wait for it to stop: do not ask it again and again. Until then, leave the files and
      the branch of this folder alone.
-  6. At the end, tell the human all that it says: the result, what is not proven, the page, and the
-     lines to type or paste. Do not run them: the choice is theirs.
+  6. At the end, tell the human all that it says: the result, the page, where what is not
+     proven is, and the lines to type or paste. Do not run them: the choice is theirs.
      Nothing is pushed unless the settings say \`exit: push\`: the end says so.
   7. If it waits for an answer, give the human the question, its options and the advice, as they
      are. Never answer for them, nor raise a limit of cost on your own: there, the words are their
@@ -36,7 +36,7 @@ Exit codes: 0 the work has ended, is paused, or waits for an answer: the text sa
 Only if the human asks to stop:
 To stop at once:  runizer pause     its agents and tests end; a commit under way ends first
 To stop everything:  runizer close     what is not finished is kept aside in git
-To go on, whatever stopped it:  runizer start     without a need
+To go on after a pause or a cut:  runizer start     without a need
 Where it is, and what to type:  runizer status    it changes nothing
 
 Of what docs/knowledge/ holds, only the human, in a terminal, types:
