@@ -159,6 +159,8 @@ test("RN-45 what was done is asked about again once files changed after it, and 
   const same = played({ ...given, takes: ["yes", "a"] }, ...both, ...CODE, ...back);
   assert.match(same.said, /Done\./, same.errors.join("\n"));
   assert.deepEqual(seen(same), ["K4?", "./remove old", "K3?", "K4?", "K3?", "K4?"]);
+  // Its reader is told that the commands gave what was announced: they did, before it.
+  assert.deepEqual(after(same).slice(-3), ["K3?", "K4?", "verification"]);
 });
 
 test("CG-65 a yes not used yet is for one command, folder and target: in another plan, one letter changed is asked again, other words are not", () => {
@@ -293,6 +295,35 @@ test("RN-46 what was true before the action, and is not any more, is seen: named
     run.errors.join("\n"),
   );
   assert.ok(!run.launched.some((one) => one.startsWith("diagnosis")));
+});
+
+test("RN-46 after each action, all but what waits for the next ones is looked at before they are done, and the one just done is named", () => {
+  const look = (id: string, file: string) => ({ ...K3, id, see: { ...K3.see, command: `cat out/${file}` } });
+  const I2 = { ...I1, id: "I2", command: "./remove other", from: ["K4"] };
+  const [needs, design, planning, reader] = onlyAction(
+    I1,
+    look("K4", "other") as typeof K3,
+    look("K5", "kept") as typeof K3,
+  );
+  assert.ok(needs && design && planning && reader);
+  const two = { result: { ...(planning as { result: typeof PLAN.planning }).result, statements: [I1, I2] } };
+  const told = [needs, design, two, reader, { result: verdict() }];
+  const start = { there: "out/kept", takes: ["yes", "yes", "done", "done"] };
+  const first = played({ ...start, gives: ["out/gone -out/kept", "out/kept", "out/other"] }, ...told);
+  const question = "undo: verification";
+  assert.deepEqual(
+    after(first),
+    [
+      ...["verification", "./remove old", "K3?", "K5?", question, "K3?", "K5?"],
+      ...["./remove other", "K4?", "K3?", "K5?", "retrospective"],
+    ],
+    first.errors.join("\n"),
+  );
+  assert.match(first.said, /K5 is not true though I1 is done/);
+  // The second one breaks what the first one gave: it is the one to look at.
+  const second = played({ ...start, gives: ["out/gone", "out/other -out/gone", "out/gone"] }, ...told);
+  assert.match(second.said, /K3 is not true though I2 is done[\s\S]*Done\./, second.errors.join("\n"));
+  assert.deepEqual(after(second).slice(-6), ["K3?", question, "K4?", "K3?", "K5?", "retrospective"]);
 });
 
 test("RN-45 a run that is only an action has no task; nothing is asked when all was already true", () => {

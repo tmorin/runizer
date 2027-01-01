@@ -49,6 +49,7 @@ import {
   checksOfTask,
   commandsOfRun,
   commandsOfTask,
+  isDoneOn,
   RETURNS,
   TRIES,
   touched,
@@ -429,6 +430,9 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).
   const next = pass.problem ? undefined : asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, pass.seen.includes(next.name) ? "yes" : "no", next.test));
+  const last = actions.findLast(({ deed }) => isDoneOn(run, deed));
+  const after = last && afterAction(run, results, last);
+  if (after) return after;
   // What only an action of the plan makes true is looked at after it.
   const later = actions.flatMap(({ after }) => after.map((one) => one.id));
   const commands = commandsOfRun(results).filter((one) => !later.includes(one.id));
@@ -515,27 +519,29 @@ function afterVerdict(
 }
 
 /** All the rest is verified: the script does what cannot be undone, one after the other, each once for a yes, or as the settings
- * allow, and looks at what it gave. Nothing is tried again (RN-45, RN-46). */
+ * allow. Nothing is tried again (RN-45, RN-46). */
 function itsActions(run: Run, results: Results): Action | null {
+  const one = actionsOfPlan(run, results).find(({ deed }) => !isDoneOn(run, deed));
+  if (!one) return null;
+  const { deed, command, in: folder, target } = one;
+  if (mayRun(run, one))
+    return {
+      ...{ do: "plan-action", action: { command, in: folder, target } },
+      ...(deed ? {} : { in_advance: true }),
+    };
+  return deed ? onceMore(run, one, deed) : allowed(run, one, "verification");
+}
+
+/** What the last action done gave, and what it broke: looked at before the next one, and before any reader (RN-46). */
+function afterAction(run: Run, results: Results, one: OfPlan): Action | null {
   const harmless = new Set([
     ...judgedHarmless(results["review-plan"]),
     ...(results.within?.due ?? []).map((one) => one.id),
   ]);
-  for (const one of actionsOfPlan(run, results)) {
-    const { deed, command, in: folder, target } = one;
-    if (mayRun(run, one))
-      return {
-        ...{ do: "plan-action", action: { command, in: folder, target } },
-        ...(deed ? {} : { in_advance: true }),
-      };
-    if (!deed) return allowed(run, one, "verification");
-    if (deed.how !== "done" || deed.files !== (run.changed?.after ?? null)) return onceMore(run, one, deed);
-    const no = one.after.find((look) => run.checks[look.id] === "no");
-    if (no) return toPutRight(run, one, no, writtenAt(no, results));
-    const next = one.after.find((look) => !run.checks[look.id]);
-    if (next) return seenByCommand(run, next, harmless, { met: "yes", unmet: "no", cannot: "no" });
-  }
-  return null;
+  const no = one.after.find((look) => run.checks[look.id] === "no");
+  if (no) return toPutRight(run, one, no, writtenAt(no, results));
+  const next = one.after.find((look) => !run.checks[look.id]);
+  return next ? seenByCommand(run, next, harmless, { met: "yes", unmet: "no", cannot: "no" }) : null;
 }
 
 type OfPlan = ReturnType<typeof actionsOfPlan>[number];
@@ -547,7 +553,7 @@ const ofAction = (
   ...(run ? { run } : {}),
   ...{ phase, cause: CANNOT_UNDO, action: { command, in: folder, target } },
 });
-const AND_OTHERS = "and at every other check that is a command";
+const AND_OTHERS = "and at the other checks that are commands";
 const looksAt = ({ after }: OfPlan): string =>
   `the script looks at ${after.map((look) => `${look.id} (${look.command})`).join(", ")}, ${AND_OTHERS}`;
 

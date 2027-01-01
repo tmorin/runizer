@@ -7,7 +7,7 @@ import { type Check, nameOf } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, type Needs } from "./needs.ts";
-import { isSame, lastDeed, type Run } from "./state.ts";
+import { type Deed, isSame, lastDeed, type Run } from "./state.ts";
 import { serving } from "./within.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
@@ -28,11 +28,15 @@ export function commandsOfTask({ id, from, check }: Statement<"T">, { statements
 export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
   commandsOfChecks([...(needs?.statements.K ?? []), ...ownWays(planning?.statements.T ?? [])]);
 
+/** Done, and the files of the run are the same since. */
+export const isDoneOn = ({ changed }: Pick<Run, "changed">, deed: Deed | undefined): boolean =>
+  deed?.how === "done" && deed.files === (changed?.after ?? null);
+
 /**
- * What the plan holds that cannot be undone, each with what is looked at after it and never before: its checks, and after
- * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless
- * something became of it already, more than a yes: known by what it does, in this plan or in another one. Once one is done
- * on these files, every other command waits for the last one too.
+ * What the plan holds that cannot be undone, those done on these files first, as they were done; each with what is looked at
+ * after it and never before: its checks, and the criteria that they serve; once it is done, every other command too. What
+ * one that comes later makes true waits for that one. One whose checks were all true before the code is not needed, unless
+ * something became of it already, more than a yes: known by what it does, in this plan or in another one.
  */
 export function actionsOfPlan(
   { checks, before, deeds, changed }: Pick<Run, "checks" | "before" | "deeds" | "changed">,
@@ -41,6 +45,10 @@ export function actionsOfPlan(
   const { needs, planning, within } = results;
   if (!needs) return [];
   const { K } = needs.statements;
+  const due = within?.due ?? [];
+  const all = [...commandsOfRun(results), ...due];
+  const placeOf = (deed: Deed | undefined) =>
+    deed && isDoneOn({ changed }, deed) ? deeds.indexOf(deed) : deeds.length;
   const asked = (planning?.statements.I ?? [])
     .map((one) => ({
       ...{ one, mine: K.filter(({ id }) => one.from.includes(id)) },
@@ -49,21 +57,20 @@ export function actionsOfPlan(
     }))
     .filter(
       ({ mine, begun }) => begun || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"),
-    );
-  const due = within?.due ?? [];
-  const criteria = due.filter(({ id }) =>
-    serving(needs, { id, from: [] }).some((check) => asked.some(({ mine }) => mine.includes(check))),
-  );
-  const isDone = asked.some(({ deed }) => deed?.how === "done" && deed.files === (changed?.after ?? null));
-  const others = [...commandsOfRun(results), ...due].filter(
-    (one) => !criteria.includes(one) && !asked.some(({ mine }) => mine.some(({ id }) => id === one.id)),
-  );
-  const last = [...criteria, ...(isDone ? others : [])];
-  return asked.map(({ one, mine, deed }, index) => ({
-    ...one,
-    deed,
-    after: [...commandsOfChecks(mine), ...(index === asked.length - 1 ? last : [])],
-  }));
+    )
+    .map(({ one, mine, deed }) => {
+      const criteria = due.filter(({ id }) =>
+        serving(needs, { id, from: [] }).some((check) => mine.includes(check)),
+      );
+      return { one, deed, its: [...commandsOfChecks(mine), ...criteria] };
+    })
+    .toSorted((a, b) => placeOf(a.deed) - placeOf(b.deed));
+  return asked.map(({ one, deed, its }, index) => {
+    const isIn = (some: readonly Command[], { id }: Command) => some.some((other) => other.id === id);
+    const later = asked.slice(index + 1).flatMap((next) => next.its);
+    const others = isDoneOn({ changed }, deed) ? all.filter((other) => !isIn(its, other)) : [];
+    return { ...one, deed, after: [...its, ...others].filter((look) => !isIn(later, look)) };
+  });
 }
 
 /** How many times the verification of the whole may send back to the code (spec-01, section 6). */

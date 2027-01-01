@@ -454,7 +454,8 @@ function demandsOf(
 function proofOf({ id, see }: Statement<"K">, run: Run, line: LineOf<"checked"> | undefined): string {
   const answered = run.checks[id];
   if (!answered || !line) return "**Not answered**";
-  const answer = `**${answered.replace("-", " ")}**${run.before[id] === "already-true" ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
+  const was = run.before[id] === "already-true" && answered !== "already-true";
+  const answer = `**${answered.replace("-", " ")}**${was ? `, ${answered === "yes" ? "and" : "but"} it was before the change` : ""}`;
   // The script knows the name of a test, not its file nor what it is worth.
   const how =
     "command" in see

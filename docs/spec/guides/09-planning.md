@@ -35,5 +35,6 @@ Usual size: 1 to 6 tasks. One is often right.
 | Is there a task that no check, requirement, choice of the design or document asks for? | always |
 | Is work that is sensitive, hard or wide in its effect passed as ordinary? Is a related test left out? | yes |
 | Does something that cannot be undone hide in a task, differ from what the human was asked or accepted, touch what is forbidden, or have work after it? | always |
+| Does an action make any other check that is a command false, that of a task or a criterion included? | always |
 
 **Usual defects:** a task by file; a task "clean up"; a check that only the next task can make true; a removal hidden in "migrate".
