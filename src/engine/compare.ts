@@ -34,7 +34,17 @@ import {
   touchedIn,
   type Wave,
 } from "../domain/index.ts";
-import { allIn, imprint, isFolder, isLink, read, removeFolder, removeWhole, write } from "../files/index.ts";
+import {
+  allIn,
+  imprint,
+  isFile,
+  isFolder,
+  isLink,
+  read,
+  removeFolder,
+  removeWhole,
+  write,
+} from "../files/index.ts";
 import { type Journal, keepLock } from "../journal/index.ts";
 import { commandIn, testItem } from "../knowledge/index.ts";
 import { launchMark } from "../process/index.ts";
@@ -554,22 +564,22 @@ export const YOURS = "yours.json";
 export const CHANGES = "changes.json";
 
 /** By their names: removed, renamed, ignored, or not reached any more. One that the runner says it left aside is said so. */
-export function noLonger(journal: Pick<Journal, "raw">, run: Run): string[] {
+export function noLonger(begun: Read, run: Run): string[] {
   const { departure, complete, within } = run;
   const last = lastSeen(run);
   if (!departure || !last) return [];
-  return goneFrom(
-    journal,
-    { departure, last: last.tests, complete: complete !== null },
-    within?.before ?? [],
-  );
+  return goneFrom(begun, { departure, last: last.tests, complete: complete !== null }, within?.before ?? []);
 }
 /** The same of a complete pass of a closing, that no reader judges: said before the pass ends, and so before it becomes
  * the one that the next is compared with. What is red is said elsewhere. */
-export function sayGoneAtClosing(journal: Journal, { whole, runs }: Wave, last: string): void {
+export function sayGoneAtClosing(
+  { top, journal }: Pick<Begun, "top" | "journal">,
+  { whole, runs }: Wave,
+  last: string,
+): void {
   if (!whole) return;
   const { failed } = failedIn(journal.raw(last));
-  const gone = goneFrom(journal, { departure: whole.pass.tests, last, complete: true }, runs);
+  const gone = goneFrom({ top, journal }, { departure: whole.pass.tests, last, complete: true }, runs);
   sayGone(
     journal,
     gone.filter((name) => !failed.includes(name)),
@@ -584,8 +594,9 @@ export function sayGone(journal: Journal, gone: readonly string[], who: string):
     journal.add({ kind: "noted", what: "tests-gone", text });
 }
 
+type Read = { readonly top: string; readonly journal: Pick<Journal, "raw"> };
 function goneFrom(
-  journal: Pick<Journal, "raw">,
+  { top, journal }: Read,
   { departure, last, complete }: { departure: string; last: string; complete: boolean },
   runs: readonly Run[],
 ): string[] {
@@ -598,7 +609,16 @@ function goneFrom(
   const since = runs.flatMap(({ state, partial }) =>
     state === "done" && partial && numberOf(partial.tests) > numberOf(departure) ? [partial.tests] : [],
   );
-  return [...new Set([departure, ...since].flatMap((pass) => passedIn(journal.raw(pass))))]
+  const shownSince = since.flatMap((pass) => {
+    const its = journal.raw(pass);
+    const { beside } = touchedIn(its);
+    // The files that it showed as tests, each in the folder of its suite. One removed since is still told.
+    return passedIn(its).filter((name) => {
+      const files = beside.filter((one) => one.name === name);
+      return skipped.has(name) || files.length === 0 || files.some(({ file }) => !isFile(join(top, file)));
+    });
+  });
+  return [...new Set([...passedIn(journal.raw(departure)), ...shownSince])]
     .filter((name) => !now.has(name) && (!asked || asked.has(name)))
     .map((name) => (skipped.has(name) ? `${name} (skipped)` : name));
 }

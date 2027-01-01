@@ -1,5 +1,5 @@
 // A pass of the tests that the change can break, and what it leaves to the next complete one (CG-A5, CG-A6).
-import { relative } from "node:path";
+import { join, relative } from "node:path";
 import {
   linesOf,
   longest,
@@ -18,6 +18,7 @@ import {
   whyNotTouched,
   workOf,
 } from "../domain/index.ts";
+import { isFile } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
 import { stopwatch } from "../process/index.ts";
 import { runSuite, runTests, withFiles } from "../shell/index.ts";
@@ -167,22 +168,32 @@ export async function runTouched(
     else if (!always && elapsed() + lasts_ms > work_ms) left.push(name);
     else await look(name);
   }
-  // Nothing was seen: a project that is not built any more would say as little.
-  const none = [...wholes, ...alone.flat()].every(
-    (one) => !one || one.passed.length + one.failed.length === 0,
-  );
+  // Asked for one name, some runners show each file without it as a test passed. A check of the run is a test.
+  const checks = names.filter((one) => one.always).map((one) => one.name);
+  const isOnlyFile = (index: number, name: string) =>
+    !checks.includes(name) && isFile(join(top, suites[index]?.in ?? "", name));
+  // Nothing looked for was seen: a project that is not built any more would say as little, or show its files only.
+  const none =
+    wholes.every((one) => !one || one.passed.length + one.failed.length === 0) &&
+    !names.some(({ name }) => suites.some((_, index) => isSeenIn(index, name) && !isOnlyFile(index, name)));
   const lost: string[] = [];
   for (const name of none ? samples.filter(Boolean) : []) {
     await look(name);
     if (!suites.some((_, index) => isSeenIn(index, name))) lost.push(name);
   }
   const ran = suites.map((_, index) => joined(wholes[index] ?? null, alone[index] ?? []));
+  const beside = suites.flatMap((suite, index) =>
+    [...new Set(alone[index]?.flatMap((one) => one.passed))]
+      .filter((name) => !wholes[index]?.passed.includes(name) && isOnlyFile(index, name))
+      .map((name) => ({ name, file: join(suite.in, name) })),
+  );
   const why = lost.length > 0 ? `no test is seen any more, not even: ${lost.join(", ")}` : null;
   return {
     ran,
     why,
     left,
     unnamed,
+    beside,
     samples,
     asked: names.map((one) => one.name).filter((one) => ![...left, ...unnamed].includes(one)),
   };

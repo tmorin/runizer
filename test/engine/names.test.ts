@@ -24,12 +24,25 @@ test("RN-51 a test that passed before and is left aside now is said skipped", ()
   const now = readReport('<testsuite><testcase name="left"><skipped/></testcase></testsuite>');
   const journal = { raw: (name: string) => (name === "P1" ? before : now) };
   const run = { departure: "P1", complete: { tests: "P2" } };
-  assert.deepEqual(noLonger(journal as never, run as never), ["kept", "left (skipped)"]);
+  assert.deepEqual(noLonger({ top: ".", journal } as never, run as never), ["kept", "left (skipped)"]);
   // What a run done since has added is in its partial pass only.
-  const added = { raw: (name: string) => ({ passed: name === "P2" ? ["added"] : ["kept"] }) };
+  const added = { raw: (name: string) => ({ asked: [], passed: name === "P2" ? ["added"] : ["kept"] }) };
   const later = {
     ...{ departure: "P1", complete: { tests: "P3" } },
     within: { before: [{ state: "done", partial: { tests: "P2" } }] },
   };
-  assert.deepEqual(noLonger(added as never, later as never), ["added"]);
+  assert.deepEqual(noLonger({ top: ".", journal: added } as never, later as never), ["added"]);
+  // A command for another name showed them: a file still there is no test that is gone; one removed, or skipped, is told.
+  const beside = ["package.json", "README.md", "removed.test.js", "test/tools/harness/claude"];
+  // One that can be executed is a file too; the same path in the folder of another suite is another file.
+  const files = [...beside.map((name) => ({ name, file: name })), { name: "LICENSE", file: "docs/LICENSE" }];
+  const shown = {
+    raw: (name: string) =>
+      name === "P2"
+        ? { asked: [], passed: [...beside, "more", "LICENSE"], beside: files }
+        : { passed: [], skipped: name === "P3" ? ["README.md"] : [] },
+  };
+  assert.deepEqual(noLonger({ top: ".", journal: shown } as never, later as never), [
+    ...["README.md (skipped)", "removed.test.js", "more", "LICENSE"],
+  ]);
 });

@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, accepted (S-210); its five changes are made, its trial is still to be played.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, accepted (S-210); its five changes are made, its trial is good: finished.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -320,7 +320,7 @@ Nothing is changed to make the work simpler. Each is corrected in the commit of 
 
 ### 10.6 The trial, the size, the time of the tests
 
-**Does a real diagnosis name the finished run at fault, and does the run added repair it without weakening a test?** The small shop, its suite made slow, Claude Code and Sonnet, profile LOW. The false harness plays r01, which breaks a test that nobody names, and r02; the real agents begin at the red test of r03: diagnosis, its reader, the run added, the end of r03. And one planning with its reader: are the names of its list right, and is its effect? About 14 launches. **It fails if** no run is named (`retry`, for instance), another one is named, the repair fails, the test is made weaker, r03 loses work, a link that the planning could see is left out, or the human is asked. **About 2.20 $** (12 launches cost 1.84 $), **stopped at 5 $;** written before the first launch in `../../spikes/trials/stuck/README.md`, step 5. **To be played.**
+**Does a real diagnosis name the finished run at fault, and does the run added repair it without weakening a test?** The small shop, its suite made slow, Claude Code and Sonnet, profile LOW. The false harness plays r01, which breaks a test that nobody names, and r02; the real agents begin at the red test of r03: diagnosis, its reader, the run added, the end of r03. And one planning with its reader: are the names of its list right, and is its effect? About 14 launches. **It fails if** no run is named (`retry`, for instance), another one is named, the repair fails, the test is made weaker, r03 loses work, a link that the planning could see is left out, or the human is asked. **About 2.20 $** (12 launches cost 1.84 $), **stopped at 5 $;** written before the first launch in `../../spikes/trials/stuck/README.md`, step 5. **Played: good.** `r01` is named, `fix1` repairs it, no test is made weaker, and nobody is asked: 18 launches, 2.50 $. It found two defects of Runizer, fixed since: the pages of `fix1` were in no commit (CG-07), and files were taken for tests that disappeared (RN-51).
 
 | | Today | This plan, supposed |
 | --- | --- | --- |
@@ -331,7 +331,7 @@ Nothing is changed to make the work simpler. Each is corrected in the commit of 
 
 **So the room is made first, without removing a test nor what it checks:** before change 1, the slowest stories are measured, and what they share is made quicker (how a project is prepared, the number of programs started). If 20 s are not found, the work stops there and the operator is asked. **Done:** all the tests took 349.5 s before, 286 s after, on the same machine: 63 s found, no test removed. The product itself starts fewer programs of git (a wave of the stories: 1,230 before, 797 after). The stories are few: six, SC-08 whole among them, the rest in memory.
 
-**Finished** when SC-08 is played whole by the false harness (done), the trial is good (to be played), and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
+**Finished** when SC-08 is played whole by the false harness (done), the trial is good (done), and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
 
 ### 10.7 What the operator decided (S-210): the advice, four times
 

@@ -461,8 +461,8 @@ export async function doTests(
   const words = [bad?.stopped, bad?.words].filter(Boolean).join("\n");
   // Each suite has said its own: an item that quotes a green one is believed (KN-12).
   const each = suites.map((one) => ({ exit: one.exit, words: one.words }));
-  const { asked, left = [], unnamed = [] } = touched ?? {};
-  journal.keepRaw(tests, { ...seen, words, suites: each, ...(touched && { asked, left, unnamed }) });
+  const { asked, beside, left = [], unnamed = [] } = touched ?? {};
+  journal.keepRaw(tests, { ...seen, words, suites: each, ...(touched && { asked, beside, left, unnamed }) });
   // Asked alone for a check, a test that never ends is not true: the work is refused, and not the command.
   const whys =
     touched?.ran.map((one) => one.why) ??
@@ -494,7 +494,7 @@ export async function doTests(
     tooMany(list) ??
     rewrites(state, put_back);
   const last = (suites[at] ?? (newly ? bad : undefined))?.words;
-  if (state.what === "wave" && scope === "complete") sayGoneAtClosing(journal, state, tests);
+  if (state.what === "wave" && scope === "complete") sayGoneAtClosing(begun, state, tests);
   journal.leaveWords([last, before_too?.words].filter(Boolean).join("\n"));
   journal.add({
     ...{
@@ -743,12 +743,8 @@ const seenOf = (task: Parameters<typeof checksOfTask>[0], needs: Parameters<type
   ...commandsOfTask(task, needs),
 ];
 
-async function inputsOf(
-  { top, journal }: Begun,
-  run: Run,
-  activity: Activity,
-  results: Results,
-): Promise<Input[]> {
+async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Results): Promise<Input[]> {
+  const { top, journal } = begun;
   const { created, full, changed, task, began } = run;
   const { needs } = results;
   const where = stuckOf(activity, results, journal, run);
@@ -830,7 +826,7 @@ async function inputsOf(
     start,
     tests: results.stuck ? undefined : null,
     must_stay,
-    missing: noLonger(journal, run),
+    missing: noLonger(begun, run),
     partial: run.complete ? null : run.partial,
     // Of a full run, the plan holds them, and its reader has judged them.
     reach: results.work ? work.fields : null,

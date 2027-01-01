@@ -11,8 +11,14 @@ export const passedIn = (value: unknown): string[] =>
 export const skippedIn = (value: unknown): string[] =>
   z.looseObject({ skipped: z.array(z.string()).default([]) }).parse(value).skipped;
 
-/** Of a partial pass: the names looked for. */
-export const touchedIn = (value: unknown) => z.looseObject({ asked: z.array(z.string()) }).parse(value);
+/** Of a partial pass: the names looked for, and the files that a command for one name showed as tests. */
+export const touchedIn = (value: unknown) =>
+  z
+    .looseObject({
+      asked: z.array(z.string()),
+      beside: z.array(z.object({ name: z.string(), file: z.string() })).default([]),
+    })
+    .parse(value);
 
 /** The names of a pass, and their durations; that of the work before holds nothing else (FM-55). */
 export const namesOfPass = (value: unknown) =>

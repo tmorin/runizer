@@ -58,6 +58,7 @@ export {
 export {
   type Activity,
   documentOf,
+  isRunName,
   isSearch,
   JOURNAL_FORM,
   LEARNING,

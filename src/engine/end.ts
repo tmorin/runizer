@@ -249,7 +249,7 @@ async function commitRun(begun: Begun, run: Run, line: LineContent, resultsOf: R
     .filter((path) => !said.includes(path) && !ours.includes(path));
   if (more.length > 0)
     journal.add({ kind: "foreign-change", files: more.slice(0, 10), put_back: false, saved: null });
-  sayGone(journal, noLonger(journal, run), run.within ? `${run.within.run}: ` : "");
+  sayGone(journal, noLonger(begun, run), run.within ? `${run.within.run}: ` : "");
   // A run of a wave has it said by its wave.
   if (!run.within) await sayLast(begun, run);
   journal.add(line);

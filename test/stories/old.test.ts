@@ -125,6 +125,8 @@ test("SC-08 CG-A3 CG-A8 CG-A9 WV-66 an old project, red tests, a slow suite: par
   );
   assert.match(said, /found by a complete one \(2\)\n\n- `the page`\n- `the file of two`/);
   assert.match(said, /no run answers for\n\n- `the gift`\n\n[^\n]*\n\n- `by luck`/);
+  for (const name of said.match(/runs\/fix\d\/result\.md/g) ?? assert.fail("no link to an added run"))
+    assert.match(project.git("show", `HEAD:${id}/${name}`), /^# /);
   assert.match(said, /`the invoice of nobody`, by \[r01\]/);
   assert.match(said, /All the tests: [\d.]+ s now[\s\S]*Slowest tests: `the slow one`/);
   assert.equal(project.git("log", "--format=%s", "--", "test/old.test.js"), "First commit");

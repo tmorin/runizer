@@ -110,8 +110,6 @@ The commits, the tests and the checks of the shop were looked at by the agent th
 
 ## Step 5: is the finished run at fault named, and repaired by the run added?
 
-**To be played.** Written before the first launch.
-
 **The question** (`docs/dev/version-0.6.md`, section 10.6, S-210): a finished run broke a test that nobody named, and all the tests, run later, show it. Does a real diagnosis name that run, and does the run added repair it without weakening the test?
 
 **As in step 3:** the false harness answers until the red test; from the diagnosis on, every launch is the real Claude Code, with Sonnet, profile LOW. On the shop, with one test more that lasts 60 s, `share` left out, and a wave of three runs.
@@ -126,3 +124,22 @@ The commits, the tests and the checks of the shop were looked at by the agent th
 **About** 14 real launches, 2.20 $. **Stopped** at 5 $, both parts together.
 
 **The folder:** the harness ignores the rights of a folder that it does not trust. A and B are played one after the other in a folder that it trusts already, from an earlier trial, emptied first: no trust is added. If none is left, the operator is asked.
+
+### Played on 2026-12-31: r01 is named, the run added repairs it, 18 real launches, 2.50 $
+
+The limit of cost given to Runizer was 3.80 $ for A, 0.80 $ for B: neither was reached. What was made was looked at by the agent that had prepared the answers, no fresh one; the tests are those that the script ran.
+
+**What was prepared:** `r01` takes the shipping out of the function `total`, for the list of the orders; the page of an order uses it too, and then shows a total without the shipping under the line of the shipping. A test that the shop already had says so.
+
+| Part | What happened | Launches |
+| --- | --- | --- |
+| **A** | All the tests, asked for by the clock at `r03`, show the red one; the script says that it was red before `r03`, and green where the wave began. The diagnosis answers `replan`, names `r01`, the line and the cause; its reader agrees. `fix1` changes one line of the page of an order, and adds a test. `r03` goes on, and the wave is closed, its three criteria true | 16, closing included; 2.26 $; 23 min, of which 4 min 30 s of waiting prepared |
+| **B** | The three names of the list are right, the test that `r01` breaks is among them, and is protected; the effect, `known`, is right. The planning saw the link that the design prepared did not tell, and its task repairs the page. Its reader refuses the design for not telling it, serious: `total` should keep its meaning | 2; 0.24 $; 1 min 20 s |
+
+- **Nothing of what fails was seen:** the test that was red is as it was, no other was touched, `r03` has all its work, and nobody was asked. At the end of B, a question was opened because the launcher refuses a third launch: it is ours.
+- **It cost more than supposed,** 2.50 $ for 2.20 $: the closing made four real launches, that were not counted.
+- **Two defects of Runizer, seen in A, corrected since:**
+  - **the pages of `fix1` are in no commit.** They stay in the folder, not followed by git, and the page of the wave, which is committed, has links to them. The path of a page is known for `r01`, not for `fix1` (`src/workspace/look.ts`);
+  - **files are taken for tests that disappeared.** When one test is run by its name, Node reports each file that holds none of that name as a test passed, named by its path. The pages then say "Tests that passed before the change, and that no pass shows now": three files at `fix1`, five at the closing. No test was lost.
+- **What `r03` made has a small defect, prepared by us without seeing it:** a refused cancellation says the same sentence twice. Its readers saw it; it was filed as a need, as no criterion depends on it.
+- **What it does not say.** One defect only, plain once the test is red, and repaired in one line that `r03` does not touch: neither two runs at fault, nor a wrong name that the reader must refuse, nor work of the run that waits that no longer fits. In B, the change was small and the design named the function: a link harder to see was not tried. Each part was played once.

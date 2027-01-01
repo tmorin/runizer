@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { decide, type Line, type Run, resultsOf, type State, stateAfter } from "../../src/domain/index.ts";
+import {
+  decide,
+  type Line,
+  type Run,
+  resultsOf,
+  type State,
+  stateAfter,
+  touchedIn,
+} from "../../src/domain/index.ts";
 import { type Begun, noLonger } from "../../src/engine/compare.ts";
 import { everyPage } from "../../src/engine/end.ts";
 import { doTests } from "../../src/engine/work.ts";
@@ -14,9 +22,9 @@ import { played } from "../tools/player.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL } from "../tools/results.ts";
 
-/** Each line of `tests.txt`: a name, then `red` or `skipped`. `$1`: the names to run, all of them if it is empty. */
+/** Each line of `tests.txt`: a name, then `red` or `skipped`. `$1`: the names to run, all of them if it is empty; else a file is shown too, as Node does. */
 const RUNNER = `echo "$1" >> .git/asked
-{ echo "<testsuite>"; while read -r name how; do
+{ echo "<testsuite>$([ -n "$1" ] && echo "<testcase name='run.sh'/>")"; while read -r name how; do
   case " $1 " in "  "|*" $name "*) ;; *) continue;; esac
   echo "<testcase name='$name'>$([ "$how" = red ] && echo "<failure/>"; [ "$how" = skipped ] && echo "<skipped/>")</testcase>"
 done < tests.txt; echo "</testsuite>"; } > r.xml
@@ -97,7 +105,12 @@ async function passed(
   if (closing) {
     const run = { ...state, what: "run", state: "done", partial: { tests: "P1" } };
     Object.assign(state, { state: "closing", runs: [run], launch: null });
-    journal.keepRaw("P1", { passed: ["added"], failed: [] });
+    journal.keepRaw("P1", {
+      asked: [],
+      beside: [{ name: "run.sh", file: "run.sh" }],
+      passed: ["added", "run.sh"],
+      failed: [],
+    });
   }
   const begun = { top, journal, held: { wave: "w" } } as unknown as Begun;
   const work = { statements: {}, fields: { design: "x", subject: "x", did: "x", files_added: [], partial } };
@@ -114,19 +127,22 @@ async function passed(
   const asked = join(top, ".git/asked");
   return {
     scope: started?.scope,
-    ...{ line, noted, gone: noLonger(journal, { ...state, [started?.scope ?? ""]: line }) },
+    beside: line.samples ? [] : touchedIn(journal.raw(line.tests)).beside,
+    ...{ line, noted, gone: noLonger(begun, { ...state, [started?.scope ?? ""]: line }) },
     asked: existsSync(asked) ? readFileSync(asked, "utf8").trimEnd().split("\n") : [],
   };
 }
 
 test("RN-51 CG-AD after a partial pass, a test removed, renamed or skipped is named; of one that was not looked for, nothing is said", async (t) => {
-  const { line, asked, gone } = await passed(t, {
+  const { line, asked, gone, beside } = await passed(t, {
     before: "sample\nremoved\nold-name\naside\nchanged\n",
     after: "sample\nnew-name\naside skipped\nchanged red\ncheck\n",
-    partial: ["tests.txt › sample"],
+    partial: ["tests.txt › sample", "run.sh"],
   });
   assert.deepEqual(asked.toSorted(), ["aside", "changed", "check", "old-name", "removed", "sample"]);
   assert.deepEqual(gone.toSorted(), ["aside (skipped)", "changed", "old-name", "removed"]);
+  // A file of the project, though it was looked for: a later pass does not take it for one that is gone.
+  assert.deepEqual(beside, [{ name: "run.sh", file: "run.sh" }]);
   assert.deepEqual([line.seen, line.newly, line.samples], [["check"], ["changed"], undefined]);
   assert.match(line.problem ?? "", /tests are red: changed/);
 });
@@ -196,7 +212,8 @@ test("CG-A9 a red test of a second suite is seen, though the first one has a gre
 });
 
 test("CG-A5 when nothing is seen, a test that was green before says if the tests still run at all", async (t) => {
-  const { line } = await passed(t, { before: "sample\n", after: "" });
+  // The name of a file, that the runner shows as a test, says nothing.
+  const { line } = await passed(t, { before: "sample\n", after: "", partial: ["run.sh"] });
   assert.match(line.problem ?? "", /no test is seen any more, not even: sample/);
 });
 

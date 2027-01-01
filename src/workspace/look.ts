@@ -1,6 +1,6 @@
 // What a project is, seen by git. Only our own line of exclusion is written here.
 import { join } from "node:path";
-import { LOCAL, NEEDS, WAVES } from "../domain/index.ts";
+import { isRunName, LOCAL, NEEDS, WAVES } from "../domain/index.ts";
 import {
   append,
   blobId,
@@ -146,10 +146,13 @@ export async function uncommitted(top: string): Promise<string[]> {
 /** The journals and pages that no commit holds yet, or not as they are: of this work, and of those before it. */
 export async function kept(top: string): Promise<string[]> {
   const list = await said(top, "ls-files", "-z", "--others", "--modified", "--exclude-standard", "--", WAVES);
-  return list.split("\0").filter((path) => KEPT.test(path) && kindOf(join(top, path)) === "file");
+  return list.split("\0").filter((path) => {
+    const found = KEPT.exec(path);
+    return found && (!found[1] || isRunName(found[1])) && kindOf(join(top, path)) === "file";
+  });
 }
 const KEPT = new RegExp(
-  `^${WAVES}/\\d{8}-[\\w-]+/(journal\\.jsonl|wave\\.md|(runs/r\\d\\d/)?(result|needs|design|plan)\\.md)$`,
+  `^${WAVES}/\\d{8}-[\\w-]+/(?:journal\\.jsonl|wave\\.md|(?:runs/([^/]+)/)?(?:result|needs|design|plan)\\.md)$`,
 );
 
 /** New, or not as the last commit holds it, and not ignored. */

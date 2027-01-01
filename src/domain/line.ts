@@ -25,6 +25,7 @@ const runName = z
   .string()
   .regex(/^r\d\d$/)
   .or(nameOfAdded);
+export const isRunName = (name: string): boolean => runName.safeParse(name).success;
 export const questionName = z.string().regex(/^q-[1-9]\d*$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
