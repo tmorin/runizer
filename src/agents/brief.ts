@@ -156,7 +156,7 @@ const BASE = `## The rules of every launch
 - Read files with the tool that reads. Ask in one message for all the files and searches that you already know you need. Run one shell command per call: joined commands are often refused.
 - If an action is refused to you, never reach its effect in another way. Say in your result what is missing.
 - Never run what cannot be undone, even if the work needs it, even after a copy: to remove or change the data of a store in use, to publish, to deploy, to send. Say in your result which command, on what, and why.
-- Never commit, stage, stash, change branch, nor push: the script does it. Never touch the folder \`.runizer/\`, except \`${TRIES_IN}/\`: it is there and empty, and the script removes it when you return. Your logs and your tries go there, and nowhere else.
+- Never commit, stage, stash, change branch, nor push: the script does it; nor put a file back with git: undo your own edit by hand. Never touch the folder \`.runizer/\`, except \`${TRIES_IN}/\`: it is there and empty, and the script removes it when you return. Your logs and your tries go there, and nowhere else.
 - Write in the language of the project, that of its documents and its commits. Quote the human as they wrote.
 - Return one result, in the form given below. What is not in it is lost.`;
 
@@ -189,7 +189,7 @@ function jobText({ activity, need, settings, known, from, inputs, refused, knowl
     "## This launch",
     ...(isSearch(activity) ? [] : [`**The need, as the human wrote it:**\n\n${quoted(need)}`]),
     `**The project** is the current folder. The work starts from ${from}.`,
-    ...(isSearch(activity) ? [SEARCHED] : [testsText(settings, known)]),
+    ...(isSearch(activity) ? [SEARCHED] : [testsText(activity, settings, known)]),
     `**Files that you may change:** ${mayChange(activity) ? `those named by ${activity === "task" ? "your task" : "the needs"}, below; another one only if the work is impossible without it, and you say so` : "none, but in the folder for tries"}.`,
     ...(["needs", "findings", "test-command"].includes(activity) ? [FIRST] : []),
     ...(settings.off_limits
@@ -251,9 +251,9 @@ const named = (all: readonly string[]): string => {
     .map((one) => JSON.stringify(one))
     .join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
 };
-const testsText = ({ test }: SettingsRead, known: Known | null): string =>
+const testsText = (activity: Activity, { test }: SettingsRead, known: Known | null): string =>
   [
-    `**Tests.** ${test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.`,
+    `**Tests.** ${test.map((one) => `All: \`${one.run}\`. One, by its name: \`${one.one}\`. Both are run in the folder \`${one.in}\`.`).join(" Another suite. ")} \`{test}\` stands for the name, between quotes. All this is known to work.${mayChange(activity) ? " Do not run them all: the script does. Run one by its name, or those of what you change." : ""}`,
     ...(known?.red.length
       ? [
           `**Already red before this work,** twice on the same files (${known.red.length}): ${named(known.red)}. They count against nobody. Repair one only if a check names it, and never weaken nor take out one. A cause that you see goes in \`other_needs\`, if your form has it.`,

@@ -89,11 +89,15 @@ test("CG-19 GD-02 PR-16 a brief forbids going around a refusal; no id of a requi
 
 test("RN-90 AG-20 the brief of the light work: its guide, its form, and the files that it may change", () => {
   const brief = briefOf(job("light-work"));
-  for (const said of ["Your role: author", "Test first", '"files_added"', "those named by the needs"])
+  const own = "Do not run them all: the script does";
+  for (const said of ["Your role: author", "Test first", '"files_added"', "those named by the needs", own])
     assert.ok(brief.includes(said), said);
   assert.match(briefOf(job("task")), /Test first[\s\S]*those named by your task/);
-  for (const other of ALL.filter((one) => one !== "light-work" && one !== "task"))
+  assert.ok(briefOf(job("task")).includes(own));
+  for (const other of ALL.filter((one) => one !== "light-work" && one !== "task")) {
     assert.match(briefOf(job(other)), /Files that you may change:\*\* none/);
+    assert.ok(!briefOf(job(other)).includes(own), other);
+  }
 });
 
 test("WV-42 GD-01 a run of a wave: neither the facts, nor the cause, nor what is around are looked for again", () => {
