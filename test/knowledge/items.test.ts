@@ -111,7 +111,10 @@ test("KN-54 KN-03 what the human confirms keeps who verified it before, themselv
   const correct = { id: "P1", do: "correct" as const, item: "domain/a", why: "w", text: "y", sources: [] };
   for (const file of [now, itemFile(now, correct, stamp)]) assert.ok(file.includes(THEIRS), file);
   // Completed by an agent, a header without its title is no more confirmed: its text may have changed since.
-  const check = { ...{ id: "P2", do: "check" as const, item: "domain/a", sources: [] }, type: "Fact" as const };
+  const check = {
+    ...{ id: "P2", do: "check" as const, item: "domain/a", sources: [] },
+    type: "Fact" as const,
+  };
   const bare = itemFile(now.replace("title: T\n", ""), { ...check, title: "T", description: "D" }, stamp);
   assert.match(bare, /by: process:w-L2/);
   assert.doesNotMatch(bare, /human:operator/);
