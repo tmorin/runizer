@@ -57,7 +57,7 @@ The first five may set an option aside; the sixth decides between those that rem
 | DR-22 | When code and specification differ, the specification is corrected first, or the code is wrong | R |
 | DR-23 | A new dependency is a decision of the operator, who is told how long it is maintained (DP-07). A version of Node is taken once it is LTS, and left when its maintenance ends. Versions are exact, no script runs at install. Nothing comes from `spikes/trials/` | T, R |
 
-**Later.** At 1.0 (WP-24), before anyone else uses it: versions of the files committed in projects (DR-24), licences and notices of what is given (DR-26), how to report a security problem and how to contribute (DR-27). When the tests become slow: limits of time (DR-14).
+**Later.** At 1.0 (WP-24), before anyone else uses it: versions of the files committed in projects (DR-24), licences and notices of what is given (DR-26), how to report a security problem and how to contribute (DR-27).
 
 **The cost.** One small change costs its test, the checks and one launch of a reviewer: this is the price of not proofreading.
 

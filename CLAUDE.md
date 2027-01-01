@@ -20,15 +20,18 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 
 - `docs/CLAUDE.md` says which document holds what, and which one wins.
 - Node 24 or 26. When which tests run:
+  - while working: only those touched (`node --test <file>`, `--test-name-pattern`); a subagent, only those that it wrote or changed.
   - `npm run check` (types, format, the common paths): after each change, about a minute. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
-  - `npm run check:all` (every test): once before a batch of changes is pushed. It fails past 6 minutes: then a test is made cheaper or removed, the limit is not raised.
+  - `npm run check:all` (every test): once before a batch of changes is pushed. It fails past 6 minutes: then a slow test is made cheaper, the limit is not raised. A removal is proposed to the operator, with the test that still covers the behaviour; no line or branch loses its coverage.
   - `npm run coverage` (every test, at least 90% of lines and branches, DR-19): run here before a batch of code is pushed. A floor, not a target.
   - The checks of GitHub are switched off: what runs here is the only proof, so `npm run check:all` is run with Node 24 too before a package is declared finished.
 - A test is added only when it earns its time:
-  - it names the bug that it catches, and after a fix it fails without the fix;
+  - it names the bug that it catches, and it was seen to fail, for new logic as for a fix: break the code, then undo that edit alone by hand, never with `git checkout`, `reset` or `stash`;
   - a decision of the script is tested in memory (`test/engine/`, `test/domain/`); a story runs programs only for what only a program shows: git, processes, files;
   - one test for each branch: a variation of a branch already tested is not another test;
   - a reader does not ask for the test of a case that cannot happen.
+- An existing test changes only if the requirement changed, or if it asserts internals; it stays as strict.
+- The commit message says the tests added and the bug that each catches, the tests changed and why, and what is not covered.
 - `spikes/llm-sim/` is a simulated model, for tests without tokens. Nothing of `spikes/` enters the product.
 - The artifact "Runizer in brief" is the file `docs/vision.html` itself: it is updated from it, never by hand.
 
