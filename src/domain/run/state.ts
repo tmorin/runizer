@@ -1,5 +1,5 @@
 // The state of a run, computed from the lines alone (CG-01).
-import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN } from "../line.ts";
+import { type Line, type LineOf, mayChange, ofPhase, type PHASES, PLAN, type PlanAction } from "../line.ts";
 import {
   backTo,
   type Common,
@@ -10,7 +10,7 @@ import {
   isOver,
   newly,
 } from "../loop.ts";
-import { evolveQuestion, isAsking, isDoneByHand, type Question } from "../question.ts";
+import { evolveQuestion, isAsking, isSettled, type Question } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, PASS_BEFORE, type Tested, testedBefore } from "../tests.ts";
@@ -62,8 +62,8 @@ export interface Run extends Common, Tested {
   readonly looked: boolean;
   /** What it wrote of knowledge, or dropped. */
   readonly learnt: LineOf<"knowledge-changed"> | null;
-  /** What the human said done of what cannot be undone: another plan does not undo it. */
-  readonly done_by_hand: readonly DoneByHand[];
+  /** What became of what cannot be undone: another plan does not undo it. The last one of an action says where it is. */
+  readonly deeds: readonly Deed[];
   /** Why it was given up, in one word. */
   readonly why: string | null;
   /** What it left is put back: the project is as its last commit again. */
@@ -91,10 +91,28 @@ export interface Run extends Common, Tested {
   readonly whole_before: Run["whole"];
 }
 
-/** `files`: the state of those of the work when they said it; another one, they are asked again (RN-45). */
-export interface DoneByHand extends Question {
+/** Of what cannot be undone: an answer of the human, or an execution by the script (RN-45). */
+export interface Deed {
+  readonly action: PlanAction;
+  /** `allowed`: by a yes that no execution has used. `started`: no line says its end, and it may be done. */
+  readonly how: "allowed" | "started" | "failed" | "done";
+  /** The answer that says it; nothing for an execution. */
+  readonly asked: Question | null;
+  readonly started: (Line & LineOf<"action-started">) | null;
+  readonly exit: number | null;
+  /** The state of those of the work then: another one, and the human is asked again. */
   readonly files: string | null;
 }
+export const lastDeed = ({ deeds }: Pick<Run, "deeds">, action: PlanAction): Deed | undefined =>
+  deeds.findLast((one) =>
+    (["command", "in", "target"] as const).every((key) => one.action[key] === action[key]),
+  );
+
+/** The execution that the open question is about. */
+export const actionUnder = (run: Run): (Line & LineOf<"action-started">) | null => {
+  const { action } = (isAsking(run) && run.question?.opened) || {};
+  return (action && lastDeed(run, action)?.started) ?? null;
+};
 
 export interface Task {
   readonly id: string;
@@ -120,7 +138,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
-  ...{ looked: false, learnt: null, done_by_hand: [] },
+  ...{ looked: false, learnt: null, deeds: [] },
 });
 
 /** The files are others: nothing that was seen of them holds. */
@@ -163,7 +181,10 @@ export function evolve(run: Run, line: Line): Run {
     case "question-opened":
     case "question-closed":
       if (run.state !== "running") throw impossible(run, line);
-      return byHand({ ...evolveQuestion(run, line), tests: null }, run, line);
+      return answeredOn({ ...evolveQuestion(run, line), tests: null }, run, line);
+    case "action-started":
+    case "action-ended":
+      return acted(run, line);
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
@@ -185,13 +206,32 @@ export function evolve(run: Run, line: Line): Run {
   }
 }
 
-/** The human did what cannot be undone, or put it right: what was false after it is looked at again (RN-46). */
-function byHand(now: Run, { question, checks, done_by_hand, changed }: Run, line: Line): Run {
-  const answered = question && line.kind === "question-closed" && { ...question, closed: line };
-  if (!answered || !isDoneByHand(answered)) return now;
-  const left = Object.entries(checks).filter(([, answer]) => answer !== "no");
-  const done = { ...answered, files: changed?.after ?? null };
-  return { ...now, checks: Object.fromEntries(left), done_by_hand: [...done_by_hand, done] };
+/** The human allows what cannot be undone, did it or put it right: what was false after it is looked at again (RN-46). */
+function answeredOn(now: Run, { question, deeds, changed }: Run, line: Line): Run {
+  const asked = question && line.kind === "question-closed" && { ...question, closed: line };
+  if (!asked || !isSettled(asked) || !asked.opened.action) return now;
+  const how = asked.closed.option === "done" ? "done" : "allowed";
+  const said = { action: asked.opened.action, how, asked, started: null, exit: null } as const;
+  return { ...withoutNo(now), deeds: [...deeds, { ...said, files: changed?.after ?? null }] };
+}
+const withoutNo = (run: Run): Run => ({
+  ...run,
+  checks: Object.fromEntries(Object.entries(run.checks).filter(([, answer]) => answer !== "no")),
+});
+
+/** One yes, one execution: a line that would be another one is refused (CG-65). */
+function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">): Run {
+  const { deeds, changed } = run;
+  const last = deeds.at(-1);
+  if (line.kind === "action-ended") {
+    if (last?.how !== "started") throw impossible(run, line);
+    const how = line.exit === 0 ? "done" : "failed";
+    return { ...withoutNo(run), deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
+  }
+  const busy = run.state !== "running" || run.phase !== "verification" || run.launch || run.tests;
+  if (busy || lastDeed(run, line.action)?.how !== "allowed") throw impossible(run, line);
+  const now = { action: line.action, how: "started", asked: null, started: line, exit: null } as const;
+  return { ...run, deeds: [...deeds, { ...now, files: changed?.after ?? null }] };
 }
 
 /** What a launch says of the files, beyond what it does in a wave too. */
@@ -238,9 +278,7 @@ function refused(run: Run, line: LineOf<"state"> & Line): Run {
     ...{ ...run, state: line.to, phase: "diagnosis", committed: false, changed: { ...run.changed, after } },
     ...{ was_refused: true, stuck: { phase: "verification", why, reason: subject } },
     // What was learnt is in this state too: nothing of the code has changed.
-    done_by_hand: run.done_by_hand.map((one) =>
-      one.files === run.changed?.after ? { ...one, files: after } : one,
-    ),
+    deeds: run.deeds.map((one) => (one.files === run.changed?.after ? { ...one, files: after } : one)),
   };
 }
 

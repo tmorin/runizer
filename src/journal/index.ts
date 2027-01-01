@@ -228,6 +228,11 @@ export class Journal {
     return fromJson(read(join(this.rawFolder(launch), file)) ?? "null");
   }
 
+  /** What the action of this line printed, which no line says (FM-09). */
+  outputOf(action: number): string {
+    return join(this.rawFolder(`action-${action}`), "output.txt");
+  }
+
   /** What the last program said, the harness, the tests or a hook: it may hold a secret, and is never in the journal (FM-09). */
   leaveWords(text: string): void {
     write(join(this.folder, "words.txt"), text.slice(-LONGEST_WORDS));

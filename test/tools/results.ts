@@ -97,6 +97,27 @@ export const PLAN_OF_RUN = {
   planning: { ...PLAN_EXAMPLES.planning, fields: { ...PLAN_EXAMPLES.planning.fields, partial: [] } },
   "review-plan": { ...PLAN_EXAMPLES["review-plan"], outcome: "pass", statements: [] as object[] },
 };
+/** A check that only what cannot be undone makes true, and the action that the plan names. */
+export const K3 = {
+  ...{ type: "K", id: "K3", text: "Is the old column gone?", from: ["N1"] },
+  see: { command: "cat out/gone", expects: { exit: 0 }, harmless: true },
+};
+export const I1 = {
+  ...{ type: "I", id: "I1", text: "The old column is removed", from: ["K3"], command: "./remove old" },
+  ...{ in: ".", target: "the store of the shop", other_way: "the law says to remove it" },
+};
+export const planWithAction = (look: object = K3, action: object = I1) => ({
+  needs: { ...PLAN_OF_RUN.needs, statements: [...PLAN_OF_RUN.needs.statements, look] },
+  design: {
+    ...PLAN_OF_RUN.design,
+    fields: {
+      ...PLAN_OF_RUN.design.fields,
+      answers: ["K1", "K2", "K3"].map((check) => ({ check, how: "so" })),
+    },
+  },
+  planning: { ...PLAN_OF_RUN.planning, statements: [...PLAN_OF_RUN.planning.statements, action] },
+  "review-plan": { ...PLAN_OF_RUN["review-plan"], fields: { harmless: ["K3"] } },
+});
 const [T1, T2] = PLAN_EXAMPLES.planning.statements;
 /** The same planning, its two tasks being a little different. */
 export const planned = (one: object, other: object = {}) => ({

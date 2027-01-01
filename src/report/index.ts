@@ -25,6 +25,7 @@ import {
   stateAfter,
   stopsHere,
   TEST_ITEM,
+  underWay,
   WAVES,
 } from "../domain/index.ts";
 import { pageOfDashboard } from "./dashboard.ts";
@@ -102,8 +103,8 @@ function sayContent(line: LineContent): string | null {
       return sayState(line);
     case "foreign-change":
       return line.put_back
-        ? `  changed by the tests, and put back: ${shown(line.files.join(", "))}`
-        : `  changed by somebody else or by the tests, left alone: ${shown(line.files.join(", "))}`;
+        ? `  changed by the tests or a command, and put back: ${shown(line.files.join(", "))}`
+        : `  changed by somebody else, the tests or a command, left alone: ${shown(line.files.join(", "))}`;
     case "knowledge-changed": {
       const rows = [
         ...line.applied.map((one) => `${one.do} ${one.item}`),
@@ -136,6 +137,10 @@ function sayContent(line: LineContent): string | null {
         : `  tests: ${{ complete: "all", partial: "those that the change can break", sample: "one, to try", check: "the check" }[line.scope]} (${line.tests})`;
     case "tests-ended":
       return `  ${line.tests}: ${line.command ? `ended with ${line.exit ?? "no code"}` : `${line.passed} passed, ${line.failed} failed`}, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
+    case "action-started":
+      return `what cannot be undone is run, once: ${shown(line.action.command)}`;
+    case "action-ended":
+      return `  it ended with ${line.exit ?? "no code"}, in ${seconds(line.duration_ms)}`;
     case "checked":
       return `  ${line.check}: ${line.answer.replace("-", " ")}, ${shown(line.proof.replace(/^test: (.*)$/s, (_, test) => `looked for by the name of its test, "${nameOf(test)}"`))}`;
     case "accepted":
@@ -286,11 +291,11 @@ export function dashboardOf(work: Seen, at: string): string {
   const state = stateAfter(lines);
   const ended = state !== null && !locked && isOver(state);
   // What stays in `local/` is on the screen only (FM-09).
-  const where = (words: string, defect: string | null) =>
-    ended ? ending(state, lines, defect, words) : statusOf({ ...work, words, defect });
-  const clean = where("", null);
+  const where = (words: string, defect: string | null, printed: Seen["printed"]) =>
+    ended ? ending(state, lines, defect, words) : statusOf({ ...work, words, defect, printed });
+  const clean = where("", null, undefined);
   const more =
-    where(work.words, work.defect) === clean
+    where(work.words, work.defect, work.printed) === clean
       ? ""
       : "\n`runizer status` says more: what stays on this machine only.";
   // The words of the end do not say what it took.
@@ -316,12 +321,17 @@ export function refused(id: string, problems: readonly Problem[]): string {
 }
 
 /** The work stopped before its end. */
-export function stopped(state: State | null, defect: string | null): string {
+export function stopped(state: State | null, defect: string | null, left: readonly string[] = []): string {
   const where = state
-    ? `${state.created.id} stopped ${placeOf(state)}. ${GO_ON}`
+    ? `${state.created.id} stopped ${placeOf(state)}. ${GO_ON}${leftSaid(left)}`
     : "The work stopped before it began.";
   return `${where}${words(defect)}`;
 }
+/** What nobody ends but the human (CG-65). */
+const leftSaid = (left: readonly string[]): string =>
+  left.length > 0
+    ? ` It waits first for what cannot be undone, begun before and still moving. To end that: kill ${left.join(" ")}.`
+    : "";
 const GO_ON = "`runizer start`, without a need, goes on with it.";
 /** What is to be put right, with the words of the harness if they say how (CG-B9). */
 export function paused(state: State, lines: readonly Line[], last: string): string {
@@ -331,8 +341,18 @@ export function paused(state: State, lines: readonly Line[], last: string): stri
   return `${state.created.id} is paused ${placeOf(state)}.${what}${heard}${what ? "\nThen " : " "}${GO_ON}`;
 }
 
+/** What the action printed is on the screen only: it may hold a secret (FM-09). */
+function printedSaid(printed: string | null | undefined): string[] {
+  if (printed === undefined) return [];
+  if (printed === null) return ["What it printed is not there: it stayed on the machine that ran it."];
+  const rows = printed.trim().split("\n").slice(-10).map(shown);
+  return printed.trim()
+    ? [["The last lines that it printed:", ...rows].join("\n  ")]
+    : ["It printed nothing."];
+}
+
 /** What is awaited of the human, whole: they may have closed the conversation since (CG-60, CG-91). */
-export function awaited(state: State, lines: readonly Line[]): string {
+export function awaited(state: State, lines: readonly Line[], printed?: string | null): string {
   const now = moving(state);
   const { question } = now;
   if (!question) throw new Error("nothing is asked");
@@ -342,7 +362,16 @@ export function awaited(state: State, lines: readonly Line[]): string {
     `${state.created.id} waits for an answer, ${placeOf(state)}.`,
     "",
     `${opened.question}: ${shown(opened.asks)}`,
+    // Each on its line, before any word of an agent: no text passes for one of them (CG-65).
+    ...(opened.action
+      ? [
+          `  Command: ${shown(opened.action.command)}`,
+          `  Folder:  ${opened.action.in === "." ? "the top of the project" : shown(opened.action.in)}`,
+          `  Target:  ${shown(opened.action.target)}`,
+        ]
+      : []),
     `Why: ${shown(opened.why)}`,
+    ...printedSaid(printed),
     ...opened.options.map(
       ({ id, option, follows }) => `  ${id.padEnd(7)}  ${shown(option)}: ${shown(follows)}`,
     ),
@@ -381,6 +410,10 @@ export function statusOf(
     readonly works: boolean;
     readonly defect: string | null;
     readonly words: string;
+    /** What the action printed that is asked about: `null`, not on this machine. */
+    readonly printed?: string | null | undefined;
+    /** The processes of what cannot be undone, while it moves. */
+    readonly left?: readonly string[];
   } | null,
 ): string {
   if (!work) return 'No work in this folder. To begin one: runizer start "<what you need>"';
@@ -395,10 +428,10 @@ export function statusOf(
     const where = left
       ? `${id} is over, and left its files in this folder. ${howToGoOn(true)}`
       : isAsking(moving(state))
-        ? awaited(state, lines)
+        ? awaited(state, lines, work.printed)
         : isPaused(lines)
           ? paused(state, lines, work.words)
-          : stopped(state, work.defect);
+          : stopped(state, work.defect, work.left);
     return [where, ...testsFound(lines), ...stopsSaid(lines), inAll(lines)].join("\n");
   }
   const by = pausedBy(lines);
@@ -409,8 +442,10 @@ export function statusOf(
       inAll(lines),
     ].join("\n");
   const { launch, tests } = moving(state);
-  const moves =
-    launch && !launch.ended
+  const acts = underWay(lines);
+  const moves = acts
+    ? `what cannot be undone, since ${acts.at.slice(11, 19)}, for as long as it takes: ${shown(acts.action.command)}. A pause waits for its end, unless the program that began it was killed${work.left?.length ? `. To end it: kill ${work.left.join(" ")}` : ""}`
+    : launch && !launch.ended
       ? `${launch.started.activity}, by an agent (${launch.started.launch}), since ${launch.started.at.slice(11, 19)}`
       : tests && !tests.ended
         ? `the tests (${tests.started.tests})`
@@ -434,8 +469,8 @@ const stopsSaid = (lines: readonly Line[]): string[] => {
   return before > 0 ? [`Stops at this same place: ${before + 1}.`] : [];
 };
 /** What `start` says first, when it goes on. `lines`: those before it. */
-export const goesOn = (id: string, lines: readonly Line[]): string =>
-  [`${id} goes on.`, ...stopsSaid(lines)].join(" ");
+export const goesOn = (id: string, lines: readonly Line[], left: readonly string[] = []): string =>
+  [`${id} goes on.${leftSaid(left)}`, ...stopsSaid(lines)].join(" ");
 
 const words = (defect: string | null): string =>
   defect ? `\nA defect of Runizer:\n${defect.split("\n").map(shown).join("\n")}` : "";

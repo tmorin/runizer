@@ -71,6 +71,7 @@ export {
   ofPart,
   ofWave,
   type Part,
+  type PlanAction,
   passBefore,
   RESTORE,
   type RunActivity,
@@ -146,7 +147,17 @@ export type { Returned } from "./run/judge.ts";
 export { checksByTest, type Needs, whyNotLight } from "./run/needs.ts";
 export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, howToGoOn, notOurs, type Seen } from "./run/start.ts";
-export { beforeCode, lastReading, leavesFiles, REFORMATTED, type Run, readBefore } from "./run/state.ts";
+export {
+  actionUnder,
+  beforeCode,
+  type Deed,
+  lastDeed,
+  lastReading,
+  leavesFiles,
+  REFORMATTED,
+  type Run,
+  readBefore,
+} from "./run/state.ts";
 export { actionsOfPlan, checksOfTask, commandsOfTask, plannedFiles, workOf } from "./run/tasks.ts";
 export { checksByReading, type Verdict } from "./run/verdict.ts";
 export { namesOf, serving, type Within } from "./run/within.ts";
@@ -239,6 +250,7 @@ export {
   stepOf,
   stopsHere,
   stopsIn,
+  underWay,
   type Wave,
 } from "./wave/state.ts";
 export { judgeStep, type Step } from "./wave/steps.ts";

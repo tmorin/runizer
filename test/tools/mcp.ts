@@ -6,7 +6,7 @@ import { PROGRAM, type Project } from "./project.ts";
 
 const message = z.looseObject({
   id: z.number().optional(),
-  params: z.looseObject({ progressToken: z.unknown(), message: z.string().optional() }).optional(),
+  params: z.looseObject({ progressToken: z.unknown().optional(), message: z.string().optional() }).optional(),
   result: z
     .looseObject({
       instructions: z.string().optional(),
@@ -17,8 +17,11 @@ const message = z.looseObject({
 });
 type Result = NonNullable<z.infer<typeof message>["result"]>;
 
-export async function client(project: Project) {
-  const server = spawn(process.execPath, [PROGRAM, "mcp"], { cwd: project.top, env: project.env });
+/** `in_terminal`: the harness gives one to the server, which reads then what it is sent, and its echo comes back. */
+export async function client(project: Project, in_terminal = false) {
+  const line = [process.execPath, PROGRAM, "mcp"];
+  const [program = "", ...args] = in_terminal ? ["script", "-qec", line.join(" "), "/dev/null"] : line;
+  const server = spawn(program, args, { cwd: project.top, env: project.env });
   project.after(() => server.kill("SIGKILL"));
   const replies = new Map<number, (result: Result) => void>();
   /** Each sign received. */

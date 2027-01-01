@@ -2,7 +2,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, readlinkSync, statSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readFileSync, readlinkSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 
 /** The time, in UTC (FM-02). */
@@ -171,6 +171,31 @@ export function run(program: string, args: readonly string[], how: How): Promise
   });
 }
 
+/** Borne by what cannot be undone: neither a pause, nor the next program, ends it half way (CG-65). */
+const MARK_OF_ACTION = "RUNIZER_ACTION";
+/**
+ * Runs what cannot be undone to its end: no time limit, no input, and nothing of it in the hands of this program, which may
+ * die before it. All that it prints goes straight to this file. `null`: killed, or never started.
+ */
+export function runApart(
+  program: string,
+  args: readonly string[],
+  { folder, mark, output }: { readonly folder: string; readonly mark: string; readonly output: string },
+): Promise<number | null> {
+  const file = openSync(output, "w");
+  const env = { ...process.env, [MARK_OF_ACTION]: mark };
+  return new Promise<number | null>((resolve) => {
+    const child = spawn(program, args, { cwd: folder, env, detached: true, stdio: ["ignore", file, file] });
+    child.on("error", () => resolve(null));
+    child.on("exit", resolve);
+  }).finally(() => closeSync(file));
+}
+export const markOfAction = (top: string, work: string, line: number): string =>
+  launchMark(top, work, `action-${line}`);
+/** What still moves of the action of this line, whoever started it: the numbers of its processes. */
+export const leftOfAction = (top: string, work: string, line: number | undefined): string[] =>
+  line === undefined ? [] : bearers(`${MARK_OF_ACTION}=${markOfAction(top, work, line)}\0`);
+
 /** What is thrown when this program is asked to pause: its launch or its tests are ended, and nothing starts any more (CG-93). */
 export class PauseAsked extends Error {}
 let pause_asked = false;
@@ -206,11 +231,17 @@ export async function sleepUnlessPaused(duration_ms: number): Promise<void> {
 export const askToPause = ({ pid }: Living): void => void orGone(() => process.kill(pid, "SIGTERM"));
 
 const MARK = "RUNIZER_LAUNCH";
-/** Whether this program was started inside a launch or the tests of this work (CG-96). */
+/** Whether this program was started inside a launch, the tests or an action of this work (CG-96). */
 export const isInside = (top: string, work: string): boolean =>
-  process.env[MARK]?.startsWith(launchMark(top, work, "")) === true;
+  [MARK, MARK_OF_ACTION].some((one) => process.env[one]?.startsWith(launchMark(top, work, "")));
+let for_assistant = false;
+/** This program speaks with an assistant: nothing that it is told is typed, whatever it is started in (CG-67). */
+export const neverTyped = (): void => {
+  for_assistant = true;
+};
 /** By somebody in a terminal, and not by a program (CG-B4). */
-export const isTyped = (): boolean => process.stdin.isTTY === true && process.stdout.isTTY === true;
+export const isTyped = (): boolean =>
+  !for_assistant && process.stdin.isTTY === true && process.stdout.isTTY === true;
 /** Borne by git, with the number of the process that asked for it: it is never killed, as it would leave a half of its work. */
 export const MARK_OF_GIT = "RUNIZER_GIT";
 

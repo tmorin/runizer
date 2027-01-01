@@ -109,9 +109,10 @@ const forms = {
   // What cannot be undone: nobody does it before all the rest is verified (RN-45). `from` names the checks that it makes true.
   I: z.strictObject({
     ...base("I"),
+    text: text.pipe(oneLine),
     command: oneLine,
     in: inRepository.default("."),
-    target: text,
+    target: text.pipe(oneLine),
     other_way: text,
   }),
   O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),

@@ -128,5 +128,5 @@ test("RN-45 WV-42 the runs that follow are told that an action of a finished run
   const results = { planning: { statements: { T: [], I: [I1] }, fields: {} } };
   const before = [{ run: "r01", results }] as unknown as Parameters<typeof givenTo>[2];
   const [done] = givenTo("r02", readSteps(STEPS_OF_WAVE), before, []).before;
-  assert.match(done?.did ?? "", /^Done by the human.*The old column is removed \(the store\)$/m);
+  assert.match(done?.did ?? "", /^Done, unless.*The old column is removed \(the store\)$/m);
 });

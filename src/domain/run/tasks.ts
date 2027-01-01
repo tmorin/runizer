@@ -7,7 +7,7 @@ import { type Check, nameOf } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, type Needs } from "./needs.ts";
-import type { Run } from "./state.ts";
+import { lastDeed, type Run } from "./state.ts";
 import { serving } from "./within.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
@@ -30,11 +30,11 @@ export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
 
 /**
  * What the plan holds that cannot be undone, each with what is looked at after it and never before: its checks, and after
- * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless it is
- * what the human did: known by what it does, in this plan or in another one.
+ * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless
+ * something became of it already: known by what it does, in this plan or in another one.
  */
 export function actionsOfPlan(
-  { checks, before, done_by_hand }: Pick<Run, "checks" | "before" | "done_by_hand">,
+  { checks, before, deeds }: Pick<Run, "checks" | "before" | "deeds">,
   { needs, planning, within }: Returned,
 ) {
   if (!needs) return [];
@@ -42,18 +42,15 @@ export function actionsOfPlan(
   const asked = (planning?.statements.I ?? [])
     .map((one) => ({
       ...{ one, mine: K.filter(({ id }) => one.from.includes(id)) },
-      done: done_by_hand.findLast(({ opened: { action } }) =>
-        (["command", "in", "target"] as const).every((key) => action?.[key] === one[key]),
-      ),
+      deed: lastDeed({ deeds }, one),
     }))
-    .filter(({ mine, done }) => done || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"));
+    .filter(({ mine, deed }) => deed || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"));
   const criteria = (within?.due ?? []).filter(({ id }) =>
     serving(needs, { id, from: [] }).some((check) => asked.some(({ mine }) => mine.includes(check))),
   );
-  return asked.map(({ one, mine, done }, index) => ({
+  return asked.map(({ one, mine, deed }, index) => ({
     ...one,
-    done,
-    asks: `This cannot be undone, and only you do it: ${one.text}. On ${one.target}, in ${one.in === "." ? "the top of the project" : `the folder ${one.in}`}, type: ${one.command}`,
+    deed,
     after: [...commandsOfChecks(mine), ...(index === asked.length - 1 ? criteria : [])],
   }));
 }

@@ -18,7 +18,7 @@ import { everyPage } from "../../src/engine/end.ts";
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { afterHook, lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
-import { NOWHERE, needs, PLAN_OF_RUN, READ, task, verdict, work } from "../tools/results.ts";
+import { NOWHERE, needs, PLAN_OF_RUN, planWithAction, READ, task, verdict, work } from "../tools/results.ts";
 import { objective, PASS, ROADMAP, roadmap, run as runOf } from "../tools/wave.ts";
 
 /** The same series of numbers for the same seed: a game that fails can be played again. */
@@ -148,6 +148,8 @@ interface Game {
   readonly full: boolean;
   /** The first verification of r02 finds a test that r01 broke. */
   readonly late?: boolean;
+  /** The plan of its full run holds what cannot be undone. */
+  readonly acts?: boolean;
   /** How often each thing goes wrong, from never to always. */
   readonly wrong: Readonly<
     Record<
@@ -157,16 +159,21 @@ interface Game {
   >;
 }
 
+const ACTS: { readonly [A in Activity]?: object } = planWithAction();
+type Accepted = LineOf<"accepted">["result"];
+
 /** What the engine and the agents would write for this action. */
 const worldOf =
-  ({ full, late, wrong }: Game, chance: () => number): World =>
+  ({ full, late, acts, wrong }: Game, chance: () => number): World =>
   (action, now) => {
     const is = (what: keyof Game["wrong"]) => chance() < wrong[what];
     switch (action.do) {
       case "ask": {
         const { question, options } = action.line;
         // Whoever answers "go on" for ever never ends: that is theirs.
-        const taken = now.questions < 2 && chance() < 0.5 ? options[0] : options.at(-1);
+        const first = now.questions < 2 && chance() < 0.5 ? options[0] : options.at(-1);
+        const any = options[Math.floor(chance() ** 2 * options.length)];
+        const taken = action.line.cause === "undo" ? any : first;
         return [
           { ...action.line, files: "x" },
           { kind: "question-closed", question, option: taken?.id ?? "", words: null, by: "typed" },
@@ -187,8 +194,19 @@ const worldOf =
       }
       case "learn":
         return [{ kind: "knowledge-changed", applied: [], dropped: [], files: "x" }];
-      case "command":
-        throw new Error("no check of this game is a command");
+      case "command": {
+        const { tests, command } = action;
+        const seen = is("check") ? [] : [command.id];
+        return [
+          { kind: "tests-started", tests, scope: "command", names: [command.id], restore: "x" },
+          { ...exampleOf("tests-ended"), tests, command: true, seen, problem: null },
+        ];
+      }
+      case "plan-action":
+        return [
+          { kind: "action-started", action: action.action, restore: "x" },
+          { ...exampleOf("action-ended"), exit: is("check") ? 1 : 0 },
+        ];
       case "launch": {
         const { launch, activity, attempt, why } = action;
         const may_change = ["task", "light-work"].includes(activity);
@@ -210,7 +228,8 @@ const worldOf =
         const passed = !is("form");
         const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
         if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
-        const result = answerOf(activity, now, full, chance, is("reader")) as LineOf<"accepted">["result"];
+        const mine = acts && !is("reader") ? ACTS[activity] : undefined;
+        const result = (mine ?? answerOf(activity, now, full, chance, is("reader"))) as Accepted;
         if (activity === "diagnosis") mustBeRight(result, now);
         // Cut between the two lines, it is judged again, and written once (EN-37).
         const once = now.launch?.judged ? [] : [judged];
@@ -294,6 +313,34 @@ test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same 
       assert.deepEqual(gist(cut), gist(whole), `${what}, cut after line ${at}: ${whole[at - 1]?.kind}`);
     }
   }
+});
+
+test("CG-65 DR-12 whatever fails, and whatever stops, no action is run more often than the human said yes", () => {
+  let [most, cuts] = [0, 0];
+  for (let seed = 1; seed <= 150; seed += 1) {
+    const chance = chances(seed);
+    const world = worldOf({ full: true, acts: true, wrong: { ...NEVER, check: 0.15, hook: 0.3 } }, chance);
+    const lines: Line[] = [lineAt(1, exampleOf("created"))];
+    // Cut after any line of any action, but for a question: it waits.
+    const stops: World = (action, now, all) => {
+      const whole = world(action, now, all);
+      if (action.do === "ask" || chance() > (action.do === "plan-action" ? 0.6 : 0.05)) return whole;
+      const kept = whole.slice(0, Math.floor(chance() * (whole.length + 1)));
+      if (isOver(stateAfter([...all, ...kept.map((one, at) => lineAt(all.length + 1 + at, one))]) ?? now))
+        return whole;
+      if (kept.at(-1)?.kind === "action-started") cuts += 1;
+      return [...kept, exampleOf("resumed")];
+    };
+    assert.ok(isOver(playIn(lines, stops, 200)), `seed ${seed}`);
+    let [allowed, run] = [0, 0];
+    for (const one of lines) {
+      if (one.kind === "question-closed" && ["yes", "again"].includes(one.option)) allowed += 1;
+      if (one.kind === "action-started") run += 1;
+      assert.ok(run <= allowed, `seed ${seed}: ${run} executions, allowed ${allowed} times`);
+    }
+    most = Math.max(most, run);
+  }
+  assert.ok(most > 1 && cuts > 5, `${most} executions, ${cuts} cuts`);
 });
 
 const HOW_OFTEN = [0, 0, 0.1, 0.4, 1];

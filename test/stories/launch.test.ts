@@ -86,7 +86,7 @@ const ENDS: [string, Parameters<Project["agentsAnswer"]>[0], RegExp][] = [
       refused: [{ tool_name: "Bash", tool_input: { command: "KEY='a b' npm test" } }],
       errors: "not trusted",
     },
-    /does not let an agent run \(Bash npm\) \(whole in raw\/L1\/output\.jsonl\): allow it in its settings \(a command that cannot be undone: do not; do it yourself, `runizer close`, and start again saying that it is done\)\n[\s\S]*said:\n {2}I may not\n {2}not trusted/,
+    /does not let an agent run \(Bash npm\) \(whole in raw\/L1\/output\.jsonl\): allow it in its settings \(a command that cannot be undone: do not; `runizer close`, and start again saying that the work needs it: .*your yes\)\n[\s\S]*said:\n {2}I may not\n {2}not trusted/,
   ],
 ];
 test("CG-B9 HA-41 an agent hands back because the harness stopped it: its words say what to type", (t) => {

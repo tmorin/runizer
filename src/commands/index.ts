@@ -18,11 +18,14 @@ import {
   follow,
   goesOn,
   lastWords,
+  leftOf,
   type Outcome,
   topAt,
   whereIs,
   workAt,
 } from "../queries/index.ts";
+
+export { neverTyped } from "../process/index.ts";
 
 /** The program of the working process, `.ts` here and `.js` once built. */
 const ENGINE = new URL(
@@ -77,13 +80,19 @@ export async function begin(given: Given): Promise<Began | Outcome> {
   return { outcome: "began", top, held, journal, from, goes_on: goingOn(given, journal, said) };
 }
 
-function goingOn(given: Given, journal: Journal, said: { from: number; goes_on: boolean; held: Held }) {
+function goingOn(
+  given: Given,
+  journal: Journal,
+  said: { top: string; from: number; goes_on: boolean; held: Held },
+) {
   if (given.asked) return null;
   if (given.close) return `${said.held.wave} is being closed.`;
   const before = journal.read().lines.filter((one) => one.n <= said.from);
   const state = stateAfter(before);
   if (state && isAsking(moving(state)) && !given.answer) return null;
-  return said.goes_on ? goesOn(said.held.wave, before) : `${said.held.wave} works: followed here.`;
+  return said.goes_on
+    ? goesOn(said.held.wave, before, leftOf(said.top, said.held.wave, before))
+    : `${said.held.wave} works: followed here.`;
 }
 
 /** Begins, then follows until nothing works any more. */

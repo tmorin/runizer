@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 24;
+export const JOURNAL_FORM = 25;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -194,6 +194,10 @@ export const passBefore = z.strictObject({
   /** How long the agents have worked since this pass: the clock goes on (CG-A1). */
   worked_ms: count,
 });
+
+/** What cannot be undone, known by these three in any plan: one letter changed, it is another one (CG-65). */
+const planAction = z.strictObject({ command: z.string(), in: z.string(), target: z.string() });
+export type PlanAction = z.infer<typeof planAction>;
 
 /** What a line of the working process may hold, without `n` nor `at`. */
 const changes = z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) }));
@@ -433,8 +437,8 @@ const contents = [
     cause: z.string(),
     why: z.string(),
     asks: z.string(),
-    /** What the human does by hand: known by this, whatever the words around it (RN-45). */
-    action: z.strictObject({ command: z.string(), in: z.string(), target: z.string() }).optional(),
+    /** What cannot be undone, that an answer may allow (CG-67). */
+    action: planAction.optional(),
     /** `goes_on_at`: where the work goes on if it is taken; `null`, it is given up. */
     options: z
       .array(
@@ -455,6 +459,16 @@ const contents = [
     words: z.string().nullable(),
     /** In a terminal, or by an assistant. */
     by: z.enum(["typed", "passed-on"]),
+  }),
+  /** On the disk before the script begins it: without the line of its end, nobody knows, and the human is asked (CG-65). */
+  z.strictObject({ kind: z.literal("action-started"), action: planAction, restore: z.string() }),
+  z.strictObject({
+    kind: z.literal("action-ended"),
+    /** `null`: killed, or never started. What it printed is in `local/` only (FM-09). */
+    exit: z.int().nullable(),
+    duration_ms: count,
+    /** The state of all the files after it, what it changed of the project put back. */
+    files: z.string(),
   }),
   /** The work goes on after a stop (CG-91): what has no line of its end was cut (FM-52). */
   z.strictObject({

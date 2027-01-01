@@ -261,7 +261,7 @@ test("EN-39 CG-1A a command found that rewrites a file of the project goes back 
   assert.match(project.launches()[2]?.brief ?? "", /changes files that git follows: coverage\.txt/);
   assert.equal(project.read("coverage.txt"), "");
   assert.equal(activities(project)[4], "needs first");
-  assert.match(page(project), /Changed by the tests, and put back: `coverage\.txt`/);
+  assert.match(page(project), /Changed by the tests or a command, and put back: `coverage\.txt`/);
 });
 
 test("CG-1A EN-39 a command goes back with what its try said; then one that rewrites a file is still told so", (t) => {

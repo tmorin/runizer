@@ -319,7 +319,7 @@ function rightMissing({ launch, tools_refused }: LineOf<"launch-ended">, pauses:
   // The script knows the program only, not what the command does: the human judges.
   const unless =
     run && pauses
-      ? " (a command that cannot be undone: do not; do it yourself, `runizer close`, and start again saying that it is done)"
+      ? " (a command that cannot be undone: do not; `runizer close`, and start again saying that the work needs it: the plan names it, and the script runs it once, with your yes)"
       : "";
   return `the harness does not let an agent ${what.join(", ")}${whole}: allow it in its settings${unless}`;
 }

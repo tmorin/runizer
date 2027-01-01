@@ -122,7 +122,7 @@ test("RN-71 everything was already true: verified, no commit, done", (t) => {
 
 test("EN-39 CG-8B what the tests change in the work is put back; what others change is left alone", (t) => {
   for (const [path, said] of [
-    ["src/total.js", /changed by the tests, and put back: src\/total\.js[\s\S]*Done\./],
+    ["src/total.js", /changed by the tests or a command, and put back: src\/total\.js[\s\S]*Done\./],
     ["other.txt", /left alone: other\.txt[\s\S]*Done\./],
   ] as const) {
     const project = new Project(t);
@@ -152,7 +152,10 @@ test("CG-8A CG-88 a file of the human that the tests write over is copied, and i
   const files = alsoDoes('writeFileSync("notes.txt", "lost")');
   project.agentsAnswer({ result: needs() }, { result: work(), files }, { result: verdict() });
   project.runizer("start", "--run", "x");
-  assert.match(page(project), /or by the tests; left alone: `notes\.txt`\. What they held before: `(.*)`/);
+  assert.match(
+    page(project),
+    /by the tests or by a command; left alone: `notes\.txt`\. What they held before: `(.*)`/,
+  );
   assert.equal(project.read(`${project.local()}/saved/P3/notes.txt`), "mine");
 });
 

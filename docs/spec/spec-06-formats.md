@@ -223,7 +223,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **The commands.** By MCP, the text of the command line, never JSON (CG-94). **[later]** With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
 
-The cause of a question says what an answer may do: `undo` is that of an action (RN-45), `protection` that of a protection. Only an option that authorises the action or loosens the protection must be typed (CG-67): "done", which says what the human did, authorises nothing, and an assistant may pass it on. `waits` and `goes_on_meanwhile` with 0.7.
+The cause of a question says what an answer may do: `undo` is that of an action (RN-45), `protection` that of a protection. Only an option that authorises the action or loosens the protection must be typed (CG-67): "yes" before the code and "again" after an execution do; "done", which says what the human did or saw, authorises nothing, and an assistant may pass it on. `waits` and `goes_on_meanwhile` with 0.7.
 
 ```json
 {
@@ -320,7 +320,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `FR`, `NFR` | — |
 | `K` | `see` |
 | `T` | `files`, `check`: the names of `K`, or a `see`; `after`, `work` (`mechanical`, `hard`, `sensitive`, `other`), `items`, `skills` |
-| `I` | `command`, `target`, `in` (absent, the top of the project), `other_way`: why none can be undone; its `from` names the checks that only it makes true (RN-46) |
+| `I` | `command`, `target`, `in` (absent, the top of the project), `other_way`: why none can be undone; its `from` names the checks that only it makes true (RN-46). `text`, `command`, `target` and `in` are each one line, without any hidden character: what the human reads is what is run (CG-65) |
 | `F` | `criterion`, `place`, `severity` (`serious`, `noted`), `status` (`open`, `closed`); `on`: the statement concerned; for a serious finding of `review-analysis` it is compulsory, and may be the step where something is missing: the script finds there what to do again |
 
 **`see`,** the way to observe a criterion or a check, is one object, of one of these three forms. `repository` is added if it is not that of the run, and `lasts: true` if it is too long to be tried now (RN-12):
@@ -419,7 +419,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run; where its work is kept; `others`, its files that somebody else had changed since they were last compared; then the commit on which it goes on, the restore point taken before, its files changed there, or why it does not fit (`unfit`). For a run given up, a `noted` line (`put-back`) says where | WV-51, WV-52 |
-| `action-started`, `action-ended` | the statement `I`, command and target exact; exit, what was observed | CG-65 |
+| `action-started`, `action-ended` | command, folder and target exact, the restore point taken before (EN-39); exit, none if it was killed or could not start, duration, the state of the files after it, or that before it if the project is then on another commit: once it is back, they are put back to that one. What it printed is in `raw/action-<n>/output.txt`, `n` being the line of its start | CG-65 |
 | `knowledge-changed` | the operations applied, with `link` for an item of which only the links were corrected (KN-04), dropped, and why | knowledge |
 | `need-filed` | its name | the page |
 | `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `copy-not-ready` (why nobody knows if a test was red where the work began, CG-A9), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
@@ -428,7 +428,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | --- | --- | --- |
 | FM-50 | S | The list of kinds is closed. A kind of line that this version does not know makes the journal unreadable for it: refused, as in CG-90 |
 | FM-51 | S | A line is at most 512 KB, an accepted result being the longest: 21 KB seen; one that is longer is malformed (CG-15). What is longer (output, list of tests, brief) is a file of `raw/<launch>/`. A need goes in the first line and in every brief: 10 000 characters at most, the details being in a file that it names |
-| FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. **Every line that ends an action that may change the files of the project, or that stops the work, holds their state,** as `created` and `resumed` do. The last one is where a cut goes back to (CG-90): a launch ends at `changed`, and not at `launch-ended`. What misses its line of end was cut: it is done again under a new number (section 4 of `spec-07-engine.md`). Its figures are not known, and the page says so |
+| FM-52 | S | **A line follows its effect** (CG-03), except four, written just before: `launch-started`, `tests-started`, `join-started`, `action-started`. **Every line that ends an action that may change the files of the project, or that stops the work, holds their state,** as `created` and `resumed` do. The last one is where a cut goes back to (CG-90): a launch ends at `changed`, and not at `launch-ended`. What misses its line of end was cut: it is done again under a new number (section 4 of `spec-07-engine.md`), but an action, which is asked about (CG-65). Its figures are not known, and the page says so |
 | FM-53 | S | A journal that is not, byte for byte, what the working process wrote stops the work: it is put back as it was, `start` says so, and nothing goes on (CG-02, EN-38). The same holds for a file put beside it, which is taken out |
 | FM-56 | S | The diagnosis has no line of its own: the `state` that launches it holds what stopped the work, and its direction is in its accepted result. CG-53 counts these |
 | FM-54 | S | The measures (section 4) are computed from the journal, never kept apart |
@@ -436,7 +436,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 
 **What is of this machine alone is in `local/`, never in the journal.** `lock`, and the lock of a repository, hold `wave`, `pid`, its start `since`, `boot`, and the container `space`; its date is the sign of life of CG-06, given each minute; `set-up.json` the set-up files, each with the mark of its content, as the last `start` took them (CG-24).
 
-**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `raw/commit-<run>/` what the project said when it refused the commit (RN-72); `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `push.txt` what became of the push (WV-81); `defect.txt` the message of a working process that failed.
+**The other files of `local/`:** `raw/<launch>/` holds `brief.md` (AG-06), the events of the harness as they came, the output; `raw/action-<n>/` what an action printed, straight from it, as Runizer may end before it (EN-36); `raw/commit-<run>/` what the project said when it refused the commit (RN-72); `saved/<launch>/` the files of CG-8A, `saved/cut-<n>/` those that a cut after the line `n` left (CG-90), a second cut there having a folder of its own, `saved/<run>/` those that a run given up left (WV-51); `try/`, at the top, the tries of the launch under way (AG-14); `next.json` the line about to be written, with the mark of all that the journal holds before it (CG-04, EN-38); `words.txt` the end of what the last program said when it did not do well (FM-09); `push.txt` what became of the push (WV-81); `defect.txt` the message of a working process that failed.
 
 ## 10. Stories to test
 

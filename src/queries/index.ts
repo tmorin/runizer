@@ -13,14 +13,15 @@ import {
   pausedBy,
   RESTORE,
   stateAfter,
+  underWay,
   WAVES,
 } from "../domain/index.ts";
 import { exists, isNoFolder, lastWritten, names, write } from "../files/index.ts";
 import { Journal, lockOf, works } from "../journal/index.ts";
-import { now, sleep, stopwatch } from "../process/index.ts";
+import { leftOfAction, now, sleep, stopwatch } from "../process/index.ts";
 
 import { dashboardOf, lastWords, saidOf, statusOf } from "../report/index.ts";
-import { asOutcome, type Followed, type Outcome } from "./outcome.ts";
+import { asOutcome, type Followed, type Outcome, printedBy } from "./outcome.ts";
 
 export { goesOn, lastWords, refused, saidOf, whereIs } from "../report/index.ts";
 export { HELP } from "./help.ts";
@@ -46,8 +47,14 @@ export function status(place: string): string {
   const journal = new Journal(top, held.wave, now);
   const { lines } = journal.read();
   const defect = journal.defect ?? null;
-  return statusOf({ id: held.wave, lines, works: works(top, held), defect, words: journal.words });
+  const printed = printedBy(journal, stateAfter(lines));
+  const seen = { id: held.wave, lines, works: works(top, held), defect, words: journal.words };
+  return statusOf({ ...seen, printed, left: leftOf(top, held.wave, lines) });
 }
+
+/** The processes of what cannot be undone, while it moves. */
+export const leftOf = (top: string, work: string, lines: readonly Line[]): readonly string[] =>
+  leftOfAction(top, work, underWay(lines)?.n);
 
 /** Writes the page of the work of this folder, or of its last one, and says where (CG-95). */
 export function dashboard(place: string): string {
@@ -61,7 +68,8 @@ export function dashboard(place: string): string {
   const { lines } = journal.read();
   const seen = { id, lines, works: work !== null && works(top, work.held), locked: work !== null };
   const path = join(top, LOCAL, "dashboard.html");
-  const said = { ...seen, defect: journal.defect ?? null, words: journal.words };
+  const printed = printedBy(journal, stateAfter(lines));
+  const said = { ...seen, defect: journal.defect ?? null, words: journal.words, printed };
   write(path, dashboardOf(said, now()));
   return `The page of ${id}: ${path}\nIt does not change by itself: \`runizer dashboard\` writes it again.`;
 }
@@ -106,8 +114,9 @@ export async function follow(
       const kept = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
       const unfinished = kept || exists(join(top, RESTORE));
       const over = isOver(state) && !unfinished;
-      if (isAsking(moving(state))) return { state, lines, how: "question" };
-      return { state, lines, how: over ? "over" : isPaused(lines) && up_to > from ? "paused" : "cut" };
+      if (isAsking(moving(state))) return { state, lines, how: "question", left: [] };
+      const how = over ? "over" : isPaused(lines) && up_to > from ? "paused" : "cut";
+      return { state, lines, how, left: how === "cut" ? leftOf(top, worker.wave, lines) : [] };
     }
     await sleep(LOOK_EVERY_MS);
   }

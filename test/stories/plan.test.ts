@@ -1,12 +1,17 @@
 // A run that is not light: its needs, its design and its planning, read together before any code.
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { test } from "node:test";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { type TestContext, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { page } from "../tools/ends.ts";
-import { Project } from "../tools/project.ts";
-import { FILES, PLAN_OF_RUN, planned, task, verdict } from "../tools/results.ts";
+import { client } from "../tools/mcp.ts";
+import { PROGRAM, Project } from "../tools/project.ts";
+import { FILES, I1, K3, PLAN_OF_RUN, planned, planWithAction, task, verdict } from "../tools/results.ts";
 
 const all = Object.values(PLAN_OF_RUN).map((result) => ({ result }));
 const [asked, design, , pass] = all;
@@ -209,35 +214,107 @@ test("CG-1A RN-11 EN-39 a check that is a command goes from not yet to yes, and 
   assert.doesNotMatch(project.read("test/total.test.js"), /seen/);
 });
 
-test("RN-45 CG-64 a run alone stops to say the command; the human does it, says so, and the work ends with what it gave", (t) => {
+/** A run whose plan holds this command, which cannot be undone; `.git/gone` shows that it is done, a line for each time. */
+function withAction(t: TestContext, command: string) {
   const project = new Project(t);
   const gone = join(project.top, ".git", "gone");
-  const see = { command: `test -e ${gone}`, expects: { exit: 0 }, harmless: true };
-  const { needs, planning, "review-plan": review } = PLAN_OF_RUN;
-  const K3 = { ...needs.statements[2], id: "K3", see };
-  const answers = ["K1", "K2", "K3"].map((check) => ({ check, how: "so" }));
-  const I1 = {
-    ...{ type: "I", id: "I1", text: "The old column is removed", from: ["K3"], command: "./remove old" },
-    ...{ target: "the store of the shop", other_way: "the law says to remove it" },
-  };
-  project.agentsAnswer(
-    { result: { ...needs, statements: [...needs.statements, K3] } },
-    { result: { ...PLAN_OF_RUN.design, fields: { ...PLAN_OF_RUN.design.fields, answers } } },
-    { result: { ...planning, statements: [...planning.statements, I1] } },
-    { result: { ...review, fields: { harmless: ["K3"] } } },
-    ...code,
+  const see = { command: `test -s ${gone}`, expects: { exit: 0 }, harmless: true };
+  const plan = planWithAction({ ...K3, see }, { ...I1, command });
+  project.agentsAnswer(...Object.values(plan).map((result) => ({ result })), ...code);
+  const times = () => (existsSync(gone) ? readFileSync(gone, "utf8").trim().split("\n").length : 0);
+  return { project, times, asked: project.runizer("start", "--run", "The total is wrong").stdout };
+}
+
+test("RN-35 RN-45 CG-67 FM-09 EN-39 only a typed yes lets the script do what cannot be undone: once, at the end, in one commit", async (t) => {
+  const command = "echo x >> .git/gone; echo more >> test/total.test.js; printf 'the-%s' password";
+  const { project, times, asked } = withAction(t, command);
+  assert.ok(
+    asked.includes(
+      `\n  Command: ${command}\n  Folder:  the top of the project\n  Target:  the store of the shop\nWhy: `,
+    ),
   );
-  const { stdout } = project.runizer("start", "--run", "The total is wrong");
-  assert.match(stdout, /On the store of the shop, in the top of the project, type: \.\/remove old/);
+  // Before any code is paid for.
+  assert.equal(project.launches().length, 4);
+  const said = project.answer("yes").stdout;
+  assert.match(said, /Refused \(CG-67\)[\s\S]*only the human says so[\s\S]*runizer answer q-1 yes/);
+  // By MCP, even if the harness gives a terminal to the server.
+  const mcp = await client(project, true);
+  assert.match(await mcp.call("answer", { question: "q-1", option: "yes" }), /only the human says so/);
+  assert.equal(project.launches().length, 4);
+  const end = project.typed("answer", "q-1", "yes");
+  assert.match(end, /changed by the tests or a command, and put back: test\/total\.test\.js/);
+  assert.match(end, /K3: yes, command: [\s\S]*Done\.\nOne commit/);
+  assert.equal(times(), 1);
+  assert.doesNotMatch(project.read("test/total.test.js"), /more/);
+  // What it printed stays on this machine.
+  assert.doesNotMatch(project.git("show", "HEAD"), /the-password/);
+  const printed = `${project.local()}/raw/${readdirSync(join(project.top, project.local(), "raw")).find((one) => one.startsWith("action-"))}`;
+  assert.equal(project.read(`${printed}/output.txt`), "the-password");
   // Who writes the code knows what is not theirs, and that it is not true yet.
+  const brief = project.launches()[4]?.brief ?? "";
+  assert.match(brief, /### What cannot be undone\n\nThe script does this[\s\S]*"id":"I1"/);
+  assert.match(page(project, "plan"), /^- \*\*I1[\s\S]*`echo x >> \.git\/gone;/m);
+});
+
+/** The same, allowed, and stopped at this moment: `kill.ts`. */
+function stoppedAt(t: TestContext, moment: string, command: string) {
+  const made = withAction(t, command);
+  const folder = mkdtempSync(join(tmpdir(), "runizer-acts-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  writeFileSync(join(folder, "asked.json"), JSON.stringify([moment]));
+  Object.assign(made.project.env, {
+    ...{ STOPS: folder, NODE_OPTIONS: `--import ${resolve("test/tools/kill.ts")}` },
+  });
+  const cut = made.project.typed("answer", "q-1", "yes");
+  assert.deepEqual(JSON.parse(readFileSync(join(folder, "asked.json"), "utf8")), [], cut);
+  return { ...made, cut };
+}
+
+test("CG-65 CG-93 EN-36 killed while it does what cannot be undone, Runizer names what moves, waits for its end, asks, and never does it again", async (t) => {
+  // It moves until it is let go, or 30 seconds: no test leaves it behind.
+  const command =
+    "for i in $(seq 600); do test -e .git/go && break; sleep 0.05; done; echo x >> .git/gone; echo half of it";
+  const { project, times, cut } = stoppedAt(t, "^line action-started then during sh", command);
+  const named = /still moving\. To end that: kill \d+/;
+  assert.match(cut, named);
+  assert.match(project.runizer("status").stdout, named);
   assert.match(
-    project.launches()[4]?.brief ?? "",
-    /### What cannot be undone\n\nThe human does this by hand[\s\S]*"id":"I1"/,
+    project.runizer("close").stdout,
+    /Refused \(CG-65\)[\s\S]*kill \d+[\d ]*\), then runizer close/,
   );
-  const launched_before = project.launches().length;
-  writeFileSync(gone, "");
-  assert.match(project.answer("done").stdout, /K3: yes, command: [\s\S]*Done\.\nOne commit/);
-  // No agent reads or writes again after it.
-  assert.equal(project.launches().length, launched_before);
-  assert.match(page(project, "plan"), /^- \*\*I1[\s\S]*`\.\/remove old`/m);
+  // One that waits is paused at once; the next one waits again.
+  const dead = project.held()?.pid;
+  const waits = spawn(process.execPath, [PROGRAM, "start"], { cwd: project.top, env: project.env });
+  let said = "";
+  waits.stdout.on("data", (part) => {
+    said += part;
+  });
+  const ended = once(waits, "close");
+  while (project.held()?.pid === dead || !said) await sleep(20);
+  assert.match(said, named);
+  assert.match(project.runizer("pause").stdout, named);
+  await ended;
+  assert.equal(times(), 0);
+  project.write(".git/go", "");
+  assert.match(
+    project.runizer("start").stdout,
+    /Is it to be done again\?[\s\S]*The last lines that it printed:\n {2}half of it/,
+  );
+  assert.match(project.answer("again").stdout, /Refused \(CG-67\)/);
+  assert.match(project.answer("done").stdout, /K3: yes[\s\S]*Done\.\nOne commit/);
+  assert.equal(times(), 1);
+});
+
+test("CG-93 EN-36 EN-39 a pause waits for what cannot be undone; its end is known even if it moved the project, and it is not asked about", (t) => {
+  const command =
+    "sleep 0.3; echo x >> .git/gone; echo more >> test/total.test.js; git commit -qm moved -- test";
+  const { project, times, cut } = stoppedAt(t, "pause ^line action-started then during sh", command);
+  const [ended, last] = project.journal().slice(-2);
+  assert.deepEqual([ended?.kind, ended?.["exit"]], ["action-ended", 0], cut);
+  assert.deepEqual([last?.kind, last?.["reason"]], ["paused", "project-moved"]);
+  project.git("reset", "-q", "--soft", "HEAD~1");
+  const end = project.runizer("start").stdout;
+  assert.match(end, /K3: yes[\s\S]*Done\.\nOne commit/);
+  assert.equal(times(), 1);
+  assert.doesNotMatch(project.git("show", "HEAD:test/total.test.js"), /more/);
 });

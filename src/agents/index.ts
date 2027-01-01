@@ -12,8 +12,8 @@ export {
 } from "../adapter/index.ts";
 export { briefOf, type Job, knowledgeText } from "./brief.ts";
 export {
+  actionsText,
   answerText,
-  byHandText,
   changeText,
   criteriaText,
   cutText,
@@ -25,7 +25,7 @@ export {
   leftText,
   NOTHING_CHANGED,
   needsText,
-  ONLY_BY_HAND,
+  ONLY_ACTIONS,
   readAgainText,
   readingsText,
   removedText,

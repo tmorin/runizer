@@ -189,6 +189,11 @@ export function stopsIn(lines: readonly Line[]) {
   );
   return stops.slice(stops.lastIndexOf(null) + 1).flatMap((one) => one ?? []);
 }
+/** What cannot be undone, begun, and no line says its end: what it changed of the project may be said after it. */
+export function underWay(lines: readonly Line[]): (Line & LineOf<"action-started">) | null {
+  const last = lines.findLast((one) => one.kind !== "foreign-change");
+  return last?.kind === "action-started" ? last : null;
+}
 /** Whoever goes on after one of these takes the files of the work as they are (CG-89). */
 export const goesOnWith = (lines: readonly Line[]): boolean =>
   stopsIn(lines).some(
@@ -213,9 +218,11 @@ function filesIn(line: Line): string | null {
     case "taken-again":
       return line.files;
     case "tests-started":
+    case "action-started":
       return line.restore;
     case "created":
     case "tests-ended":
+    case "action-ended":
     case "paused":
     case "question-opened":
     case "resumed":
@@ -460,6 +467,8 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "created":
     case "set-aside":
     case "taken-again":
+    case "action-started":
+    case "action-ended":
       throw impossible(wave, line);
   }
 }

@@ -16,6 +16,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -184,6 +185,19 @@ export function append(path: string, text: string): void {
     closeSync(file);
   }
   if (isNew) keepFolder(dirname(path));
+}
+
+/** Its last bytes only: a program may have written more than a text can hold. */
+export function readEnd(path: string, most_bytes: number): string | undefined {
+  if (!isFile(path)) return undefined;
+  const bytes = Buffer.alloc(Math.min(most_bytes, sizeOf(path)));
+  const file = openSync(path, "r");
+  try {
+    readSync(file, bytes, 0, bytes.length, sizeOf(path) - bytes.length);
+  } finally {
+    closeSync(file);
+  }
+  return bytes.toString("utf8");
 }
 
 /** Nothing if it does not exist. */

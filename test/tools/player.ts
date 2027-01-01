@@ -53,6 +53,7 @@ type Outside =
       | "look-up"
       | "ask"
       | "put-back"
+      | "plan-action"
     )
   | ("set-aside" | "take-again");
 type Of<K extends Action["do"]> = Extract<Action, { do: K }>;
@@ -166,8 +167,10 @@ interface Game {
   readonly raised?: readonly string[];
   /** The options taken at the other questions, one after the other; then it is given up. */
   readonly takes?: readonly string[];
-  /** The file of `out/`, outside the project, that is there each time the human has done what cannot be undone. */
-  readonly by_hand?: readonly string[];
+  /** The file of `out/`, outside the project, that is there each time what cannot be undone was done, by the script or by hand. */
+  readonly gives?: readonly string[];
+  /** How each execution of it ends; then, well. `cut`: nothing says it. */
+  readonly exits?: readonly (number | null | "cut")[];
   /** What the hook does at each commit of the run, one after the other; then it lets it be. */
   readonly hooks?: readonly ("refuses" | "reformats")[];
   /** What each verification of r02 finds red, one after the other: tests that a copy shows broken by a run done before, or that
@@ -195,7 +198,8 @@ export function played(
     takes = [],
     items = [],
     hooks = [],
-    by_hand = [],
+    gives = [],
+    exits = [],
     late = [],
     clock,
     remembers,
@@ -225,7 +229,11 @@ export function played(
   const totals = [...raised];
   const options = [...takes];
   const does = [...hooks];
-  const gives = [...by_hand];
+  const made = [...gives];
+  const ends = [...exits];
+  const isMade = () => {
+    now_there = { ...now_there, files: new Map([...now_there.files, [made.shift() ?? "", ""]]) };
+  };
   const finds = [...late];
   let found: Late = {};
   let now_there = {
@@ -404,6 +412,14 @@ export function played(
           },
         ];
       }
+      case "plan-action": {
+        isMade();
+        const exit = ends.length > 0 ? (ends.shift() ?? null) : 0;
+        return [
+          { kind: "action-started", action: action.action, restore: "x" },
+          exit === "cut" ? exampleOf("resumed") : { ...exampleOf("action-ended"), exit },
+        ];
+      }
       case "look-up": {
         const { check, tests } = action;
         const answer = saidBy(passes.get(tests), check.name, now.state === "closing");
@@ -466,8 +482,7 @@ export function played(
         const limit = action.line.cause === "limit";
         const words = limit ? (totals.shift() ?? null) : null;
         const option = (limit ? words && "go-on" : options.shift()) ?? "give-up";
-        if (option === "done")
-          now_there = { ...now_there, files: new Map([...now_there.files, [gives.shift() ?? "", ""]]) };
+        if (option === "done") isMade();
         return [
           line,
           { kind: "question-closed", question, option, words, by: "typed" },

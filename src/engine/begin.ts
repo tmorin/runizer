@@ -4,6 +4,7 @@ import { HARNESSES_KNOWN, harnessesInstalled } from "../agents/index.ts";
 import {
   type Asked,
   acceptStart,
+  underWay as actionUnderWay,
   decide,
   filesAtStop,
   fromJsonOrNothing,
@@ -35,7 +36,17 @@ import {
 import { hashOf, isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { placeOf, rememberedTest } from "../knowledge/index.ts";
-import { gitLeftBy, killLeftBy, myself, now, random, sleep, stopwatch, system } from "../process/index.ts";
+import {
+  gitLeftBy,
+  killLeftBy,
+  leftOfAction,
+  myself,
+  now,
+  random,
+  sleep,
+  stopwatch,
+  system,
+} from "../process/index.ts";
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import {
@@ -109,6 +120,15 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
     ]);
   }
   await mustHold(top, lines);
+  // A start waits for it; whoever closes is told at once.
+  const left = close ? leftOfAction(top, dead.wave, actionUnderWay(lines)?.n) : [];
+  if (left.length > 0)
+    throw new Refusal("CG-65", [
+      {
+        found: `What cannot be undone still moves, and nothing is put back before its end: ${left.join(", ")}`,
+        type_this: `Let it end, or end it (kill ${left.join(" ")}), then runizer close, again`,
+      },
+    ]);
   // Before anything else is looked at: no stop loses it (CG-64).
   if (answer) {
     const state = stateAfter(lines);

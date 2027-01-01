@@ -2,14 +2,15 @@
 import { join } from "node:path";
 import {
   type Command,
+  type PlanAction,
   type Showed,
   type Suite,
   type TestsSeen,
   together,
   wasStopped,
 } from "../domain/index.ts";
-import { exists, isFolder, isWithin, matching, read, remove } from "../files/index.ts";
-import { type Ended, HOME, run } from "../process/index.ts";
+import { exists, isFolder, isWithin, matching, read, remove, write } from "../files/index.ts";
+import { type Ended, HOME, run, runApart } from "../process/index.ts";
 import { readReport } from "./report.ts";
 
 /** What is looked at in an output is at its end. */
@@ -81,12 +82,13 @@ export async function runCommand(
   most_ms: number,
 ): Promise<{ showed: Showed; exit: number | null; words: string }> {
   const at = join(top, folder);
-  // Its own folder too: a link may lead out of the project.
-  const within = isWithin(top, join(at, "x"));
-  if (!isFolder(at) || !within) {
-    const showed = within && !exists(at) ? "unmet" : "cannot";
-    return { showed, exit: null, words: `${folder} is not a folder of the project` };
-  }
+  const wrong = notInside(top, folder);
+  if (wrong)
+    return {
+      showed: isWithin(top, join(at, "x")) && !exists(at) ? "unmet" : "cannot",
+      exit: null,
+      words: wrong,
+    };
   const ended = await run("sh", ["-c", command], { folder: at, mark, most_ms, most_bytes: MOST_BYTES });
   const said = { exit: ended.exit, words: lastWords(ended) };
   if (ended.stopped) return { ...said, showed: "cannot", words: wasStopped(command, most_ms) };
@@ -94,6 +96,25 @@ export async function runCommand(
     return { ...said, showed: filesIn(command).every((one) => exists(join(at, one))) ? "cannot" : "unmet" };
   const held = flat(`${ended.out}\n${ended.err}`).includes(flat(expects.output ?? ""));
   return { ...said, showed: ended.exit === expects.exit && held ? "met" : "unmet" };
+}
+/** Its own folder too: a link may lead out of the project. */
+const notInside = (top: string, folder: string): string | null =>
+  isFolder(join(top, folder)) && isWithin(top, join(top, folder, "x"))
+    ? null
+    : `${folder} is not a folder of the project`;
+
+/** What cannot be undone, as the human read it and nothing else (CG-65). `output`: the file that receives what it prints. */
+export function runAction(
+  top: string,
+  { command, in: folder }: PlanAction,
+  mark: string,
+  output: string,
+): Promise<number | null> {
+  const wrong = notInside(top, folder);
+  write(output, wrong ?? "");
+  return wrong
+    ? Promise.resolve(null)
+    : runApart("sh", ["-c", command], { folder: join(top, folder), mark, output });
 }
 /** The words of a command that name a file of the project, by a folder or by an ending. */
 const filesIn = (command: string): string[] =>

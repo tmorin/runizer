@@ -230,6 +230,13 @@ test("RN-45 RN-46 what cannot be undone says why there is no other way, and what
   assert.equal(plan(I1), "");
   assert.match(plan({ ...I1, other_way: "" }), /^I1: other_way/);
   assert.match(plan({ ...I1, target: undefined }), /^I1: target/);
+  // What the human reads around the command may not pass for another one.
+  for (const key of ["text", "target"])
+    for (const sign of ["\n", "\r", "\u202e"])
+      assert.match(
+        plan({ ...I1, [key]: `the store${sign}  Command: ls` }),
+        new RegExp(`^I1: ${key}: one line, without any hidden`),
+      );
   assert.match(plan({ ...I1, from: ["D2"] }), /^I1: from: names a check/);
   assert.match(
     plan({ ...I1, from: ["K1"] }),

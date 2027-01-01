@@ -29,11 +29,15 @@ export const givesUpAtLimit = (asked: Question | null, line: Line): boolean =>
 export const dollars = (amount: number): string => `${amount.toFixed(6).replace(/0{1,4}$/, "")} $`;
 /** The cause of the question whose yes loosens a protection: the human alone gives it (CG-67). */
 export const PROTECTION = "protection";
-/** The cause of the question that asks the human to do what cannot be undone, then to say so (RN-45). */
+/** The cause of the question on what cannot be undone: may the script do it, or is it done (RN-35, RN-46)? */
 export const CANNOT_UNDO = "undo";
-/** They did it: the work has not moved, and goes on from there. Given up, or its check being wrong, it moves. */
-export const isDoneByHand = (asked: Question): boolean =>
-  asked.opened.cause === CANNOT_UNDO && asked.closed !== null && chosen(asked).goes_on_at === "verification";
+/** The answers to it that let the script do nothing: any other one is the human's alone (CG-67). */
+const DOES_NOTHING = ["done", "check", "give-up"];
+/** It is allowed, or done: the work has not moved, and goes on from there. Given up, or its check being wrong, it moves. */
+export const isSettled = (asked: Question): boolean =>
+  asked.opened.cause === CANNOT_UNDO &&
+  asked.closed !== null &&
+  chosen(asked).goes_on_at === asked.opened.phase;
 /** The engine adds the state of the files. */
 export type Ask = Omit<Opened, "files">;
 export const asks = (
@@ -88,7 +92,7 @@ export function evolveQuestion<S extends Common>(state: S, line: Line): S {
   if (line.kind !== "question-closed" || !question || question.closed) throw impossible(state, line);
   if (whyNotAnswered(question, line, state.spent) !== null) throw impossible(state, line);
   const closed = { ...question, closed: line };
-  if (isDoneByHand(closed)) return { ...state, question: null, stuck: null };
+  if (isSettled(closed)) return { ...state, question: null, stuck: null };
   if (!isOfLimit(question)) return { ...state, question: closed };
   // Given up, it closes as `close` does; otherwise the work has not moved, and has a new total.
   return givesUpAtLimit(question, line)
@@ -111,6 +115,8 @@ export function whyNotAnswered(asked: Question | null, answer: Answer, spent: nu
   if (!ids.includes(option)) return `${option} is not an option of ${question}: ${ids.join(", ")}`;
   if (opened.cause === PROTECTION && option !== "give-up" && answer.by !== "typed")
     return "It loosens a protection: only the human says so, in a terminal. An assistant may pass on a no";
+  if (opened.cause === CANNOT_UNDO && !DOES_NOTHING.includes(option) && answer.by !== "typed")
+    return "It allows what cannot be undone: only the human says so, in a terminal. An assistant may pass on the other answers";
   const amount = amountIn(words);
   if (!isOfLimit(asked) || option !== "go-on" || (Number.isFinite(amount) && amount > spent)) return null;
   return `The new total, in dollars, is above what is spent, ${dollars(spent)}: found ${words ?? "nothing"}`;

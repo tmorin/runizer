@@ -2,7 +2,16 @@
 import { McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { answering, askedFor, type Began, begin, closing, pause, settle } from "../commands/index.ts";
+import {
+  answering,
+  askedFor,
+  type Began,
+  begin,
+  closing,
+  neverTyped,
+  pause,
+  settle,
+} from "../commands/index.ts";
 import { type Given, Refusal, VERSION } from "../domain/index.ts";
 import { awaitStop, failed, HELP, type Outcome, saidOf, status, told, toldAfter } from "../queries/index.ts";
 
@@ -19,6 +28,8 @@ the tool <name>. These differ:
 
 /** Serves until the harness closes the input. The work is never here: it goes on without this program. */
 export function serve(place: string): void {
+  // A harness may give it a terminal of its own.
+  neverTyped();
   /** The work that was begun last: once over, it has freed the folder, and `follow` still tells its end. */
   let last: Pick<Began, "top" | "held"> | null = null;
 

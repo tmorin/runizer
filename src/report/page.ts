@@ -4,6 +4,7 @@ import {
   amountIn,
   answersIn,
   beforeCode,
+  type Deed,
   DROPPED,
   directionOf,
   dollars,
@@ -90,7 +91,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   return [
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     "",
-    ...byHand(run, all),
+    ...notUndone(run, all),
     ...debtSaid(run),
     `${run.full ? "Full" : "Light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...(run.state === "given-up"
@@ -230,17 +231,35 @@ function answerTo(asked: Question | null): string[] {
 }
 
 /** What cannot be undone comes first: once done, the project goes back, and the rest of the world does not. */
-function byHand(run: Run, results: Results): string[] {
-  const done = run.done_by_hand;
-  const never = actionsOfPlan(run, results).filter((one) => !one.done);
+function notUndone(run: Run, results: Results): string[] {
+  const never = actionsOfPlan(run, results).filter((one) => !one.deed);
   const rows = [
-    ...done.flatMap((one) => ["- **Done by the human, and not to be undone.**", ...answerTo(one)]),
+    ...run.deeds.flatMap((one) => [...deedSaid(one), ...answerTo(one.asked)]),
     ...(run.state === "given-up" ? never : []).map(
       (one) =>
         `- **Not done, as far as is known.** ${one.id}, ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}`,
     ),
   ];
   return rows.length > 0 ? [...rows, ""] : [];
+}
+function deedSaid({ action, how, asked, started, exit }: Deed): string[] {
+  const what = `on ${told(action.target)}: ${code(action.command)}`;
+  if (started) {
+    const at = `${started.at.slice(0, 16).replace("T", " ")} UTC`;
+    const ended = {
+      done: "done",
+      failed: `ended with ${exit ?? "no code"}, perhaps done in part`,
+      started: "its end is not known",
+    };
+    return [
+      `- **Run by the script at ${at}, and not to be undone: ${ended[how === "allowed" ? "started" : how]}.** ${what}`,
+    ];
+  }
+  return [
+    asked?.closed?.option === "done"
+      ? `- **Done, as the human says, and not to be undone.** ${what}`
+      : `- **Allowed by the human, for one time.** ${what}`,
+  ];
 }
 
 /** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */
@@ -298,11 +317,11 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
   const noted = lines.flatMap((one) => {
     if (one.kind === "foreign-change" && one.put_back)
       return [
-        `- Changed by the tests, and put back: ${one.files.map(code).join(", ")}${one.saved ? `. What the tests wrote: ${code(one.saved)}` : ""}`,
+        `- Changed by the tests or a command, and put back: ${one.files.map(code).join(", ")}${one.saved ? `. What was written: ${code(one.saved)}` : ""}`,
       ];
     if (one.kind === "foreign-change")
       return [
-        `- Changed by somebody else during the work, or by the tests; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
+        `- Changed by somebody else during the work, by the tests or by a command; left alone: ${one.files.map(code).join(", ")}${one.saved ? `. What they held before: ${code(one.saved)}` : ""}`,
       ];
     if (one.kind === "set-aside") return [`- ${told(setAsideSaid(one))}`];
     if (one.kind === "resumed" || one.kind === "paused")
@@ -336,9 +355,8 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
 const saidBy = ({ fields }: Work) =>
   fields.did.split(/\n\s*(?:[-*] )?/).flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
 
-export function stateOf({ state, committed, done_by_hand }: Run): string {
-  if (state === "done")
-    return committed || done_by_hand.length > 0 ? "Done." : "Done: nothing had to change.";
+export function stateOf({ state, committed, deeds }: Run): string {
+  if (state === "done") return committed || deeds.length > 0 ? "Done." : "Done: nothing had to change.";
   if (state === "waiting") return "Waits for a run added.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }

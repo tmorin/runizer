@@ -22,7 +22,7 @@ test("EN-39 CG-8A what the tests change before the code: put back if git follows
   project.write("notes.txt", "mine");
   project.agentsAnswer(...ALL_WELL);
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /changed by the tests, and put back: snapshot\.txt[\s\S]*Done\./);
+  assert.match(run.stdout, /changed by the tests or a command, and put back: snapshot\.txt[\s\S]*Done\./);
   assert.equal(project.read("snapshot.txt"), "as committed");
   assert.equal(project.status(), "?? notes.txt");
   const folder = project.local();
@@ -30,7 +30,7 @@ test("EN-39 CG-8A what the tests change before the code: put back if git follows
   assert.equal(project.read(`${folder}/saved/P1-written/snapshot.txt`), "of the tests\n");
   assert.match(
     page(project),
-    /Changed by the tests, and put back: `snapshot\.txt`\. What the tests wrote: `/,
+    /Changed by the tests or a command, and put back: `snapshot\.txt`\. What was written: `/,
   );
   assert.match(page(project), /left alone: `notes\.txt`\. What they held before: `/);
 });

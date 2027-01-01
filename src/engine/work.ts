@@ -1,9 +1,9 @@
 // One turn after the other (EN-01): the state from the lines, what is to be done, do it, write the line.
 import { basename, join, relative } from "node:path";
 import {
+  actionsText,
   answerText,
   briefOf,
-  byHandText,
   changeText,
   criteriaText,
   cut,
@@ -18,7 +18,7 @@ import {
   leftText,
   NOTHING_CHANGED,
   needsText,
-  ONLY_BY_HAND,
+  ONLY_ACTIONS,
   readAgainText,
   readingsText,
   reworkText,
@@ -110,6 +110,7 @@ import {
   tooMany,
   toRepair,
   twice,
+  underWay,
   WAVES,
   type WorkKind,
   whyNotAbsent,
@@ -119,9 +120,18 @@ import {
 } from "../domain/index.ts";
 import { isFolder, makeFolder, readInside, removeFolder } from "../files/index.ts";
 import { type Journal, LONGEST_LINE } from "../journal/index.ts";
-import { isPauseAsked, launchMark, PauseAsked, sleepUnlessPaused, stopwatch } from "../process/index.ts";
+import {
+  isPauseAsked,
+  launchMark,
+  leftOfAction,
+  markOfAction,
+  PauseAsked,
+  sleep,
+  sleepUnlessPaused,
+  stopwatch,
+} from "../process/index.ts";
 import { readingsIn, timeSaid } from "../report/index.ts";
-import { runCommand, runTests } from "../shell/index.ts";
+import { runAction, runCommand, runTests } from "../shell/index.ts";
 import {
   between,
   changedSince,
@@ -192,6 +202,12 @@ export async function mend(begun: Begun): Promise<boolean> {
   const { lines } = journal.read();
   const state = stateAfter(lines);
   if (!state) throw new Error("the journal is empty");
+  // What cannot be undone may still move: nothing is looked at, nor begun, before it has ended (CG-65).
+  while (leftOfAction(top, begun.held.wave, underWay(lines)?.n).length > 0) {
+    // Without a line: the next start waits again.
+    if (isPauseAsked()) return false;
+    await sleep(200);
+  }
   // It still waits: nothing is written.
   if (isAsking(moving(state))) return false;
   // Cut while it was freeing the folder: all was done, and the restore points are gone.
@@ -311,7 +327,9 @@ export async function work(begun: Begun): Promise<void> {
       continue;
     }
     // The criteria are those of the project as the last run left it (WV-90); and nobody works elsewhere.
-    const looks = ["test", "command", "launch"].includes(action.do) || (closing && action.do === "look-up");
+    const looks =
+      ["test", "command", "launch", "plan-action"].includes(action.do) ||
+      (closing && action.do === "look-up");
     // Before an agent is paid for work that could not be undone.
     const moved = looks
       ? ((await movedSince(begun.top, now)) ??
@@ -360,6 +378,8 @@ function act(begun: Begun, state: State, action: Action): Promise<void> | void {
       return doTests(begun, state, results, action);
     case "command":
       return doCommand(begun, state, action);
+    case "plan-action":
+      return doAction(begun, asRun(state), action);
     case "learn":
       return doLearn(begun, state, results, action.undo);
     case "look-up": {
@@ -555,6 +575,22 @@ async function doCommand(begun: Begun, state: State, { tests, command, twice: ag
     problem: ran.showed === "cannot" ? cannot.slice(0, LONGEST_WORDS) : null,
     files: await takePoint(top, before),
   });
+}
+
+/** What cannot be undone: its line first, on the disk, then the command, once. Without the line of its end, nobody knows
+ * if it is done, and only the human says so (CG-65, RN-45). */
+async function doAction(begun: Begun, run: Run, { action }: Of<"plan-action">) {
+  const { top, journal } = begun;
+  const before = await takePoint(top, run.changed?.after);
+  const { n } = journal.add({ kind: "action-started", action, restore: before });
+  const elapsed = stopwatch();
+  const exit = await runAction(top, action, markOfAction(top, begun.held.wave, n), journal.outputOf(n));
+  const duration_ms = elapsed();
+  await doOthers(begun, run, { tests: `action-${n}`, before });
+  // It may have moved the project itself: its end is known all the same. Once back, the files are put back as before it.
+  const files = (await movedSince(top, run)) ? before : await takePoint(top, before);
+  journal.add({ kind: "action-ended", exit, duration_ms, files });
+  await pausedAway(begun, run);
 }
 
 /** A command that an agent found, now or before: its tests may be green on what no commit has (EN-39). Said once for these files: a report of coverage
@@ -775,13 +811,13 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => seenOf(one, needs));
   const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
-  const by_hand = actionsOfPlan(run, results);
+  const actions = actionsOfPlan(run, results);
   const checks = { ...run.before, ...passed, ...run.checks };
   const asked = [
     { title: "The needs", text: needsText(needs, checks, { full, frozen: !full || run.began !== null }) },
     ...accepted("design", results),
-    ...(by_hand.length > 0 && ["code", "verification"].includes(run.phase ?? "")
-      ? [{ title: "What cannot be undone", text: byHandText(by_hand) }]
+    ...(actions.length > 0 && ["code", "verification"].includes(run.phase ?? "")
+      ? [{ title: "What cannot be undone", text: actionsText(actions) }]
       : []),
     ...(where.length > 0 ? [...accepted("planning", results), ...where] : []),
   ];
@@ -821,7 +857,7 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
   if (run.phase === "verification" && !began)
     return [
       ...asked,
-      { title: "The change", text: by_hand.length > 0 ? ONLY_BY_HAND : NOTHING_CHANGED },
+      { title: "The change", text: actions.length > 0 ? ONLY_ACTIONS : NOTHING_CHANGED },
       ...roundOfWhole(run, results),
     ];
   const work = workOf(results);

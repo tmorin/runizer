@@ -450,29 +450,32 @@ export function taskText(
 }
 
 /** What the plan holds that cannot be undone, for those who write or read the code that comes before it (RN-32, RN-45). */
-export function byHandText(
-  all: readonly { readonly done?: unknown; readonly after: readonly { readonly id: string }[] }[],
+export function actionsText(
+  all: readonly {
+    readonly deed?: { readonly how: string } | undefined;
+    readonly after: readonly { readonly id: string }[];
+  }[],
 ): string {
   const those = (is_done: boolean) =>
-    all.filter((one) => Boolean(one.done) === is_done).map(({ done: _, ...one }) => one);
+    all.filter((one) => (one.deed?.how === "done") === is_done).map(({ deed: _, ...one }) => one);
   const [left, done] = [those(false), those(true)];
   return [
     ...(left.length > 0
       ? [
-          `The human does this by hand, once all the rest is verified. Never do it, nor a part of it. What each one has in \`after\` is not true before it, and is not to be: the script looks at it then. Who reads the whole change says if the command, with these files, does what is said, on this target only.\n\n${lines(left)}`,
+          `The script does this, with the yes of the human, once all the rest is verified. Never do it, nor a part of it. What each one has in \`after\` is not true before it, and is not to be: the script looks at it then. Who reads the whole change says if the command, with these files, does what is said, on this target only.\n\n${lines(left)}`,
         ]
       : []),
     ...(done.length > 0
       ? [
-          `The human has done this by hand already. Never do it again, nor undo it, nor a part of it. What the needs say of today for the checks in \`after\` may be older: the script looks at them again at the end. If files change now, the human is asked whether to do it again.\n\n${lines(done)}`,
+          `This is done already. Never do it again, nor undo it, nor a part of it. What the needs say of today for the checks in \`after\` may be older: the script looks at them again at the end. If files change now, the human is asked whether to do it again.\n\n${lines(done)}`,
         ]
       : []),
   ].join("\n\n");
 }
 
 /** Of a run without any task. */
-export const ONLY_BY_HAND =
-  "None, and none was planned: this run is only what the human does by hand, said above. The script has answered the other checks.";
+export const ONLY_ACTIONS =
+  "None, and none was planned: this run is only what cannot be undone, said above. The script has answered the other checks.";
 
 /** What a reader looks at: the whole change of a run, or that of one task. */
 export interface Changed {
