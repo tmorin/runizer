@@ -13,8 +13,8 @@ Runizer takes a software change from the need to a verified result, on its own, 
 It needs Node 24 or 26, git, and Claude Code installed and logged in. **It launches agents on your own account: a small change takes a few launches, a wave takes many.**
 
 ```sh
-git clone https://github.com/tmorin/runnizer
-cd runnizer
+git clone https://github.com/tmorin/runizer
+cd runizer
 npm ci
 npm run build
 node dist/cli/main.js --help
@@ -23,7 +23,7 @@ node dist/cli/main.js --help
 Then, in the folder of a project that has tests, on the branch to start from:
 
 ```sh
-node <folder of runnizer>/dist/cli/main.js start --run "<one small change>"
+node <folder of runizer>/dist/cli/main.js start --run "<one small change>"
 ```
 
 It works on a branch of its own, and pushes it only if the settings say `exit: push`. At the end, it says which lines keep the work, and which drop it.
@@ -35,14 +35,14 @@ It works on a branch of its own, and pushes it only if the settings say `exit: p
 So that your assistant drives it by tools, without a shell, add it once, for all your projects (with Claude Code; Runizer never does it for you):
 
 ```sh
-claude mcp add --scope user runizer -- node <folder of runnizer>/dist/cli/main.js mcp
+claude mcp add --scope user runizer -- node <folder of runizer>/dist/cli/main.js mcp
 ```
 
 The assistant calls `start`, then `follow`, which replies when the work stops. **An assistant can answer a question and raise the limit of cost:** keep the approval of your harness on the tool `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). It cannot give the yes to what cannot be undone, nor loosen a protection: only you can, in a terminal. A time limit that you set on the calls of MCP (`MCP_TOOL_TIMEOUT`, or `timeout` of the server) cuts `follow`: the work goes on, and the assistant calls it again.
 
 ## Follow it on a page
 
-`runizer dashboard`, typed in the folder of the project (`node <folder of runnizer>/dist/cli/main.js dashboard`), writes `.runizer/local/dashboard.html` and ends: whether you are awaited, what moves, each criterion with its proof, the runs. Open it in a browser. It does not change by itself: type the command again. It stays on your machine, never committed, until you or your assistant show it.
+`runizer dashboard`, typed in the folder of the project (`node <folder of runizer>/dist/cli/main.js dashboard`), writes `.runizer/local/dashboard.html` and ends: whether you are awaited, what moves, each criterion with its proof, the runs. Open it in a browser. It does not change by itself: type the command again. It stays on your machine, never committed, until you or your assistant show it.
 
 ## To read
 

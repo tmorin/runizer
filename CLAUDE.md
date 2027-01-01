@@ -1,6 +1,6 @@
 # Runizer
 
-Runizer (repository `tmorin/runnizer`) takes a software change from the need to a verified result, on its own, with any agent harness.
+Runizer (repository `tmorin/runizer`) takes a software change from the need to a verified result, on its own, with any agent harness.
 
 ## Five principles, before everything else
 
