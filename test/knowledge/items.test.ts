@@ -110,6 +110,11 @@ test("KN-54 KN-03 what the human confirms keeps who verified it before, themselv
   const stamp = { at: "2026-12-03", by: "process:w-L2", wave: "w" };
   const correct = { id: "P1", do: "correct" as const, item: "domain/a", why: "w", text: "y", sources: [] };
   for (const file of [now, itemFile(now, correct, stamp)]) assert.ok(file.includes(THEIRS), file);
+  // Completed by an agent, a header without its title is no more confirmed: its text may have changed since.
+  const check = { ...{ id: "P2", do: "check" as const, item: "domain/a", sources: [] }, type: "Fact" as const };
+  const bare = itemFile(now.replace("title: T\n", ""), { ...check, title: "T", description: "D" }, stamp);
+  assert.match(bare, /by: process:w-L2/);
+  assert.doesNotMatch(bare, /human:operator/);
   // What names a field that is replaced is written in full, and nothing crashes.
   const named = "---\ntype: Fact\nverified: &a [x]\nx-mine: *a\n---\nx\n";
   assert.match(itemFile(named, correct, stamp), /x-mine:\n {2}- x\n/);

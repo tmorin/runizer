@@ -254,7 +254,8 @@ export const linksTo = (file: string, from: string, id: string): boolean =>
 export function itemFile(old: string | undefined, one: Written, stamp: Stamp): string {
   const before = headerOf(unix(old));
   const generated = { by: `runizer/${VERSION}`, at: stamp.at };
-  const verified = checked(before, stamp);
+  // Of a header completed by an agent, no confirmation is kept: the text may have changed since (KN-53).
+  const verified = checked(one.do === "check" && one.title ? {} : before, stamp);
   const written = (sources: Written["sources"]) =>
     sources.map(({ resource, quote, exit, output, in: folder, harmless }) => ({
       resource: resource === "human" || resource === "choice" ? `${resource}:${stamp.wave}` : resource,
