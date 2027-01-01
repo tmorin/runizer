@@ -359,7 +359,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault`, a list: `run`, a finished one or `null`; `breaks`, the criteria and the tests newly red that are false because of it, each in one entry at least; `defect`. With `pass`, nothing false is left out; an empty `breaks` says that nothing depends on the defect (WV-66) |
 | `review-request` | also `runs_to_correct`, once the scope of a run can change (`docs/roadmap.md`, WP-29) |
-| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `different`, `settled`; for a `replan`, `check_wrong` or `run_at_fault` (a list: the finished run, the tests that it broke, the defect), and once the other changes of the plan are made (`docs/roadmap.md`, WP-29) `change` (`split`, `scope`, `check`, `repair`) with `parts` or `scope`; `question` |
+| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `different`, `settled`; for a `replan`, `check_wrong` or `run_at_fault` (a list: the finished run, the tests that it broke, the defect), and once the other changes of the plan are made (`docs/roadmap.md`, WP-31 and WP-29) `change` (`split`, `scope`, `check`, `repair`) with `parts` or `scope`; `question` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 
