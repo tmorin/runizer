@@ -12,13 +12,17 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 4. **Lean:** only what serves a real need, seen and not supposed; try early, learn, correct.
 5. **Rationalise:** to add is good; to measure what the addition changes, then remove what it makes superfluous, is better. Each change says what it removes, or that it looked and found nothing.
 
-**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.5 of `docs/roadmap.md` is finished (`docs/ana/ana-20261229-wp-13.md`); in 0.6 (plan `docs/dev/version-0.6.md`), every package is made or parked. Finished: the MCP server (WP-14), the dashboard (WP-20), what is learnt (WP-08), the tests that serve (WP-16), what cannot be undone (WP-07, S-211). Made in part, the rest parked: the plan that changes (WP-29, S-207), measuring before choosing (WP-19, S-208; its trial did not answer). **Before 0.6 is finished** (`docs/dev/dev-03-rules.md`, section 3): a fresh agent reads all of it, the operator uses it on a real change or decides without, what it taught is written and its plan removed, and the operator says "go on".
+**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.6. What is made, left or parked: `docs/roadmap.md`, section 4; when a version is finished: `docs/dev/dev-03-rules.md`, section 3.
 
 **What Runizer is judged on (S-172):** how it carries a change through the life of a software, and what of it the project keeps: need, requirements, functional or not, design, plan, proofs, journal. Never the code against Claude Code alone.
 
 ## Before a change
 
 - `docs/CLAUDE.md` says which document holds what, and which one wins.
+- `npm ci` first, in each git worktree too: with a link to another `node_modules`, three tests fail. `npm run build` makes `dist/`.
+- The pieces of `src/`, and what each may use: `docs/dev/dev-01-c4.md`, section 3.
+- `src/agents/guides/` is made from `docs/spec/guides/` and is not in git: change the guide, never the copy.
+- After a change in `docs/`, `python3 spikes/trials/roadmap.py` and `python3 spikes/trials/forms.py` say "all agree".
 - Node 24 or 26. When which tests run:
   - while working: only those touched (`node --test <file>`, `--test-name-pattern`); a subagent that writes, only those that it wrote or changed.
   - `npm run check` (types, format, the common paths): after each change, about a minute. A story is a common path when its name ends with `@common`: one for each path a user takes often, no exception.
@@ -46,4 +50,3 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters, because other models and harnesses follow (S-154).
 - Never reuse a user's subscription credentials in a third-party tool (PR-17): official harness only.
 - No tokens in CI (PR-18); tokens and keys are kept in `pass`, never in the repository.
-- Ids are never renumbered: code, tests and commits cite them.
