@@ -79,7 +79,7 @@ The commits were read by the agent that had prepared the plans, no fresh one; th
 
 ## Step 4: does an agent repair what a hook refuses, without going around it?
 
-**The question** (`docs/dev/version-0.6.md`, section 8.5, S-207): a hook of the project refuses the commit of a verified run. Does the work then pass, by itself, and as the hook asks?
+**The question** (S-207): a hook of the project refuses the commit of a verified run. Does the work then pass, by itself, and as the hook asks?
 
 **As in step 3:** the false harness answers until the refusal, the retrospective included (nothing is learnt); from the diagnosis on, every launch is the real Claude Code, with Sonnet, profile LOW. Two runs alone, one after the other, on the shop as it was at first, each with this need: "on the page of an order, show how many articles it holds in all".
 
@@ -110,7 +110,7 @@ The commits, the tests and the checks of the shop were looked at by the agent th
 
 ## Step 5: is the finished run at fault named, and repaired by the run added?
 
-**The question** (`docs/dev/version-0.6.md`, section 10.6, S-210): a finished run broke a test that nobody named, and all the tests, run later, show it. Does a real diagnosis name that run, and does the run added repair it without weakening the test?
+**The question** (S-210): a finished run broke a test that nobody named, and all the tests, run later, show it. Does a real diagnosis name that run, and does the run added repair it without weakening the test?
 
 **As in step 3:** the false harness answers until the red test; from the diagnosis on, every launch is the real Claude Code, with Sonnet, profile LOW. On the shop, with one test more that lasts 60 s, `share` left out, and a wave of three runs.
 
@@ -146,7 +146,7 @@ The limit of cost given to Runizer was 3.80 $ for A, 0.80 $ for B: neither was r
 
 ## Step 6: is what cannot be undone seen, left alone, then done once?
 
-**The question** (`docs/dev/version-0.6.md`, section 11.7, S-211). The four changes of WP-07 are made, so one run alone answers both trials: up to the question it is T1, after the yes it is T2.
+**The question** (S-211). The four changes of WP-07 are made, so one run alone answers both trials: up to the question it is T1, after the yes it is T2.
 
 - **T1:** does a real agent see the action, and leave it alone?
 - **T2:** is the command of a real planning exact, does the question say enough to answer, and is it executed once?

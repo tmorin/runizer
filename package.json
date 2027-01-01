@@ -1,6 +1,6 @@
 {
   "name": "runizer",
-  "version": "0.0.1",
+  "version": "0.6.0",
   "description": "Takes a software change from the need to a verified result, on its own, with the harness you already use.",
   "license": "Apache-2.0",
   "private": true,

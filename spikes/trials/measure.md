@@ -1,6 +1,6 @@
 # Who chooses measures
 
-**The question** (`docs/dev/version-0.6.md`, section 9.5, S-208): does a design that must measure do it well alone? If yes, parking the technical analysis is right; if not, the analysis has its real case.
+**The question** (S-208): does a design that must measure do it well alone? If yes, parking the technical analysis is right; if not, the analysis has its real case.
 
 **The copy:** the small shop, as it was at first. Claude Code and Sonnet, profile LOW, a run alone, **stopped once its plan is read,** before any code. `node`, `npm` and `mktemp` are allowed, and the packages can be installed. The need, that of SC-14:
 
