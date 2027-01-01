@@ -2,7 +2,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { againstHuman } from "../../src/domain/evidence.ts";
-import { doubts, judge, type Results, STEPS } from "../../src/domain/index.ts";
+import {
+  doubts,
+  filedOfWave,
+  judge,
+  type Question,
+  type Results,
+  STEPS,
+  type Wave,
+} from "../../src/domain/index.ts";
 import { I1, NEED, STEPS_OF_WAVE } from "../tools/results.ts";
 
 type Name = keyof typeof STEPS_OF_WAVE;
@@ -203,6 +211,39 @@ test("CG-C3 what is only shown: a choice from nowhere, a fact used by nothing, a
   };
   const [first] = doubts({ ...all, solution: { ...solution, statements } }, NEED);
   assert.equal(first, "D2: from is empty");
+});
+
+test("WV-25 CG-C3 an answer that no statement quotes is shown to the reader", () => {
+  const answer = { opened: { question: "q-1" } } as unknown as Question;
+  const shown = (all: Parameters<typeof doubts>[0]) => doubts(all, "", {}, [answer]).join();
+  const { findings } = before("solution");
+  assert.match(shown({}), /no statement quotes the answer human:q-1/);
+  assert.ok(findings);
+  const N = findings.statements.N.map((one) => ({
+    ...one,
+    sources: [{ resource: "human:q-1", quote: "x" }],
+  }));
+  assert.doesNotMatch(
+    shown({ findings: { statements: { ...findings.statements, N } } }),
+    /quotes the answer/,
+  );
+});
+
+test("WV-24 a need that an exclusion puts aside was asked: it is not filed as met on the way", () => {
+  const { objective } = before("solution");
+  assert.ok(objective);
+  const other_needs = [
+    { title: "PDF", text: "later" },
+    { title: "Wrong total", text: "seen" },
+  ];
+  const wave = { created: { id: "20261222-x-91bd" }, state: "analysing" } as unknown as Wave;
+  const filed = filedOfWave(wave, {
+    objective: { ...objective, fields: { ...objective.fields, other_needs } },
+  });
+  assert.deepEqual(
+    filed.map((one) => one.why),
+    ["put-aside", "found-on-the-way"],
+  );
 });
 
 test("CG-13 a command is an evidence that the reader judges: the script does not look for its words", () => {

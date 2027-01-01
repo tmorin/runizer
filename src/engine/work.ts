@@ -52,6 +52,7 @@ import {
   finishedIn,
   GOES_AGAINST,
   halted,
+  inTheirWords,
   isAsking,
   isDelicate,
   isDirection,
@@ -130,7 +131,7 @@ import {
   sleepUnlessPaused,
   stopwatch,
 } from "../process/index.ts";
-import { readingsIn, timeSaid } from "../report/index.ts";
+import { readingsIn, timeSaid, whereIs } from "../report/index.ts";
 import { runAction, runCommand, runTests } from "../shell/index.ts";
 import {
   between,
@@ -311,7 +312,11 @@ export async function work(begun: Begun): Promise<void> {
       continue;
     }
     const action = decide(state, resultsOf);
-    if (!action) break;
+    if (!action) {
+      if (isOver(state)) break;
+      // Never in silence (EN-05).
+      throw new Error(`nothing is to be done, and the work is not over: ${whereIs(state)}`);
+    }
     if (isPauseAsked()) throw new PauseAsked();
     const now = moving(state);
     const closing = now.state === "closing";
@@ -663,7 +668,7 @@ async function doLaunch(
         ? await learnInputs(begun, state, activity, results)
         : run
           ? await inputsOf(begun, run, activity, results)
-          : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state)]),
+          : [...stuckOf(activity, results, journal, state), ...stepsOf(activity, results, state, journal)]),
       ...(activity === "verification" && run ? timeInput(journal.read().lines, run) : []),
       // At the closing of a wave, only the project says what is there.
       ...((run && !learns) || state.state === "analysing"
@@ -712,6 +717,7 @@ async function doLaunch(
     mark: launchMark(top, begun.held.wave, name),
     model,
     effort: sized.effort,
+    tools: state.created.settings.tools ?? [],
     silent_ms: SILENT_MS,
     tool_ms: longestTool(state),
   };
@@ -746,7 +752,7 @@ function shortOf(to: string, what: string): string {
 }
 
 /** All the steps made before this one (WV-20); at the closing, what is to be seen, and not what the runs said. */
-function stepsOf(activity: Activity, results: Results, state: State): Input[] {
+function stepsOf(activity: Activity, results: Results, state: State, journal: Journal): Input[] {
   const { created, checks } = state;
   if (state.what === "wave" && state.state === "closing") {
     const criteria = { title: "What must be true", text: criteriaText(results, checks) };
@@ -770,7 +776,8 @@ function stepsOf(activity: Activity, results: Results, state: State): Input[] {
     ];
   }
   const steps = STEPS.flatMap((step) => accepted(step, results));
-  if (activity === "review-analysis") steps.push(doubtful(results, created.need, checks));
+  if (activity === "review-analysis")
+    steps.push(doubtful(results, created.need, answersTo(state, journal), checks));
   const left = results["review-analysis"]?.statements.F.filter((one) => one.status === "open") ?? [];
   if (left.length > 0) steps.push({ title: "Left open by the reader of the analysis", text: leftText(left) });
   return steps;
@@ -865,7 +872,7 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
   if (!work || !changed)
     return [
       ...[...asked, ...accepted("planning", results)],
-      ...(results.planning ? [doubtful(results, created.need)] : []),
+      ...(results.planning ? [doubtful(results, created.need, answersTo(run, journal))] : []),
     ];
   const seen = {
     ...changed,
@@ -1012,9 +1019,19 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
 }
 
 type Input = Job["inputs"][number];
-const doubtful = (results: Results, need: string, today?: State["checks"]): Input => ({
+/** What the human answered to this run, or to these steps, with words of their own (WV-25). */
+const answersTo = (state: State, journal: Pick<Journal, "read">): Question[] =>
+  answersIn(journal.read().lines).filter(
+    (one) => inTheirWords(one) && one.opened.run === (state.what === "run" ? state.within?.run : undefined),
+  );
+const doubtful = (
+  results: Results,
+  need: string,
+  answers: readonly Question[],
+  today?: State["checks"],
+): Input => ({
   title: "Seen by the script, for you to judge",
-  text: doubtsText(doubts(results, results.within ? "" : need, today)),
+  text: doubtsText(doubts(results, results.within ? "" : need, today, answers)),
 });
 const accepted = (part: Part, { [part]: found }: Results): Input[] =>
   found ? [{ title: `Accepted: ${part}`, text: stepText(found) }] : [];

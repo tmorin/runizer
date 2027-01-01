@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { EXAMPLE_OF_NEEDS, EXAMPLE_WITHIN } from "../../src/agents/forms.ts";
 import { runText } from "../../src/agents/index.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { givenTo } from "../../src/domain/index.ts";
+import { givenTo, type Question } from "../../src/domain/index.ts";
 import { otherNeeds } from "../../src/domain/run/needs.ts";
 import { E, N, needsWithin, readSteps, STEPS_OF_WAVE } from "../tools/results.ts";
 
@@ -89,6 +89,22 @@ test("CG-C1 a run that promises no criterion works for its own line", () => {
   assert.match(said({}, "r02", steps), /K1: nobody asked/);
   const statements = [{ ...all[1], from: ["r02"] }];
   assert.equal(said({ statements }, "r02", steps), "");
+});
+
+test("WV-25 words of the human in an answer to a run ask for something; those of the option they took do not", () => {
+  const option = { id: "a", option: "go on", follows: "with the tax number", goes_on_at: "needs" };
+  const answered = (run: string | undefined, words: string) =>
+    ({ opened: { question: "q-1", run, options: [option] }, closed: { option: "a", words } }) as Question;
+  const wrong = (answer: Question) => {
+    const E9 = { ...E, id: "E9", sources: [{ resource: "human:q-1", quote: "the tax number" }] };
+    const statements = [...withOne("FR1", { from: ["E9"] }), E9];
+    const judged = needsWithin({ ...EXAMPLE_WITHIN, statements }, "r02", EXAMPLES, [answer]);
+    return "errors" in judged ? judged.errors.join("; ") : "";
+  };
+  assert.equal(wrong(answered("r02", "add the tax number")), "");
+  assert.match(wrong(answered("r02", "yes")), /FR1: nobody asked/);
+  // Before the runs, the criteria could still hold it.
+  assert.match(wrong(answered(undefined, "add the tax number")), /FR1: nobody asked/);
 });
 
 test("what was met on the way never loses the work beside it, whatever its form", () => {

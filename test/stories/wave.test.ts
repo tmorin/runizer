@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { Project } from "../tools/project.ts";
@@ -136,13 +138,17 @@ test("CG-85 what a step leaves is said: its own commit, and files that git ignor
   }
 });
 
-test("CG-06 a wave that closed leaves the folder free", (t) => {
+test("CG-06 CG-85 a wave that closed leaves the folder free, and the next start removes its raw outputs", (t) => {
   const project = new Project(t);
   const met = { ...findings, outcome: "handed-back", reason: "already met", statements: [] };
   project.agentsAnswer({ result: met }, { result: askAt("findings") });
   assert.match(project.toTheEnd().stdout, /objective not reached: findings: handed back: already met/);
   assert.equal(project.launches().length, 2);
+  const raw = `${project.local()}/raw`;
+  assert.ok(existsSync(join(project.top, raw)));
   assert.match(project.runizer("start", "--run", "x").stdout, /^Run /);
+  // Nothing of it is read any more, and it would pile up.
+  assert.ok(!existsSync(join(project.top, raw)));
 });
 
 test("CG-42 CG-43 CG-45 CG-47 a serious finding on the objective: it is done again with what follows, and read again", (t) => {

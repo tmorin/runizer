@@ -87,7 +87,7 @@ models:
 | `limits.off_limits` | paths; a folder ends with `/` | none |
 | `actions.allow` | list of `run`, `in` and `target`, all exact, without any pattern; `in` is a folder of the repository, without `./` before it nor `/` after it, `.` if absent. Only as the commit of departure holds it (CG-6G) | none |
 | `actions.never` | list of `run` or `target`, exact: one of them in each, as each one forbids alone | none |
-| `tools` | names of tools, as the harness writes them | none |
+| `tools` | names of tools, as the harness writes them; a server of tools, by its own name, as `mcp__jira` (HA-12) | none |
 | `index_line` | `true`, `false` | `false` |
 | `models.<harness>.<size>` | a model of that harness, for `small`, `medium`, `large` | that of the adapter |
 
@@ -313,7 +313,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `E` | `sources` |
 | `U` | `tried`: how it was tested; `ruled_out`: other causes, with the reason |
 | `C` | `see`: how it is observed; `today`: its starting value |
-| `X` | `why`; `need`: its place in `other_needs`, if it is put aside |
+| `X` | `why`; `need`: its `title` in `other_needs`, if it is put aside |
 | `O` | `cost`, `risk`, `cannot_undo` |
 | `D` | `principle` (1 to 5, CG-6D), `set_aside`, `confirmed` (`false` from an agent), `against`: decisions of knowledge it goes against |
 | `r` | `after`: a list of `run` and `why`; `lane`, `repository`, `run_form`, `not_light`: why it is full; `sensitive`, `files`; `shared`: what is shared outside the files, each with `kind` (`port`, `database`, `environment`, `other`) and `name`; `cost` (`small`, `medium`, `large`). `from` holds the criteria promised |

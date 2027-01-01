@@ -5,13 +5,14 @@ import { itemOf, loosening, proposal, slugOf } from "./learn.ts";
 import { STEPS } from "./line.ts";
 import type { Run } from "./run/state.ts";
 import { workOf } from "./run/tasks.ts";
+import type { Statements } from "./statements.ts";
 import { faultsLeft, faultText, leftRed, whyNotAdded } from "./wave/added.ts";
 import type { Results } from "./wave/judge.ts";
 import type { Wave } from "./wave/state.ts";
 
 export interface Filed {
   readonly name: string;
-  readonly why: "found-on-the-way" | "missing" | "rule-proposed" | "late-defect";
+  readonly why: "found-on-the-way" | "put-aside" | "missing" | "rule-proposed" | "late-defect";
   readonly from: string;
   readonly title: string;
   readonly text: string;
@@ -27,10 +28,17 @@ function filed(from: string, why: Filed["why"], title: string, text: string): Fi
   return { name, why, from, title, text };
 }
 
-const found = (from: string, parts: readonly ({ readonly fields: object } | undefined)[]): Filed[] =>
+const found = (
+  from: string,
+  parts: readonly ({ readonly fields: object; readonly statements: Pick<Statements, "X"> } | undefined)[],
+): Filed[] =>
   parts.flatMap((part) => {
     const { other_needs = [] } = (part?.fields ?? {}) as { other_needs?: { title: string; text: string }[] };
-    return other_needs.map((one) => filed(from, "found-on-the-way", one.title, one.text));
+    // Named by what is left out, it was asked: it is not met on the way (WV-24).
+    const aside = (part?.statements.X ?? []).map((one) => one.need);
+    return other_needs.map((one) =>
+      filed(from, aside.includes(one.title) ? "put-aside" : "found-on-the-way", one.title, one.text),
+    );
   });
 
 /** What a reader said to loosen a protection (WV-94). */

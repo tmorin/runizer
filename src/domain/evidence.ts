@@ -5,7 +5,7 @@ import { type Item, isConfirmed } from "./knowledge.ts";
 import type { World } from "./learn.ts";
 import { type Part, PLAN, STEPS } from "./line.ts";
 import { AGAINST, GOES_AGAINST } from "./loop.ts";
-import { decided, type Question } from "./question.ts";
+import { decided, isDirection, type Question } from "./question.ts";
 import { everyOne, type Named, type Statement, type Statements } from "./statements.ts";
 import type { Known } from "./tests.ts";
 
@@ -100,6 +100,20 @@ const asRead = ({ text }: Statement<"D">, item: string): string =>
   `${JSON.stringify(flat(text))}, against ${item}: `;
 const LONGEST_READ = 2000;
 
+/** What the human answered with words of their own, that direct what comes after (WV-25): the rest is of whoever asked. */
+export const inTheirWords = (one: Question): boolean => isDirection(one) && Boolean(one.closed?.words);
+/** A fact that quotes such words, in an answer given once the runs had begun: the demands were written by then. */
+export const askedSince = ({ sources }: Statement<"E">, { answers }: Seen): boolean =>
+  sources.some(({ resource, quote = "" }) =>
+    answers.some(
+      (one) =>
+        resource === `human:${one.opened.question}` &&
+        one.opened.run !== undefined &&
+        inTheirWords(one) &&
+        flat(one.closed?.words ?? "").includes(flat(quote)),
+    ),
+  );
+
 /** What is wrong in the sources of the demands and of the facts. */
 export const withoutEvidence = ({ N, E }: Pick<Statements, "N" | "E">, seen: Seen): string[] => [
   ...N.filter(({ sources }) => sources.every(({ resource }) => resource.startsWith("command:"))).map(
@@ -142,12 +156,15 @@ export function doubts(
   need: string,
   /** What the tests passed at the start say of each criterion. */
   today: Readonly<Record<string, string>> = {},
+  /** What the human answered here, in words of their own. */
+  answers: readonly Question[] = [],
 ): string[] {
   const parts = [...STEPS, ...PLAN].flatMap((part) => results[part]?.statements ?? []);
   const of = <K extends keyof Statements>(kind: K) => parts.flatMap((one): Statements[K] => one[kind]);
   const around = [results.objective, results.needs].flatMap((one) => one?.fields.around ?? []);
   const cited = [...parts.flatMap(everyOne).flatMap((one) => one.from), ...around.flatMap((one) => one.by)];
   const quotes = of("N").flatMap((one) => one.sources.map(({ quote }) => flat(quote ?? "")));
+  const sources = [...of("N"), ...of("E")].flatMap((one) => one.sources.map(({ resource }) => resource));
   const served = [
     ...of("T").flatMap(({ check }) => ("length" in check ? check : [])),
     ...of("I").flatMap((one) => one.from),
@@ -170,5 +187,9 @@ export function doubts(
       .map(flat)
       .filter((one) => one && !quotes.some((quote) => quote && (quote.includes(one) || one.includes(quote))))
       .map((one) => `no demand quotes: "${one}"`),
+    ...answers
+      .map(({ opened }) => `human:${opened.question}`)
+      .filter((one) => !sources.includes(one))
+      .map((one) => `no statement quotes the answer ${one}: does it ask for something new?`),
   ];
 }

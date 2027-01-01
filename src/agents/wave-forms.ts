@@ -82,7 +82,7 @@ export const EXAMPLES: Record<WaveActivity, ReturnType<typeof result>> = {
         see: { read: "src/pages/invoices.html", why: "no test here opens a page" },
         today: "no button",
       },
-      { type: "X", id: "X1", text: "The PDF", from: ["N3"], why: "another need, put aside" },
+      { type: "X", id: "X1", text: "The PDF", from: ["N3"], why: "another need, put aside", need: "PDF" },
       choice,
       {
         type: "E",
@@ -207,7 +207,7 @@ ${SOURCES}
 - **\`see\`** is a named test, \`{"test": "<file> › <name>"}\`, that exists or that the work will write, or a reading, \`{"read": "<file>", "why": "<why no test can say it>"}\`. Or a command, \`{"command", "in", "expects": {"exit", "output"}, "harmless": true}\`, if it can be repeated and writes nothing outside the project; \`"lasts": true\` if it is too long to be run before the work. The name is made of letters, figures, spaces and \`_ . , : / = @ % -\` only, without apostrophe nor quote: the script gives it to the test command, and looks for it whole in the report.
 ${AROUND("the criterion")} ${NEW_FACTS}.
 ${SOURCES}
-- **One objective.** If there are several, keep the first: the others are exclusions, and go in \`other_needs\` too.
+- **One objective.** If there are several, keep the first: the others are exclusions, and go in \`other_needs\` too: \`need\` of the exclusion is the \`title\` there.
 - **\`fields\`:** also ${OTHER}.
 - **Hand back** only if nothing can observe the result, if everything is already true, or if two sentences of the need cannot both be true.`,
   solution: `- **Statements allowed:** \`O\`, two at least, "do nothing" included, and \`D\`, numbered after the last one.

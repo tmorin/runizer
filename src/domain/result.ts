@@ -51,6 +51,8 @@ export interface LaunchOrder {
   readonly mark: string;
   readonly model: string;
   readonly effort: Effort;
+  /** Added by the settings to the short list (CG-18). */
+  readonly tools: readonly string[];
   /** Stopped if it completes no step for this long; while a tool runs, for that long (CG-16). */
   readonly silent_ms: number;
   readonly tool_ms: number;

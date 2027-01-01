@@ -66,6 +66,7 @@ test("CG-06 a run that was cut keeps the folder: the next start says where it st
   const second = project.runizer("start", "--run", "two");
   assert.equal(second.status, 2);
   assert.match(second.stdout, /one-\w{4} is not over in this folder: its journal ends at .*stopped in needs/);
+  assert.match(second.stdout, /another working folder: git worktree add/);
   assert.equal(project.runs().length, 1);
 });
 

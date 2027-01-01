@@ -23,6 +23,7 @@ import {
   pausedBy,
   REQUEST_REFUSED,
   type Run,
+  SIZES,
   STEPS,
   type State,
   stateAfter,
@@ -87,6 +88,16 @@ export function willDo({
     ...(settings.prepare
       ? [`  a copy      made ready by ${shown(settings.prepare.run)}, in ${shown(settings.prepare.in)}`]
       : []),
+    ...settings.test.flatMap(({ related, fast, share }) => [
+      ...(related ? [`  related     ${shown(related)}`] : []),
+      ...(fast ? [`  quick tests ${shown(fast)}`] : []),
+      ...(share ? [`  all tests   ${share}% of the time at most`] : []),
+    ]),
+    ...(settings.models[harness]
+      ? [`  models      ${SIZES.map((one) => `${one}: ${shown(models[one])}`).join(", ")}`]
+      : []),
+    ...(settings.tools ? [`  tools       ${shown(settings.tools.join(", "))}, added for every agent`] : []),
+    ...(settings.off_limits ? [`  off limits  ${shown(settings.off_limits.join(", "))}`] : []),
     ...(settings.actions?.allow ?? []).map(
       (one) =>
         `  allowed     without a question, though it cannot be undone: ${shown(one.command)}, in ${shown(one.in)}, on ${shown(one.target)}`,
@@ -96,6 +107,7 @@ export function willDo({
         `  never       ${command === undefined ? `what cannot be undone on ${shown(target ?? "")}` : shown(command)}`,
     ),
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
+    ...(settings.index_line ? ["  index       a line in the instruction file points to the knowledge"] : []),
     ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
     `  cost        ${settings.cost === null ? "no limit" : `${dollars(settings.cost)}, then a question`}`,
     ...(main.foreign_count > 0 ? [`  left alone  ${leftAlone(main)} (unknown to git)`] : []),

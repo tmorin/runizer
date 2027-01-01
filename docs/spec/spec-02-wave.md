@@ -78,7 +78,7 @@ One author writes the four, one step after another; one review reads them togeth
 | WV-21 | S | A result whose checks fail goes back to the author without calling a validator, once (CG-15) |
 | WV-23 | A | If the need is vague, chooses by the principles (CG-6D) what to observe and marks it "not confirmed" |
 | WV-24 | A | If there are several objectives, keeps the first and files the others as needs. |
-| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). An answer of the human that changes an intention after that gives a demand, written by the script and answered by a requirement or a check of a run not finished, or by an exclusion that names the need filed |
+| WV-25 | S | Once the first run has started, the criteria no longer change (S-22). What an answer of the human asks anew after that is quoted by a fact (`human:q-1`) in the needs of a run not finished: a requirement or a check may come from it as from a demand, or an exclusion puts it aside. The script cannot tell a new intention from a direction: the answer goes to every launch after it (CG-64), and the reader of the plan of this run is told if nothing there quotes it (CG-C3) |
 | WV-26 | A | If the choice goes against a confirmed decision of knowledge, says so and why. Changing a decision confirmed by the human is escalated, as `understand`: two intentions of the human disagree |
 | WV-28 | A | A choice of technology that binds several runs is made here, not in the runs |
 | WV-27 | S | The list of tests to repair (CG-A8) is known before step 5, from what the last work left or from a pass; it may still grow by what was red where the wave began (CG-A9) |

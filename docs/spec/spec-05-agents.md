@@ -33,7 +33,7 @@ A script does what it can; the rest is asked of an agent, one question at a time
 | AG-04 | S | The job of every launch holds: the inputs, in its text or as files; the files that may be changed, or none; the rules in force, the index and the items of knowledge (KN-40, KN-41); `instruction` (CG-28); what `never` forbids (CG-6G); for the roadmap, the design, the planning and their readers, what `allow` allows, word for word, to be written exactly so if the work needs it, and no reason to plan it; the failure before it and the findings still open; where the result goes. Beside this: the skills of the project, for the activities of AG-32; the rules removed by the human (KN-25), for `retrospective`, `knowledge` and `review-knowledge`; the directions already taken, for `diagnosis` |
 | AG-05 | S | Nothing is cut from a brief without the brief saying so, with where the rest is |
 | AG-06 | S | The brief of each launch is kept in `local/`, with its result, so that a launch can be understood afterwards. It is never in the measures (CG-73) |
-| AG-07 | S | A launch cannot start another agent: the tool for it is not in the list of CG-18, and `tools` of the settings may not add it. Each adapter knows its name |
+| AG-07 | S | A launch cannot start another agent: the tools for it are not in the list of CG-18, and `tools` of the settings may not add them. Each adapter knows their names |
 
 **What every agent is told**
 
@@ -124,7 +124,7 @@ One activity, `diagnosis`, called as section 7 of `spec-01-common.md` says. It r
 | AG-34 | A, V | Reads a skill before a work it covers. Its paths are taken from its own folder. The brief wins over a skill: one that commits, deploys or launches agents does not make the agent do it. A validator holds against a change only the skills it had to follow, or a rule of the project |
 | AG-35 | S | A skill that its harness reserves to the human is not listed; the adapter recognises it. Nor are the skills of the account of the human, and those brought by plugins (S-125) |
 | AG-36 | S | The folders of skills, of every harness known, are on the list of set-up files (CG-24): no agent changes them (S-128). A need that asks for it stops at the findings, or is handed back by the needs (AG-21) |
-| AG-37 | S | A skill is a text to read. The list and the text are given as they are: what a harness adds when it opens a skill itself (values put in place, commands run, tools of its own) does not act. The tool that opens them is not in the short list of CG-18 (S-124); a project that adds it by `tools` takes its weight |
+| AG-37 | S | A skill is a text to read. The list and the text are given as they are: what a harness adds when it opens a skill itself (values put in place, commands run, tools of its own) does not act. The tool that opens them is not in the short list of CG-18 (S-124), and `tools` may not add it: a skill may start an agent (tried; AG-07) |
 
 ## 6. Know-how of Runizer
 
@@ -153,7 +153,7 @@ How a know-how is found to be needed is a rule of development: DR-17.
 | A skill added by the origin during a run | seen by the next run |
 | A task changes a skill | undone, the task counts as failed (CG-14) |
 | A task follows a skill whose text says "then commit" | the change is made, nothing is committed |
-| `tools` of the settings names the tool that launches agents | refused at the start, with its name |
+| `tools` of the settings names a tool that launches agents | refused at the start, with its name |
 | A mechanical task asks a question that the principles decide | `review-request` refuses, the author chooses, marked "not confirmed" |
 | A conflict where only one side can hold | `repair` hands back; the merge is undone (WV-49) |
 | The human writes in French in a project in English | pages and commits in English, the need quoted in French |

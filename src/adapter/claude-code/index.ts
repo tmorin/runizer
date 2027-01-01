@@ -1,4 +1,4 @@
-// All that Runizer knows of Claude Code (CG-17). Tried with 2.1.357.
+// All that Runizer knows of Claude Code (CG-17). Tried with 2.1.357, and the tools added with 2.1.358.
 import { z } from "zod";
 import {
   fromJsonOrNothing,
@@ -6,6 +6,7 @@ import {
   type Launched,
   type LaunchOrder,
   OUTER_FORM,
+  type Problem,
   type Refused,
 } from "../../domain/index.ts";
 import { isSet, run } from "../../process/index.ts";
@@ -34,20 +35,46 @@ export async function find(folder: string): Promise<Harness | null> {
   };
 }
 
-/** Six tools, taken away and never allowed (HA-11, HA-12); no server of tools, no command written as a skill. */
+/** Each starts agents, a skill too if it says so (AG-07). */
+const LAUNCHERS = ["Agent", "Task", "Workflow", "Skill"];
+/** Before the name of a server of tools, then `__` and the name of one of its tools. */
+const SERVER = "mcp__";
+
+export const wrongTools = (tools: readonly string[]): Problem[] =>
+  tools.flatMap((one) => {
+    if (LAUNCHERS.includes(one)) return [{ found: `tools: ${one} launches agents: no launch may (AG-07)` }];
+    const [server = "", ...tool] = one.startsWith(SERVER) ? one.slice(SERVER.length).split("__") : [];
+    return tool.length > 0
+      ? [{ found: `tools: ${one}: a server is added whole`, type_this: `tools: [${SERVER}${server}]` }]
+      : [];
+  });
+
+/** Six tools, taken away and never allowed (HA-11, HA-12), and those that the settings add. */
+function toolsOf(added: readonly string[]): string[] {
+  const own = added.filter((one) => !one.startsWith(SERVER));
+  const servers = added.filter((one) => one.startsWith(SERVER));
+  const only = servers.map((one) => ({ serverName: one.slice(SERVER.length) }));
+  return [
+    ...["--tools", ["Read", "Edit", "Write", "Bash", "Glob", "Grep", ...own].join(",")],
+    // The other servers do not start, and one that the human refuses stays refused, which `--mcp-config` would not do.
+    ...(only.length > 0
+      ? ["--settings", JSON.stringify({ allowedMcpServers: only })]
+      : ["--strict-mcp-config"]),
+  ];
+}
+
+/** No command written as a skill. */
 const ARGUMENTS = [
   "-p",
   ...["--output-format", "stream-json", "--verbose"],
-  ...["--tools", "Read,Edit,Write,Bash,Glob,Grep"],
-  "--strict-mcp-config",
   "--disable-slash-commands",
   ...["--json-schema", JSON.stringify(OUTER_FORM)],
 ];
 
 /** The brief goes by the standard input (HA-10). */
 export async function launch(order: LaunchOrder): Promise<Launched> {
-  const { folder, brief, mark, model, effort } = order;
-  const ended = await run(COMMAND, [...ARGUMENTS, "--model", model, "--effort", effort], {
+  const { folder, brief, mark, model, effort, tools } = order;
+  const ended = await run(COMMAND, [...ARGUMENTS, ...toolsOf(tools), "--model", model, "--effort", effort], {
     folder,
     input: brief,
     without: (name) => INSIDE_ME.includes(name),

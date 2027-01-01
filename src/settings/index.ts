@@ -32,6 +32,7 @@ const repository = z.strictObject({
 });
 /** It goes in the command line of the harness: never an option. */
 const model = z.string().regex(/^[A-Za-z0-9][\w.:/@[\]-]*$/, "the name of a model");
+const tool = z.string().regex(/^[A-Za-z][\w-]*$/, "the name of a tool, alone");
 /** Compared word for word with that of a plan: one way to write it. */
 const folder = inRepository.refine(
   (path) => path === "." || path.split("/").every((part) => part !== "" && part !== "."),
@@ -74,6 +75,7 @@ const file = z.strictObject({
         .optional(),
     })
     .optional(),
+  tools: z.array(tool).optional(),
   models: z.record(z.string(), z.partialRecord(z.enum(SIZES), model)).optional(),
   repos: z.record(z.string().regex(/^[A-Za-z0-9-]+$/), repository).optional(),
   commit_trailer: z
@@ -138,6 +140,7 @@ export function settle(content: string | undefined): Settled {
       commit_trailer: given.data.commit_trailer ?? null,
       ...(given.data.index_line ? { index_line: true as const } : {}),
       cost: given.data.limits?.cost ?? null,
+      ...(given.data.tools?.length ? { tools: given.data.tools } : {}),
       models: given.data.models ?? {},
     },
   };

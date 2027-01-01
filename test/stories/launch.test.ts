@@ -16,12 +16,14 @@ test("CG-10 HA-10 HA-12 HA-14 CG-70 FM-42 a launch receives its brief apart from
   assert.match(launch?.brief ?? "", /The total is wrong/);
   assert.ok(!launch?.args.join(" ").includes("The total"));
   const { args = [] } = launch ?? {};
-  assert.deepEqual(args.slice(0, -5), [
-    ...["-p", "--output-format", "stream-json", "--verbose", "--tools", "Read,Edit,Write,Bash,Glob,Grep"],
-    ...["--strict-mcp-config", "--disable-slash-commands", "--json-schema"],
+  assert.deepEqual(args.slice(0, 6), [
+    ...["-p", "--output-format", "stream-json", "--verbose", "--disable-slash-commands", "--json-schema"],
   ]);
-  assert.match(args.at(-5) ?? "", /^\{"type":"object"/);
-  assert.deepEqual(args.slice(-4), ["--model", "sonnet", "--effort", "high"]);
+  assert.match(args[6] ?? "", /^\{"type":"object"/);
+  assert.deepEqual(args.slice(7), [
+    ...["--tools", "Read,Edit,Write,Bash,Glob,Grep", "--strict-mcp-config"],
+    ...["--model", "sonnet", "--effort", "high"],
+  ]);
   assert.ok(!launch?.args.some((one) => /allow|permission|fallback|dangerously/i.test(one)));
   assert.match(launch?.mark ?? "", /^\d+-\d+\/\d{8}-the-total-is-wrong-\w{4}\/L1$/);
   assert.equal(launch?.inside, undefined);
@@ -35,6 +37,21 @@ test("CG-10 HA-10 HA-12 HA-14 CG-70 FM-42 a launch receives its brief apart from
   assert.deepEqual(lines(project, "accepted")[0]?.["result"], NEEDS);
   assert.equal(project.read(`${project.local()}/raw/L1/brief.md`), launch?.brief);
   assert.match(project.read(`${project.local()}/raw/L1/output.jsonl`), /"subtype":"init"/);
+});
+
+test("CG-18 HA-12 the settings add tools and one server: no other server may start", (t) => {
+  const project = new Project(t);
+  const settings = ".runizer/settings.yaml";
+  project.write(settings, `${project.read(settings)}tools: [WebFetch, mcp__jira]\n`);
+  project.commit();
+  project.agentsAnswer({ result: NEEDS });
+  const { stdout } = project.runizer("start", "--run", "The total is wrong");
+  assert.match(stdout, /^ {2}tools {7}WebFetch, mcp__jira, added for every agent$/m);
+  const { args = [] } = project.launches()[0] ?? {};
+  assert.deepEqual(args.slice(args.indexOf("--tools"), -4), [
+    ...["--tools", "Read,Edit,Write,Bash,Glob,Grep,WebFetch"],
+    ...["--settings", '{"allowedMcpServers":[{"serverName":"jira"}]}'],
+  ]);
 });
 
 test("HA-14 how long the cache lives, once chosen by the human, stays", (t) => {

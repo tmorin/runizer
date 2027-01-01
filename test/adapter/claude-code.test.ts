@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readEvents, steps } from "../../src/adapter/claude-code/index.ts";
+import { readEvents, steps, wrongTools } from "../../src/adapter/claude-code/index.ts";
 
 const RESULT = { outcome: "done" };
 const events = (end: object, ...others: object[]) =>
@@ -93,4 +93,13 @@ test("CG-16 a step is an answer or a tool that ends; while a tool runs, its own 
   assert.equal(said("assistant", tool("a"), tool("b")), 2);
   assert.equal(said("user", ended("a")), 2);
   assert.equal(said("user", ended("b")), 1);
+});
+
+test("AG-07 HA-12 a tool that launches agents, or one tool of a server, is not added", () => {
+  const wrong = (...tools: string[]) => wrongTools(tools).map((one) => one.found);
+  assert.deepEqual(wrong("mcp__jira", "WebFetch"), []);
+  assert.match(
+    wrong("mcp__jira__read", "Agent", "Skill").join(),
+    /jira__read: a server is added whole.*Agent launches.*Skill launches/,
+  );
 });

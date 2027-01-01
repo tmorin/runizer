@@ -1,6 +1,6 @@
 // The conditions to start, then the journal (WV-02). Refused, nothing is written (CG-21).
 import { join, relative } from "node:path";
-import { HARNESSES_KNOWN, harnessesInstalled } from "../agents/index.ts";
+import { HARNESSES_KNOWN, harnessesInstalled, wrongTools } from "../agents/index.ts";
 import {
   type Asked,
   acceptStart,
@@ -33,7 +33,7 @@ import {
   WAVES,
   whyNotAnswered,
 } from "../domain/index.ts";
-import { hashOf, isFolder, isWithin, lastWritten, matching, read } from "../files/index.ts";
+import { hashOf, isFolder, isWithin, lastWritten, matching, read, removeFolder } from "../files/index.ts";
 import { freeLock, HOW_TO_DROP, Journal, lockOf, takeLock, takeOver, works } from "../journal/index.ts";
 import { placeOf, rememberedTest } from "../knowledge/index.ts";
 import {
@@ -287,6 +287,8 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   };
   const created = acceptStart(asked, seen, now(), random(4));
   if (top === null) throw new Error("a start was accepted without a project");
+  const wrong = wrongTools(created.harness, created.settings.tools ?? []);
+  if (wrong.length > 0) throw new Refusal("CG-18", wrong);
   const refused = await refusedProposal(top, created);
   if (refused)
     throw new Refusal("WV-94", [
@@ -302,8 +304,9 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
   const begun = { top, journal, held, set_up: setUpOf(top, journal), close: null };
-  // What a crash or a work that was dropped left there (CG-85).
+  // What a crash or a work that was dropped left there, and the raw outputs of the works before (CG-85).
   forgetRestore(top);
+  for (const raw of matching(top, `${LOCAL}/waves/*/raw`)) removeFolder(raw);
   keepSetUp(begun);
   await makeIndex(top);
   if (before) journal.keepRaw(PASS_BEFORE, before.names);

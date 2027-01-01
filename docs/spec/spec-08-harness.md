@@ -29,7 +29,7 @@ The other link, where the assistant of the human drives Runizer, is in `spec-01-
 | HA-21 | S | If the harness cannot impose a form, the result is the last text of the agent, which must be JSON alone; JSON between two lines of three backquotes is accepted. Nothing is looked for inside a sentence |
 | HA-10 | S | The brief goes by the standard input, never in the command line: there it is limited in size, and seen by the other users of the machine |
 | HA-11 | S | **The list of tools is made by taking away, never by allowing.** With OpenCode, "allow" at the launch wins over a "deny" of the project (tried): it would bypass a guardrail (CG-18) |
-| HA-12 | S | At most six tools: read, edit, write, run a shell command, search by name, search in the text. The servers of tools (MCP) of the human are not loaded, unless `tools` names one |
+| HA-12 | S | At most six tools: read, edit, write, run a shell command, search by name, search in the text. The servers of tools (MCP) of the human are not loaded, unless `tools` names one, whole: with Claude Code, `mcp__<server>`. The others do not even start, but those that the settings of the harness already allow by a list (`allowedMcpServers`), as the two lists add up; one that the human has refused in the harness stays refused (tried). A server whose name holds anything but letters, figures, `_` and `-` cannot be added |
 | HA-13 | S | **A launch may read** its own folder, the folder of its inputs, and the repositories declared (CG-8E, S-135). When the harness refuses to read elsewhere, the adapter gives these folders and no other. What a launch writes there is put back (CG-14, CG-8E) |
 | HA-14 | S | The environment is that of Runizer, plus the mark and the life of the cache if this variable is not set (it wins over the setting `promptCacheTtl`), without the variables by which a harness says "I am launched from inside myself". It is never written in a log (DR-09) |
 | HA-30 | S | An adapter gives a model for `small`, `medium` and `large` only if its harness has names that last. Otherwise every size is the model that the human chose there, unless `models` says more; it is said at the start |
@@ -77,7 +77,7 @@ Without tokens, 2026-12-23, Linux: `spikes/trials/claude_edges.py`, `opencode.py
 
 **Not taken:** the server of OpenCode (`opencode_server.py`). It imposes a form and says that the model is busy; but its password can be read by the agent, which could then grant itself rights, and a permission asked there waits for ever.
 
-**Not tried:** OpenCode with a real model; a real quota or a real login refused; servers of tools named by `tools`; a context that is full; a third harness.
+**Not tried:** OpenCode with a real model; a real quota or a real login refused; servers of tools named by `tools`, with a real model; a context that is full; a third harness.
 
 ## 5. Identifiers no longer used
 

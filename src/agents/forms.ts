@@ -124,7 +124,7 @@ const ALONE = {
 };
 const WITHIN = {
   allowed: `\`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\` and \`E\`, each with the keys shown and no other. No \`N\` nor \`U\`: those of the wave are cited by their names. The need holds what other runs do: ask for nothing of theirs`,
-  sources: ` An \`E\` is a fact that the wave does not give, and that you need.`,
+  sources: ` An \`E\` is a fact that the wave does not give, and that you need. What an answer of the human asks anew is an \`E\` that quotes it (\`human:<question>\`): a requirement, a check or an exclusion comes from it.`,
   chain: `each criterion that this run must make true is in the \`from\` of a check, or of a requirement that a check comes from. **A criterion seen by a test has one check with this very test,** written as it is in the criterion: the wave ends by looking for it. If this test is left to a later run, it is said below. Each requirement is in the \`from\` of a check; each requirement and each check comes from one of these criteria, from a demand or from a choice`,
   around: "",
   fields: "",

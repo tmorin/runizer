@@ -18,7 +18,7 @@ Usual size: 1 to 6 runs. One is often right.
 
 ## Produce
 
-1. **Vertical slices:** cut by results that can each be **seen alone** and leave the project working, never by trade ("the tests") nor by layer.
+1. **Vertical slices:** cut by results that can each be **seen alone** and leave the project working, never by trade ("the tests") nor by layer. One exception: when several runs need the same means of checking, and the project has none, a first run may build it, and nothing else.
 2. **Risk first:** begin with what the others rest on, and with what is most uncertain.
 3. **Walking skeleton,** only when the parts do not exist yet: the first run joins them all, with the least that really works. The next runs fill it out.
 4. A dependency has a reason in words. Two runs at once share no file, nor anything outside the files.
@@ -40,4 +40,4 @@ Usual size: 1 to 6 runs. One is often right.
 | Would a way that can be undone do, in place of an action that cannot, whatever its `other_way` says? | yes |
 | Does the command of an action hold a secret, and not the name of its variable? | always: the journal is committed |
 
-**Usual defects:** a run that prepares "for the next ones"; a last run that "finishes", without a result of its own.
+**Usual defects:** a run that prepares "for the next ones", but for that means of checking; a last run that "finishes", without a result of its own.

@@ -1,7 +1,7 @@
 export type { Around } from "./around.ts";
 export type { Command, Showed } from "./commands.ts";
 export { namesTaken, roundBefore } from "./document.ts";
-export { doubts } from "./evidence.ts";
+export { doubts, inTheirWords } from "./evidence.ts";
 export { type Filed, filedOfRun, filedOfWave } from "./filed.ts";
 export { shortly } from "./form.ts";
 export {

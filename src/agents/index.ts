@@ -9,6 +9,7 @@ export {
   installed as harnessesInstalled,
   KNOWN as HARNESSES_KNOWN,
   SET_UP,
+  wrongTools,
 } from "../adapter/index.ts";
 export { briefOf, type Job, knowledgeText } from "./brief.ts";
 export {

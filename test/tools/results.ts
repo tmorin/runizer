@@ -2,7 +2,7 @@
 
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
-import { givenTo, judge, type Results, readAgain, STEPS } from "../../src/domain/index.ts";
+import { givenTo, judge, type Question, type Results, readAgain, STEPS } from "../../src/domain/index.ts";
 
 /** A project of one line: `N`, below, quotes it. */
 export const NOWHERE = {
@@ -177,8 +177,12 @@ export const readSteps = (steps: Readonly<Record<(typeof STEPS)[number], object>
   }, {});
 
 /** The needs of a run of a wave, judged with what it receives. */
-export const needsWithin = (value: unknown, run: string, steps: Parameters<typeof readSteps>[0]) =>
-  judge("needs", value, { within: givenTo(run, readSteps(steps), [], []) }, NOWHERE);
+export const needsWithin = (
+  value: unknown,
+  run: string,
+  steps: Parameters<typeof readSteps>[0],
+  answers: readonly Question[] = [],
+) => judge("needs", value, { within: givenTo(run, readSteps(steps), [], []) }, { ...NOWHERE, answers });
 
 const told = { shown_by: "`src/total.js:1`", learnt: "the rounding is right", settled: [] };
 /** The diagnosis that sends the work back there, or that asks the human. */

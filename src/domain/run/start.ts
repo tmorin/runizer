@@ -162,16 +162,18 @@ function underWay({ id, where, moves, over }: NonNullable<Seen["under_way"]>): P
   if (moves)
     return {
       found: `${id} works now in this folder: ${where}`,
-      type_this:
-        "runizer start, without a need, follows it. Or start in another working folder: git worktree add ../<folder> <branch>",
+      type_this: `runizer start, without a need, follows it. ${ELSEWHERE}`,
     };
   return {
     found: over
       ? `${id} left its files in this folder: ${where}`
       : `${id} is not over in this folder: ${where}`,
-    type_this: howToGoOn(over),
+    type_this: `${howToGoOn(over)}. ${ELSEWHERE}`,
   };
 }
+/** An urgent fix does not wait for the end of a wave (CG-06). */
+const ELSEWHERE =
+  "Something urgent? Start it in another working folder: git worktree add ../<folder> <branch>";
 
 /** The one named, otherwise the one around us, otherwise the only one installed (CG-26). */
 function chosen(seen: Seen, problem: (found: string, type_this?: string) => void): Harness | undefined {

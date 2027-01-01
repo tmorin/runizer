@@ -149,6 +149,19 @@ test("CG-08 CG-30 CG-40 in HIGH: the larger model; three rounds, and a name take
   const [created] = run.lines;
   assert.ok(created?.kind === "created");
   assert.match(willDo(created), /profile HIGH: the model opus, with a medium effort/);
+  // CG-25: each size, as another one than that of this launch may be replaced.
+  assert.doesNotMatch(willDo(created), /^ {2}models/m);
+  const models = { [created.harness]: { small: "mine" } };
+  const test = created.settings.test.map((one) => ({
+    ...one,
+    related: "r {files}",
+    fast: "quick",
+    share: 5,
+  }));
+  const settings = { ...created.settings, models, test, off_limits: ["infra/"], index_line: true as const };
+  const all_said = willDo({ ...created, settings, models: { ...created.models, small: "mine" } });
+  assert.match(all_said, /^ {2}models {6}small: mine, medium: \w+, large: opus$/m);
+  assert.match(all_said, /r \{files\}[\s\S]*quick[\s\S]*5%[\s\S]*infra\/[\s\S]*points to the knowledge/);
   assert.match(run.said, /step 6, the runs/);
   assert.deepEqual(run.launched.slice(8, 12), [
     ...["objective 3", "objective 3", "solution 3", "review-analysis 3"],

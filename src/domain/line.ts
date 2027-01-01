@@ -69,6 +69,8 @@ export const settingsRead = z.strictObject({
   index_line: z.literal(true).optional(),
   /** The limit of cost, in dollars (CG-75). */
   cost: z.number().positive().nullable(),
+  /** Those that the project adds to the short list (CG-18), as the harness writes them. */
+  tools: z.array(z.string()).optional(),
   /** By harness, then by size: what replaces the model of the adapter (CG-33). */
   models: z.record(z.string(), z.partialRecord(size, z.string())),
 });

@@ -32,7 +32,7 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 | **Architecture** | how is it built, and why? | the design, the findings, the refusals of the readers | the file, its passage quoted |
 | **Operational** | what is needed to work on it without mistakes? | the failures, the rounds, the commands run | the command, its exit code, the words of its output |
 
-2. First correct what is false, shorten, join, remove. Then only add. Answer each item that the design said would become false.
+2. First correct what is false, shorten, join, remove. Two items or documents that disagree: correct one, with evidence; without it, report them. Then only add. Answer each item that the design said would become false.
 3. One idea per item, in its family (domain, architecture, operational), true tomorrow, with evidence that a script finds again. The code shows what is done, never what is wanted.
 4. In a run of a wave, a rule or a decision is only **proposed.** What the human confirmed is not touched: report what is false.
 
@@ -50,4 +50,4 @@ A **correction** names the item, the new text, the evidence and why. The usual a
 | Did the human remove it before? | nothing new speaks for it |
 | In a document: is it a fact proven false? | it is what a human wants, or instructions to agents: report it, change nothing |
 
-**Usual defects:** what the code or a tool says by itself; advice true everywhere; a guess; what to do later, which is a need.
+**Never written:** what the code shows at a glance or a tool can check; advice, and what is true of any project; a guess; history, and results of tests; tastes; settings of Runizer; what to do later, which is a need.

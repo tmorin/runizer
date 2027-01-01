@@ -1,5 +1,5 @@
 // The harnesses that this version knows. Their names are nowhere else in the program (DR-0A).
-import type { Harness, Launched, LaunchOrder } from "../domain/index.ts";
+import type { Harness, Launched, LaunchOrder, Problem } from "../domain/index.ts";
 import * as claudeCode from "./claude-code/index.ts";
 
 /** Files and folders that set up a harness, and what they hold for something else. */
@@ -14,6 +14,7 @@ interface Adapter {
   readonly INSTRUCTIONS: string;
   find(folder: string): Promise<Harness | null>;
   launch(order: LaunchOrder): Promise<Launched>;
+  wrongTools(tools: readonly string[]): Problem[];
 }
 const ADAPTERS: readonly Adapter[] = [claudeCode];
 
@@ -34,8 +35,15 @@ export async function installed(folder: string): Promise<Harness[]> {
   return found.filter((one) => one !== null);
 }
 
-export function launch(harness: string, order: LaunchOrder): Promise<Launched> {
+export const launch = (harness: string, order: LaunchOrder): Promise<Launched> =>
+  adapterOf(harness).launch(order);
+
+/** What of `tools` cannot be added to the short list (CG-18, AG-07). */
+export const wrongTools = (harness: string, tools: readonly string[]): Problem[] =>
+  adapterOf(harness).wrongTools(tools);
+
+function adapterOf(harness: string): Adapter {
   const adapter = ADAPTERS.find((one) => one.NAME === harness);
   if (!adapter) throw new Error(`the harness ${harness} is not known`);
-  return adapter.launch(order);
+  return adapter;
 }
