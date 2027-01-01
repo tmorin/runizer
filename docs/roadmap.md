@@ -23,7 +23,7 @@ It covers the whole product (S-121), **the wave first** (S-157, S-161, S-163). T
 | **0.4 Stop and wait** | lose nothing: it goes on after any stop, asks what only the human knows, and waits for the answer | SC-06, SC-07, SC-10 and SC-11 but what section 3 says |
 | **0.5 It lasts** | find the test command once; a real wave of a whole night, alone, with a limit of cost; the human is told | the ends of SC-01 and SC-06 |
 | **0.6 A living project** | drive it from an assistant without a shell, and follow it on a screen; see it learn from one work to the next, and change its plan; use it on an old project whose tests are slow; what cannot be undone, only with a yes | SC-04 but for its step 3, SC-08, SC-12, the rest of SC-05 without its split |
-| **0.7 Several at once** | change several repositories; let runs go side by side | SC-09, step 3 of SC-04 |
+| **0.7 Several at once** | install it from npm; change several repositories; let runs go side by side | SC-09, step 3 of SC-04 |
 | **1.0 For everybody** | install it without knowing its authors; files that later versions still read | all, but what is parked |
 | **1.1 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
 
@@ -92,10 +92,11 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-07 | **What cannot be undone** (S-211; its four changes are made: the action is named, the human types yes, before the first run of a wave, or allows or forbids it in the settings, and the script does it once, at the end of its run; its trial is good (`../spikes/trials/stuck/README.md`, step 6), and the three defects that it found are fixed: finished) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 but for its step 3 |
 | | **0.6 is finished, without its use by the operator (S-221, `ana/ana-20270101-version-0-6.md`). To decide, before 0.7: does it serve on a real project?** | | |
 | | **0.7 Several at once** | | |
+| WP-30 | **On npm** (S-222) | the package `runizer`: what it holds, its page, its versions; the first publication by the operator, the next ones by GitHub Actions (`dev/dev-02-stack.md`, section 3) | on a machine without the sources, `npm install -g runizer@<version>`, then SC-02 |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins; what goes on beside a question, and how its answer reaches a work that moves (S-12) | SC-09 |
 | | **1.0 For everybody** | | |
-| WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, npm, one file for those without Node | someone who does not know Runizer does SC-01 alone |
+| WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, one file for those without Node | someone who does not know Runizer does SC-01 alone |
 | | **1.1 Pull requests** | | |
 | WP-25 | **Pull requests and one branch by run** | what the specifications mark [later]; the choice of the working branch (`branch`, WV-80) | the variant of SC-03 |
 
