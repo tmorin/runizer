@@ -16,14 +16,14 @@ import { type Given, Refusal, VERSION } from "../domain/index.ts";
 import { awaitStop, failed, HELP, type Outcome, saidOf, status, told, toldAfter } from "../queries/index.ts";
 
 /** Said before the text of `--help`: what differs with tools. A harness cuts what is longer than 4096 characters. */
-const BY_TOOLS = `Runizer by tools. What follows is its help for the command line: each \`runizer <name>\` in it is
+const BY_TOOLS = `Runizer by tools. In its help for the command line, below, each \`runizer <name>\` is
 the tool <name>. These differ:
 - Nothing is left in the background. \`start\` and \`answer\` reply at once: tell the human what will be done,
-  then call \`follow\`, which replies when the work stops. Do not call \`status\` again and again instead.
+  then call \`follow\`, which replies when the work stops. Do not poll \`status\` instead.
 - If the reply says that the tests are not known, \`status\` names them once found: look once, minutes later.
 - If \`follow\` is cut, the work goes on: call \`follow\` again, or \`status\` when the human asks.
 - \`dashboard\` is no tool: type it in the folder if you have a shell, otherwise tell the human to.
-- An answer is the human's alone, and so is a new limit of cost: call \`answer\` only with what they said.
+- Call \`answer\` only with what the human said, a new limit of cost included.
 `;
 
 /** Serves until the harness closes the input. The work is never here: it goes on without this program. */

@@ -558,6 +558,20 @@ test("WV-44 RN-35 RN-70 a plan that gives another action asks, and has dropped t
       `- r01\\..*(\\n {2}- .*)*\\n {2}- \\*\\*${done}\\.\\*\\* on the store of the shop: .*remove old`,
     ),
   );
+  // Planned again with another action and done: the next run is told the first one, which its last plan does not hold.
+  const goes_on = played(
+    { ...inWave, takes: ["yes"], gives: ["out/a"], hooks: ["refuses"] },
+    ...[...roadmapWith(["r01", {}]), ...then, { result: retry("planning") }],
+    ...[...first.slice(2), ...run("two")],
+  );
+  assert.equal(executions(goes_on), 1);
+  const { within: next } = goes_on.launches.findLast(({ results }) => results.within)?.results ?? {};
+  assert.ok(next, goes_on.errors.join("\n"));
+  assert.match(
+    runText(next),
+    /Done before, by r01[^~]*cannot be undone stays: [^\n]*remove old[^\n]*, done\.\n/,
+  );
+  assert.doesNotMatch(runText(next), /drop b/);
 });
 
 test("WV-44 RN-70 an action allowed at the roadmap that its run did not do is told on both pages and at the end", () => {

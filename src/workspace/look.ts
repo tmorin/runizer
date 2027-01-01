@@ -259,4 +259,5 @@ async function lastHeld(top: string, folder: string, ...which: string[]): Promis
 export const asWritten = (top: string, folder: string) => lastHeld(top, folder, "--grep=^Runizer: ");
 /** When somebody last touched a line with these words: those of a confirmation (KN-54). A new name is a new file. */
 export const asMarked = (top: string, folder: string, words: string) =>
-  lastHeld(top, folder, "--no-renames", `-G${words}`);
+  // Whatever the attributes of the project say: with `-diff`, git would skip the file.
+  lastHeld(top, folder, "--no-renames", "--text", "--no-textconv", `-G${words}`);

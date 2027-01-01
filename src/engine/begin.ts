@@ -63,7 +63,7 @@ import {
 } from "../workspace/index.ts";
 import { remembered } from "./before.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
-import { makeIndex, notUtf8, placeOfIndex, shelfOf } from "./knowledge.ts";
+import { makeIndex, placeOfIndex, shelfOf, unreadable } from "./knowledge.ts";
 import { refusedProposal } from "./learn.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
@@ -308,9 +308,9 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   await makeIndex(top);
   if (before) journal.keepRaw(PASS_BEFORE, before.names);
   journal.add({ ...created, files: await takePoint(top) });
-  const unpointed = (created.settings.index_line ? notUtf8(top) : []).map(
+  const unpointed = (created.settings.index_line ? unreadable(top) : []).map(
     (name) =>
-      `${name} is not in UTF-8: Runizer leaves it untouched, and adds no line to the index there (KN-55)`,
+      `${name} is not in UTF-8, too large, or closed to Runizer, which leaves it untouched, and adds no line to the index there (KN-55)`,
   );
   for (const text of [...(await shelfOf(top)).problems, ...unpointed])
     journal.add({ kind: "noted", what: "knowledge", text });

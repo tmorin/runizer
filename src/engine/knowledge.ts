@@ -186,8 +186,8 @@ function pointed(text: string): string {
   const end = text.includes("\r\n") ? "\r\n" : "\n";
   return `${text}${text.endsWith("\n") ? "" : end}${end}${POINTER}${end}`;
 }
-/** The instruction files that Runizer may not write, as they are not in UTF-8: what they say of the index is not known. */
-export const notUtf8 = (top: string): string[] =>
+/** The instruction files that Runizer may not write, as it cannot read them as texts: what they say of the index is not known. */
+export const unreadable = (top: string): string[] =>
   INSTRUCTIONS.filter((name) => {
     const path = join(top, name);
     return isFile(path) && !isLink(path) && !placeOf(top, name);
@@ -205,7 +205,7 @@ export async function pointToIndex(
   const [first] = files;
   if (
     !first ||
-    notUtf8(top).length > 0 ||
+    unreadable(top).length > 0 ||
     files.some(({ old }) => old.includes(INDEX)) ||
     isBarred(first.name)
   )

@@ -371,13 +371,17 @@ function refusedChange(one: Extract<Operation, { do: "correct" | "check" | "remo
     return `${id} has no valid header: a check completes it, with type, title and description`;
   if (headless?.type && one.do === "check" && one.type !== headless.type)
     return `its file says that it is a ${headless.type}: a check does not change it`;
-  if (there && one.do === "check")
+  const confirmed = there && isConfirmed(there) && !world.typed;
+  // Committed by Runizer, a text that the human never saw would pass for the one that they confirmed.
+  if (there && one.do === "check" && !(confirmed && there.edited))
     return (one.type ?? one.title ?? one.description)
       ? "its header is valid: a check changes nothing of it"
       : null;
   if (!there) return null;
-  if (isConfirmed(there) && !world.typed)
-    return "the human confirmed it: no agent changes it, report the gap (KN-33)";
+  if (confirmed)
+    return one.do === "check"
+      ? "its text was changed after the human confirmed it: only they confirm the new one, report it (KN-33)"
+      : "the human confirmed it: no agent changes it, report the gap (KN-33)";
   if (one.do === "remove" && there.type === "Rule")
     return `only the human removes a rule: propose it to them in \`reported\` (${one.why})`;
   return one.do === "remove" && there.keep ? "marked keep: only the human removes it" : null;

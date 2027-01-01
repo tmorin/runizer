@@ -3,24 +3,24 @@ export const HELP = `
 Which form:
   runizer start --run "<need>"   one small change: a fix, one behaviour, a few files
   runizer start "<need>"         more than that: it is analysed, cut into runs, then done
-  In doubt, take the first one if one commit is enough.
+  In doubt, the first one if one commit is enough.
 
 For an assistant that runs this for somebody:
   1. Give the need in the words of the human, whole. Add no solution of your own.
   2. Type it in the folder of the project, on the branch to start from.
-  3. Leave it in the background: it lasts from some minutes to some hours, and stops by itself:
-     at its end, at a question, or paused. Do not start it twice: one work at a time in a folder.
-  4. Read its first lines once, and tell the human what it will do. If it says there that the tests
-     are not known, read it again some minutes later, for the line "tests found": the human has to
-     know what is run. If it is refused, tell what is wrong, and what to type.
-  5. Then wait for it to stop: do not ask it again and again. Meanwhile, leave the files and the
-     branch of this folder alone.
+  3. Leave it in the background: it lasts minutes to hours, and stops by itself: at its end,
+     at a question, or paused. Do not start it twice: one work at a time in a folder.
+  4. Read its first lines once, and tell the human what it will do. If the tests are not known,
+     read it again minutes later, for the line "tests found": the human has to know what is run.
+     If it is refused, tell what is wrong, and what to type.
+  5. Then wait for it to stop: do not ask it again and again. Until then, leave the files and
+     the branch of this folder alone.
   6. At the end, tell the human all that it says: the result, what is not proven, the page, and the
-     lines to type or to paste. Do not run them: the choice is theirs.
+     lines to type or paste. Do not run them: the choice is theirs.
      Nothing is pushed unless the settings say \`exit: push\`: the end says so.
   7. If it waits for an answer, give the human the question, its options and the advice, as they
-     are. Never answer for them, nor raise a limit of cost on your own: there, the words are the
-     new total in dollars that they give. Type their option, with their words:
+     are. Never answer for them, nor raise a limit of cost on your own: there, the words are their
+     new total in dollars. Type their option, with their words:
        runizer answer q-1 a "<their words>"     in the background too: the work goes on
      Only they, in a terminal, can allow what cannot be undone, or loosen a protection. Runizer
      itself runs such an action once, on that yes or on \`actions.allow\`.
@@ -42,8 +42,8 @@ Where it is, and what to type:  runizer status    it changes nothing
 Of what docs/knowledge/ holds, only the human, in a terminal, types:
   runizer confirm <item>    it is right      runizer remove <item>    a rule, for instance
 
-To show it on a page:  runizer dashboard    writes one HTML file, and ends. Show it to the
-human, or give its path; type it again to bring it up to date.
+To show it on a page:  runizer dashboard    writes one HTML file, and ends. Show it, or its
+path, to the human; type it again to update it.
 
 Lines to paste in the instruction file of your harness, if you want them (Runizer never does it):
   When I say "with runizer", read \`runizer --help\`, then start it with my own words, in the

@@ -18,7 +18,11 @@ export function resultsOf(state: State): Results {
   const given_up = within.before
     .filter((one) => one.state === "given-up")
     .map((one) => ({ run: one.within?.run ?? "", why: one.reason ?? "", deeds: begunOn(one) }));
-  const before = done.map((one) => ({ run: one.within?.run ?? "", results: ownOf(one) }));
+  const before = done.map((one) => ({
+    run: one.within?.run ?? "",
+    results: ownOf(one),
+    deeds: begunOn(one),
+  }));
   return {
     ...ownOf(state),
     within: givenTo(

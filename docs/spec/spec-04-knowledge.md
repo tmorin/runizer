@@ -92,7 +92,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-30 | S | The order asked is: rationalise, complete, then add. The author receives the sizes, the doubtful items and the number of times each item was given to a phase |
 | KN-31 | S | A run may only touch items it was given, those its design named, the doubtful ones among them, those of KN-53, whose text it receives, and add. The closing of a wave may touch everything |
 | KN-32 | V | Is the meaning of a rule or a decision unchanged by `shorten`, `merge` or `move`? A change of meaning is a `correct`, refused on an item confirmed by the human (KN-33) |
-| KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
+| KN-33 | S | A decision or an item confirmed by the human is neither corrected nor removed by an agent, nor checked once its text was changed after it (KN-53), as only the human confirms the new one: the gap is shown on the final page. If a design needs the change, it is an escalation (WV-26) |
 | KN-38 | S | Items whose evidence is the words of the human and that have become doubtful are listed on the final page, with the command that confirms them. Nobody is asked, nothing waits: until then they stay in use, marked. An agent may report a fact that contradicts them, never confirm them |
 | KN-34 | V | `correct-document`: is it a fact proven false, and not an intention written by a human? Otherwise the gap is only reported. In an instruction file for agents (`CLAUDE.md`, `AGENTS.md`), an instruction is an intention: only a fact is corrected, and nothing that loosens a protection (KN-23). The script does so for one fact only: a command that fails, replaced by the test command of the work, seen to pass; any other is reported (S-206) |
 | KN-36 | S | What is removed, and each document corrected, is listed with its reason in the message of the commit and on the final page |
@@ -126,7 +126,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-52 | H | May edit, add or remove anything at any time |
 | KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, also after the human confirmed it: the text confirmed is that of the commit that brought the confirmation, or the one in the file as long as no commit holds it. One without a valid header is shown and not given to the agents until a retrospective has completed it. One that git does not follow is shown and not given either: an agent or a test may have written it (CG-1A). Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
-| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project. If one of these files is not in UTF-8, none is added, and the start says so |
+| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project. If one of these files is not in UTF-8, is too large or may not be read, none is added, and the start says so |
 
 ## 7. Stories to test
 

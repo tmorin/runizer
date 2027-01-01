@@ -1,13 +1,13 @@
 // What a wave gives to one of its runs, from the results accepted so far (WV-42).
 import { commandsOfChecks, judgedHarmless } from "../commands.ts";
 import { workOf } from "../run/tasks.ts";
-import { proofsOf, type Within } from "../run/within.ts";
+import { type Before, proofsOf, type Within } from "../run/within.ts";
 import type { Results } from "./judge.ts";
 
 export function givenTo(
   run: string,
   { findings, cause, objective, solution, roadmap, used = [], "review-analysis": analysis }: Results,
-  before: readonly { readonly run: string; readonly results: Results }[],
+  before: readonly (Pick<Before, "run" | "deeds"> & { readonly results: Results })[],
   given_up: Within["given_up"],
   added: readonly string[] = [],
 ): Within {
@@ -48,17 +48,13 @@ export function givenTo(
         }
       : {}),
     ...{ around: objective.fields.around, given_up },
-    before: before.map(({ run, results }) => {
+    before: before.map(({ run, results, deeds }) => {
       const { needs, "review-plan": plan, verdict } = results;
       const work = workOf(results);
       return {
         run,
-        did: [
-          work?.fields.did ?? "no file: what it had to make true holds",
-          ...(results.planning?.statements.I ?? []).map(
-            (one) => `Done, unless it was so already, and not to be undone: ${one.text} (${one.target})`,
-          ),
-        ].join("\n"),
+        did: work?.fields.did ?? "no file: what it had to make true holds",
+        deeds,
         choices: [needs, results.design, work].flatMap((one) => one?.statements.D ?? []),
         open: [...(plan?.statements.F ?? []), ...(verdict?.findings ?? [])].filter(
           (one) => one.status === "open",

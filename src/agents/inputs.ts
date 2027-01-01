@@ -4,6 +4,7 @@ import {
   type Activity,
   becameOf,
   COMMIT_REFUSED,
+  type Deed,
   type Direction,
   decided,
   everyOne,
@@ -143,9 +144,9 @@ export function runText({
     `**Left out by the whole wave:**\n\n${lines(X)}`,
     `**Found around the change, asked by nobody,** and answered by the wave (a criterion not given above is of another run):\n\n${lines(around)}`,
     `**Highest names taken by the wave:** ${highest.join(", ") || "none"}. A new one goes on after them, or after a higher one given below.`,
-    ...before.map(({ run, did, choices, open, advice }) =>
+    ...before.map(({ run, did, deeds, choices, open, advice }) =>
       [
-        `**Done before, by ${run}.** Its files are in the project, and win over these words of its authors:\n\n${quoted(did)}`,
+        `**Done before, by ${run}.** Its files are in the project, and win over these words of its authors:\n\n${quoted(did)}${staysText(deeds)}`,
         // Without names: they are those of another run.
         ...(choices.length > 0
           ? [`It chose:\n\n${lines(choices.map(({ text, set_aside }) => ({ text, set_aside })))}`]
@@ -162,7 +163,7 @@ export function runText({
     ),
     ...given_up.map(
       ({ run, why, deeds }) =>
-        `**Tried before, and given up: ${run}.** What it wrote is not in the project any more. Do not do its work; learn from what stopped it:\n\n${quoted(why)}${deeds.length > 0 ? `\n\nWhat it did that cannot be undone stays: ${deeds.map((one) => `${JSON.stringify(one.action)}, ${becameOf(one)}`).join("; ")}.` : ""}`,
+        `**Tried before, and given up: ${run}.** What it wrote is not in the project any more. Do not do its work; learn from what stopped it:\n\n${quoted(why)}${staysText(deeds)}`,
     ),
     ...(proofs.length > 0
       ? [
@@ -171,6 +172,11 @@ export function runText({
       : []),
   ].join("\n\n");
 }
+
+const staysText = (deeds: readonly Deed[]): string =>
+  deeds.length > 0
+    ? `\n\nWhat it did that cannot be undone stays: ${deeds.map((one) => `${JSON.stringify(one.action)}, ${becameOf(one)}`).join("; ")}.`
+    : "";
 
 /** What is looked at when a wave closes: what the script has seen is said, and is not to be answered. */
 export function criteriaText({ findings, objective }: Results, checks: Run["checks"]): string {

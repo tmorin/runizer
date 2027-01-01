@@ -36,6 +36,8 @@ export interface Within {
 export interface Before {
   readonly run: string;
   readonly did: string;
+  /** What it began that cannot be undone, whatever its plan became. */
+  readonly deeds: readonly Deed[];
   readonly choices: Statements["D"];
   /** What its readers noted, and that refused nothing. */
   readonly open: Statements["F"];

@@ -6,10 +6,10 @@ import {
   correctable,
   givenTo,
   makeIndex,
-  notUtf8,
   pointedAtHead,
   pointToIndex,
   shelfOf,
+  unreadable,
 } from "../../src/engine/knowledge.ts";
 import { namesThere, removedByHand, takePoint } from "../../src/workspace/index.ts";
 import { hook, page } from "../tools/ends.ts";
@@ -71,7 +71,7 @@ test("KN-20 KN-02 KN-38 KN-40 KN-44 an item and a rule are given; what an agent 
   );
   assert.match(project.read("docs/knowledge/index.md"), /\(domain\/total\.md\): .*doubtful, not confirmed/);
   assert.match(page(project, "result"), /what still holds: `runizer confirm domain\/total`/);
-  assert.match(page(project, "result"), /AGENTS\.md is not in UTF-8/);
+  assert.match(page(project, "result"), /AGENTS\.md is not in UTF-8, too large, or closed to Runizer/);
   assert.equal(project.status(), "");
   const launched = project.journal().find((one) => one.kind === "launch-started");
   assert.deepEqual(launched?.["knowledge"], ["domain/cents", "domain/total"]);
@@ -96,6 +96,8 @@ test("KN-53 KN-54 KN-25 KN-01 a text changed since it was confirmed is doubtful,
     if (message) project.git("commit", "-qm", message);
   };
   const edited = async () => (await shelfOf(project.top)).shelf.map((one) => [one.id, one.edited]);
+  // Git shows no change of these files: they are looked at all the same.
+  project.write(".gitattributes", "docs/** -diff\n");
   put(14, "process:w-L1", "feat: x\n\nRunizer: w run");
   put(20, "process:w-L1", "docs: by hand");
   assert.deepEqual(await edited(), [[id, true]]);
@@ -158,7 +160,7 @@ test("KN-55 EN-35 the line of the index is added once, known as ours in the comm
   const latin = Buffer.from("Sois tr\u00e8s bref.\n", "latin1");
   writeFileSync(path, latin);
   project.commit();
-  assert.deepEqual([await add(), notUtf8(project.top)], [[], ["AGENTS.md"]]);
+  assert.deepEqual([await add(), unreadable(project.top)], [[], ["AGENTS.md"]]);
   assert.deepEqual(readFileSync(path), latin);
   assert.equal(correctable(project.top, ["AGENTS.md"], [], () => false).documentOf("AGENTS.md"), undefined);
   project.write("AGENTS.md", "\ufeffSois tr\u00e8s bref.\n");
@@ -167,7 +169,7 @@ test("KN-55 EN-35 the line of the index is added once, known as ours in the comm
   project.commit();
   assert.deepEqual(await add(), []);
   project.git("rm", "-q", "CLAUDE.md");
-  assert.deepEqual([await add(), notUtf8(project.top)], [["AGENTS.md"], []]);
+  assert.deepEqual([await add(), unreadable(project.top)], [["AGENTS.md"], []]);
   assert.match(project.read("AGENTS.md"), /^\ufeffSois tr\u00e8s bref\.\n\nWhat /);
 });
 
