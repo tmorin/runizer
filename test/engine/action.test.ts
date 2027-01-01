@@ -228,6 +228,38 @@ const onlyAction = (action: object = I1, ...checks: readonly { id: string }[]): 
   ].map((result) => ({ result }));
 };
 
+test("RN-45 CG-6G an action whose effect was there at the start is not run, even allowed by the settings, once another is said done", () => {
+  const see = { ...K3.see, command: "cat out/half" };
+  const { command, in: folder, target } = { ...I1, command: "./remove other" };
+  const I2 = { ...I1, id: "I2", command, from: ["K4"] };
+  const [needs, design, planning, reader] = onlyAction(I1, { ...K3, id: "K4", see } as typeof K3);
+  const [, , , ...checks] = (needs as { result: typeof PLAN.needs }).result.statements;
+  const corrected = {
+    result: {
+      ...PLAN.needs,
+      statements: [
+        ...PLAN.needs.statements.slice(0, 2),
+        PLAN_OF_RUN.needs.statements[3],
+        { ...K3, see },
+        ...checks.slice(1),
+      ],
+    },
+  };
+  const two = { result: { ...(planning as { result: typeof PLAN.planning }).result, statements: [I1, I2] } };
+  const run = played(
+    {
+      actions: { allow: [{ command, in: folder, target }], never: [] },
+      ...{ takes: ["yes", "check", "done"], gives: ["out/half"] },
+    },
+    ...[...plan(), ...CODE, corrected, design, two, reader, { result: verdict() }].filter((one) => !!one),
+  );
+  assert.match(run.said, /Done\./, run.errors.join("\n"));
+  assert.deepEqual(
+    run.lines.flatMap((one) => (one.kind === "action-started" ? [one.action.command] : [])),
+    ["./remove old"],
+  );
+});
+
 test("RN-46 what was true before the action, and is not any more, is seen: named by it or not, with code or without", () => {
   const K4 = {
     ...{ ...K3, id: "K4", text: "Are the others there?" },

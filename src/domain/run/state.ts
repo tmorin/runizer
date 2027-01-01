@@ -443,7 +443,9 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
   // What was seen task by task is seen again on the whole; without any code, what was true at the start holds.
   if (line.phase !== "verification") return now;
   const held = Object.entries(run.began ? {} : run.checks).filter(([, answer]) => answer === "already-true");
-  return { ...now, branched: true, enlarged: false, checks: Object.fromEntries(held) };
+  // From the plan: no code comes in between to keep it, and the checks are cleared later (RN-35).
+  const before = run.phase && ofPhase(run.phase) ? run.checks : run.before;
+  return { ...now, before, branched: true, enlarged: false, checks: Object.fromEntries(held) };
 }
 
 /** The work goes on where the diagnosis, or the human, says, and its loop is counted again (CG-54). */
