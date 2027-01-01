@@ -152,6 +152,7 @@ export {
   actionUnder,
   beforeCode,
   type Deed,
+  inAdvance,
   isSame,
   lastReading,
   leavesFiles,
@@ -172,7 +173,7 @@ export {
   type Statements,
   type WorkKind,
 } from "./statements.ts";
-export { prepareForm, suiteForm, suiteGiven } from "./suite.ts";
+export { inRepository, oneLine, prepareForm, suiteForm, suiteGiven } from "./suite.ts";
 export {
   ABSENT,
   answeredBy,

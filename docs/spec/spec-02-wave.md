@@ -41,7 +41,8 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes, and the commands that waited give what was announced | `analysing` 5 | CG-1A |
 | `analysing` 4 | review asks for a rework, or a command does not give what was announced (CG-1A) | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
-| `analysing` 5 | checks and review pass, and every action of the roadmap has its answer | `supervising` | WV-44 |
+| `analysing` 5 | checks and review pass, and every action of the roadmap has its answer, or is allowed by the settings | `supervising` | WV-44 |
+| `analysing` 5 | an action that `never` forbids (CG-6G) | the same | one round (CG-47) |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |

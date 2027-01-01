@@ -41,6 +41,8 @@ export interface Run extends Common, Tested {
     readonly added: readonly Statement<"r">[];
     /** One more may be, for a test that an earlier run broke; never by one that was added itself. */
     readonly may_add: boolean;
+    /** What became, in the other runs, of what cannot be undone. */
+    readonly deeds: readonly Deed[];
   } | null;
   readonly phase: Phase | null;
   /** Designed and planned before its code; never light again (RN-14). */
@@ -111,6 +113,24 @@ export const isSame = (one: PlanAction, other: PlanAction): boolean =>
   (["command", "in", "target"] as const).every((key) => one[key] === other[key]);
 export const lastDeed = ({ deeds }: Pick<Run, "deeds">, action: PlanAction): Deed | undefined =>
   deeds.findLast((one) => isSame(one.action, action));
+/** What the settings say of it, word for word: `never` wins (CG-6G). */
+export function inAdvance({ created }: Common, { command, in: folder, target }: PlanAction) {
+  const { allow = [], never = [] } = created.settings.actions ?? {};
+  if (never.some((one) => one.command === command || one.target === target)) return "never";
+  return allow.some((one) => isSame(one, { command, in: folder, target })) ? "allow" : null;
+}
+/** Another run of the wave began it, and it failed or was cut: nobody has said since that it is done (CG-6G). */
+export const failedBefore = ({ within }: Run, action: PlanAction): boolean => {
+  const last = within?.deeds.findLast((one) => one.how !== "allowed" && isSame(one.action, action));
+  return last !== undefined && last.how !== "done";
+};
+/** By a yes that no execution has used, or by the settings as long as nothing became of it here, nor failed in another run. */
+export function mayRun(run: Run, action: PlanAction): boolean {
+  const deed = lastDeed(run, action);
+  const said = inAdvance(run, action);
+  if (said === "never") return false;
+  return deed ? deed.how === "allowed" : said === "allow" && !failedBefore(run, action);
+}
 /** What the human says of it, by this answer: it may be run once, or it is done. */
 export const deedSaidBy = (asked: Question, action: PlanAction, files: string | null): Deed => ({
   ...{ action, how: asked.closed?.option === "done" ? "done" : "allowed", asked, files },
@@ -245,7 +265,7 @@ const withoutNo = (run: Run): Run => ({
   checks: Object.fromEntries(Object.entries(run.checks).filter(([, answer]) => answer !== "no")),
 });
 
-/** One yes, one execution: a line that would be another one is refused (CG-65). */
+/** One yes, one execution, or one that the settings allow: a line that would be another one is refused (CG-65). */
 function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">): Run {
   const { deeds, changed } = run;
   const last = deeds.at(-1);
@@ -255,7 +275,7 @@ function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">)
     return { ...withoutNo(run), deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
   }
   const busy = run.state !== "running" || run.phase !== "verification" || run.launch || run.tests;
-  if (busy || lastDeed(run, line.action)?.how !== "allowed") throw impossible(run, line);
+  if (busy || !mayRun(run, line.action)) throw impossible(run, line);
   const now = { action: line.action, how: "started", asked: null, started: line, exit: null } as const;
   return { ...run, deeds: [...deeds, { ...now, files: changed?.after ?? null }] };
 }

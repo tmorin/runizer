@@ -1,7 +1,7 @@
 // A command that an agent wrote, of a check or of a fact: run only once another agent has judged it harmless (CG-1A).
 import { z } from "zod";
 import type { LineOf } from "./line.ts";
-import { type LoopAction, write } from "./loop.ts";
+import { type Common, type LoopAction, write } from "./loop.ts";
 import type { Named, See, Statement } from "./statements.ts";
 import type { Tested } from "./tests.ts";
 
@@ -73,9 +73,10 @@ export interface CommandAction {
 /** What the run of a command showed: `cannot`, it is not found, was stopped, or gave no answer. */
 export type Showed = "met" | "unmet" | "cannot";
 
-/** Runs it, then writes what it answers. One that no reader has named is never run. */
+/** Runs it, then writes what it answers. One that no reader has named is never run, nor one that the
+ * settings forbid (CG-6G). */
 export function seenByCommand(
-  { passes, tests }: Pick<Tested, "passes" | "tests">,
+  { created, passes, tests }: Pick<Common, "created"> & Pick<Tested, "passes" | "tests">,
   command: Command,
   harmless: ReadonlySet<string>,
   answers: Readonly<Record<Showed, LineOf<"checked">["answer"]>>,
@@ -84,6 +85,8 @@ export function seenByCommand(
   const checked = (showed: Showed, proof: string): LoopAction =>
     write({ kind: "checked", check: command.id, answer: answers[showed], proof });
   if (!harmless.has(command.id)) return checked("cannot", "not run: no reader judged it harmless");
+  if (created.settings.actions?.never.some((one) => one.command === command.command))
+    return checked("cannot", "not run: the human forbids it in the settings (`actions.never`)");
   if (!tests?.ended) return { do: "command", tests: `P${passes + 1}`, command, twice };
   const { problem, seen } = tests.ended;
   if (problem) return checked("cannot", problem);

@@ -26,6 +26,7 @@ const ANYWHERE = {
   textOf: () => 'const pages = ["list", "detail"]; titles[user.language]',
 };
 
+const ALLOWED = { command: 'make "b"', in: "db", target: "the store b" };
 const job = (activity: Job["activity"], within = false): Job => ({
   ...{ activity, within, known: null },
   need: "The total is wrong\nsince Monday",
@@ -33,6 +34,7 @@ const job = (activity: Job["activity"], within = false): Job => ({
     harness: null,
     profile: "LOW",
     instruction: "Write in French",
+    actions: { allow: [ALLOWED], never: [{ target: "the live store" }] },
     test: [{ run: "npm test", in: ".", one: "npm test -- {test}", report: "j.xml" }],
     commit_trailer: null,
     cost: null,
@@ -60,10 +62,21 @@ test("AG-01 AG-04 GD-01 the brief of an author: four layers in order, and all th
     "> The total is wrong\n> since Monday",
     "npm test -- {test}",
     "> Write in French",
+    'The human forbids this, and the same thing under any other name:** all that cannot be undone on "the live store"',
     "### An input\n\nits text",
     "Usual defects",
   ])
     assert.ok(brief.includes(said), said);
+});
+
+test("AG-04 CG-6G what the human allows is given word for word to those who plan what cannot be undone or read it, and to no other", () => {
+  const those = ["roadmap", "review-roadmap", "design", "planning", "review-plan"];
+  for (const activity of ALL)
+    assert.equal(
+      briefOf(job(activity)).includes(`- ${JSON.stringify(ALLOWED)}`),
+      those.includes(activity),
+      activity,
+    );
 });
 
 test("GD-01 a validator receives neither the template nor the way to produce, but guide 11 whole", () => {

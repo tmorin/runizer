@@ -111,6 +111,28 @@ test("CG-75 a limit of cost is a number of dollars above 0", () => {
   assert.match(problems(project("limits: {cost: 0}\n")), /limits\.cost/);
 });
 
+test("CG-6G what may not be undone is allowed by all that names it, and forbidden by one of its names", () => {
+  const read = (said: string) => settle(project(`actions: {${said}}\n`));
+  const given = read(
+    "allow: [{run: make b, target: b}, {run: make c, in: db, target: c}], never: [{run: d}, {target: e}]",
+  );
+  assert.deepEqual("settings" in given && given.settings.actions, {
+    allow: [
+      { command: "make b", in: ".", target: "b" },
+      { command: "make c", in: "db", target: "c" },
+    ],
+    never: [{ command: "d" }, { target: "e" }],
+  });
+  const wrong = (said: string) => problems(project(`actions: {${said}}\n`));
+  // Alone, a command would be allowed on any target; together, nobody knows if one of them is enough.
+  assert.match(wrong("allow: [{run: make b}]"), /actions\.allow\.0\.target/);
+  // No plan that writes its folder otherwise would be the same.
+  for (const folder of ["./", "db/", "./db"])
+    assert.match(wrong(`allow: [{run: make b, in: ${folder}, target: b}]`), /actions\.allow\.0\.in/, folder);
+  assert.match(wrong("never: [{run: d, target: e}]"), /actions\.never\.0: `run` or `target`/);
+  assert.match(wrong("never: [{}]"), /actions\.never\.0: `run` or `target`/);
+});
+
 test("CG-14 a path that no agent may touch is from the top of the project", () => {
   const read = settle(project("limits: {off_limits: [infra/, .env]}\n"));
   assert.deepEqual("settings" in read && read.settings.off_limits, ["infra/", ".env"]);

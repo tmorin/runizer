@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { actionsText } from "../../src/agents/index.ts";
 import { actionsOfPlan, answersIn, isDirection, type Run } from "../../src/domain/index.ts";
-import { statusOf } from "../../src/report/index.ts";
+import { saidOf, statusOf } from "../../src/report/index.ts";
 import { stateOf } from "../../src/report/page.ts";
 import { type Played, played, type Told } from "../tools/player.ts";
 import {
@@ -231,6 +231,66 @@ test("CG-A2 RN-45 a criterion of the wave that only the action makes true waits 
   assert.ok(!seen.slice(0, asked).includes("C4?"));
 });
 
+test("CG-6G RN-35 what the settings allow is run without a question, and told; one word, the folder or the target changed, it is asked; after a failure too", () => {
+  const { command, in: folder, target } = I1;
+  const mine = { command, in: folder, target };
+  const allowed = { allow: [mine], never: [] };
+  const run = played({ actions: allowed, gives: ["out/gone"] }, ...plan(), ...CODE);
+  assert.match(run.said, /Done\./, run.errors.join("\n"));
+  assert.deepEqual([asked(run).length, executions(run)], [0, 1]);
+  assert.match(
+    run.pages.get("result.md") ?? "",
+    /^\*\*Done\.\*\*.*\n\n- \*\*Run by the script at .*, without a question, allowed by the settings, and not to be undone: done/m,
+  );
+  const live = (one: Played) =>
+    one.lines.flatMap((line) => (line.kind === "action-started" ? [saidOf(line)] : []));
+  assert.match(live(run)[0] ?? "", /run, once, without a question, allowed by the settings: \.\/remove old/);
+  for (const other of [{ command: "./remove olD" }, { in: "src" }, { target: "the store" }]) {
+    const no = played({ actions: { allow: [{ ...mine, ...other }], never: [] } }, ...plan(), ...CODE);
+    assert.deepEqual([asked(no).length, executions(no)], [1, 0], JSON.stringify(other));
+  }
+  // The yes that follows is for one time, and is not said to be of the settings.
+  const game = { actions: allowed, exits: [3], gives: ["out/half", "out/gone"] };
+  const failed = played({ ...game, takes: ["again"] }, ...plan(), ...CODE);
+  assert.deepEqual([asked(failed).length, executions(failed)], [1, 2], failed.errors.join("\n"));
+  assert.equal(failed.pages.get("result.md")?.match(/allowed by the settings/g)?.length, 1);
+  assert.doesNotMatch(live(failed)[1] ?? "", /allowed by the settings/);
+});
+
+test("CG-6G RN-35 what the settings forbid is neither asked nor run, even if they allow it too: the design is made again", () => {
+  const { command, in: folder, target } = I1;
+  for (const one of [{ command }, { target }]) {
+    const actions = { allow: [{ command, in: folder, target }], never: [one] };
+    const other = plan({ ...I1, command: "./archive old", target: "the archive" });
+    const run = played(
+      { actions, takes: ["yes", "yes"], gives: ["out/gone"] },
+      ...[...plan(), ...other.slice(1), ...CODE],
+    );
+    assert.match(run.said, /Done\./, run.errors.join("\n"));
+    assert.deepEqual(run.launched.slice(3, 7), ["review-plan 1", "design 2", "planning 2", "review-plan 2"]);
+    const done = run.lines.flatMap((one) => (one.kind === "action-started" ? [one.action.command] : []));
+    assert.deepEqual([asked(run).length, done], [1, ["./archive old"]]);
+    const again = run.launches[4]?.now;
+    assert.match(again?.unmet ?? "", /^I1: the human forbids this .*\.\/remove old/);
+  }
+});
+
+test("CG-6G RN-11 a command that the settings forbid is not run as a check either: the needs are made again", () => {
+  const see = { ...K3.see, command: "./look" };
+  const mine = Object.values(planWithAction({ ...K3, see })).map((result) => ({ result }));
+  const actions = { allow: [], never: [{ command: see.command }] };
+  const run = played({ actions, takes: ["yes"], gives: ["out/gone"] }, ...mine, ...plan(), ...CODE);
+  assert.match(run.said, /Done\./, run.errors.join("\n"));
+  const at = run.launched.indexOf("needs 2");
+  assert.equal(at, 4);
+  assert.match(run.launches[at]?.now.unmet ?? "", /^K3: .*forbidden by the settings\): \.\/look/);
+  const before = run.lines.slice(
+    0,
+    run.lines.findIndex((one) => one.kind === "launch-started" && one.attempt === 2),
+  );
+  assert.ok(!before.some((one) => one.kind === "tests-started" && one.names.includes("K3")));
+});
+
 const DROP = { command: "./drop b" };
 const inWave = { what: "wave", need: NEED } as const;
 /** The runs that began, what was asked and where, and what was done, in order. */
@@ -353,4 +413,59 @@ test("WV-44 WV-61 a no gives up its run and those that need it, whose actions ar
   const page = wave.pages.get("wave.md") ?? "";
   assert.match(page, /- r02\..*\n {2}- Given up before it began: the human said no/);
   assert.match(page, /r04 was not started: it needs r02/);
+});
+
+test("WV-44 CG-6G a roadmap asks nothing for what the settings allow, as often as its runs plan it, and is made again for what they forbid", () => {
+  const { command, in: folder, target } = I1;
+  const mine = { command, in: folder, target };
+  const ends = [...endsWith("one", "C4", {}, "out/a"), ...endsWith("two", "C1", {}, "out/b")];
+  const twice = roadmapWith(["r01", {}], ["r02", {}]);
+  const gives = ["out/a", "out/b"];
+  const wave = played({ ...inWave, actions: { allow: [mine], never: [] }, gives }, ...twice, ...ends);
+  assert.deepEqual(
+    course(wave).slice(0, 4),
+    ["r01", "./remove old", "r02", "./remove old"],
+    wave.errors.join("\n"),
+  );
+  assert.match(
+    wave.pages.get("wave.md") ?? "",
+    /ends with what cannot be undone, \*\*allowed by the settings\*\*/,
+  );
+  const again = roadmapWith(["r01", DROP]);
+  const actions = { allow: [], never: [{ command }] };
+  const no = played({ ...inWave, actions }, ...twice, ...again.slice(5));
+  assert.deepEqual(no.launched.slice(5, 9), [
+    ...["roadmap 1", "review-roadmap 1", "roadmap 2", "review-roadmap 2"],
+  ]);
+  assert.deepEqual(course(no)[0], "r01 roadmap: ./drop b", no.errors.join("\n"));
+});
+
+test("CG-6G what the settings allow, once it failed in a run, is asked about in another run of the wave", () => {
+  const { command, in: folder, target } = I1;
+  const actions = { allow: [{ command, in: folder, target }], never: [] };
+  const roadmap = roadmapWith(["r01", {}], ["r02", {}]).map(({ result }, step) => {
+    if (step !== 5) return { result };
+    // r02 needs no other run: it begins though r01 is given up.
+    const { statements, ...others } = result as { statements: { id: string }[] };
+    return {
+      result: {
+        ...others,
+        statements: statements.map((one) => (one.id === "r02" ? { ...one, after: [] } : one)),
+      },
+    };
+  });
+  const wave = played(
+    { ...inWave, actions, exits: [3], takes: ["give-up", "yes"], gives: ["out/half", "out/b"] },
+    ...roadmap,
+    ...[...endsWith("one", "C4", {}, "out/a"), ...endsWith("two", "C1", {}, "out/b")],
+  );
+  assert.deepEqual(
+    course(wave).slice(0, 6),
+    [
+      ...["r01", "./remove old", "r01 verification: ./remove old"],
+      ...["r02", "r02 planning: ./remove old", "./remove old"],
+    ],
+    wave.errors.join("\n"),
+  );
+  assert.match(wave.said, /another run of this wave ran it, and it failed or was cut/);
 });

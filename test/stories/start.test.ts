@@ -165,12 +165,19 @@ test("CG-83 CG-25 many files unknown to git stop nothing; the settings of the hu
   const settings = project.read(".runizer/settings.yaml");
   project.write(
     ".runizer/settings.yaml",
-    `${settings}instruction: Say it in French\ncommit_trailer: "Refs: A-1"\n`,
+    `${settings}actions: {allow: [{run: make b, target: b}], never: [{target: e}]}\ninstruction: Say it in French\ncommit_trailer: "Refs: A-1"\n`,
   );
   project.git("commit", "-qam", "settings");
   const run = project.runizer("start", "--run", "x");
   assert.equal(run.status, 0, run.stdout);
-  for (const said of [/and 1990 more/, /Say it in French/, /Refs: A-1/, /seen in junit\.xml/])
+  for (const said of [
+    /and 1990 more/,
+    /Say it in French/,
+    /Refs: A-1/,
+    /allowed .*make b, in \., on b/,
+    /never .* on e/,
+    /seen in junit\.xml/,
+  ])
     assert.match(run.stdout, said);
   assert.match(project.runizer("start", "--run", "x".repeat(20_000)).stdout, /10000 at most/);
 });

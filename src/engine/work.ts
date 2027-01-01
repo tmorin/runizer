@@ -579,12 +579,12 @@ async function doCommand(begun: Begun, state: State, { tests, command, twice: ag
 
 /** What cannot be undone: its line first, on the disk, then the command, once. Without the line of its end, nobody knows
  * if it is done, and only the human says so (CG-65, RN-45). */
-async function doAction(begun: Begun, run: Run, { action }: Of<"plan-action">) {
+async function doAction(begun: Begun, run: Run, { do: _, ...said }: Of<"plan-action">) {
   const { top, journal } = begun;
   const before = await takePoint(top, run.changed?.after);
-  const { n } = journal.add({ kind: "action-started", action, restore: before });
+  const { n } = journal.add({ kind: "action-started", ...said, restore: before });
   const elapsed = stopwatch();
-  const exit = await runAction(top, action, markOfAction(top, begun.held.wave, n), journal.outputOf(n));
+  const exit = await runAction(top, said.action, markOfAction(top, begun.held.wave, n), journal.outputOf(n));
   const duration_ms = elapsed();
   await doOthers(begun, run, { tests: `action-${n}`, before });
   // It may have moved the project itself: its end is known all the same. Once back, the files are put back as before it.
@@ -671,7 +671,7 @@ async function doLaunch(
         : []),
       // What a cut wrote is undone: only what was compared is there.
       ...(begunBy.length > 0 ? [{ title: "Begun before you", text: cutText(begunBy) }] : []),
-      ...(state.unmet ? [{ title: "What the script saw of the commands", text: state.unmet }] : []),
+      ...(state.unmet ? [{ title: "What the script refused", text: state.unmet }] : []),
       ...(run?.task && activity === "task"
         ? taskAgain(journal, run, results)
         : // The knowledge of a closing is kept as a retrospective.

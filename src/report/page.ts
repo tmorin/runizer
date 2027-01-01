@@ -259,7 +259,7 @@ function deedSaid({ action, how, asked, started, exit }: Deed): string[] {
       started: "its end is not known",
     };
     return [
-      `- **Run by the script at ${at}, and not to be undone: ${ended[how === "allowed" ? "started" : how]}.** ${what}`,
+      `- **Run by the script at ${at}${started.in_advance ? ", without a question, allowed by the settings" : ""}, and not to be undone: ${ended[how === "allowed" ? "started" : how]}.** ${what}`,
     ];
   }
   return [

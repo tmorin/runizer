@@ -2,7 +2,15 @@
 import { join } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { z } from "zod";
-import { type Problem, prepareForm, type SettingsRead, SIZES, suiteGiven } from "../domain/index.ts";
+import {
+  inRepository,
+  oneLine,
+  type Problem,
+  prepareForm,
+  type SettingsRead,
+  SIZES,
+  suiteGiven,
+} from "../domain/index.ts";
 import { read } from "../files/index.ts";
 import { configHome } from "../process/index.ts";
 
@@ -24,6 +32,11 @@ const repository = z.strictObject({
 });
 /** It goes in the command line of the harness: never an option. */
 const model = z.string().regex(/^[A-Za-z0-9][\w.:/@[\]-]*$/, "the name of a model");
+/** Compared word for word with that of a plan: one way to write it. */
+const folder = inRepository.refine(
+  (path) => path === "." || path.split("/").every((part) => part !== "" && part !== "."),
+  { message: "`.`, or a folder without `./` before it nor `/` after it" },
+);
 const file = z.strictObject({
   form: z.literal(1).optional(),
   harness: text.optional(),
@@ -42,6 +55,21 @@ const file = z.strictObject({
               /^(?!\/)(?!(.*\/)?(\.\.?)?\/)(?!(.*\/)?\.\.?$)[^*?[]+$/,
               "a path from the top of the project, without a pattern",
             ),
+        )
+        .optional(),
+    })
+    .optional(),
+  /** Compared with the plans word for word (CG-6G). */
+  actions: z
+    .strictObject({
+      allow: z.array(z.strictObject({ run: oneLine, in: folder.default("."), target: oneLine })).optional(),
+      never: z
+        .array(
+          z
+            .strictObject({ run: oneLine.optional(), target: oneLine.optional() })
+            .refine(({ run, target }) => (run === undefined) !== (target === undefined), {
+              message: "`run` or `target`, one of them: each one forbids alone",
+            }),
         )
         .optional(),
     })
@@ -89,6 +117,7 @@ export function settle(content: string | undefined): Settled {
       found: `${SETTINGS}: prepare: it goes with test; without test, an agent looks for both`,
     });
   if (problems.length > 0) return { problems };
+  const { allow = [], never = [] } = given.data.actions ?? {};
   return {
     settings: {
       harness: given.data.harness ?? null,
@@ -97,6 +126,14 @@ export function settle(content: string | undefined): Settled {
       test,
       ...(project?.prepare ? { prepare: project.prepare } : {}),
       ...(given.data.limits?.off_limits?.length ? { off_limits: given.data.limits.off_limits } : {}),
+      ...(allow.length + never.length > 0
+        ? {
+            actions: {
+              allow: allow.map(({ run, ...one }) => ({ command: run, ...one })),
+              never: never.map(({ run, target }) => (run === undefined ? { target } : { command: run })),
+            },
+          }
+        : {}),
       ...(project?.exit === "push" ? { exit: "push" as const } : {}),
       commit_trailer: given.data.commit_trailer ?? null,
       ...(given.data.index_line ? { index_line: true as const } : {}),

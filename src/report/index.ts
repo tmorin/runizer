@@ -77,6 +77,14 @@ export function willDo({
     ...(settings.prepare
       ? [`  a copy      made ready by ${shown(settings.prepare.run)}, in ${shown(settings.prepare.in)}`]
       : []),
+    ...(settings.actions?.allow ?? []).map(
+      (one) =>
+        `  allowed     without a question, though it cannot be undone: ${shown(one.command)}, in ${shown(one.in)}, on ${shown(one.target)}`,
+    ),
+    ...(settings.actions?.never ?? []).map(
+      ({ command, target }) =>
+        `  never       ${command === undefined ? `what cannot be undone on ${shown(target ?? "")}` : shown(command)}`,
+    ),
     ...(settings.instruction ? [`  instruction ${shown(settings.instruction)}`] : []),
     ...(settings.commit_trailer ? [`  last line   ${shown(settings.commit_trailer)}`] : []),
     `  cost        ${settings.cost === null ? "no limit" : `${dollars(settings.cost)}, then a question`}`,
@@ -140,7 +148,7 @@ function sayContent(line: LineContent): string | null {
     case "tests-ended":
       return `  ${line.tests}: ${line.command ? `ended with ${line.exit ?? "no code"}` : `${line.passed} passed, ${line.failed} failed`}, in ${seconds(line.duration_ms)}${line.problem ? `\n    ${shown(line.problem)}` : ""}${notGreen(line)}`;
     case "action-started":
-      return `what cannot be undone is run, once: ${shown(line.action.command)}`;
+      return `what cannot be undone is run, once${line.in_advance ? ", without a question, allowed by the settings" : ""}: ${shown(line.action.command)}`;
     case "action-ended":
       return `  it ended with ${line.exit ?? "no code"}, in ${seconds(line.duration_ms)}`;
     case "checked":

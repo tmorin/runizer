@@ -107,7 +107,7 @@ A wave replaces the column `old_total`. r01 writes the new one, r02 removes the 
 | the machine stops during the action | never launched again: asked, with the place of what it printed | EN-36, CG-65 |
 | the action fails | nothing is tried again: asked | RN-46 |
 | the human says no, through the assistant | accepted; r02 and r03 `given-up`, `partly` | CG-67, WV-44 |
-| the exact command and target are under `allow` | executed without a question, on the page | CG-6G |
+| the exact command, folder and target are under `allow`, in the commit of departure | executed without a question, on the page | CG-6G |
 | the target is under `never` | the roadmap is refused: another approach | WV-44, CG-6H |
 
 ## SC-05 The work does not advance

@@ -6,6 +6,7 @@ import {
   faultText,
   filedOfRun,
   filedOfWave,
+  inAdvance,
   isOver,
   isRefused,
   isSame,
@@ -306,13 +307,15 @@ function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): stri
 }
 
 /** What it ends with, and what the human said of it before the first run (WV-44); then, its own page says it. */
-const actionOf = (one: Statement<"I">, { answers }: Wave, run: Run | undefined): string => {
-  const asked = answers.find(
+const actionOf = (one: Statement<"I">, wave: Wave, run: Run | undefined): string => {
+  const asked = wave.answers.find(
     ({ opened }) => one.from.includes(opened.run ?? "") && opened.action && isSame(opened.action, one),
   );
   const said = asked
     ? `${asked.closed?.option === "yes" ? "allowed once" : "refused"} by the human (${asked.opened.question}${asked.closed?.words ? `: “${told(asked.closed.words)}”` : ""})`
-    : "not asked";
+    : inAdvance(wave, one) === "allow"
+      ? "allowed by the settings"
+      : "not asked";
   const idle = run && notRun(run).find(({ deed }) => isSame(deed.action, one));
   const then = idle ? `, and not run: ${idle.why}` : "";
   return `\n  - ends with what cannot be undone, **${said}${then}**: ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}. No other way: ${told(one.other_way)}`;

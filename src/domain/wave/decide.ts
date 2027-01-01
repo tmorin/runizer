@@ -6,7 +6,7 @@ import { closes, DROPPED, dropped } from "../learn.ts";
 import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { atLimit, chosen, paysTwo } from "../question.ts";
-import { type Action, decide as decideRun, mayItBe } from "../run/decide.ts";
+import { type Action, decide as decideRun, forbiddenIn, mayItBe } from "../run/decide.ts";
 import {
   askedBy,
   type Direction,
@@ -17,7 +17,7 @@ import {
   upTo,
   type WhereStuck,
 } from "../run/direction.ts";
-import { isSame, leavesFiles, type Run } from "../run/state.ts";
+import { inAdvance, isSame, leavesFiles, type Run } from "../run/state.ts";
 import { testsReady } from "../search.ts";
 import { lookUp, seenByTest } from "../tests.ts";
 import { faultsOfWaiting, repairs } from "./added.ts";
@@ -95,19 +95,37 @@ function goesOn(wave: Wave, results: Results): Action | null {
     refused(wave, results) ??
     tried(wave, results) ??
     (wave.step === STEPS.length
-      ? (toAllow(wave, results) ?? write(moves(wave, { to: "supervising", why: "result-accepted" })))
+      ? (forbidden(wave, results) ??
+        toAllow(wave, results) ??
+        write(moves(wave, { to: "supervising", why: "result-accepted" })))
       : write(moves(wave, { to: "analysing", step: wave.step + 1, why: "result-accepted" })))
   );
 }
 
-/** What cannot be undone is asked run after run, but for those that a no has given up, with what needs them (WV-44). */
+/** What the human forbids in advance is not asked: the roadmap is made again (CG-6G). */
+function forbidden(wave: Wave, results: Results): LoopAction | null {
+  const said = forbiddenIn(wave, results.roadmap?.statements.I);
+  return said === null ? null : sentBack(wave, STEPS.length, said);
+}
+/** Read, and refused by the script: one round, as for a reader (CG-47). */
+const sentBack = (wave: Wave, step: number, subject: string): LoopAction =>
+  write(
+    wave.readings >= READINGS
+      ? stopped(wave, "not-verified", subject)
+      : ({ ...moves(wave, { to: "analysing", step, why: "rework" }), subject } as LineContent),
+  );
+
+/** What cannot be undone, and that the settings do not allow, is asked run after run, but for those that a no has
+ * given up, with what needs them (WV-44). */
 function toAllow(wave: Wave, results: Results): LoopAction | null {
   const { r = [], I = [] } = results.roadmap?.statements ?? {};
   const gone = goneRuns(wave, results);
   for (const { id: run } of r.filter((one) => !gone.has(one.id))) {
     const asked = wave.answers.filter((one) => one.opened.run === run);
     const one = I.filter(({ from }) => from.includes(run)).find(
-      (action) => !asked.some(({ opened }) => opened.action && isSame(opened.action, action)),
+      (action) =>
+        inAdvance(wave, action) === null &&
+        !asked.some(({ opened }) => opened.action && isSame(opened.action, action)),
     );
     const next = "if its plan gives this same command, folder and target; otherwise you are asked again";
     if (one) return mayItBe(wave, one, { run, phase: "roadmap", next });
@@ -206,12 +224,13 @@ function tried(wave: Wave, results: Results): Action | null {
   const [first] = unmet;
   if (!first) return null;
   const said = unmet
-    .map((one) => `${one.id}: this command does not give what was announced: ${one.command}`)
+    .map(
+      (one) =>
+        `${one.id}: this command does not give what was announced, or the settings forbid it: ${one.command}`,
+    )
     .join("; ")
     .slice(0, 1000);
-  if (wave.readings >= READINGS) return write(stopped(wave, "not-verified", said));
-  const step = STEPS.indexOf(first.step) + 1;
-  return write({ ...moves(wave, { to: "analysing", step, why: "rework" }), subject: said } as LineContent);
+  return sentBack(wave, STEPS.indexOf(first.step) + 1, said);
 }
 
 /** Refused by its reader: the earliest step concerned is done again, and those after it (spec-02, section 2). */

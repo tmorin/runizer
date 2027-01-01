@@ -184,6 +184,11 @@ const OUTER = `One JSON object, with these five keys and no other:
 - \`fields\`: the rest, as below.
 - \`question\`: always \`null\` here.`;
 
+/** Those that say what cannot be undone, and those that read it. */
+const PLANS_ACTIONS: readonly Activity[] = [
+  ...(["roadmap", "review-roadmap", "design", "planning", "review-plan"] as const),
+];
+
 function jobText({ activity, need, settings, known, from, inputs, refused, knowledge }: Job): string {
   return [
     "## This launch",
@@ -195,6 +200,16 @@ function jobText({ activity, need, settings, known, from, inputs, refused, knowl
     ...(settings.off_limits
       ? [
           `**Never change these, or your work fails:** ${settings.off_limits.map((one) => `\`${one}\``).join(", ")}`,
+        ]
+      : []),
+    ...(settings.actions?.never.length
+      ? [
+          `**The human forbids this, and the same thing under any other name:** ${settings.actions.never.map(({ command, target }) => (command === undefined ? `all that cannot be undone on ${JSON.stringify(target)}` : `the command ${JSON.stringify(command)}`)).join("; ")}. No yes is asked for it: another approach is to be found. Who reads a plan that holds it refuses it.`,
+        ]
+      : []),
+    ...(PLANS_ACTIONS.includes(activity) && settings.actions?.allow.length
+      ? [
+          `**The human allows these in advance,** though they cannot be undone. If the work needs one of them, it is written exactly so, in its \`command\`, \`in\` and \`target\`: one letter changed, and the human is asked. This list is no reason to plan one:\n\n${settings.actions.allow.map((one) => `- ${JSON.stringify(one)}`).join("\n")}`,
         ]
       : []),
     ...(settings.instruction

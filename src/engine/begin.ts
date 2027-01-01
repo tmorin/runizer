@@ -50,6 +50,7 @@ import {
 import { whereIs } from "../report/index.ts";
 import { SETTINGS, settle } from "../settings/index.ts";
 import {
+  atHead,
   branchTaken,
   follows,
   hideLocal,
@@ -242,8 +243,16 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   };
   const { top } = project;
   const asked = filedNeed(top, given);
-  const settled = settle(top === null ? undefined : read(join(top, SETTINGS)));
+  const text = top === null ? undefined : read(join(top, SETTINGS));
+  const settled = settle(text);
   let settings = "settings" in settled ? settled.settings : null;
+  // Anybody may have written what the commit of departure does not hold: to allow, it does not count (CG-6G).
+  const unsure_allow =
+    top !== null &&
+    settings?.actions?.allow.length &&
+    (await atHead(top, SETTINGS, project.commit ?? undefined)) !== text;
+  if (settings?.actions && unsure_allow)
+    settings = { ...settings, actions: { ...settings.actions, allow: [] } };
   // What the settings do not give, knowledge may (CG-A0), if its result files can still be removed.
   // Untracked, it is nobody's word: an agent may have written it (CG-1A).
   const asked_here = top !== null && settings?.test.length === 0 && (await follows(top, TEST_ITEM));
@@ -302,6 +311,11 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
     journal.add({
       ...{ kind: "noted", what: "knowledge" },
       text: `${given.need} says \`from:\` outside a header: it is taken as the words of an agent, and proves nothing of what you want (KN-11). If it is yours, close this work, and write this line otherwise`,
+    });
+  if (unsure_allow)
+    journal.add({
+      ...{ kind: "noted", what: "settings" },
+      text: `${SETTINGS}: the last commit does not hold it with these words, so \`actions.allow\` does not count, and you are asked. Commit it, if you wrote it`,
     });
   if (project.submodules)
     journal.add({

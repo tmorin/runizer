@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 26;
+export const JOURNAL_FORM = 27;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -40,6 +40,10 @@ const suite = z.strictObject({
   share: z.int().min(1).max(100).optional(),
 });
 export type Suite = z.infer<typeof suite>;
+/** What cannot be undone, known by these three in any plan: one letter changed, it is another one (CG-65). */
+const planAction = z.strictObject({ command: z.string(), in: z.string(), target: z.string() });
+export type PlanAction = z.infer<typeof planAction>;
+
 /** The settings, once the defaults are applied: they are copied in the journal (CG-23). */
 export const settingsRead = z.strictObject({
   harness: z.string().nullable(),
@@ -47,6 +51,13 @@ export const settingsRead = z.strictObject({
   instruction: z.string().nullable(),
   /** The paths that no agent may change; a folder ends with `/`. */
   off_limits: z.array(z.string()).optional(),
+  /** Said by the human before any work (CG-6G): what the script may run without a question, and what it never runs. */
+  actions: z
+    .strictObject({
+      allow: z.array(planAction),
+      never: z.array(planAction.pick({ command: true, target: true }).partial()),
+    })
+    .optional(),
   /** Empty: nobody gave it, and it is looked for first (CG-A0). */
   test: z.array(suite),
   /** What makes a copy of the project ready for its tests (CG-A9): given, or found, with them. */
@@ -194,10 +205,6 @@ export const passBefore = z.strictObject({
   /** How long the agents have worked since this pass: the clock goes on (CG-A1). */
   worked_ms: count,
 });
-
-/** What cannot be undone, known by these three in any plan: one letter changed, it is another one (CG-65). */
-const planAction = z.strictObject({ command: z.string(), in: z.string(), target: z.string() });
-export type PlanAction = z.infer<typeof planAction>;
 
 /** What a line of the working process may hold, without `n` nor `at`. */
 const changes = z.array(z.strictObject({ path: z.string(), how: z.enum(["added", "changed", "removed"]) }));
@@ -461,7 +468,13 @@ const contents = [
     by: z.enum(["typed", "passed-on"]),
   }),
   /** On the disk before the script begins it: without the line of its end, nobody knows, and the human is asked (CG-65). */
-  z.strictObject({ kind: z.literal("action-started"), action: planAction, restore: z.string() }),
+  z.strictObject({
+    kind: z.literal("action-started"),
+    action: planAction,
+    /** Without a question: the settings allow it (CG-6G). */
+    in_advance: z.literal(true).optional(),
+    restore: z.string(),
+  }),
   z.strictObject({
     kind: z.literal("action-ended"),
     /** `null`: killed, or never started. What it printed is in `local/` only (FM-09). */
@@ -538,6 +551,8 @@ const contents = [
       "copy-not-ready",
       "origin",
       "knowledge",
+      /** An `allow` that does not count. */
+      "settings",
       /** Nothing is learnt at this closing. */
       "knowledge-dropped",
     ]),

@@ -354,6 +354,7 @@ function foundBy(wave: Wave, run: string) {
       ...{ wave: created.id, run, started: created.repositories.main.commit },
       ...{ accepted, replaced, added, before: runs },
       may_add: added.length < MOST_ADDED && added.every(({ id }) => id !== run && isDone(id)),
+      deeds: everyRun(wave).flatMap((one) => one.deeds),
     },
     ...{ limit, spent, priced, worked_ms, launches, questions, passes, sample },
     whole: wholeOf(wave),

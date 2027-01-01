@@ -221,11 +221,13 @@ const worldOf =
           { ...exampleOf("tests-ended"), tests, command: true, seen, problem: null },
         ];
       }
-      case "plan-action":
+      case "plan-action": {
+        const { do: _, ...said } = action;
         return [
-          { kind: "action-started", action: action.action, restore: "x" },
+          { kind: "action-started", ...said, restore: "x" },
           { ...exampleOf("action-ended"), exit: is("check") ? 1 : 0 },
         ];
+      }
       case "launch": {
         const { launch, activity, attempt, why } = action;
         const may_change = ["task", "light-work"].includes(activity);

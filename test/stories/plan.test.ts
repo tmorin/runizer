@@ -216,8 +216,9 @@ test("CG-1A RN-11 EN-39 a check that is a command goes from not yet to yes, and 
 });
 
 /** A run whose plan holds this command, which cannot be undone; `.git/gone` shows that it is done, a line for each time. */
-function withAction(t: TestContext, command: string) {
+function withAction(t: TestContext, command: string, before?: (project: Project) => void) {
   const project = new Project(t);
+  before?.(project);
   const gone = join(project.top, ".git", "gone");
   const see = { command: `test -s ${gone}`, expects: { exit: 0 }, harmless: true };
   const plan = planWithAction({ ...K3, see }, { ...I1, command });
@@ -228,7 +229,16 @@ function withAction(t: TestContext, command: string) {
 
 test("RN-35 RN-45 CG-67 FM-09 EN-39 only a typed yes lets the script do what cannot be undone: once, at the end, in one commit", async (t) => {
   const command = "echo x >> .git/gone; echo more >> test/total.test.js; printf 'the-%s' password";
-  const { project, times, asked } = withAction(t, command);
+  // Changed and not committed, the settings stop the start (CG-83), unless git is told to read another commit in place of the last.
+  const { project, times, asked } = withAction(t, command, (one) => {
+    const settings = ".runizer/settings.yaml";
+    const allow = [{ run: command, target: I1.target }];
+    one.write(settings, `${one.read(settings)}actions: ${JSON.stringify({ allow })}\n`);
+    one.git("add", settings);
+    const tree = one.git("write-tree").trim();
+    one.git("replace", "HEAD", one.git("commit-tree", tree, "-m", "settings").trim());
+  });
+  assert.match(asked, /`actions\.allow` does not count, and you are asked/);
   assert.ok(
     asked.includes(
       `\n  Command: ${command}\n  Folder:  the top of the project\n  Target:  the store of the shop\nWhy: `,

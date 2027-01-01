@@ -43,7 +43,7 @@ import {
 } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
-import { type Deed, leavesFiles, type Phase, type Run } from "./state.ts";
+import { type Deed, failedBefore, inAdvance, leavesFiles, mayRun, type Phase, type Run } from "./state.ts";
 import {
   actionsOfPlan,
   checksOfTask,
@@ -62,8 +62,8 @@ export type Action =
   | LoopAction
   | TestAction
   | CommandAction
-  /** Runs what cannot be undone, once: a yes was typed for it, and nothing used it (RN-45). */
-  | { readonly do: "plan-action"; readonly action: PlanAction }
+  /** Runs what cannot be undone, once: a yes was typed for it, and nothing used it, or the settings allow it (RN-45). */
+  | { readonly do: "plan-action"; readonly action: PlanAction; readonly in_advance?: true }
   /** Writes the knowledge that was accepted; `undo`: puts it back, a check that reads it having failed (RN-64), or the run being closed. */
   | { readonly do: "learn"; readonly undo: boolean }
   /** Makes the branch of the run and goes on it, then writes the line that begins the code. */
@@ -239,6 +239,7 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
   const said = afterReading(run, results, "review-plan");
   if (!said)
     return (
+      forbidden(run, results) ??
       tried(run, results) ??
       toAllow(run, results) ??
       (allTrue()
@@ -250,9 +251,30 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
 }
 
 function toAllow(run: Run, results: Results): Action | null {
-  const next = actionsOfPlan(run, results).find((one) => !one.deed);
+  const next = actionsOfPlan(run, results).find((one) => !one.deed && !mayRun(run, one));
   return next ? allowed(run, next, "planning") : null;
 }
+
+/** What the human forbids in advance is not asked: another approach is looked for (CG-6G). */
+function forbidden(run: Run, results: Results): Action | null {
+  const said = forbiddenIn(run, results.planning?.statements.I);
+  return said === null ? null : sentBack(run, "design", "not-verified", said);
+}
+/** Of these actions, those that the settings forbid, for whoever makes the plan again. */
+export const forbiddenIn = (state: Common, I: readonly Statement<"I">[] = []): string | null =>
+  I.filter((one) => inAdvance(state, one) === "never")
+    .map(
+      ({ id, command, target }) =>
+        `${id}: the human forbids this in the settings (\`actions.never\`), and under any other name too: ${command}, on ${target}. Find another approach`,
+    )
+    .join("; ")
+    .slice(0, 1000) || null;
+
+/** Read, and refused by the script: one round of the plan, as for a reader (CG-47). */
+const sentBack = (run: Run, to: (typeof PLAN)[number], why: string, said: string): Action =>
+  run.readings >= READINGS
+    ? givenUp(why, said)
+    : write({ ...begins("running", to, "rework"), subject: said } as LineContent);
 
 /** The commands that waited for the reader, on today's project; one that cannot run goes back to its author (RN-11). */
 function tried(run: Run, results: Results): Action | null {
@@ -262,10 +284,9 @@ function tried(run: Run, results: Results): Action | null {
   if (next) return seenByCommand(run, next, judgedHarmless(results["review-plan"]), before, true);
   const cannot = commands.find((one) => run.checks[one.id] === "cannot-tell");
   if (!cannot) return null;
-  const said = `${cannot.id}: this command cannot run here (not found, stopped, or no answer): ${cannot.command}`;
-  if (run.readings >= READINGS) return givenUp("check-not-run", said);
+  const said = `${cannot.id}: this command cannot run here (not found, stopped, no answer, or forbidden by the settings): ${cannot.command}`;
   const back = results.needs?.statements.K.some((one) => one.id === cannot.id) ? "needs" : "planning";
-  return write({ ...begins("running", back, "rework"), subject: said } as LineContent);
+  return sentBack(run, back, "check-not-run", said);
 }
 
 /** The command of one check, on the change. */
@@ -490,8 +511,8 @@ function afterVerdict(
   );
 }
 
-/** All the rest is verified: the script does what cannot be undone, one after the other, each once for a yes, and looks at
- * what it gave. Nothing is tried again (RN-45, RN-46). */
+/** All the rest is verified: the script does what cannot be undone, one after the other, each once for a yes, or as the settings
+ * allow, and looks at what it gave. Nothing is tried again (RN-45, RN-46). */
 function itsActions(run: Run, results: Results): Action | null {
   const harmless = new Set([
     ...judgedHarmless(results["review-plan"]),
@@ -499,8 +520,12 @@ function itsActions(run: Run, results: Results): Action | null {
   ]);
   for (const one of actionsOfPlan(run, results)) {
     const { deed, command, in: folder, target } = one;
+    if (mayRun(run, one))
+      return {
+        ...{ do: "plan-action", action: { command, in: folder, target } },
+        ...(deed ? {} : { in_advance: true }),
+      };
     if (!deed) return allowed(run, one, "verification");
-    if (deed.how === "allowed") return { do: "plan-action", action: { command, in: folder, target } };
     if (deed.how !== "done" || deed.files !== (run.changed?.after ?? null)) return onceMore(run, one, deed);
     const no = one.after.find((look) => run.checks[look.id] === "no");
     if (no) return toPutRight(run, one, no);
@@ -544,7 +569,16 @@ export function mayItBe(
 }
 
 const allowed = (run: Run, one: OfPlan, phase: Place): Action =>
-  mayItBe(run, one, { run: run.within?.run, phase, next: `then ${looksAt(one)}` });
+  mayItBe(
+    run,
+    failedBefore(run, one)
+      ? {
+          ...one,
+          text: `another run of this wave ran it, and it failed or was cut: a part of it may be done. ${one.text}`,
+        }
+      : one,
+    { run: run.within?.run, phase, next: `then ${looksAt(one)}` },
+  );
 
 const folderOf = ({ within, created }: Run): string => `${LOCAL}/waves/${within?.wave ?? created.id}/raw`;
 

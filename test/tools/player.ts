@@ -162,6 +162,8 @@ interface Game {
   readonly untold?: boolean;
   /** What is wrong in the first pass of a test command. */
   readonly broken?: Partial<TestsSeen>;
+  /** What the settings say of what cannot be undone. */
+  readonly actions?: LineOf<"created">["settings"]["actions"];
   /** A limit of cost, and the new totals given when it is reached; then it is given up. */
   readonly limit?: number;
   readonly raised?: readonly string[];
@@ -193,6 +195,7 @@ export function played(
     profile = "LOW",
     untold,
     broken,
+    actions,
     limit,
     raised = [],
     takes = [],
@@ -217,7 +220,7 @@ export function played(
     ...example,
     what,
     need,
-    settings: { ...settings, profile, test, cost: limit ?? null },
+    settings: { ...settings, profile, test, cost: limit ?? null, ...(actions ? { actions } : {}) },
     ...(remembers
       ? { tests: { ...left, samples: ["total of nothing"], known: { red: [], unstable: [] } } }
       : {}),
@@ -414,9 +417,10 @@ export function played(
       }
       case "plan-action": {
         isMade();
+        const { do: _, ...said } = action;
         const exit = ends.length > 0 ? (ends.shift() ?? null) : 0;
         return [
-          { kind: "action-started", action: action.action, restore: "x" },
+          { kind: "action-started", ...said, restore: "x" },
           exit === "cut" ? exampleOf("resumed") : { ...exampleOf("action-ended"), exit },
         ];
       }

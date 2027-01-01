@@ -219,9 +219,9 @@ export async function unchangedSince(top: string, commit: string): Promise<{ has
   };
 }
 
-/** A file as the last commit holds it, or another one, or nothing. */
+/** A file as the last commit holds it, or another one, or nothing. What `git replace` puts in its place is not read. */
 export async function atHead(top: string, path: string, commit = "HEAD"): Promise<string | undefined> {
-  const held = await git(top, ["cat-file", "blob", `${commit}:${path}`]);
+  const held = await git(top, ["--no-replace-objects", "cat-file", "blob", `${commit}:${path}`]);
   return held.exit === 0 ? held.out : undefined;
 }
 

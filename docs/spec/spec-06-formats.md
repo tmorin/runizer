@@ -52,7 +52,7 @@ limits:
   off_limits: [infra/prod/]
 actions:
   allow:
-    - {run: make migrate-test, target: test database}
+    - {run: make migrate-test, in: ., target: test database}
   never:
     - {target: production}
 tools: [mcp__jira]
@@ -85,8 +85,8 @@ models:
 | `commit_trailer` | one line in the form `Key: value`, as git wants it | none |
 | `limits.cost` | US dollars, above 0 | none |
 | `limits.off_limits` | paths; a folder ends with `/` | none |
-| `actions.allow` | list of `run` and `target`, both exact | none |
-| `actions.never` | list of `run` or `target` | none |
+| `actions.allow` | list of `run`, `in` and `target`, all exact, without any pattern; `in` is a folder of the repository, without `./` before it nor `/` after it, `.` if absent. Only as the commit of departure holds it (CG-6G) | none |
+| `actions.never` | list of `run` or `target`, exact: one of them in each, as each one forbids alone | none |
 | `tools` | names of tools, as the harness writes them | none |
 | `index_line` | `true`, `false` | `false` |
 | `models.<harness>.<size>` | a model of that harness, for `small`, `medium`, `large` | that of the adapter |
@@ -419,10 +419,10 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `copy-made`, `copy-removed` | the run, or the launch | the lanes |
 | `join-started`, `joined` | the run, the restore point; `fits` or `put-back` | the lanes |
 | `set-aside`, `taken-again` | the run; where its work is kept; `others`, its files that somebody else had changed since they were last compared; then the commit on which it goes on, the restore point taken before, its files changed there, or why it does not fit (`unfit`). For a run given up, a `noted` line (`put-back`) says where | WV-51, WV-52 |
-| `action-started`, `action-ended` | command, folder and target exact, the restore point taken before (EN-39); exit, none if it was killed or could not start, duration, the state of the files after it, or that before it if the project is then on another commit: once it is back, they are put back to that one. What it printed is in `raw/action-<n>/output.txt`, `n` being the line of its start | CG-65 |
+| `action-started`, `action-ended` | command, folder and target exact, `in_advance` if the settings allowed it (CG-6G), the restore point taken before (EN-39); exit, none if it was killed or could not start, duration, the state of the files after it, or that before it if the project is then on another commit: once it is back, they are put back to that one. What it printed is in `raw/action-<n>/output.txt`, `n` being the line of its start | CG-65 |
 | `knowledge-changed` | the operations applied, with `link` for an item of which only the links were corrected (KN-04), dropped, and why | knowledge |
 | `need-filed` | its name | the page |
-| `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `copy-not-ready` (why nobody knows if a test was red where the work began, CG-A9), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
+| `noted` | `what`: `submodules` (CG-85), `knowledge` (what is wrong in its files at the start, KN-02, KN-04), `settings` (an `allow` that does not count, CG-6G), `commit-refused` and `commit-changed` (the commit of the closing: not made, or changed by a hook, WV-91), `put-back` (what a run given up left, WV-51, with `kept`, where it is, and the state of the files after it), `not-observed` and `set-up-changed` (why the closing stopped looking, WV-91), `knowledge-dropped` (why a closing learns nothing, WV-91, CG-75), `tests-gone` (tests that no pass shows any more, RN-51), `copy-not-ready` (why nobody knows if a test was red where the work began, CG-A9), `origin` (what of the origin the work lacks, WV-47); `text` | the page |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
