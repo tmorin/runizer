@@ -86,7 +86,7 @@ The seven answers of step 2 were given again. Fifteen launches, Sonnet with a hi
 | Start | Stopped by | What was done about it |
 | --- | --- | --- |
 | 1 | the right to write files was missing | the rights of the copy |
-| 2 | two defects of Runizer: a good work of T1 was refused on its form | corrected with their tests, `a40644b` |
+| 2 | two defects of Runizer: a good work of T1 was refused on its form | corrected with their tests, `a9bcf74` |
 | 3 | the right to run two commands was missing, near the end of T2 | the rights of the copy; T2 finished from its files |
 | 4 | the machine restarted | the restore points gave back the files of each task |
 | 5 | nothing | the commit |

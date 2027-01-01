@@ -19,7 +19,7 @@
 
 - **The material was too easy.** The short brief already finds everything: a gain could not show. The planted defects were for a careful reader; the project holds in a few files.
 - The short brief is not empty: it holds what `spec-05-agents.md` says in one line for each activity.
-- The guides tried are those of commit `62ed06e`, before S-140 to S-142.
+- The guides tried are those of commit `49d7b37`, before S-140 to S-142.
 
 **Two hints, too few to conclude.** With guides, more edges tested and fewer petty findings. The lowest specification (8 or 8.5) came with a guide: asked to "just write the spec", it specified the writing of a document, and not the software; the short brief did not.
 

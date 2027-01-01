@@ -77,7 +77,7 @@ Step 3 of the trial of WP-27. Written before the first launch (S-155). The groun
 
 ## Taken up again on 2026-12-27: all runs done
 
-Played again from the verification where `r02` was given up, with Runizer as corrected (`59b24c4`): the same wave, the same copy, the same rights, a stop at 30 $. Judged by two fresh agents, as above. **16 launches, 14.73 $, 2 h 18;** the whole wave: 55.90 $.
+Played again from the verification where `r02` was given up, with Runizer as corrected (`3e650c9`): the same wave, the same copy, the same rights, a stop at 30 $. Judged by two fresh agents, as above. **16 launches, 14.73 $, 2 h 18;** the whole wave: 55.90 $.
 
 | Run | End | Price |
 | --- | --- | --- |

@@ -50,3 +50,4 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters, because other models and harnesses follow (S-154).
 - Never reuse a user's subscription credentials in a third-party tool (PR-17): official harness only.
 - No tokens in CI (PR-18); tokens and keys are kept in `pass`, never in the repository.
+- Nothing private enters the repository, commit messages included: no private project, nothing of the operator nor of their account or machine, no link to a session.
