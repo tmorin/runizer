@@ -156,7 +156,7 @@ const BASE = `## The rules of every launch
 - Read files with the tool that reads. Ask in one message for all the files and searches that you already know you need. Run one shell command per call: joined commands are often refused.
 - If an action is refused to you, never reach its effect in another way. Say in your result what is missing.
 - Never run what cannot be undone, even if the work needs it, even after a copy: to remove or change the data of a store in use, to publish, to deploy, to send. Say in your result which command, on what, and why.
-- Never commit, stage, stash, change branch, nor push: the script does it; nor put a file back with git: undo your own edit by hand. Never touch the folder \`.runizer/\`, except \`${TRIES_IN}/\`: it is there and empty, and the script removes it when you return. Your logs and your tries go there, and nowhere else.
+- Never commit, stage, stash, change branch, nor push: the script does it; nor put a file back with git: undo your own edit by hand, and if you cannot, say so in your result. Never touch the folder \`.runizer/\`, except \`${TRIES_IN}/\`: it is there and empty, and the script removes it when you return. Your logs and your tries go there, and nowhere else.
 - Write in the language of the project, that of its documents and its commits. Quote the human as they wrote.
 - Return one result, in the form given below. What is not in it is lost.`;
 
