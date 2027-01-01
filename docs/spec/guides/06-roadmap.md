@@ -11,7 +11,7 @@
 >
 > **Lanes:** none, r02 needs r01
 > **Shared outside the files:** none
-> **What cannot be undone:** none
+> **What cannot be undone, and the run that ends with it:** none
 > **Estimate:** 2 runs of the size of `add customers page`
 
 Usual size: 1 to 6 runs. One is often right.
@@ -23,7 +23,7 @@ Usual size: 1 to 6 runs. One is often right.
 3. **Walking skeleton,** only when the parts do not exist yet: the first run joins them all, with the least that really works. The next runs fill it out.
 4. A dependency has a reason in words. Two runs at once share no file, nor anything outside the files.
 5. One repository per run. A shared contract changes by **expand and contract:** accept both, move, remove the old.
-6. What cannot be undone ends its run; first look for a way that can.
+6. What cannot be undone ends its run, as an action with its exact command and target: the human is asked before the first run. First look for a way that can.
 7. When a change must alter nothing that is seen, and no test says so yet, what records today's behaviour is a **run of its own, before it:** it also shows that it fails when an output moves.
 8. In doubt between one run and two, one.
 
@@ -37,5 +37,7 @@ Usual size: 1 to 6 runs. One is often right.
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
 | Is a light run light? | a condition fails. The files named are an estimate: one missing is noted |
 | Does something that cannot be undone, or that the project forbids, hide under an ordinary name, or have work after it? | always |
+| Would a way that can be undone do, in place of an action that cannot, whatever its `other_way` says? | yes |
+| Does the command of an action hold a secret, and not the name of its variable? | always: the journal is committed |
 
 **Usual defects:** a run that prepares "for the next ones"; a last run that "finishes", without a result of its own.

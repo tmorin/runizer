@@ -93,6 +93,7 @@ export function stepText({ statements, fields }: Accepted): string {
 /** All that a run receives of its wave (WV-42): its line, what it promises, and what others have settled. */
 export function runText({
   line,
+  actions,
   promised,
   later,
   given,
@@ -121,6 +122,11 @@ export function runText({
   return [
     `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}`,
     `**What it must make true,** of all that the wave promises:\n\n${promised.length > 0 ? lines(promised) : `no criterion: its checks come from its line, ${line.id}`}`,
+    ...(actions.length > 0
+      ? [
+          `**It ends with what cannot be undone,** and the human has allowed these very lines. Nobody runs them but the script, once, when all the rest is verified. The planning gives each one that the work still needs as its own \`I\`, with the same \`command\`, \`in\` and \`target\`: one letter changed, and the human is asked again:\n\n${lines(actions.map(({ id: _, from: __, ...one }) => one))}`,
+        ]
+      : []),
     ...(restores.length > 0
       ? [
           `**Added to repair finished runs.** Its requirements and its checks may come from ${line.id}, and from the checks of those runs that they restore:\n\n${lines(restores.map(({ id, text, see }) => ({ id, text, see })))}`,

@@ -27,6 +27,7 @@ import {
   type Named,
   type Needs,
   nameOf,
+  notRun,
   PASS_BEFORE,
   plannedFiles,
   type Question,
@@ -233,8 +234,14 @@ function answerTo(asked: Question | null): string[] {
 /** What cannot be undone comes first: once done, the project goes back, and the rest of the world does not. */
 function notUndone(run: Run, results: Results): string[] {
   const never = actionsOfPlan(run, results).filter((one) => !one.deed);
+  const idle = notRun(run);
+  const others = run.deeds.filter((one) => !idle.some(({ deed }) => deed === one));
   const rows = [
-    ...run.deeds.flatMap((one) => [...deedSaid(one), ...answerTo(one.asked)]),
+    ...idle.flatMap(({ deed: { action, asked }, why }) => [
+      `- **Allowed by the human, and not run: ${why}.** On ${told(action.target)}: ${code(action.command)}`,
+      ...answerTo(asked),
+    ]),
+    ...others.flatMap((one) => [...deedSaid(one), ...answerTo(one.asked)]),
     ...(run.state === "given-up" ? never : []).map(
       (one) =>
         `- **Not done, as far as is known.** ${one.id}, ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}`,
@@ -356,7 +363,8 @@ const saidBy = ({ fields }: Work) =>
   fields.did.split(/\n\s*(?:[-*] )?/).flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
 
 export function stateOf({ state, committed, deeds }: Run): string {
-  if (state === "done") return committed || deeds.length > 0 ? "Done." : "Done: nothing had to change.";
+  if (state === "done")
+    return committed || deeds.some((one) => one.how !== "allowed") ? "Done." : "Done: nothing had to change.";
   if (state === "waiting") return "Waits for a run added.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }

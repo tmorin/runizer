@@ -5,14 +5,14 @@ import { serving } from "../run/within.ts";
 import type { Statement } from "../statements.ts";
 import { notMade } from "./added.ts";
 import type { Results } from "./judge.ts";
-import type { Wave } from "./state.ts";
+import { isRefused, type Wave } from "./state.ts";
 
 /** The runs that nothing will make any more: given up, or in need of one that is. */
-export function goneRuns({ runs }: Wave, { roadmap }: Results): ReadonlySet<string> {
-  const gone = new Set(runs.flatMap((one) => (one.state === "given-up" ? [one.within?.run ?? ""] : [])));
+export function goneRuns(wave: Wave, { roadmap }: Results): ReadonlySet<string> {
+  const gone = new Set(wave.runs.flatMap((one) => (one.state === "given-up" ? [one.within?.run ?? ""] : [])));
   // A run needs only runs listed before it.
   for (const { id, after } of roadmap?.statements.r ?? [])
-    if (after.some((one) => gone.has(one.run))) gone.add(id);
+    if (isRefused(wave, id) || after.some((one) => gone.has(one.run))) gone.add(id);
   return gone;
 }
 

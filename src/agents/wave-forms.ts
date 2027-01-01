@@ -215,12 +215,12 @@ ${SOURCES}
 - **\`fields\`:** also ${OTHER}.
 - **A choice that needs a measure:** its \`D\` gives the command and its figures, and says what could not be measured.
 - **Hand back** only if the choice belongs to the human, and a wrong guess would be costly.`,
-  roadmap: `- **Statements allowed:** \`r\`.
+  roadmap: `- **Statements allowed:** \`r\` and \`I\`.
 - **One \`r\` for each run,** \`r01\`, \`r02\`…, in the order of the work: they are done one after the other. \`text\` is the result expected, seen from outside: with its criteria and the choices, it is all that the run will know of this roadmap. \`from\` holds the criteria that it makes true, and nothing else; \`after\` names only runs listed before. Every criterion is in one run at least. A run without a criterion says in \`text\` what it is for.
 - **\`run_form\`:** \`light\` only if every condition said above holds; otherwise \`full\`, and \`not_light\` says which one fails; it is empty for a light run. \`cost\`: \`small\`, \`medium\` or \`large\`.
 - **\`files\`:** the files or parts probably touched.
 - **\`fields\`:** \`estimated_from\`, how the costs were estimated; ${OTHER}.
-- **What cannot be undone** and that the objective needs is never left out: the \`text\` of its run says what, on which target, and why there is no other way. This run is full, and ends with it: what follows is another run.
+- **\`I\`,** what cannot be undone and that the objective needs, never left out: \`type\`, \`id\` (I1), \`text\` (what it does), \`from\` (its run, alone), \`command\` (the exact line), \`in\` (its folder), \`target\` (on what), \`other_way\` (why no way that can be undone would do). \`text\`, \`command\`, \`in\` and \`target\` are one line each. The human is asked at once about this exact line, and the script runs it, never an agent: a secret is named by its variable, never written. Its run is full, and ends with it: what follows is another run.
 - **Hand back** only if the objective cannot be reached by runs.`,
   "review-analysis": reviewRules(
     ", or its step (`findings`, `cause`, `objective`, `solution`) when something is missing there: that step is done again, and those after it. A serious finding always has it",

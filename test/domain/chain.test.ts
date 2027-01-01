@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { againstHuman } from "../../src/domain/evidence.ts";
 import { doubts, judge, type Results, STEPS } from "../../src/domain/index.ts";
-import { NEED, STEPS_OF_WAVE } from "../tools/results.ts";
+import { I1, NEED, STEPS_OF_WAVE } from "../tools/results.ts";
 
 type Name = keyof typeof STEPS_OF_WAVE;
 const seen = {
@@ -136,6 +136,21 @@ const REFUSED: [string, Name, object[], RegExp][] = [
     "roadmap",
     changed("roadmap", "r01", { sensitive: true }),
     /r01: run_form/,
+  ],
+  [
+    "a run that is light though it ends with what cannot be undone",
+    "roadmap",
+    [
+      ...changed("roadmap", "r01", { run_form: "light", not_light: "", sensitive: false }),
+      { ...I1, from: ["r01"] },
+    ],
+    /r01: run_form: .*cannot be undone/,
+  ],
+  [
+    "what cannot be undone at the end of no run",
+    "roadmap",
+    [...STEPS_OF_WAVE.roadmap.statements, { ...I1, from: ["C1"] }],
+    /I1: from: names the run/,
   ],
 ];
 for (const [what, step, statements, expected] of REFUSED)

@@ -143,6 +143,12 @@ export function answersIn(lines: readonly Line[]): Question[] {
   });
 }
 
+/** It directs all that comes after (CG-64): neither a new total does (CG-75), nor a yes without words, "again" being one, which
+ * serves one command (CG-65). */
+export const isDirection = (one: Question): boolean =>
+  !isOfLimit(one) &&
+  !(one.opened.action && one.closed && !DOES_NOTHING.includes(one.closed.option) && !one.closed.words);
+
 /** How many questions had an answer at the place of this one (CG-91): a limit raised is none. */
 export const answersHere = (lines: readonly Line[], { run, phase }: Opened): number =>
   answersIn(lines).filter((one) => !isOfLimit(one) && one.opened.run === run && one.opened.phase === phase)

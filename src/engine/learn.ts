@@ -20,7 +20,7 @@ import {
   endedIn,
   gone,
   INDEX,
-  isOfLimit,
+  isDirection,
   itemOf,
   itemsOf,
   KNOWLEDGE,
@@ -211,9 +211,8 @@ export async function learnInputs(
       ? [{ title: "The needs", text: needsText(needs, run.checks, { full: true, frozen: true }) }]
       : []),
     ...(design ? [{ title: "Accepted: design", text: stepText(design) }] : []),
-    // A new total is no direction (CG-75).
     ...answersIn(journal.read().lines)
-      .filter((one) => !isOfLimit(one))
+      .filter(isDirection)
       .map((one) => ({ title: "An answer of the human", text: answerText(one) })),
     { title: "What the script saw of this run", text: seen },
     ...gone,

@@ -8,6 +8,8 @@ import type { Needs } from "./needs.ts";
 export interface Within {
   /** Its line of the roadmap. */
   readonly line: Statement<"r">;
+  /** What it ends with that cannot be undone, as the human has allowed it (WV-44). */
+  readonly actions: readonly Statement<"I">[];
   /** The criteria that it promises. */
   readonly promised: readonly Statement<"C">[];
   /** Those whose test a later run owes, that promises them too. */

@@ -118,7 +118,17 @@ test("WV-10 WV-40 WV-69 FM-08 the runs of a wave: one at a time, once each, and 
   const looked = [...by("observation", "L8"), ...by("review-observation", "L9")];
   const second = after(created, ...ending, ...looked, again);
   assert.ok(second?.what === "wave" && second.readings === 1 && !second.accepted.observation);
+  const asked: LineOf<"question-opened"> = {
+    ...{ ...exampleOf("question-opened"), run: "r02", phase: "roadmap", cause: "undo" },
+    action: { command: "./remove", in: ".", target: "the store" },
+  };
+  const refuses: LineContent = {
+    ...{ ...exampleOf("question-closed"), question: asked.question, option: "give-up" },
+  };
+  const said_no = [...toTheEnd, asked, refuses, moves("analysing", "supervising")];
+  assert.doesNotThrow(() => after(created, ...said_no, begins("r01")));
   const REFUSED: [string, LineContent[]][] = [
+    ["a run whose action had a no: its answer would be taken for a yes", [...said_no, begins("r02")]],
     ["before the end of the roadmap", [...toTheEnd.slice(0, -1), moves("analysing", "supervising")]],
     ["a run before the runs", [...toTheEnd, begins("r01")]],
     ["two runs at a time", [...roadmap, begins("r01"), begins("r02")]],

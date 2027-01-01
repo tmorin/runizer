@@ -11,10 +11,11 @@ import {
   newly,
   searchedBy,
 } from "../loop.ts";
-import { evolveQuestion, givesUpAtLimit, isAsking } from "../question.ts";
+import { evolveQuestion, givesUpAtLimit, isAsking, type Question } from "../question.ts";
 import { followed } from "../run/direction.ts";
 import {
   beforeCode,
+  deedSaidBy,
   evolve as evolveRun,
   leavesFiles,
   newRun,
@@ -58,6 +59,8 @@ export interface Wave extends Common, Tested {
   /** How many runs had begun at the last closing that went back to them. */
   readonly closed_after: number;
   readonly result: LineOf<"state">["result"];
+  /** The answers on what cannot be undone, each for one run, before the first of them (WV-44). */
+  readonly answers: readonly Question[];
   /** Of its closing: its knowledge is under way, or dropped; `barred`: none is asked for, before the criteria too. */
   readonly knowledge: "begun" | "dropped" | "barred" | null;
   /** What its closing wrote of knowledge, or dropped. */
@@ -91,6 +94,7 @@ function evolve(state: State | null, line: Line): State {
         today: {},
         ...{ added: [], faults: [], closed_after: 0 },
         result: undefined,
+        answers: [],
         knowledge: null,
         learnt: null,
         closing_commit: "whole",
@@ -130,6 +134,11 @@ export const missing = ({ runs }: Wave, { after }: Statement<"r">): string[] =>
   after
     .map((one) => one.run)
     .filter((id) => !runs.some((one) => one.within?.run === id && one.state === "done"));
+
+/** A no to what it ends with: it is given up before it begins (WV-44). */
+export const isRefused = ({ answers }: Wave, run: string): boolean =>
+  answers.some(({ opened, closed }) => opened.run === run && closed?.option === "give-up");
+export const WHY_REFUSED = "the human said no to what it ends with, which cannot be undone";
 
 const begins = (line: Line): line is Line & LineOf<"state"> & { readonly run: string } =>
   line.kind === "state" && line.run !== undefined;
@@ -308,7 +317,13 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   const last = runs.at(-1);
   const taken = everyRun(wave).some((one) => one.within?.run === line.run);
   const other = waiting && line.run !== wave.added[waiting.fix]?.id;
-  if (line.commit === undefined || taken || other || (last && (!isOver(last) || leavesFiles(last))))
+  if (
+    line.commit === undefined ||
+    taken ||
+    other ||
+    isRefused(wave, line.run) ||
+    (last && (!isOver(last) || leavesFiles(last)))
+  )
     throw impossible(wave, line);
   // The branch is made by the first run whose code begins.
   const origin = runs.some((one) => !beforeCode(one)) ? main.branch : main.origin;
@@ -318,7 +333,11 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
     repositories: { main: { ...main, origin, commit: line.commit } },
   };
   const found = foundBy(wave, line.run);
-  const run: Run = { ...newRun(mine), ...found };
+  // A yes is for the run that it names, and for no other one.
+  const deeds = wave.answers.flatMap((one) =>
+    one.opened.action && one.opened.run === line.run ? [deedSaidBy(one, one.opened.action, null)] : [],
+  );
+  const run: Run = { ...newRun(mine), ...found, deeds };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
 }
 /** What a run finds of its wave when it begins, or goes on (WV-42). */
@@ -444,7 +463,7 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "question-opened":
     case "question-closed":
       if (wave.state !== "analysing") throw impossible(wave, line);
-      return { ...evolveQuestion(wave, line), tests: null };
+      return answeredOn({ ...evolveQuestion(wave, line), tests: null }, wave, line);
     case "paused":
       return evolvePaused(wave, line);
     case "resumed":
@@ -471,6 +490,12 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "action-ended":
       throw impossible(wave, line);
   }
+}
+
+/** On what cannot be undone, a no gives up the run that it names, and the wave goes on as after a yes (WV-44). */
+function answeredOn(now: Wave, { question, answers }: Wave, line: Line): Wave {
+  if (!question?.opened.action || line.kind !== "question-closed") return now;
+  return { ...now, question: null, stuck: null, answers: [...answers, { ...question, closed: line }] };
 }
 
 /** Out of the steps, then to the closing, which may be done again for its reader, then to the end. */

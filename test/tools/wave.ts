@@ -1,7 +1,8 @@
 // A wave of three runs, each with its criterion, as the agents answer it.
+import assert from "node:assert/strict";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import type { Answer } from "./false-claude.ts";
-import { K, needs, PLAN_OF_RUN, retry, STEPS_OF_WAVE, task, verdict, work } from "./results.ts";
+import { I1, K, K3, needs, PLAN_OF_RUN, retry, STEPS_OF_WAVE, task, verdict, work } from "./results.ts";
 
 const { findings, cause, objective: before, solution, roadmap: cut } = STEPS_OF_WAVE;
 /** Each run makes one criterion true, seen by the test that it adds. */
@@ -163,3 +164,39 @@ export const FOUR = ROADMAP.map(({ result }) => {
   return { result: { ...roadmap, statements: [r01, r02, { ...r03, after: after("r01") }, r04] } };
 });
 export const NO = { result: { ...work(), outcome: "handed-back", reason: "it cannot be made" } };
+
+/** A run of a wave that ends with this action; its check looks for `file`, which is there once it is done. */
+export function endsWith(name: "one" | "two", criterion: string, action: object, file: string): Answer[] {
+  const [needs, design, planning, review, ...code] = inFull(name, []).map(({ result, files }) => ({
+    result: result as { statements: object[]; fields: object },
+    ...(files ? { files } : {}),
+  }));
+  assert.ok(needs && design && planning && review);
+  const see = { command: `cat ${file}`, expects: { exit: 0 }, harmless: true };
+  const K2 = { ...K3, id: "K2", from: [criterion], see };
+  const answers = ["K1", "K2"].map((check) => ({ check, how: "so" }));
+  return [
+    { result: { ...needs.result, statements: [...needs.result.statements, K2] } },
+    { result: { ...design.result, fields: { ...design.result.fields, answers } } },
+    {
+      result: {
+        ...planning.result,
+        statements: [...planning.result.statements, { ...I1, from: ["K2"], ...action }],
+      },
+    },
+    { result: { ...review.result, fields: { harmless: ["K2"] } } },
+    ...code,
+  ];
+}
+
+/** The roadmap of `FOUR`: r03 needs r01, and r04 needs r02. These runs end with what cannot be undone. */
+export const roadmapWith = (...ends: readonly (readonly [string, object])[]): Answer[] =>
+  FOUR.map((one, step) => {
+    if (step !== 5) return one;
+    const { statements, ...others } = one.result as { statements: { id: string }[] };
+    const cut = statements.map((run) =>
+      ends.some(([id]) => id === run.id) ? { ...run, run_form: "full", not_light: "it ends so" } : run,
+    );
+    const acts = ends.map(([run, action], at) => ({ ...I1, id: `I${at + 1}`, ...action, from: [run] }));
+    return { result: { ...others, statements: [...cut, ...acts] } };
+  });

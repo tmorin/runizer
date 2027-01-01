@@ -104,7 +104,7 @@ A wave replaces the column `old_total`. r01 writes the new one, r02 removes the 
 | Then | Expected | Rules |
 | --- | --- | --- |
 | the planning plans another action than the one asked or accepted | asked again, with the exact one | RN-35 |
-| the machine stops during the action | never launched again: asked, with the output seen | EN-36, CG-65 |
+| the machine stops during the action | never launched again: asked, with the place of what it printed | EN-36, CG-65 |
 | the action fails | nothing is tried again: asked | RN-46 |
 | the human says no, through the assistant | accepted; r02 and r03 `given-up`, `partly` | CG-67, WV-44 |
 | the exact command and target are under `allow` | executed without a question, on the page | CG-6G |

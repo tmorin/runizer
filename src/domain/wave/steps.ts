@@ -31,7 +31,7 @@ const FORMS = {
   },
   roadmap: {
     outcomes: AUTHOR,
-    kinds: ["r"],
+    kinds: ["r", "I"],
     fields: z.strictObject({ estimated_from: text, other_needs: otherNeeds }),
   },
   "review-analysis": REVIEW,

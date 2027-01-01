@@ -17,9 +17,11 @@ import {
   modelFor,
   moving,
   nameOf,
+  notRun,
   type Problem,
   pausedBy,
   REQUEST_REFUSED,
+  type Run,
   STEPS,
   type State,
   stateAfter,
@@ -264,12 +266,14 @@ export function ending(
     run.what === "wave"
       ? [
           endOf(run).map(shown).join(" ").trim(),
+          ...notRunSaid(run.runs),
           ...debtSaid(run),
           commitsOf(run),
           `The page, which says what was left out, if anything: ${WAVES}/${id}/wave.md`,
         ]
       : [
           `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
+          ...notRunSaid([run]),
           ...debtSaid(run),
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
           `The page: ${WAVES}/${id}/result.md`,
@@ -277,6 +281,15 @@ export function ending(
   const lines = [...afterwards(run, every), ...toSettle(run)];
   return [...rows, ...lines, pushed].filter((row) => row !== "").join("\n") + heard + words(defect);
 }
+
+/** What the human allowed and nobody did: a yes is never lost in silence (RN-70). */
+const notRunSaid = (runs: readonly Run[]): string[] =>
+  runs.flatMap((run) =>
+    notRun(run).map(
+      ({ deed: { action }, why }) =>
+        `Allowed by the human, and not run${run.within ? `, in ${run.within.run}` : ""}: ${why}. ${shown(action.command)}`,
+    ),
+  );
 
 /** The lines of `start` that the page of the dashboard keeps. */
 const LAST_LINES = 30;
@@ -341,10 +354,16 @@ export function paused(state: State, lines: readonly Line[], last: string): stri
   return `${state.created.id} is paused ${placeOf(state)}.${what}${heard}${what ? "\nThen " : " "}${GO_ON}`;
 }
 
-/** What the action printed is on the screen only: it may hold a secret (FM-09). */
-function printedSaid(printed: string | null | undefined): string[] {
+/** The end of what the action printed that the question is about: `null`, not on this machine; nothing if it is about none. It may hold a secret:
+ * it is on the screen of a terminal only. `false`: asked from elsewhere, by an assistant perhaps; the question says its place (FM-09, RN-46). */
+export type Printed = string | false | null | undefined;
+function printedSaid(printed: Printed): string[] {
   if (printed === undefined) return [];
   if (printed === null) return ["What it printed is not there: it stayed on the machine that ran it."];
+  if (printed === false)
+    return [
+      "What it printed may hold a secret: the human alone reads it, by typing `runizer status` in a terminal.",
+    ];
   const rows = printed.trim().split("\n").slice(-10).map(shown);
   return printed.trim()
     ? [["The last lines that it printed:", ...rows].join("\n  ")]
@@ -352,7 +371,7 @@ function printedSaid(printed: string | null | undefined): string[] {
 }
 
 /** What is awaited of the human, whole: they may have closed the conversation since (CG-60, CG-91). */
-export function awaited(state: State, lines: readonly Line[], printed?: string | null): string {
+export function awaited(state: State, lines: readonly Line[], printed?: Printed): string {
   const now = moving(state);
   const { question } = now;
   if (!question) throw new Error("nothing is asked");
@@ -410,8 +429,7 @@ export function statusOf(
     readonly works: boolean;
     readonly defect: string | null;
     readonly words: string;
-    /** What the action printed that is asked about: `null`, not on this machine. */
-    readonly printed?: string | null | undefined;
+    readonly printed?: Printed;
     /** The processes of what cannot be undone, while it moves. */
     readonly left?: readonly string[];
   } | null,

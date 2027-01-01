@@ -41,7 +41,7 @@ const REFUSED: {
     ...(O.length < 2 ? ["two options (O) at least, to do nothing being one"] : []),
     ...none(D, "no choice (D): why this option was chosen is not said"),
   ],
-  roadmap: ({ statements: { r } }, { objective }) => [
+  roadmap: ({ statements: { r, I } }, { objective }) => [
     ...none(r, "no run (r)"),
     ...(objective?.statements.C ?? [])
       .filter(({ id }) => !r.some((one) => one.from.includes(id)))
@@ -59,7 +59,13 @@ const REFUSED: {
         ? [`${one.id}: not_light: why it is full, or an empty text if it is light`]
         : []),
       ...(one.run_form === "light" && one.sensitive ? [`${one.id}: run_form: a sensitive run is full`] : []),
+      ...(one.run_form === "light" && I.some(({ from }) => from.includes(one.id))
+        ? [`${one.id}: run_form: a run that ends with what cannot be undone is full`]
+        : []),
     ]),
+    ...I.filter(({ from }) => from.length !== 1 || !r.some(({ id }) => id === from[0])).map(
+      ({ id }) => `${id}: from: names the run (r) that ends with it, and nothing else`,
+    ),
   ],
   observation: ({ fields: { answers } }, { objective }, { textOf }) => {
     const asked = byReading(objective?.statements.C ?? []).map((one) => one.id);

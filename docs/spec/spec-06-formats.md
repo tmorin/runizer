@@ -223,7 +223,7 @@ Runizer: 20261222-export-csv-91bd-r02 run
 
 **The commands.** By MCP, the text of the command line, never JSON (CG-94). **[later]** With `--json`, one object on the standard output, and nothing else there. `start --json` gives one object per line: the lines of the journal as they come, then this object.
 
-The cause of a question says what an answer may do: `undo` is that of an action (RN-45), `protection` that of a protection. Only an option that authorises the action or loosens the protection must be typed (CG-67): "yes" before the code and "again" after an execution do; "done", which says what the human did or saw, authorises nothing, and an assistant may pass it on. `waits` and `goes_on_meanwhile` with 0.7.
+The cause of a question says what an answer may do: `undo` is that of an action (RN-45), `protection` that of a protection. Only an option that authorises the action or loosens the protection must be typed (CG-67): "yes", at the roadmap or before the code, and "again" after an execution do; "done", which says what the human did or saw, authorises nothing, and an assistant may pass it on. `waits` and `goes_on_meanwhile` with 0.7.
 
 ```json
 {
@@ -320,7 +320,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `FR`, `NFR` | — |
 | `K` | `see` |
 | `T` | `files`, `check`: the names of `K`, or a `see`; `after`, `work` (`mechanical`, `hard`, `sensitive`, `other`), `items`, `skills` |
-| `I` | `command`, `target`, `in` (absent, the top of the project), `other_way`: why none can be undone; its `from` names the checks that only it makes true (RN-46). `text`, `command`, `target` and `in` are each one line, without any hidden character: what the human reads is what is run (CG-65) |
+| `I` | `command`, `target`, `in` (absent, the top of the project), `other_way`: why none can be undone; its `from` names the checks that only it makes true (RN-46); at the roadmap, the run that ends with it, alone (WV-44). `text`, `command`, `target` and `in` are each one line, without any hidden character: what the human reads is what is run (CG-65) |
 | `F` | `criterion`, `place`, `severity` (`serious`, `noted`), `status` (`open`, `closed`); `on`: the statement concerned; for a serious finding of `review-analysis` it is compulsory, and may be the step where something is missing: the script finds there what to do again |
 
 **`see`,** the way to observe a criterion or a check, is one object, of one of these three forms. `repository` is added if it is not that of the run, and `lasts: true` if it is too long to be tried now (RN-12):

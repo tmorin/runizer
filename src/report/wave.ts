@@ -7,6 +7,8 @@ import {
   filedOfRun,
   filedOfWave,
   isOver,
+  isRefused,
+  isSame,
   type Line,
   lastSeen,
   leftRed,
@@ -14,16 +16,19 @@ import {
   missing,
   type Named,
   NO_RUN,
+  notRun,
   passOf,
   type Results,
   type Run,
   reached,
   STEPS,
   type Statement,
+  type Statements,
   serving,
   shortly,
   stateOfCriterion,
   type Wave,
+  WHY_REFUSED,
   whyNotAdded,
   workOf,
 } from "../domain/index.ts";
@@ -131,7 +136,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
           `- ${one.id}, ${one.id === solution?.fields.chosen ? "**chosen**" : "set aside"}. ${told(one.text)}`,
       ),
     ),
-    ...section("The runs, in order", runs(roadmap?.statements.r ?? [], wave, made)),
+    ...section("The runs, in order", runs(roadmap?.statements, wave, made)),
     ...section("Changes of the plan", planChanged(wave, all)),
     ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
     ...section("Where it did not pass, and the direction taken", directionsOf(wave)),
@@ -292,6 +297,7 @@ export function commitsOf({ runs, created, state, closing_commit }: Wave): strin
 }
 
 function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): string {
+  if (isRefused(wave, asked.id)) return `Given up before it began: ${WHY_REFUSED}.`;
   const lost = isOver(wave) ? missing(wave, asked) : [];
   if (!run?.within) return lost.length > 0 ? `Not started: it needs ${lost.join(", ")}.` : "Not started.";
   const how = `${stateOf(run)} ${told(shortly(run.reason ?? ""))}`.trim();
@@ -299,14 +305,28 @@ function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): stri
   return `${how}${/[.!?…]$/.test(how) ? "" : "."} See ${toRun(run.within.run)}.${kept}`;
 }
 
-function runs(all: readonly Statement<"r">[], wave: Wave, made: Made): string[] {
+/** What it ends with, and what the human said of it before the first run (WV-44); then, its own page says it. */
+const actionOf = (one: Statement<"I">, { answers }: Wave, run: Run | undefined): string => {
+  const asked = answers.find(
+    ({ opened }) => one.from.includes(opened.run ?? "") && opened.action && isSame(opened.action, one),
+  );
+  const said = asked
+    ? `${asked.closed?.option === "yes" ? "allowed once" : "refused"} by the human (${asked.opened.question}${asked.closed?.words ? `: “${told(asked.closed.words)}”` : ""})`
+    : "not asked";
+  const idle = run && notRun(run).find(({ deed }) => isSame(deed.action, one));
+  const then = idle ? `, and not run: ${idle.why}` : "";
+  return `\n  - ends with what cannot be undone, **${said}${then}**: ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}. No other way: ${told(one.other_way)}`;
+};
+
+function runs({ r: all = [], I = [] }: Partial<Statements> = {}, wave: Wave, made: Made): string[] {
   const each = all.map((run) => {
     const after = run.after.map((one) => `\n  - after ${told(one.run)}: ${told(one.why)}`);
-    const why = run.not_light ? `: ${told(run.not_light)}` : "";
     const [begun, its] = made.find(([one]) => nameOfRun(one) === run.id) ?? [];
+    const acts = I.filter((one) => one.from.includes(run.id)).map((one) => actionOf(one, wave, begun));
+    const why = run.not_light ? `: ${told(run.not_light)}` : "";
     const subject = begun?.committed && its ? workOf(its)?.fields.subject : null;
     const commit = subject ? `\n  - its commit: ${told(subject)}` : "";
-    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, begun)}${commit}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${begun?.full ? "full" : run.run_form}${why}${after.join("")}`;
+    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, begun)}${commit}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${begun?.full ? "full" : run.run_form}${why}${after.join("")}${acts.join("")}`;
   });
   if (each.length === 0) return [];
   return [

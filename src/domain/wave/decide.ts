@@ -6,7 +6,7 @@ import { closes, DROPPED, dropped } from "../learn.ts";
 import { type LineContent, type Place, STEPS } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, stopped, write } from "../loop.ts";
 import { atLimit, chosen, paysTwo } from "../question.ts";
-import { type Action, decide as decideRun } from "../run/decide.ts";
+import { type Action, decide as decideRun, mayItBe } from "../run/decide.ts";
 import {
   askedBy,
   type Direction,
@@ -17,13 +17,25 @@ import {
   upTo,
   type WhereStuck,
 } from "../run/direction.ts";
-import { leavesFiles, type Run } from "../run/state.ts";
+import { isSame, leavesFiles, type Run } from "../run/state.ts";
 import { testsReady } from "../search.ts";
 import { lookUp, seenByTest } from "../tests.ts";
 import { faultsOfWaiting, repairs } from "./added.ts";
 import { close } from "./closing.ts";
+import { goneRuns } from "./criterion.ts";
 import type { Results } from "./judge.ts";
-import { awaited, missing, moves, moving, reviewOf, type State, stepOf, type Wave } from "./state.ts";
+import {
+  awaited,
+  isRefused,
+  missing,
+  moves,
+  moving,
+  reviewOf,
+  type State,
+  stepOf,
+  type Wave,
+  WHY_REFUSED,
+} from "./state.ts";
 
 /** The next action, or nothing: all is over. `resultsOf` gives those accepted so far, by a run or by the wave itself. */
 export function decide(state: State, resultsOf: (one: State) => Results): Action | null {
@@ -83,9 +95,24 @@ function goesOn(wave: Wave, results: Results): Action | null {
     refused(wave, results) ??
     tried(wave, results) ??
     (wave.step === STEPS.length
-      ? write(moves(wave, { to: "supervising", why: "result-accepted" }))
+      ? (toAllow(wave, results) ?? write(moves(wave, { to: "supervising", why: "result-accepted" })))
       : write(moves(wave, { to: "analysing", step: wave.step + 1, why: "result-accepted" })))
   );
+}
+
+/** What cannot be undone is asked run after run, but for those that a no has given up, with what needs them (WV-44). */
+function toAllow(wave: Wave, results: Results): LoopAction | null {
+  const { r = [], I = [] } = results.roadmap?.statements ?? {};
+  const gone = goneRuns(wave, results);
+  for (const { id: run } of r.filter((one) => !gone.has(one.id))) {
+    const asked = wave.answers.filter((one) => one.opened.run === run);
+    const one = I.filter(({ from }) => from.includes(run)).find(
+      (action) => !asked.some(({ opened }) => opened.action && isSame(opened.action, action)),
+    );
+    const next = "if its plan gives this same command, folder and target; otherwise you are asked again";
+    if (one) return mayItBe(wave, one, { run, phase: "roadmap", next });
+  }
+  return null;
 }
 
 /**
@@ -116,11 +143,15 @@ function supervise(wave: Wave, results: Results): Action {
     if (left.includes(added)) return { do: "begin", run: added.id };
     return { do: "take-again" };
   }
-  const next = left.find((one) => missing(wave, one).length === 0);
+  const next = left.find((one) => !isRefused(wave, one.id) && missing(wave, one).length === 0);
   if (next) return { do: "begin", run: next.id };
   const lost = [
     ...wave.runs.filter((one) => one.state !== "done").map(givenUp),
-    ...left.map((one) => `${one.id} was not started: it needs ${missing(wave, one).join(", ")}`),
+    ...left.map((one) =>
+      isRefused(wave, one.id)
+        ? `${one.id} was given up: ${WHY_REFUSED}`
+        : `${one.id} was not started: it needs ${missing(wave, one).join(", ")}`,
+    ),
   ];
   return write(stopped(wave, "runs-over", lost.join("; ").slice(0, 1000)));
 }

@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 25;
+export const JOURNAL_FORM = 26;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;

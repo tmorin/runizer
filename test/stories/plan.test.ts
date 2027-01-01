@@ -12,6 +12,7 @@ import { page } from "../tools/ends.ts";
 import { client } from "../tools/mcp.ts";
 import { PROGRAM, Project } from "../tools/project.ts";
 import { FILES, I1, K3, PLAN_OF_RUN, planned, planWithAction, task, verdict } from "../tools/results.ts";
+import { END, endsWith, roadmapWith, run } from "../tools/wave.ts";
 
 const all = Object.values(PLAN_OF_RUN).map((result) => ({ result }));
 const [asked, design, , pass] = all;
@@ -256,6 +257,31 @@ test("RN-35 RN-45 CG-67 FM-09 EN-39 only a typed yes lets the script do what can
   assert.match(page(project, "plan"), /^- \*\*I1[\s\S]*`echo x >> \.git\/gone;/m);
 });
 
+test("SC-04 WV-44 CG-67 in a wave, a typed yes before the first run serves its run alone; a no, passed on, gives up its own and the others read why", (t) => {
+  const project = new Project(t);
+  const command = "echo x >> .git/gone";
+  project.agentsAnswer(
+    ...roadmapWith(["r01", { command }], ["r02", { command: "echo x >> .git/never" }]),
+    ...endsWith("one", "C4", { command }, ".git/gone"),
+    ...[...run("three"), ...END],
+  );
+  assert.match(project.wave().stdout, /I1 of the roadmap, which ends r01/);
+  assert.match(project.answer("yes").stdout, /Refused \(CG-67\)/);
+  assert.match(project.typed("answer", "q-1", "yes"), /I2 of the roadmap, which ends r02/);
+  const before = project.launches().length;
+  const end = project.answer("give-up", "the store stays").stdout;
+  assert.match(end, /r02 was given up: the human said no/);
+  assert.equal(project.read(".git/gone"), "x\n");
+  assert.ok(!existsSync(join(project.top, ".git/never")));
+  const [needs, design, planning] = project.launches().slice(before);
+  for (const one of [needs, design, planning]) {
+    assert.match(one?.brief ?? "", /the human has allowed these very lines[\s\S]*echo x >> \.git\/gone/);
+    assert.match(one?.brief ?? "", /the store stays/);
+    // A bare yes directs nobody.
+    assert.doesNotMatch(one?.brief ?? "", /human:q-1/);
+  }
+});
+
 /** The same, allowed, and stopped at this moment: `kill.ts`. */
 function stoppedAt(t: TestContext, moment: string, command: string) {
   const made = withAction(t, command);
@@ -297,9 +323,15 @@ test("CG-65 CG-93 EN-36 killed while it does what cannot be undone, Runizer name
   assert.equal(times(), 0);
   project.write(".git/go", "");
   assert.match(
-    project.runizer("start").stdout,
+    project.typed("start"),
     /Is it to be done again\?[\s\S]*The last lines that it printed:\n {2}half of it/,
   );
+  // It may hold a secret: whoever asks for an assistant is given its place only.
+  const mcp = await client(project);
+  for (const told of [project.runizer("status").stdout, await mcp.call("status"), await mcp.call("follow")]) {
+    assert.match(told, /raw\/action-\d+\/output\.txt[\s\S]*the human alone reads it/);
+    assert.doesNotMatch(told, /last lines that it printed/);
+  }
   assert.match(project.answer("again").stdout, /Refused \(CG-67\)/);
   assert.match(project.answer("done").stdout, /K3: yes[\s\S]*Done\.\nOne commit/);
   assert.equal(times(), 1);

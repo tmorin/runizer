@@ -2,7 +2,8 @@
 import { actionUnder, type Line, moving, type Problem, type State } from "../domain/index.ts";
 import { readEnd } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
-import { awaited, ending, paused, refused, saidAgain, stopped } from "../report/index.ts";
+import { isTyped } from "../process/index.ts";
+import { awaited, ending, type Printed, paused, refused, saidAgain, stopped } from "../report/index.ts";
 
 /** How a `start` ends (CG-B1). */
 export type Outcome =
@@ -36,13 +37,13 @@ export type Outcome =
       readonly left?: readonly string[];
     };
 
-/** What the action printed that the question is about, its end: `null`, not on this machine; nothing if it is about none. */
-type Printed = string | null | undefined;
 const PRINTED_MOST = 1000;
 export function printedBy(journal: Journal, state: State | null): Printed {
   const now = state && moving(state);
   const about = now?.what === "run" ? actionUnder(now) : null;
-  return about ? (readEnd(journal.outputOf(about.n), PRINTED_MOST) ?? null) : undefined;
+  if (!about) return undefined;
+  const end = readEnd(journal.outputOf(about.n), PRINTED_MOST) ?? null;
+  return end === null || isTyped() ? end : false;
 }
 
 /** A working process is gone: how it left its work. */

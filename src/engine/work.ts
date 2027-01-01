@@ -54,8 +54,8 @@ import {
   halted,
   isAsking,
   isDelicate,
+  isDirection,
   isInVain,
-  isOfLimit,
   isOver,
   isPaused,
   isReadAlone,
@@ -953,9 +953,9 @@ function turnedBy(
   // Of another run or step. One given up is told with what it left.
   const elsewhere = answers.filter(
     (one) =>
-      // A new total is no direction (CG-75).
-      !isOfLimit(one) &&
-      chosen(one).goes_on_at &&
+      isDirection(one) &&
+      // A no before the first run gave up that run alone, and the others read its words (WV-44).
+      (chosen(one).goes_on_at || one.opened.phase === "roadmap") &&
       !directions.some(({ asked }) => asked?.opened.question === one.opened.question),
   );
   const here = directions

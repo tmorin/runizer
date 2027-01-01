@@ -7,7 +7,7 @@ import { type Check, nameOf } from "../tests.ts";
 import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, type Needs } from "./needs.ts";
-import { lastDeed, type Run } from "./state.ts";
+import { isSame, lastDeed, type Run } from "./state.ts";
 import { serving } from "./within.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
@@ -31,7 +31,7 @@ export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
 /**
  * What the plan holds that cannot be undone, each with what is looked at after it and never before: its checks, and after
  * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless
- * something became of it already: known by what it does, in this plan or in another one.
+ * something became of it already, more than a yes: known by what it does, in this plan or in another one.
  */
 export function actionsOfPlan(
   { checks, before, deeds }: Pick<Run, "checks" | "before" | "deeds">,
@@ -43,8 +43,11 @@ export function actionsOfPlan(
     .map((one) => ({
       ...{ one, mine: K.filter(({ id }) => one.from.includes(id)) },
       deed: lastDeed({ deeds }, one),
+      begun: deeds.some(({ how, action }) => how !== "allowed" && isSame(action, one)),
     }))
-    .filter(({ mine, deed }) => deed || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"));
+    .filter(
+      ({ mine, begun }) => begun || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"),
+    );
   const criteria = (within?.due ?? []).filter(({ id }) =>
     serving(needs, { id, from: [] }).some((check) => asked.some(({ mine }) => mine.includes(check))),
   );

@@ -13,7 +13,16 @@ import {
   type Place,
   type PlanAction,
 } from "../line.ts";
-import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
+import {
+  afterLaunch,
+  CLOSED,
+  type Common,
+  isOver,
+  type LoopAction,
+  launch,
+  lookedAt,
+  write,
+} from "../loop.ts";
 import { isReadAlone } from "../model.ts";
 import { asks, CANNOT_UNDO, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
@@ -242,7 +251,7 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
 
 function toAllow(run: Run, results: Results): Action | null {
   const next = actionsOfPlan(run, results).find((one) => !one.deed);
-  return next ? mayItBe(run, next, "planning") : null;
+  return next ? allowed(run, next, "planning") : null;
 }
 
 /** The commands that waited for the reader, on today's project; one that cannot run goes back to its author (RN-11). */
@@ -490,7 +499,7 @@ function itsActions(run: Run, results: Results): Action | null {
   ]);
   for (const one of actionsOfPlan(run, results)) {
     const { deed, command, in: folder, target } = one;
-    if (!deed) return mayItBe(run, one, "verification");
+    if (!deed) return allowed(run, one, "verification");
     if (deed.how === "allowed") return { do: "plan-action", action: { command, in: folder, target } };
     if (deed.how !== "done" || deed.files !== (run.changed?.after ?? null)) return onceMore(run, one, deed);
     const no = one.after.find((look) => run.checks[look.id] === "no");
@@ -503,32 +512,39 @@ function itsActions(run: Run, results: Results): Action | null {
 
 type OfPlan = ReturnType<typeof actionsOfPlan>[number];
 const ofAction = (
-  { within }: Run,
-  { command, in: folder, target }: OfPlan,
+  run: string | undefined,
+  { command, in: folder, target }: PlanAction,
   phase: Place = "verification",
 ) => ({
-  ...(within ? { run: within.run } : {}),
+  ...(run ? { run } : {}),
   ...{ phase, cause: CANNOT_UNDO, action: { command, in: folder, target } },
 });
 const looksAt = ({ after }: OfPlan): string =>
   `the script looks at ${after.map((look) => `${look.id} (${look.command})`).join(", ")}`;
 
-/** As soon as the plan is accepted, before any code: nothing goes on without the answer (RN-35). */
-function mayItBe(run: Run, one: OfPlan, phase: Place): Action {
-  return asks(run, {
+/** As soon as the roadmap is accepted, for a run of the wave, or the plan, before any code (WV-44, RN-35). */
+export function mayItBe(
+  state: Common,
+  one: Statement<"I">,
+  { run, phase, next }: { readonly run: string | undefined; readonly phase: Place; readonly next: string },
+): LoopAction {
+  return asks(state, {
     ...ofAction(run, one, phase),
-    why: `${one.id} of the plan: ${one.text}. No other way: ${one.other_way}`,
+    why: `${one.id} of the ${phase === "roadmap" ? `roadmap, which ends ${run}` : "plan"}: ${one.text}. No other way: ${one.other_way}`,
     asks: "This cannot be undone. May the script run it?",
     options: [
       {
         ...{ id: "yes", option: "yes, once", goes_on_at: phase },
-        follows: `the script runs it once, when all the rest of this run is verified; then ${looksAt(one)}`,
+        follows: `the script runs it once, when all the rest of ${run ?? "this run"} is verified; ${next}`,
       },
     ],
     advice:
       "read the command, and what it will touch: you alone say yes, in a terminal. If it runs a file that this run writes, a reader judges that file before it is run",
   });
 }
+
+const allowed = (run: Run, one: OfPlan, phase: Place): Action =>
+  mayItBe(run, one, { run: run.within?.run, phase, next: `then ${looksAt(one)}` });
 
 const folderOf = ({ within, created }: Run): string => `${LOCAL}/waves/${within?.wave ?? created.id}/raw`;
 
@@ -543,7 +559,7 @@ function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed): Action {
         ? `${id} was run, and ${exit === null ? "could not start, or was killed" : `ended with ${exit}`}: a part of it may be done${printed}`
         : `${id} was begun, and nothing says how it ended: it may be done${printed}`;
   return asks(run, {
-    ...ofAction(run, one),
+    ...ofAction(run.within?.run, one),
     why: `${why}. What it does: ${text}`,
     asks: "This cannot be undone. Is it to be done again?",
     options: [
@@ -567,7 +583,7 @@ function toPutRight(run: Run, one: OfPlan, no: Command): Action {
   // A criterion of the wave is corrected by no run.
   const mine = one.from.includes(no.id);
   return asks(run, {
-    ...ofAction(run, one),
+    ...ofAction(run.within?.run, one),
     why: `${no.id} is not true though ${id} is done: this command does not give what was announced: ${no.command}. What it said is in ${folderOf(run)}/P${run.passes}. What was to be had: ${text}`,
     asks: `${id} cannot be undone, and nothing tries it again. See what there is on its target, and put it right by hand`,
     options: [

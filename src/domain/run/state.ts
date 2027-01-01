@@ -11,8 +11,9 @@ import {
   newly,
 } from "../loop.ts";
 import { evolveQuestion, isAsking, isSettled, type Question } from "../question.ts";
+import type { Result } from "../result.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
-import type { Statement } from "../statements.ts";
+import { type Statement, statementsOf } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, PASS_BEFORE, type Tested, testedBefore } from "../tests.ts";
 import {
   COMMIT_REFUSED,
@@ -64,6 +65,8 @@ export interface Run extends Common, Tested {
   readonly learnt: LineOf<"knowledge-changed"> | null;
   /** What became of what cannot be undone: another plan does not undo it. The last one of an action says where it is. */
   readonly deeds: readonly Deed[];
+  /** Each yes that an accepted plan did not hold: it allows nothing any more, and the human is told (RN-35, RN-70). */
+  readonly left_out: readonly Deed[];
   /** Why it was given up, in one word. */
   readonly why: string | null;
   /** What it left is put back: the project is as its last commit again. */
@@ -103,10 +106,34 @@ export interface Deed {
   /** The state of those of the work then: another one, and the human is asked again. */
   readonly files: string | null;
 }
+/** One letter changed, it is another one (CG-65). */
+export const isSame = (one: PlanAction, other: PlanAction): boolean =>
+  (["command", "in", "target"] as const).every((key) => one[key] === other[key]);
 export const lastDeed = ({ deeds }: Pick<Run, "deeds">, action: PlanAction): Deed | undefined =>
-  deeds.findLast((one) =>
-    (["command", "in", "target"] as const).every((key) => one.action[key] === action[key]),
-  );
+  deeds.findLast((one) => isSame(one.action, action));
+/** What the human says of it, by this answer: it may be run once, or it is done. */
+export const deedSaidBy = (asked: Question, action: PlanAction, files: string | null): Deed => ({
+  ...{ action, how: asked.closed?.option === "done" ? "done" : "allowed", asked, files },
+  ...{ started: null, exit: null },
+});
+/** Of a run that is over, what the human allowed and nobody ever did, with why (RN-70). */
+export function notRun(run: Run): { readonly deed: Deed; readonly why: string }[] {
+  if (!isOver(run)) return [];
+  const { deeds, left_out, state } = run;
+  const because = (why: string) => (deed: Deed) => ({ deed, why });
+  const never = ({ action }: Deed) =>
+    deeds.every((one) => one.how === "allowed" || !isSame(one.action, action));
+  return [
+    ...left_out
+      .filter(({ action }) => !lastDeed(run, action))
+      .map(because("the plan of its run does not hold it")),
+    ...deeds
+      .filter(never)
+      .map(
+        because(state === "done" ? "what it was to give was there already" : "its run was given up before"),
+      ),
+  ];
+}
 
 /** The execution that the open question is about. */
 export const actionUnder = (run: Run): (Line & LineOf<"action-started">) | null => {
@@ -138,7 +165,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
-  ...{ looked: false, learnt: null, deeds: [] },
+  ...{ looked: false, learnt: null, deeds: [], left_out: [] },
 });
 
 /** The files are others: nothing that was seen of them holds. */
@@ -210,9 +237,8 @@ export function evolve(run: Run, line: Line): Run {
 function answeredOn(now: Run, { question, deeds, changed }: Run, line: Line): Run {
   const asked = question && line.kind === "question-closed" && { ...question, closed: line };
   if (!asked || !isSettled(asked) || !asked.opened.action) return now;
-  const how = asked.closed.option === "done" ? "done" : "allowed";
-  const said = { action: asked.opened.action, how, asked, started: null, exit: null } as const;
-  return { ...withoutNo(now), deeds: [...deeds, { ...said, files: changed?.after ?? null }] };
+  const deed = deedSaidBy(asked, asked.opened.action, changed?.after ?? null);
+  return { ...withoutNo(now), deeds: [...deeds, deed] };
 }
 const withoutNo = (run: Run): Run => ({
   ...run,
@@ -234,10 +260,19 @@ function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">)
   return { ...run, deeds: [...deeds, { ...now, files: changed?.after ?? null }] };
 }
 
+/** A yes that this plan, now accepted, does not hold serves no other one (RN-35). */
+function heldBy({ deeds, left_out, accepted: { planning } }: Run): Pick<Run, "deeds" | "left_out"> {
+  const planned = planning ? statementsOf(planning.result as unknown as Result, ["I"]).I : [];
+  const held = ({ how, action }: Deed) => how !== "allowed" || planned.some((one) => isSame(one, action));
+  return { deeds: deeds.filter(held), left_out: [...left_out, ...deeds.filter((one) => !held(one))] };
+}
+
 /** What a launch says of the files, beyond what it does in a wave too. */
 function withFiles(before: Run, run: Run, line: Line): Run {
   if (line.kind === "launch-started")
     return mayChange(line.activity) && !run.began ? { ...run, began: line } : run;
+  if (line.kind === "accepted" && line.activity === "review-plan" && line.result["outcome"] === "pass")
+    return { ...run, ...heldBy(run) };
   const code = before.launch !== null && mayChange(before.launch.started.activity);
   // Whatever comes of this launch, the human must know the files that it leaves.
   // What one that was stopped wrote is not there, if it was put back: its branch may have kept it from being (CG-16).

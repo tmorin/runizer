@@ -18,7 +18,17 @@ import { everyPage } from "../../src/engine/end.ts";
 import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { afterHook, lineAt, PUT_BACK, play as playIn, type World } from "../tools/player.ts";
-import { NOWHERE, needs, PLAN_OF_RUN, planWithAction, READ, task, verdict, work } from "../tools/results.ts";
+import {
+  I1,
+  NOWHERE,
+  needs,
+  PLAN_OF_RUN,
+  planWithAction,
+  READ,
+  task,
+  verdict,
+  work,
+} from "../tools/results.ts";
 import { objective, PASS, ROADMAP, roadmap, run as runOf } from "../tools/wave.ts";
 
 /** The same series of numbers for the same seed: a game that fails can be played again. */
@@ -159,7 +169,16 @@ interface Game {
   >;
 }
 
-const ACTS: { readonly [A in Activity]?: object } = planWithAction();
+const ACTS: { readonly [A in Activity]?: object } = {
+  ...planWithAction(),
+  roadmap: {
+    ...roadmap,
+    statements: [
+      ...roadmap.statements.map((one) => ({ ...one, run_form: "full", not_light: "it ends so" })),
+      ...["r01", "r02"].map((run, at) => ({ ...I1, id: `I${at + 1}`, from: [run] })),
+    ],
+  },
+};
 type Accepted = LineOf<"accepted">["result"];
 
 /** What the engine and the agents would write for this action. */
@@ -316,11 +335,13 @@ test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same 
 });
 
 test("CG-65 DR-12 whatever fails, and whatever stops, no action is run more often than the human said yes", () => {
-  let [most, cuts] = [0, 0];
+  let [most, cuts, waves] = [0, 0, 0];
   for (let seed = 1; seed <= 150; seed += 1) {
+    // One in four is a wave, two runs of which end with the same action.
+    const what = seed % 4 === 0 ? "wave" : "run";
     const chance = chances(seed);
     const world = worldOf({ full: true, acts: true, wrong: { ...NEVER, check: 0.15, hook: 0.3 } }, chance);
-    const lines: Line[] = [lineAt(1, exampleOf("created"))];
+    const lines: Line[] = [lineAt(1, { ...exampleOf("created"), what })];
     // Cut after any line of any action, but for a question: it waits.
     const stops: World = (action, now, all) => {
       const whole = world(action, now, all);
@@ -332,15 +353,23 @@ test("CG-65 DR-12 whatever fails, and whatever stops, no action is run more ofte
       return [...kept, exampleOf("resumed")];
     };
     assert.ok(isOver(playIn(lines, stops, 200)), `seed ${seed}`);
-    let [allowed, run] = [0, 0];
+    // A yes said for a run is for it alone.
+    const left = new Map<string, number>();
+    let [mine, of, times] = ["", "", 0];
     for (const one of lines) {
-      if (one.kind === "question-closed" && ["yes", "again"].includes(one.option)) allowed += 1;
-      if (one.kind === "action-started") run += 1;
-      assert.ok(run <= allowed, `seed ${seed}: ${run} executions, allowed ${allowed} times`);
+      if (one.kind === "state" && one.run) mine = one.run;
+      if (one.kind === "question-opened") of = one.run ?? "";
+      if (one.kind === "question-closed" && ["yes", "again"].includes(one.option))
+        left.set(of, (left.get(of) ?? 0) + 1);
+      if (one.kind !== "action-started") continue;
+      times += 1;
+      left.set(mine, (left.get(mine) ?? 0) - 1);
+      assert.ok((left.get(mine) ?? 0) >= 0, `seed ${seed}: run once too often for ${mine || "the run"}`);
     }
-    most = Math.max(most, run);
+    most = Math.max(most, times);
+    if (what === "wave") waves += times;
   }
-  assert.ok(most > 1 && cuts > 5, `${most} executions, ${cuts} cuts`);
+  assert.ok(most > 1 && cuts > 5 && waves > 2, `${most} executions, ${cuts} cuts, ${waves} in waves`);
 });
 
 const HOW_OFTEN = [0, 0, 0.1, 0.4, 1];

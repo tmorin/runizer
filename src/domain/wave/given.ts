@@ -34,7 +34,10 @@ export function givenTo(
   };
   const held = Object.values(given).flatMap((all) => all.map(({ id }) => id));
   return {
-    ...{ line, given, due, put_aside: used.filter((id) => !held.includes(id)) },
+    ...{ line, given, due },
+    actions: (roadmap?.statements.I ?? []).filter((one) => one.from.includes(run)),
+    // The plan of a run names its own actions.
+    put_aside: used.filter((id) => !held.includes(id) && !id.startsWith("I")),
     promised: C.filter(({ id }) => line.from.includes(id)),
     later: line.from.filter((id) => later.includes(id)),
     ...(added.includes(run)

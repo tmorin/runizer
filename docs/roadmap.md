@@ -51,7 +51,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | A silent agent (CG-16) | 0.5 | the human stops it by hand: `pause`, then `start` |
 | What goes on beside a question | 0.7 | a question stops the work, and its files stay in the folder: every roadmap seen so far is a chain (S-185) |
 | A message to the human | 0.5 | `start` ends and says it: whoever closed the conversation is not told |
-| What cannot be undone: asked as soon as the roadmap is accepted; allowed or forbidden in advance | 0.6 | each run asks for its own, as soon as its plan is accepted, and all waits for the typed yes; `actions` is refused in the settings |
+| What cannot be undone: allowed or forbidden in advance | 0.6 | each is asked, and all waits for the typed yes; `actions` is refused in the settings |
 | Waves without commits | 1.1 | `commit: never` is refused |
 | The advice of a run for the next ones | 0.6 | it goes to nobody, and is shown on its page |
 | A limit of cost | 0.5 | refused in the settings |
@@ -91,7 +91,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-29 | **The plan changes** (in part, S-207: the rest is parked; its changes are made and its trial is good: finished, `../spikes/trials/stuck/README.md`, step 4) | a commit that a hook of the project refuses goes to the diagnosis; the first line of its message can be corrected | the story of `spec-03`, section 12, where the hook refuses the commit; a real agent repairs what a hook refuses (`dev/version-0.6.md`, section 8.5) |
 | WP-19 | **To measure before choosing** (in part, S-208: the rest is parked; its change is made; its trial is played and does not answer, `../spikes/trials/measure.md`) | who chooses measures, in its folder for tries, and gives the command and the figures | a real design that must measure does it well alone (`dev/version-0.6.md`, section 9.5) |
 | WP-16 | **Only the tests that serve** (S-210, `dev/version-0.6.md`, section 10; its five changes are made, SC-08 is played whole by the false harness; its trial is good (`../spikes/trials/stuck/README.md`, step 5), and the two defects that it found are fixed: finished) | durations, partial or complete, clock, debt, which run broke a test, a run added to repair a finished one, one copy to look at tests, with `prepare` | SC-08, whole |
-| WP-07 | **What cannot be undone** (S-211, `dev/version-0.6.md`, section 11; changes 1 and 2 of 4 are made: the action is named, the human types yes, and the script does it once, at the end of its run; its trials are not authorised yet) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 but for its step 3 |
+| WP-07 | **What cannot be undone** (S-211, `dev/version-0.6.md`, section 11; changes 1 to 3 of 4 are made: the action is named, the human types yes, before the first run of a wave, and the script does it once, at the end of its run; its trials are not authorised yet) | the question, the yes typed, as every answer that must be, the action done once, what is allowed or forbidden in advance | SC-04 but for its step 3 |
 | | **0.7 Several at once** | | |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins; what goes on beside a question, and how its answer reaches a work that moves (S-12) | SC-09 |

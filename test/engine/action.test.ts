@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { actionsText } from "../../src/agents/index.ts";
-import { actionsOfPlan } from "../../src/domain/index.ts";
+import { actionsOfPlan, answersIn, isDirection, type Run } from "../../src/domain/index.ts";
 import { statusOf } from "../../src/report/index.ts";
+import { stateOf } from "../../src/report/page.ts";
 import { type Played, played, type Told } from "../tools/player.ts";
 import {
   askAt,
@@ -18,7 +19,7 @@ import {
   task,
   verdict,
 } from "../tools/results.ts";
-import { inFull, PASS, steps } from "../tools/wave.ts";
+import { END, endsWith, inFull, PASS, roadmapWith, run, STOP, steps } from "../tools/wave.ts";
 
 const PLAN = planWithAction();
 const plan = (action: object = I1): Told[] =>
@@ -105,6 +106,22 @@ test("CG-B3 FM-09 status says that the action moves, and under its question what
   const asks = { ...seen, lines: upTo("question-opened"), works: false };
   assert.match(statusOf({ ...asks, printed: "a\nno right" }), /printed:\n {2}a\n {2}no right\n/);
   assert.match(statusOf({ ...asks, printed: null }), /What it printed is not there/);
+});
+
+test('CG-64 RN-46 a yes without words directs nobody, and "again" is one', () => {
+  const { lines } = played(
+    { takes: ["yes", "again"], exits: [1], gives: ["", "out/gone"] },
+    ...plan(),
+    ...CODE,
+  );
+  const answers = answersIn(lines);
+  assert.deepEqual(
+    answers.map((one) => one.closed?.option),
+    ["yes", "again"],
+  );
+  assert.ok(!answers.some(isDirection));
+  const heard = answers.map((one) => ({ ...one, closed: one.closed && { ...one.closed, words: "slowly" } }));
+  assert.ok(heard.every(isDirection));
 });
 
 test("RN-46 what was done and did not give what was announced is asked: no diagnosis, no repair, no other execution", () => {
@@ -197,24 +214,11 @@ test("RN-45 a run that is only an action has no task; nothing is asked when all 
 
 test("CG-A2 RN-45 a criterion of the wave that only the action makes true waits for it too", () => {
   const see = { command: "cat out/gone", expects: { exit: 0 }, harmless: true };
-  const [needs, design, planning, review, ...code] = inFull("one", []).map(({ result, files }) => ({
-    result: result as { statements: object[]; fields: object },
-    ...(files ? { files } : {}),
-  }));
-  assert.ok(needs && design && planning && review);
-  const K2 = { ...K3, id: "K2", from: ["C4"] };
-  const answers = ["K1", "K2"].map((check) => ({ check, how: "so" }));
   const told: Told[] = [
     ...steps({ C4: see }).map((one, step) =>
       step === 4 ? { result: { ...PASS, fields: { harmless: ["C4"] } } } : one,
     ),
-    { result: { ...needs.result, statements: [...needs.result.statements, K2] } },
-    { result: { ...design.result, fields: { ...design.result.fields, answers } } },
-    {
-      result: { ...planning.result, statements: [...planning.result.statements, { ...I1, from: ["K2"] }] },
-    },
-    { result: { ...review.result, fields: { harmless: ["K2"] } } },
-    ...code,
+    ...endsWith("one", "C4", {}, "out/gone"),
   ];
   const run = played({ what: "wave", need: NEED, takes: ["yes"], gives: ["out/gone"] }, ...told);
   const seen = after(run);
@@ -225,4 +229,128 @@ test("CG-A2 RN-45 a criterion of the wave that only the action makes true waits 
     run.errors.join("\n"),
   );
   assert.ok(!seen.slice(0, asked).includes("C4?"));
+});
+
+const DROP = { command: "./drop b" };
+const inWave = { what: "wave", need: NEED } as const;
+/** The runs that began, what was asked and where, and what was done, in order. */
+const course = ({ lines }: Played): string[] =>
+  lines.flatMap((one) => {
+    if (one.kind === "state" && one.why === "its-turn") return [`${one.run}`];
+    if (one.kind === "action-started") return [one.action.command];
+    return one.kind === "question-opened" && one.action
+      ? [`${one.run} ${one.phase}: ${one.action.command}`]
+      : [];
+  });
+
+test("WV-44 the actions of a roadmap are asked one after the other before the first run, and not again by a plan that gives the same", () => {
+  const roadmap = roadmapWith(["r01", {}], ["r02", DROP]);
+  const no = {
+    type: "F",
+    id: "F1",
+    on: "roadmap",
+    text: "It is wrong",
+    severity: "serious",
+    place: "a.js:1",
+  };
+  const read = (outcome: string, status: string) => ({
+    result: { ...PASS, outcome, statements: [{ ...no, status }] },
+  });
+  const wave = played(
+    { ...inWave, takes: ["yes", "yes"], gives: ["out/a", "out/b"] },
+    // Made again, it has used the name `I1`: the plan of a run has its own.
+    ...[...roadmap.slice(0, 6), read("rework", "open"), ...roadmap.slice(5, 6), read("pass", "closed")],
+    ...endsWith("one", "C4", {}, "out/a"),
+    ...endsWith("two", "C1", DROP, "out/b"),
+  );
+  assert.deepEqual(
+    course(wave).slice(0, 6),
+    ["r01 roadmap: ./remove old", "r02 roadmap: ./drop b", "r01", "./remove old", "r02", "./drop b"],
+    wave.errors.join("\n"),
+  );
+  assert.match(wave.said, /Why: I1 of the roadmap, which ends r01: The old column is removed/);
+  assert.match(
+    wave.pages.get("wave.md") ?? "",
+    /- r01\..*(\n {2}- .*)*\n {2}- ends with what cannot be undone, \*\*allowed once by the human \(q-1\)\*\*/,
+  );
+});
+
+test("WV-44 RN-35 a plan that gives another action asks, and has dropped the yes of the roadmap for good", () => {
+  const first = endsWith("one", "C4", DROP, "out/a");
+  const then = endsWith("one", "C4", {}, "out/a");
+  const wave = played(
+    { ...inWave, takes: ["yes", "yes", "yes"], gives: ["out/a"] },
+    ...[...roadmapWith(["r01", {}]), ...first.slice(0, 4), {}, {}, { result: retry("planning") }],
+    ...then.slice(2),
+  );
+  assert.deepEqual(
+    course(wave).slice(0, 5),
+    [
+      ...["r01 roadmap: ./remove old", "r01", "r01 planning: ./drop b", "r01 planning: ./remove old"],
+      "./remove old",
+    ],
+    wave.errors.join("\n"),
+  );
+  assert.match(wave.said, /not run, in r01: the plan of its run does not hold it\. \.\/drop b/);
+  assert.doesNotMatch(wave.said, /not run, in r01.*remove old/);
+});
+
+test("WV-44 RN-70 an action allowed at the roadmap that its run did not do is told on both pages and at the end", () => {
+  for (const [told, why] of [
+    [inFull("one", []), "the plan of its run does not hold it"],
+    [[STOP], "its run was given up before"],
+  ] as const) {
+    const wave = played({ ...inWave, takes: ["yes"] }, ...roadmapWith(["r01", {}]), ...told);
+    assert.equal(executions(wave), 0);
+    const not = `and not run: ${why}`;
+    assert.match(
+      wave.pages.get("runs/r01/result.md") ?? "",
+      new RegExp(`- \\*\\*Allowed by the human, ${not}\\.\\*\\* .*remove old`),
+      wave.errors.join("\n"),
+    );
+    assert.match(
+      wave.pages.get("wave.md") ?? "",
+      new RegExp(`allowed once by the human \\(q-1\\), ${not}\\*\\*`),
+    );
+    assert.match(
+      wave.said,
+      new RegExp(`Allowed by the human, and not run, in r01: ${why}\\. \\./remove old`),
+    );
+  }
+});
+
+test("WV-44 RN-45 a yes of the roadmap runs nothing if what it gives is there before the code", () => {
+  const wave = played(
+    { ...inWave, takes: ["yes"] },
+    ...roadmapWith(["r01", {}]),
+    ...endsWith("one", "C4", {}, "src/total.js"),
+  );
+  assert.deepEqual(course(wave).slice(0, 2), ["r01 roadmap: ./remove old", "r01"]);
+  assert.equal(executions(wave), 0);
+  const page = wave.pages.get("runs/r01/result.md") ?? "";
+  assert.match(
+    page,
+    /^\*\*Done\.\*\*[\s\S]*and not run: what it was to give was there already/m,
+    wave.errors.join("\n"),
+  );
+  // Nor does a yes alone say that something was done.
+  const runs = wave.launches.flatMap(({ now }) => (now.what === "run" ? [now] : []));
+  const { deeds = [] } = runs.find((one) => one.deeds.length > 0) ?? {};
+  assert.equal(deeds.length, 1);
+  assert.match(
+    stateOf({ state: "done", committed: false, deeds } as unknown as Run),
+    /nothing had to change/,
+  );
+});
+
+test("WV-44 WV-61 a no gives up its run and those that need it, whose actions are not asked; the others go on", () => {
+  const wave = played(
+    { ...inWave, takes: ["give-up"] },
+    ...roadmapWith(["r02", DROP], ["r04", {}]),
+    ...[...run("one"), ...run("three"), ...END],
+  );
+  assert.deepEqual(course(wave), ["r02 roadmap: ./drop b", "r01", "r03"], wave.errors.join("\n"));
+  const page = wave.pages.get("wave.md") ?? "";
+  assert.match(page, /- r02\..*\n {2}- Given up before it began: the human said no/);
+  assert.match(page, /r04 was not started: it needs r02/);
 });

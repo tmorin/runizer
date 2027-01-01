@@ -41,7 +41,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 4 | result accepted | the same | the review of the four steps starts |
 | `analysing` 4 | review passes, and the commands that waited give what was announced | `analysing` 5 | CG-1A |
 | `analysing` 4 | review asks for a rework, or a command does not give what was announced (CG-1A) | the earliest step with a serious finding | the steps after it are redone; one count for the four (CG-47) |
-| `analysing` 5 | checks and review pass | `supervising` | WV-44 |
+| `analysing` 5 | checks and review pass, and every action of the roadmap has its answer | `supervising` | WV-44 |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
 | `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
@@ -117,7 +117,7 @@ estimated.
 | WV-41 | S | Among those that can start or resume, takes the first of the roadmap; a run added (WV-66) goes first. With `parallel.runs`, takes with it those of its lane that can also start, up to the number allowed (WV-75) |
 | WV-42 | S | Gives the run its line of the roadmap; the criteria it promises, with all the statements they come from; every choice and every exclusion of the steps of the wave (S-109), and what was found around the change (CG-C9); of the finished runs, what they did, chose and left open, and the tests that prove them, each with its criterion, which nothing may weaken; the advice of the finished runs, and what stopped the others. Computed again when the run resumes, or when its scope changes |
 | WV-43 | S | Reads the state of a run in the journal, never in what an agent says |
-| WV-44 | S | As soon as the roadmap is accepted, asks for each action that cannot be undone, naming run and target, unless the settings allow something on that target (CG-6G): then the exact command is compared at the planning (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. Only the action waits (RN-35), and the runs that depend on that run. A no gives up the run and those that depend on it; if the run is moving, its launches are stopped and undone first |
+| WV-44 | S | As soon as the roadmap is accepted, before the first run, asks for each action that cannot be undone, one after the other, in the order of the runs, naming its run, its exact command, its folder and its target, unless the settings allow it (CG-6G). A yes is for that run alone: the script compares it with the plan of the run (RN-35). An action that `never` forbids is not asked: the roadmap is refused, one round. All waits for the answers until what goes on beside a question is made (0.7, CG-62); then, only the action waits, and the runs that depend on that run. A no gives up the run and those that depend on it, whose actions are not asked; the others go on. If the run is moving (0.7), its launches are stopped and undone first |
 | WV-45 | S | Tells the human at once about a question; insists only when the wave is waiting |
 | WV-46 | S | Shows at any time: the state of each run, the time elapsed, the tokens, the questions open. And the state of each criterion (CG-CA) |
 
