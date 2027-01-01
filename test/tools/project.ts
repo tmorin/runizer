@@ -17,7 +17,8 @@ import { z } from "zod";
 import type { Answer } from "./false-claude.ts";
 import { NEED } from "./results.ts";
 
-export const PROGRAM = resolve("src/cli/main.ts");
+/** Or the one that `npm run test:package` has installed. */
+export const PROGRAM = resolve(process.env["RUNIZER_PROGRAM"] ?? "src/cli/main.ts");
 export const RUN =
   "node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=junit.xml";
 /** Here an agent works for as long as the tests last: by the clock, chance would say which are run. */

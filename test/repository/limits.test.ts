@@ -310,11 +310,15 @@ test("DR-23 PR-18 the checks on GitHub run all, with no secret, no right to writ
   for (const [, used = ""] of flow.matchAll(/uses: (\S+)/g)) assert.match(used, /@[0-9a-f]{40}$/);
   // What `npm run check:all` does, the tests in as many parts as there are machines.
   const tests = `node --test --test-shard=\${{ matrix.part }}/4 "test/**/*.test.ts"`;
-  for (const command of ["npm ci", "npm run types && npm run lint", tests])
+  for (const command of ["npm ci", "npm run types && npm run lint", tests, "npm run test:package"])
     assert.ok(flow.includes(`- run: ${command}\n`));
   assert.match(flow, /^ +part: \[1, 2, 3, 4\]$/m);
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
   assert.equal(scripts["check:all"], "npm run types && npm run lint && timeout 360 npm test");
+  // Another name, and the stories would play the sources, or nothing, and pass.
+  const installed =
+    /bin\/runizer --version && RUNIZER_PROGRAM=\$at\/bin\/runizer node --test --test-name-pattern=@common /;
+  assert.match(scripts["test:package"], installed);
 });
 
 test("DR-18 the tests are not longer than the program", () => {

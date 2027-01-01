@@ -210,7 +210,7 @@ sequenceDiagram
   actor H as Human
   participant A as Assistant
   participant R as Runizer
-  H->>H: npm install -g runizer@VERSION
+  H->>H: npm install -g @tmorin/runizer@VERSION
   H->>A: with runizer, fix the date in the invoice footer
   A->>R: --help
   A->>R: start --run "..." (left in the background)
@@ -227,7 +227,7 @@ sequenceDiagram
 - **Optional:** lines in the instruction file, so that the assistant thinks of Runizer by itself; the MCP server, for an assistant without a shell; the shell command that sends a message (CG-6A); a settings file.
 - **Rights:** agents have those that the harness already has in the folder (S-112, tried). A human who approves each request by hand has recorded none: the first start says which line to record (CG-B9).
 - **To try without touching one's folder:** a worktree (S-97).
-- **To leave:** `npm uninstall -g runizer`. `.runizer/`, `docs/knowledge/` and the branches stay, as plain files.
+- **To leave:** `npm uninstall -g @tmorin/runizer`. `.runizer/`, `docs/knowledge/` and the branches stay, as plain files.
 
 **Not tried:** a real assistant told only "with runizer".
 

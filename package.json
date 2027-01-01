@@ -1,8 +1,12 @@
 {
-  "name": "runizer",
+  "name": "@tmorin/runizer",
   "version": "0.6.0",
-  "description": "Takes a software change from the need to a verified result, on its own, with the harness you already use.",
+  "description": "Takes a software change from the need to a verified result, on its own, by driving Claude Code.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tmorin/runizer.git"
+  },
   "private": true,
   "type": "module",
   "bin": {
@@ -14,6 +18,12 @@
   "engines": {
     "node": ">=24"
   },
+  "os": [
+    "linux"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "guides": "node test/tools/guides.ts",
     "types": "npm run guides && tsc",
@@ -22,6 +32,7 @@
     "test:common": "npm run guides && node --test \"test/!(stories)/*.test.ts\" && node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "check": "npm run types && npm run lint && npm run test:common",
     "check:all": "npm run types && npm run lint && timeout 360 npm test",
+    "test:package": "npm run build && at=$(mktemp -d) && npm pack --pack-destination $at && npm install -g --prefix $at $at/*.tgz && $at/bin/runizer --version && RUNIZER_PROGRAM=$at/bin/runizer node --test --test-name-pattern=@common \"test/stories/*.test.ts\"",
     "coverage": "npm run guides && node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include-all --test-coverage-lines=90 --test-coverage-branches=90 \"test/**/*.test.ts\"",
     "build": "npm run guides && rm -rf dist && tsc -p tsconfig.build.json"
   },

@@ -222,9 +222,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-224 | **The small gaps left after 0.6 are closed, most in the code, two in the text:** CG-C8 is asked of the agents, as a script would take `K1` of the project for a name of ours. WV-25: the script does not write a demand from an answer, as it cannot tell a new intention from a direction; the agent quotes the answer, and its reader is shown one that nothing quotes. `tools` names a server of tools by its name; tried with Claude Code 2.1.358 and a false model: a list of the servers allowed (`--settings`) starts no other one, but those of such a list that the human has already, and a server that the human refuses stays refused, whereas `--mcp-config` starts it all the same. The tool `Skill` is refused too (AG-37 left it to a project): a skill with `context: fork` started an agent |
 | S-225 | **A run too big that is cut, and the technical analysis, are in 0.7, on the operator's word** (WP-31, WP-32), after npm and before several repositories, which may need the split (RN-A6). Neither waits any more for the need that would have brought it back. Still parked: the limits of a run changed, and the range of cost |
 | S-226 | **Opening Runizer to others is the last step, on the operator's word:** 1.0 (WP-24) comes after the pull requests (WP-25), which are now 0.8 and no longer 1.1 |
+| S-227 | **The package is named `@tmorin/runizer`, and the plan of WP-30 is accepted without its sending** (`dev/version-0.7.md`): the operator has no access to npm yet. Made now: the card of the package, and the checks that play the common stories with it installed. `private` stays until the sending, so that nothing leaves by mistake; the README and `publish.yml` are written then, as they can be neither true nor tried before |
 
 **How they replace one another**
 
+- S-227 changes S-222 on the name, which no longer has to be free: it is under the account of the operator.
 - S-226 changes the order of S-196: what the specifications mark [later] comes before 1.0.
 - S-225 changes S-207 (the split, and the wave made of a run alone) and S-208 (the technical analysis and its copy).
 - S-222 changes S-196 (npm leaves WP-24).
