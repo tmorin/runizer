@@ -19,7 +19,7 @@ import {
   task,
   verdict,
 } from "../tools/results.ts";
-import { END, endsWith, inFull, PASS, roadmapWith, run, STOP, steps } from "../tools/wave.ts";
+import { END, endsWith, inFull, PASS, roadmap, roadmapWith, run, STOP, steps } from "../tools/wave.ts";
 
 const PLAN = planWithAction();
 const plan = (action: object = I1): Told[] =>
@@ -62,6 +62,7 @@ test("RN-35 RN-45 RN-46 CG-A3 the yes is asked before any code; the action is do
     run.pages.get("result.md") ?? "",
     /^\*\*Done\.\*\*.*\n\n- \*\*Allowed by the human[\s\S]*- \*\*Run by the script at 2026-12-27 10:00 UTC, and not to be undone: done/m,
   );
+  assert.match(run.said, /If you want a copy of what it touches, make it before you type yes/);
   // Refused: no code is paid for.
   const never = played({ takes: ["give-up"] }, ...plan(), ...CODE);
   assert.ok(!never.launched.some((one) => one.startsWith("task")));
@@ -135,13 +136,17 @@ test("RN-46 what was done and did not give what was announced is asked: no diagn
 });
 
 test("RN-45 what was done is asked about again once files changed after it, and only then", () => {
-  const seen = (run: Played) => after(run).filter((one) => /undo|K3|remove/.test(one));
+  const seen = (run: Played) => after(run).filter((one) => /undo|K3|K4|remove/.test(one));
+  // Another check, that the code alone makes true: seen before the question once files changed, after the action otherwise.
+  const K4 = { ...K3, id: "K4", see: { ...K3.see, command: "cat src/total.js" } };
+  const both = Object.values(planWithAction(K3, I1, K4)).map((result) => ({ result }));
   const given = { gives: ["out/gone"], hooks: ["refuses"] } as const;
   for (const said of ["done", "again"]) {
-    const run = played({ ...given, takes: ["yes", said] }, ...plan(), ...CODE, ...REPAIRED);
+    const run = played({ ...given, takes: ["yes", said] }, ...both, ...CODE, ...REPAIRED);
     assert.match(run.said, /Done\./, run.errors.join("\n"));
-    const last = said === "again" ? ["./remove old", "K3?"] : ["K3?"];
-    assert.deepEqual(seen(run), ["./remove old", "K3?", "undo: verification", ...last]);
+    const done = ["./remove old", "K3?", "K4?"];
+    const last = said === "again" ? done : done.slice(1);
+    assert.deepEqual(seen(run), ["K4?", ...done, "K4?", "undo: verification", ...last]);
     // Who repairs is told that it is done; who wrote the code before was told that it was not.
     const told = run.launches
       .filter(({ activity }) => activity === "task")
@@ -151,9 +156,9 @@ test("RN-45 what was done is asked about again once files changed after it, and 
   }
   // The human put right what refuses: the same files are verified again.
   const back = [{ result: askAt("verification") }, { result: verdict() }];
-  const same = played({ ...given, takes: ["yes", "a"] }, ...plan(), ...CODE, ...back);
+  const same = played({ ...given, takes: ["yes", "a"] }, ...both, ...CODE, ...back);
   assert.match(same.said, /Done\./, same.errors.join("\n"));
-  assert.deepEqual(seen(same), ["./remove old", "K3?", "K3?"]);
+  assert.deepEqual(seen(same), ["K4?", "./remove old", "K3?", "K4?", "K3?", "K4?"]);
 });
 
 test("CG-65 a yes not used yet is for one command, folder and target: in another plan, one letter changed is asked again, other words are not", () => {
@@ -186,23 +191,87 @@ test("RN-46 a check that is wrong is corrected at the needs once the human says 
   );
   assert.match(run.said, /Done\./, run.errors.join("\n"));
   assert.equal(after(run).filter((one) => one.startsWith("undo")).length, 1);
+  // The own check of a task is written by the planning: the needs stay.
+  const planning = (command: string): Told => {
+    const { statements, ...given } = PLAN.planning;
+    const own = { ...K3.see, command };
+    return {
+      result: {
+        ...given,
+        statements: statements.map((one) => ("id" in one && one.id === "T2" ? { ...one, check: own } : one)),
+      },
+    };
+  };
+  const reader = { result: { ...PLAN["review-plan"], fields: { harmless: ["K3", "T2"] } } };
+  const wrong = played(
+    { there: "out/kept", takes: ["yes", "check"], gives: ["out/gone -out/kept"] },
+    ...[...plan().slice(0, 2), planning("cat out/kept"), reader, ...CODE],
+    ...[planning("cat out/gone"), reader, ...CODE],
+  );
+  assert.match(wrong.said, /T2 is not true though I1 is done[\s\S]*Done\./, wrong.errors.join("\n"));
+  const plans = wrong.launched.filter((one) => /^(needs|planning)/.test(one));
+  assert.deepEqual(plans, ["needs 1", "planning 1", "planning 1"]);
+  assert.equal(executions(wrong), 1);
+});
+
+/** The plan of a run that is only an action. */
+const onlyAction = (action: object = I1, ...checks: readonly { id: string }[]): Told[] => {
+  const looks = [K3, ...checks];
+  const K_TRUE = { ...PLAN_OF_RUN.needs.statements[3] };
+  const statements = [...PLAN_OF_RUN.needs.statements.slice(0, 2), K_TRUE, ...looks];
+  const answers = ["K2", ...looks.map((one) => one.id)].map((check) => ({ check, how: "so" }));
+  return [
+    { ...PLAN_OF_RUN.needs, statements },
+    { ...PLAN_OF_RUN.design, statements: [], fields: { ...PLAN_OF_RUN.design.fields, answers } },
+    { ...PLAN.planning, statements: [action] },
+    { ...PLAN["review-plan"], fields: { harmless: looks.map((one) => one.id) } },
+  ].map((result) => ({ result }));
+};
+
+test("RN-46 what was true before the action, and is not any more, is seen: named by it or not, with code or without", () => {
+  const K4 = {
+    ...{ ...K3, id: "K4", text: "Are the others there?" },
+    see: { ...K3.see, command: "cat out/kept" },
+  };
+  const game = { there: "out/kept", gives: ["out/gone -out/kept", "out/kept"], takes: ["yes", "done"] };
+  for (const from of [["K3"], ["K3", "K4"]]) {
+    const run = played(game, ...onlyAction({ ...I1, from }, K4), { result: verdict() });
+    assert.deepEqual(
+      after(run),
+      ["verification", "./remove old", "K3?", "K4?", "undo: verification", "K3?", "K4?", "retrospective"],
+      run.errors.join("\n"),
+    );
+    assert.match(run.said, /K4 is not true though I1 is done[\s\S]*the check is wrong/);
+  }
+  const both = Object.values(planWithAction(K3, I1, K4)).map((result) => ({ result }));
+  const run = played(game, ...both, ...CODE);
+  assert.deepEqual(
+    after(run).slice(-9),
+    [
+      "K4?",
+      "verification",
+      "./remove old",
+      "K3?",
+      "K4?",
+      "undo: verification",
+      "K3?",
+      "K4?",
+      "retrospective",
+    ],
+    run.errors.join("\n"),
+  );
+  assert.ok(!run.launched.some((one) => one.startsWith("diagnosis")));
 });
 
 test("RN-45 a run that is only an action has no task; nothing is asked when all was already true", () => {
-  const K_TRUE = { ...PLAN_OF_RUN.needs.statements[3] };
-  const only = [PLAN.needs, PLAN.design, { ...PLAN.planning, statements: [I1] }, PLAN["review-plan"]].map(
-    (result) => ({ result }),
-  );
-  const needs = {
-    result: { ...PLAN_OF_RUN.needs, statements: [...PLAN_OF_RUN.needs.statements.slice(0, 2), K_TRUE, K3] },
-  };
-  const answers = ["K2", "K3"].map((check) => ({ check, how: "so" }));
-  const design = {
-    result: { ...PLAN_OF_RUN.design, statements: [], fields: { ...PLAN_OF_RUN.design.fields, answers } },
-  };
-  const told = [needs, design, ...only.slice(2)];
+  const told = onlyAction();
+  const [needs] = told as [{ result: typeof PLAN.needs }];
   const run = played({ takes: ["yes"], gives: ["out/gone"] }, ...told, { result: verdict() });
   assert.deepEqual(after(run), ["verification", "./remove old", "K3?", "retrospective"]);
+  // A pass left by another work, even on these files, is not one of this work (CG-A3).
+  const game = { takes: ["yes"], gives: ["out/gone"], remembers: "same" } as const;
+  const left = played(game, ...told, { result: verdict() });
+  assert.deepEqual(after(left), ["complete", "verification", "./remove old", "K3?", "retrospective"]);
   assert.match(run.pages.get("result.md") ?? "", /^\*\*Done\.\*\*/m);
   const there = { ...K3, see: { ...K3.see, command: "cat src/total.js" } };
   const already = {
@@ -214,20 +283,26 @@ test("RN-45 a run that is only an action has no task; nothing is asked when all 
 
 test("CG-A2 RN-45 a criterion of the wave that only the action makes true waits for it too", () => {
   const see = { command: "cat out/gone", expects: { exit: 0 }, harmless: true };
+  // True before the action, which makes it false: looked at again, and corrected by no run (RN-46).
+  const C1 = { ...see, command: "cat out/kept" };
+  const [r01, r02, r03] = roadmap.statements;
+  const both = { ...roadmap, statements: [{ ...r01, from: ["C1", "C4"] }, { ...r02, from: [] }, r03] };
   const told: Told[] = [
-    ...steps({ C4: see }).map((one, step) =>
-      step === 4 ? { result: { ...PASS, fields: { harmless: ["C4"] } } } : one,
+    ...steps({ C4: see, C1 }, both).map((one, step) =>
+      step === 4 ? { result: { ...PASS, fields: { harmless: ["C1", "C4"] } } } : one,
     ),
     ...endsWith("one", "C4", {}, "out/gone"),
   ];
-  const run = played({ what: "wave", need: NEED, takes: ["yes"], gives: ["out/gone"] }, ...told);
+  const game = { what: "wave", need: NEED, there: "out/kept", gives: ["out/gone -out/kept"] } as const;
+  const run = played({ ...game, takes: ["yes"] }, ...told);
   const seen = after(run);
   const asked = seen.indexOf("./remove old");
   assert.deepEqual(
-    seen.slice(asked - 1, asked + 3),
-    ["verification", "./remove old", "K2?", "C4?"],
+    seen.slice(asked - 1, asked + 5),
+    ["verification", "./remove old", "K2?", "C4?", "C1?", "undo: verification"],
     run.errors.join("\n"),
   );
+  assert.doesNotMatch(run.said, /the check is wrong/);
   assert.ok(!seen.slice(0, asked).includes("C4?"));
 });
 

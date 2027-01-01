@@ -258,7 +258,14 @@ function answeredOn(now: Run, { question, deeds, changed }: Run, line: Line): Ru
   const asked = question && line.kind === "question-closed" && { ...question, closed: line };
   if (!asked || !isSettled(asked) || !asked.opened.action) return now;
   const deed = deedSaidBy(asked, asked.opened.action, changed?.after ?? null);
-  return { ...withoutNo(now), deeds: [...deeds, deed] };
+  return { ...(deed.how === "done" ? toLookAt(now) : withoutNo(now)), deeds: [...deeds, deed] };
+}
+/** What is done may have changed whatever a command sees, true or not before it (RN-46). */
+function toLookAt(run: Run): Run {
+  const { needs } = run.accepted;
+  const K = needs ? statementsOf(needs.result as unknown as Result, ["K"]).K : [];
+  const keeps = (id: string) => K.some((one) => one.id === id && !("command" in one.see));
+  return { ...run, checks: Object.fromEntries(Object.entries(run.checks).filter(([id]) => keeps(id))) };
 }
 const withoutNo = (run: Run): Run => ({
   ...run,
@@ -272,7 +279,8 @@ function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">)
   if (line.kind === "action-ended") {
     if (last?.how !== "started") throw impossible(run, line);
     const how = line.exit === 0 ? "done" : "failed";
-    return { ...withoutNo(run), deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
+    const now = how === "done" ? toLookAt(run) : withoutNo(run);
+    return { ...now, deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
   }
   const busy = run.state !== "running" || run.phase !== "verification" || run.launch || run.tests;
   if (busy || !mayRun(run, line.action)) throw impossible(run, line);

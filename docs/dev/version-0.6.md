@@ -7,7 +7,7 @@ concern: How does Runizer acquire knowledge of a project rationally, in its thre
 
 # Version 0.6, its next package: what is learnt
 
-The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, accepted (S-210); its five changes are made, its trial is good: finished.** **That of WP-07, what cannot be undone, is section 11, accepted (S-211); its four changes are made; its trials, and the tests with Node 24, are left.** **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
+The plan of WP-08 (`../roadmap.md`, section 4), made and finished; **that of WP-29, the plan changes, is section 8, accepted (S-207).** **That of WP-19, to measure before choosing, is section 9, accepted (S-208).** **That of WP-16, only the tests that serve, is section 10, accepted (S-210); its five changes are made, its trial is good: finished.** **That of WP-07, what cannot be undone, is section 11, accepted (S-211); its four changes are made, its trial is good: finished.** What the version still needs is in `../roadmap.md`, section 4. **The specifications are made as they are written;** what this plan would change in them is in section 5, and only there. This file is removed once the version is finished.
 
 **At the end:** each run, then the closing of each wave, says what it learnt of the domain, the architecture and the operation of the project, with the evidence that each family asks. Another agent judges it, the script checks and writes it, the agents that follow receive it, and the human confirms, edits or removes it.
 
@@ -346,7 +346,7 @@ Nothing is changed to make the work simpler. Each is corrected in the commit of 
 
 ## 11. The plan of WP-07, what cannot be undone: accepted (S-211)
 
-**In short: no real work ever met such an action.** The plan below makes the specifications as they are written, in four changes, and plays SC-04 but for one step. The advice was to park it; **the operator chose the specifications** (11.8). **Made: change 1, with the sentence that forbids it to agents, change 2: from now on, Runizer does such an action, once for a typed yes; change 3: in a wave, the yes is asked before the first run; and change 4: the settings allow or forbid in advance.** Not finished: the trials of 11.7 are not authorised yet, and the tests with Node 24 are left.
+**In short: no real work ever met such an action.** The plan below makes the specifications as they are written, in four changes, and plays SC-04 but for one step. The advice was to park it; **the operator chose the specifications** (11.8). **Made: change 1, with the sentence that forbids it to agents, change 2: from now on, Runizer does such an action, once for a typed yes; change 3: in a wave, the yes is asked before the first run; and change 4: the settings allow or forbid in advance.** **Finished:** 11.7.
 
 **At the end:** an action that cannot be undone (remove a column, purge a live store, publish) is named by the plan, asked with its exact command, typed by the human, then executed by the script, once, after all the rest is verified. After a failure or a stop, it is asked about, never done again.
 
@@ -440,11 +440,11 @@ About 30 s stay for 0.7, whose copies and lanes are slow to test.
 
 The price of a launch is that of the last trial: 18 for 2.50 $. Each is written before the first launch in `../../spikes/trials/stuck/README.md`. Failures, kills and `allow` are played by the false harness, free.
 
-**Finished,** if it is made, when SC-04 is played but for its step 3, T2 is good, and `npm run check:all` is green within its 6 minutes, with Node 24 and 26.
+**Finished** when SC-04 is played but for its step 3 (done, by the false harness), T2 is good (done, with T1, in one run alone: 7 launches, 1.13 $, step 6 of the same file; the three defects found are fixed), and `npm run check:all` is green within its 6 minutes, with Node 24 and 26 (done, with both).
 
 ### 11.8 What the operator chose (S-211)
 
-**1: A. 2: A. 3: A. 4: the sentence, yes; T1, not authorised yet.** The ways are kept for the reasons.
+**1: A. 2: A. 3: A. 4: the sentence, yes; T1, later, with T2.** The ways are kept for the reasons.
 
 | # | Choice | Ways | Advice |
 | --- | --- | --- | --- |

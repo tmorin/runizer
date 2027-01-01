@@ -169,8 +169,11 @@ interface Game {
   readonly raised?: readonly string[];
   /** The options taken at the other questions, one after the other; then it is given up. */
   readonly takes?: readonly string[];
-  /** The file of `out/`, outside the project, that is there each time what cannot be undone was done, by the script or by hand. */
+  /** The file of `out/`, outside the project, that is there each time what cannot be undone was done, by the script or by hand;
+   * after it, with `-`, one that is there no more. */
   readonly gives?: readonly string[];
+  /** One that is there from the start. */
+  readonly there?: string;
   /** How each execution of it ends; then, well. `cut`: nothing says it. */
   readonly exits?: readonly (number | null | "cut")[];
   /** What the hook does at each commit of the run, one after the other; then it lets it be. */
@@ -182,8 +185,8 @@ interface Game {
   readonly items?: readonly Pick<Item, "id" | "verified">[];
   /** How long a launch works, in seconds, and all the tests: without them, all are run each time. */
   readonly clock?: { readonly launch: number; readonly tests: number; readonly share?: number };
-  /** The last work of this folder has left a pass of them. */
-  readonly remembers?: boolean;
+  /** The last work of this folder has left a pass of them, on other files or on the same ones. */
+  readonly remembers?: boolean | "same";
 }
 /**
  * The agents answer one launch after the other, as in a story: a launch without an answer gives no result.
@@ -202,6 +205,7 @@ export function played(
     items = [],
     hooks = [],
     gives = [],
+    there,
     exits = [],
     late = [],
     clock,
@@ -215,7 +219,8 @@ export function played(
   const share = clock ? clock.share : always;
   const test = untold ? [] : [{ ...suite, ...(share ? { share } : {}) }];
   const lasts_ms = clock ? clock.tests * 1000 : 0;
-  const left = { files: "other", duration_ms: lasts_ms, passed: 2, failed: 0, worked_ms: 0 };
+  const files = remembers === "same" ? example.files : "other";
+  const left = { files, duration_ms: lasts_ms, passed: 2, failed: 0, worked_ms: 0 };
   const created: LineContent = {
     ...example,
     what,
@@ -235,12 +240,14 @@ export function played(
   const made = [...gives];
   const ends = [...exits];
   const isMade = () => {
-    now_there = { ...now_there, files: new Map([...now_there.files, [made.shift() ?? "", ""]]) };
+    const [more = "", less] = (made.shift() ?? "").split(" -");
+    const files = [...now_there.files].filter(([path]) => path !== less);
+    now_there = { ...now_there, files: new Map([...files, [more, ""]]) };
   };
   const finds = [...late];
   let found: Late = {};
   let now_there = {
-    files: new Map(Object.entries(AT_START)),
+    files: new Map(Object.entries({ ...AT_START, ...(there ? { [there]: "" } : {}) })),
     red: [] as readonly string[],
   };
   /** As the code of the run found it. */
@@ -258,6 +265,8 @@ export function played(
     failed: names().filter((one) => now_there.red.includes(one)),
     words: "",
   });
+
+  passes.set("P0", pass());
 
   const world: World = (action, now, all) => {
     switch (action.do) {

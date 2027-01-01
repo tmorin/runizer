@@ -31,12 +31,14 @@ export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
 /**
  * What the plan holds that cannot be undone, each with what is looked at after it and never before: its checks, and after
  * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless
- * something became of it already, more than a yes: known by what it does, in this plan or in another one.
+ * something became of it already, more than a yes: known by what it does, in this plan or in another one. Once one is done
+ * on these files, every other command waits for the last one too.
  */
 export function actionsOfPlan(
-  { checks, before, deeds }: Pick<Run, "checks" | "before" | "deeds">,
-  { needs, planning, within }: Returned,
+  { checks, before, deeds, changed }: Pick<Run, "checks" | "before" | "deeds" | "changed">,
+  results: Returned,
 ) {
+  const { needs, planning, within } = results;
   if (!needs) return [];
   const { K } = needs.statements;
   const asked = (planning?.statements.I ?? [])
@@ -48,13 +50,19 @@ export function actionsOfPlan(
     .filter(
       ({ mine, begun }) => begun || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"),
     );
-  const criteria = (within?.due ?? []).filter(({ id }) =>
+  const due = within?.due ?? [];
+  const criteria = due.filter(({ id }) =>
     serving(needs, { id, from: [] }).some((check) => asked.some(({ mine }) => mine.includes(check))),
   );
+  const isDone = asked.some(({ deed }) => deed?.how === "done" && deed.files === (changed?.after ?? null));
+  const others = [...commandsOfRun(results), ...due].filter(
+    (one) => !criteria.includes(one) && !asked.some(({ mine }) => mine.some(({ id }) => id === one.id)),
+  );
+  const last = [...criteria, ...(isDone ? others : [])];
   return asked.map(({ one, mine, deed }, index) => ({
     ...one,
     deed,
-    after: [...commandsOfChecks(mine), ...(index === asked.length - 1 ? criteria : [])],
+    after: [...commandsOfChecks(mine), ...(index === asked.length - 1 ? last : [])],
   }));
 }
 

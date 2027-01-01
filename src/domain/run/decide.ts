@@ -27,7 +27,7 @@ import { isReadAlone } from "../model.ts";
 import { asks, CANNOT_UNDO, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
-import { type Check, isDue, lastSeen, lookUp, type TestAction, tests } from "../tests.ts";
+import { type Check, isDue, lastSeen, lookUp, PASS_BEFORE, type TestAction, tests } from "../tests.ts";
 import type { Work } from "./code.ts";
 import {
   askedBy,
@@ -412,7 +412,10 @@ function scopeOf(run: Run, results: Results): "complete" | "partial" {
 /** The tests, all of them or those that the change can break, on the change; each check that is a test is answered by its name (CG-C2), those of the tasks too. */
 function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const { checks, before, changed } = run;
-  const pass = lastSeen(run);
+  const actions = actionsOfPlan(run, results);
+  // Before what cannot be undone, only a complete pass of this work serves (CG-A3).
+  const mine = run.complete?.tests === PASS_BEFORE ? null : run.complete;
+  const pass = actions.length > 0 ? mine : lastSeen(run);
   if (changed && changed.files.length < changed.count) return tooLong;
   const { planning } = results;
   const own = planning?.statements.T.filter((one) => !("length" in one.check)) ?? [];
@@ -427,7 +430,7 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   const next = pass.problem ? undefined : asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, pass.seen.includes(next.name) ? "yes" : "no", next.test));
   // What only an action of the plan makes true is looked at after it.
-  const later = actionsOfPlan(run, results).flatMap(({ after }) => after.map((one) => one.id));
+  const later = actions.flatMap(({ after }) => after.map((one) => one.id));
   const commands = commandsOfRun(results).filter((one) => !later.includes(one.id));
   const command = commands.find((one) => !checks[one.id]);
   if (command) return tryOn(run, results, command);
@@ -528,7 +531,7 @@ function itsActions(run: Run, results: Results): Action | null {
     if (!deed) return allowed(run, one, "verification");
     if (deed.how !== "done" || deed.files !== (run.changed?.after ?? null)) return onceMore(run, one, deed);
     const no = one.after.find((look) => run.checks[look.id] === "no");
-    if (no) return toPutRight(run, one, no);
+    if (no) return toPutRight(run, one, no, writtenAt(no, results));
     const next = one.after.find((look) => !run.checks[look.id]);
     if (next) return seenByCommand(run, next, harmless, { met: "yes", unmet: "no", cannot: "no" });
   }
@@ -544,8 +547,9 @@ const ofAction = (
   ...(run ? { run } : {}),
   ...{ phase, cause: CANNOT_UNDO, action: { command, in: folder, target } },
 });
+const AND_OTHERS = "and at every other check that is a command";
 const looksAt = ({ after }: OfPlan): string =>
-  `the script looks at ${after.map((look) => `${look.id} (${look.command})`).join(", ")}`;
+  `the script looks at ${after.map((look) => `${look.id} (${look.command})`).join(", ")}, ${AND_OTHERS}`;
 
 /** As soon as the roadmap is accepted, for a run of the wave, or the plan, before any code (WV-44, RN-35). */
 export function mayItBe(
@@ -564,7 +568,7 @@ export function mayItBe(
       },
     ],
     advice:
-      "read the command, and what it will touch: you alone say yes, in a terminal. If it runs a file that this run writes, a reader judges that file before it is run",
+      "read the command, and what it will touch: you alone say yes, in a terminal. If it runs a file that this run writes, a reader judges that file before it is run. If you want a copy of what it touches, make it before you type yes",
   });
 }
 
@@ -599,7 +603,7 @@ function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed): Action {
     options: [
       {
         ...{ id: "done", option: "it is done, and not again", goes_on_at: "verification" },
-        follows: `${looksAt(one)}, then the run ends`,
+        follows: looksAt(one),
       },
       {
         ...{ id: "again", option: "again, once", goes_on_at: "verification" },
@@ -611,11 +615,15 @@ function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed): Action {
   });
 }
 
+/** Where the run wrote this check: a criterion of the wave is corrected by no run. */
+function writtenAt({ id }: Command, { needs, within }: Results): "needs" | "planning" | null {
+  if (within?.due.some((one) => one.id === id)) return null;
+  return needs?.statements.K.some((one) => one.id === id) ? "needs" : "planning";
+}
+
 /** What it was to give is not seen: it is put right, or the check is, where it was written (CG-52). */
-function toPutRight(run: Run, one: OfPlan, no: Command): Action {
+function toPutRight(run: Run, one: OfPlan, no: Command, place: ReturnType<typeof writtenAt>): Action {
   const { id, text } = one;
-  // A criterion of the wave is corrected by no run.
-  const mine = one.from.includes(no.id);
   return asks(run, {
     ...ofAction(run.within?.run, one),
     why: `${no.id} is not true though ${id} is done: this command does not give what was announced: ${no.command}. What it said is in ${folderOf(run)}/P${run.passes}. What was to be had: ${text}`,
@@ -623,13 +631,13 @@ function toPutRight(run: Run, one: OfPlan, no: Command): Action {
     options: [
       {
         ...{ id: "done", option: "put right", goes_on_at: "verification" },
-        follows: `the script looks at ${no.id} again`,
+        follows: `the script looks at ${no.id} again, ${AND_OTHERS}`,
       },
-      ...(mine
+      ...(place
         ? [
             {
-              ...{ id: "check", option: "the check is wrong", goes_on_at: "needs" as const },
-              follows: `your words say what is right: the needs are made again with them, then the plan and the code. ${id} stays done`,
+              ...{ id: "check", option: "the check is wrong", goes_on_at: place },
+              follows: `your words say what is right: the ${place === "needs" ? "needs are made again with them, then the plan and" : "planning is made again with them, then"} the code. ${id} stays done`,
             },
           ]
         : []),

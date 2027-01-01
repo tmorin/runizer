@@ -106,17 +106,20 @@ export const I1 = {
   ...{ type: "I", id: "I1", text: "The old column is removed", from: ["K3"], command: "./remove old" },
   ...{ in: ".", target: "the store of the shop", other_way: "the law says to remove it" },
 };
-export const planWithAction = (look: object = K3, action: object = I1) => ({
-  needs: { ...PLAN_OF_RUN.needs, statements: [...PLAN_OF_RUN.needs.statements, look] },
+export const planWithAction = (look: object = K3, action: object = I1, ...others: { id: string }[]) => ({
+  needs: { ...PLAN_OF_RUN.needs, statements: [...PLAN_OF_RUN.needs.statements, look, ...others] },
   design: {
     ...PLAN_OF_RUN.design,
     fields: {
       ...PLAN_OF_RUN.design.fields,
-      answers: ["K1", "K2", "K3"].map((check) => ({ check, how: "so" })),
+      answers: ["K1", "K2", "K3", ...others.map((one) => one.id)].map((check) => ({ check, how: "so" })),
     },
   },
   planning: { ...PLAN_OF_RUN.planning, statements: [...PLAN_OF_RUN.planning.statements, action] },
-  "review-plan": { ...PLAN_OF_RUN["review-plan"], fields: { harmless: ["K3"] } },
+  "review-plan": {
+    ...PLAN_OF_RUN["review-plan"],
+    fields: { harmless: ["K3", ...others.map((one) => one.id)] },
+  },
 });
 const [T1, T2] = PLAN_EXAMPLES.planning.statements;
 /** The same planning, its two tasks being a little different. */

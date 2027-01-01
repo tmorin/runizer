@@ -31,7 +31,7 @@
 2. "When *this*, the program does *that*": the ordinary case, then nothing, one, many, each limit and just past it (**boundary values**), wrong, not allowed, a failure in the middle. A name of class or library is design.
 3. One check, one question on a named example, this input and this output (**specification by example**). Prefer a test, that may run a command; a reading at last, with why no test can say it. Would it say no to the most likely bad work? Look first for a test of this behaviour: the check may be a new case of it, under the name that the result file will give.
 4. **Look at today:** the check must say no, for the reason that this run removes. If its test exists already, run it.
-5. Not a check: "all the tests pass"; what only the human or a later step makes true; what cannot be undone, which is an action: what it gives is a check, seen by a command that only looks.
+5. Not a check: "all the tests pass"; what only the human or a later step makes true; what cannot be undone, which is an action: what it gives is a check, seen by a command that only looks. Every check that is a command is looked at again after it: none may become false then.
 6. Name each behaviour of today that this run changes or removes. All the rest stays.
 
 ## Verify
