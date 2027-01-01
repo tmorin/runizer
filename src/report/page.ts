@@ -3,6 +3,7 @@ import {
   actionsOfPlan,
   amountIn,
   answersIn,
+  becameOf,
   beforeCode,
   type Deed,
   DROPPED,
@@ -241,7 +242,7 @@ function notUndone(run: Run, results: Results): string[] {
       `- **Allowed by the human, and not run: ${why}.** On ${told(action.target)}: ${code(action.command)}`,
       ...answerTo(asked),
     ]),
-    ...others.flatMap((one) => [...deedSaid(one), ...answerTo(one.asked)]),
+    ...others.flatMap((one) => [deedSaid(one), ...answerTo(one.asked)]),
     ...(run.state === "given-up" ? never : []).map(
       (one) =>
         `- **Not done, as far as is known.** ${one.id}, ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}`,
@@ -249,24 +250,16 @@ function notUndone(run: Run, results: Results): string[] {
   ];
   return rows.length > 0 ? [...rows, ""] : [];
 }
-function deedSaid({ action, how, asked, started, exit }: Deed): string[] {
-  const what = `on ${told(action.target)}: ${code(action.command)}`;
-  if (started) {
-    const at = `${started.at.slice(0, 16).replace("T", " ")} UTC`;
-    const ended = {
-      done: "done",
-      failed: `ended with ${exit ?? "no code"}, perhaps done in part`,
-      started: "its end is not known",
-    };
-    return [
-      `- **Run by the script at ${at}${started.in_advance ? ", without a question, allowed by the settings" : ""}, and not to be undone: ${ended[how === "allowed" ? "started" : how]}.** ${what}`,
-    ];
-  }
-  return [
-    asked?.closed?.option === "done"
-      ? `- **Done, as the human says, and not to be undone.** ${what}`
-      : `- **Allowed by the human, for one time.** ${what}`,
-  ];
+export const deedSaid = (deed: Deed): string =>
+  `- **${deedWords(deed)}.** on ${told(deed.action.target)}: ${code(deed.action.command)}`;
+/** Who did it, when, and what became of it: never what it printed (FM-09). */
+export function deedWords(deed: Deed): string {
+  const { how, started } = deed;
+  if (how === "allowed") return "Allowed by the human, for one time";
+  if (!started) return "Done, as the human says, and not to be undone";
+  const at = `${started.at.slice(0, 16).replace("T", " ")} UTC`;
+  const by = started.in_advance ? ", without a question, allowed by the settings" : "";
+  return `Run by the script at ${at}${by}, and not to be undone: ${becameOf(deed)}`;
 }
 
 /** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */

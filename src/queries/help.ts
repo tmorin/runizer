@@ -16,12 +16,14 @@ For an assistant that runs this for somebody:
   5. Then wait for it to stop: do not ask it again and again. Meanwhile, leave the files and the
      branch of this folder alone.
   6. At the end, tell the human all that it says: the result, what is not proven, the page, and the
-     lines to type or to paste. Do not run these lines yourself: the choice is theirs.
-     Nothing is pushed, unless the settings of the project say \`exit: push\`: the end says so.
+     lines to type or to paste. Do not run them: the choice is theirs.
+     Nothing is pushed unless the settings say \`exit: push\`: the end says so.
   7. If it waits for an answer, give the human the question, its options and the advice, as they
-     are. Never answer for them, and never raise a limit of cost on your own: at that question,
-     the words are the new total in dollars that they give. Type their option, with their words:
+     are. Never answer for them, nor raise a limit of cost on your own: there, the words are the
+     new total in dollars that they give. Type their option, with their words:
        runizer answer q-1 a "<their words>"     in the background too: the work goes on
+     Only they, in a terminal, can allow what cannot be undone, or loosen a protection. Runizer
+     itself runs such an action once, on that yes or on \`actions.allow\`.
   8. If it is paused, or exits with 1, tell the human all that it says. Change nothing to get
      past it unless they ask. Type \`runizer start\`, without a need, only when they say so: it
      takes the files as they are then, rights and settings included.
@@ -40,8 +42,8 @@ Where it is, and what to type:  runizer status    it changes nothing
 Of what docs/knowledge/ holds, only the human, in a terminal, types:
   runizer confirm <item>    it is right      runizer remove <item>    a rule, for instance
 
-To show it on a page:  runizer dashboard    writes one HTML file, and ends. Show that file to the
-human, or give them its path; type it again to bring it up to date.
+To show it on a page:  runizer dashboard    writes one HTML file, and ends. Show it to the
+human, or give its path; type it again to bring it up to date.
 
 Lines to paste in the instruction file of your harness, if you want them (Runizer never does it):
   When I say "with runizer", read \`runizer --help\`, then start it with my own words, in the

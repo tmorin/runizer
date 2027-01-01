@@ -4,6 +4,7 @@ import type { Command } from "../commands.ts";
 import { leadsTo, type Named, type Statement, type Statements } from "../statements.ts";
 import { nameOf, seenByTest } from "../tests.ts";
 import type { Needs } from "./needs.ts";
+import type { Deed } from "./state.ts";
 
 export interface Within {
   /** Its line of the roadmap. */
@@ -25,8 +26,12 @@ export interface Within {
   readonly around: Around;
   /** The runs done before it, in order. */
   readonly before: readonly Before[];
-  /** Those given up, and why: what they left is not there any more. */
-  readonly given_up: readonly { readonly run: string; readonly why: string }[];
+  /** Those given up, and why: what they left is not there any more, but for what they did that cannot be undone. */
+  readonly given_up: readonly {
+    readonly run: string;
+    readonly why: string;
+    readonly deeds: readonly Deed[];
+  }[];
 }
 export interface Before {
   readonly run: string;
@@ -34,6 +39,8 @@ export interface Before {
   readonly choices: Statements["D"];
   /** What its readers noted, and that refused nothing. */
   readonly open: Statements["F"];
+  /** Of its retrospective, for the runs after it: what knowledge does not hold (KN-26). */
+  readonly advice: readonly string[];
   readonly proofs: readonly { readonly test: string; readonly proves: readonly string[] }[];
 }
 

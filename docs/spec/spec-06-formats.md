@@ -348,7 +348,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `advice_kept`, `advice_left`; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; what makes it not light (RN-14), in `not_light` |
+| `needs` | `run_form`; `files`, for a light run; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; what makes it not light (RN-14), in `not_light` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit. An `effect` left out is `unknown` |
 | `task`, `light-work` | `did`; `files_added`, with the reason; for `task`, `subject` only if the project refused that of the commit (RN-72), `partial` and `effect` only if a reader refused them (CG-A5); for `light-work`, also `design` in short, `subject`, `not_light` (RN-94), `partial` and `effect`, as in `planning` |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |

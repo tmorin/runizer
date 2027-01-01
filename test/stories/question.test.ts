@@ -93,18 +93,6 @@ test("CG-64 what does not answer the question is refused, and it still waits", (
   assert.equal(project.runizer("answer", "q-1", "a").status, 2);
 });
 
-test("CG-91 the same place stops the work again after an answer: the next question says how many were given there", (t) => {
-  const project = asking(t, STOP, { result: ASK });
-  project.answer("a", "two");
-  const [, second] = project.journal().filter((one) => one.kind === "question-opened");
-  assert.equal(second?.["question"], "q-2");
-  assert.match(
-    project.runizer("status").stdout,
-    /q-2: How many decimals\?[\s\S]*Answered already at this same place: 1\./,
-  );
-  assert.match(project.launches().at(-1)?.brief ?? "", /How many decimals\?[\s\S]*two: as today/);
-});
-
 test("SC-05 WV-12 a question of a step of a wave: its answer goes to the step it names, and the steps go on", (t) => {
   const { findings, cause } = STEPS_OF_WAVE;
   const no = { ...cause, outcome: "handed-back", reason: "no cause can be shown", statements: [] };

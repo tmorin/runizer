@@ -2,7 +2,7 @@
 // command gives what it announced once the file that it names is there.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionsText } from "../../src/agents/index.ts";
+import { actionsText, runText } from "../../src/agents/index.ts";
 import { actionsOfPlan, answersIn, isDirection, type Run } from "../../src/domain/index.ts";
 import { saidOf, statusOf } from "../../src/report/index.ts";
 import { stateOf } from "../../src/report/page.ts";
@@ -529,13 +529,14 @@ test("WV-44 the actions of a roadmap are asked one after the other before the fi
   );
 });
 
-test("WV-44 RN-35 a plan that gives another action asks, and has dropped the yes of the roadmap for good", () => {
+test("WV-44 RN-35 RN-70 a plan that gives another action asks, and has dropped the yes of the roadmap for good; what was done is told though its run is given up", () => {
   const first = endsWith("one", "C4", DROP, "out/a");
   const then = endsWith("one", "C4", {}, "out/a");
   const wave = played(
-    { ...inWave, takes: ["yes", "yes", "yes"], gives: ["out/a"] },
+    { ...inWave, takes: ["yes", "yes", "yes"], gives: ["out/a"], hooks: ["refuses"] },
     ...[...roadmapWith(["r01", {}]), ...first.slice(0, 4), {}, {}, { result: retry("planning") }],
-    ...then.slice(2),
+    // The project refuses the commit, and the human gives up.
+    ...[...then.slice(2), { result: askAt("code") }],
   );
   assert.deepEqual(
     course(wave).slice(0, 5),
@@ -547,6 +548,16 @@ test("WV-44 RN-35 a plan that gives another action asks, and has dropped the yes
   );
   assert.match(wave.said, /not run, in r01: the plan of its run does not hold it\. \.\/drop b/);
   assert.doesNotMatch(wave.said, /not run, in r01.*remove old/);
+  // The roadmap does not hold what was run, and nothing of its run is in the project.
+  assert.match(wave.said, /Runizer committed nothing/);
+  const done = "Run by the script at [^\\n]* UTC, and not to be undone: done";
+  assert.match(wave.said, new RegExp(`^r01: ${done}\\. \\./remove old, on the store of the shop$`, "m"));
+  assert.match(
+    wave.pages.get("wave.md") ?? "",
+    new RegExp(
+      `- r01\\..*(\\n {2}- .*)*\\n {2}- \\*\\*${done}\\.\\*\\* on the store of the shop: .*remove old`,
+    ),
+  );
 });
 
 test("WV-44 RN-70 an action allowed at the roadmap that its run did not do is told on both pages and at the end", () => {
@@ -662,4 +673,12 @@ test("CG-6G what the settings allow, once it failed in a run, is asked about in 
     wave.errors.join("\n"),
   );
   assert.match(wave.said, /another run of this wave ran it, and it failed or was cut/);
+  assert.match(wave.said, /^r01: Run by the script.*ended with 3, perhaps done in part\. \.\/remove old/m);
+  // The next run is told that it is not gone with the files.
+  const { within } = wave.launches.findLast(({ results }) => results.within)?.results ?? {};
+  assert.ok(within);
+  assert.match(
+    runText(within),
+    /given up: r01[\s\S]*cannot be undone stays: [^\n]*remove old[^\n]*ended with 3/,
+  );
 });

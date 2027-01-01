@@ -1,6 +1,7 @@
 // From facts to words. This piece touches nothing.
 import {
   answersHere,
+  begunOn,
   COMMIT_REFUSED,
   dollars,
   foundIn,
@@ -32,7 +33,16 @@ import {
 } from "../domain/index.ts";
 import { pageOfDashboard } from "./dashboard.ts";
 import { answerLine } from "./message.ts";
-import { afterwards, duringStop, inAll, setAsideSaid, stateOf, tokensSaid, total } from "./page.ts";
+import {
+  afterwards,
+  deedWords,
+  duringStop,
+  inAll,
+  setAsideSaid,
+  stateOf,
+  tokensSaid,
+  total,
+} from "./page.ts";
 import { completePasses, debtSaid, notGreen, toSettle } from "./suites.ts";
 import { commitsOf, endOf } from "./wave.ts";
 import { seconds, shown } from "./words.ts";
@@ -165,22 +175,22 @@ function sayContent(line: LineContent): string | null {
 }
 /** A harness keeps out of the conversation a reply that is too long: a long work has hundreds of such lines. */
 const SAID_AGAIN = 20;
-/** The lines of `followed` that say what changed and what the tests and checks gave, each run of a wave named: its
- * checks start at K1 again. "not yet" is left out, as it is answered again after the work. */
+/** The lines of `followed` that say what changed, what was done that cannot be undone, and what the tests and checks gave,
+ * each run of a wave named: its checks start at K1 again. "not yet" is left out, for it is answered again after the work. */
 export function saidAgain(lines: readonly Line[]): string[] {
   const all = new Set(completePasses(lines));
   const rows = lines
     .filter(
       (one) =>
         (one.kind === "state" && one.run) ||
-        one.kind === "changed" ||
+        ["changed", "action-started", "action-ended"].includes(one.kind) ||
         (one.kind === "checked" && one.answer !== "not-yet") ||
         (one.kind === "tests-ended" && all.has(one.tests)),
     )
     .flatMap((one) => followed(one) ?? []);
   const left = rows.length - SAID_AGAIN;
   return left > 0
-    ? [`${left} earlier lines of changes, tests and checks are left out.`, ...rows.slice(left)]
+    ? [`${left} earlier lines of changes, actions, tests and checks are left out.`, ...rows.slice(left)]
     : rows;
 }
 const under = (rows: readonly string[]): string => rows.map((one) => `\n  ${shown(one)}`).join("");
@@ -274,14 +284,14 @@ export function ending(
     run.what === "wave"
       ? [
           endOf(run).map(shown).join(" ").trim(),
-          ...notRunSaid(run.runs),
+          ...deedsSaid(run.runs),
           ...debtSaid(run),
           commitsOf(run),
           `The page, which says what was left out, if anything: ${WAVES}/${id}/wave.md`,
         ]
       : [
           `${stateOf(run)} ${shown(run.reason ?? "")}`.trim(),
-          ...notRunSaid([run]),
+          ...deedsSaid([run]),
           ...debtSaid(run),
           run.committed ? `One commit, on the branch ${branch}.` : "Nothing is committed.",
           `The page: ${WAVES}/${id}/result.md`,
@@ -290,14 +300,18 @@ export function ending(
   return [...rows, ...lines, pushed].filter((row) => row !== "").join("\n") + heard + words(defect);
 }
 
-/** What the human allowed and nobody did: a yes is never lost in silence (RN-70). */
-const notRunSaid = (runs: readonly Run[]): string[] =>
-  runs.flatMap((run) =>
-    notRun(run).map(
+/** What was begun and cannot be undone, then what the human allowed and nobody did (RN-70). */
+const deedsSaid = (runs: readonly Run[]): string[] =>
+  runs.flatMap((run) => [
+    ...begunOn(run).map(
+      (one) =>
+        `${run.within ? `${run.within.run}: ` : ""}${deedWords(one)}. ${shown(one.action.command)}, on ${shown(one.action.target)}`,
+    ),
+    ...notRun(run).map(
       ({ deed: { action }, why }) =>
         `Allowed by the human, and not run${run.within ? `, in ${run.within.run}` : ""}: ${why}. ${shown(action.command)}`,
     ),
-  );
+  ]);
 
 /** The lines of `start` that the page of the dashboard keeps. */
 const LAST_LINES = 30;

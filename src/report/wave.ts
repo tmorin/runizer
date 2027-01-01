@@ -1,5 +1,6 @@
 // The page of a wave (CG-02), and what is said of it when it ends.
 import {
+  begunOn,
   doubts,
   everyOne,
   faultsLeft,
@@ -36,6 +37,7 @@ import {
 import { aroundOf, choices, chosenIn, factsOf, sourcesOf } from "./documents.ts";
 import {
   afterwards,
+  deedSaid,
   directionsOf,
   figures,
   filedRow,
@@ -326,10 +328,11 @@ function runs({ r: all = [], I = [] }: Partial<Statements> = {}, wave: Wave, mad
     const after = run.after.map((one) => `\n  - after ${told(one.run)}: ${told(one.why)}`);
     const [begun, its] = made.find(([one]) => nameOfRun(one) === run.id) ?? [];
     const acts = I.filter((one) => one.from.includes(run.id)).map((one) => actionOf(one, wave, begun));
+    const deeds = (begun ? begunOn(begun) : []).map((one) => `\n  ${deedSaid(one)}`);
     const why = run.not_light ? `: ${told(run.not_light)}` : "";
     const subject = begun?.committed && its ? workOf(its)?.fields.subject : null;
     const commit = subject ? `\n  - its commit: ${told(subject)}` : "";
-    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, begun)}${commit}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${begun?.full ? "full" : run.run_form}${why}${after.join("")}${acts.join("")}`;
+    return `- ${run.id}. ${told(run.text)}\n  - ${endOfRun(run, wave, begun)}${commit}\n  - for ${told(run.from.join(", ")) || "no criterion"}\n  - ${begun?.full ? "full" : run.run_form}${why}${after.join("")}${[...acts, ...deeds].join("")}`;
   });
   if (each.length === 0) return [];
   return [

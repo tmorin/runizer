@@ -54,7 +54,7 @@ ${within ? PROPOSES : BINDS}
 - **A \`Reference\`** is for a document of the project that this work read and found useful: its text is a link to it, from the folder of the item (\`../../../README.md\`), and what is found there, its source the document, a passage quoted. Never look for others.
 - **\`correct-document\`** is for a fact proven false in a document of the project, and for nothing that a human wants: report the rest. Never an ADR. In an instruction file for agents, or one that it imports, only the test command of this work, which passed, takes the place of a command that fails, both between backquotes; the one that fails is one of the \`sources\`, harmless, with its \`exit\`. Report all else, a path too.
 ${SOURCES} A file may also be \`document:\` and a path. The domain: the words of the human or of a document that the starting commit holds as it is now, never code. The architecture: a file. The operations: a command with its \`exit\`, run again if \`harmless\`; that of the tests is compared with what its last pass said.
-- **\`still_true\`:** items named by the design, seen again. **\`advice\`:** for those who come next, one text each. **\`other_needs\`:** \`title\` and \`text\`. All but \`operations\` may be left out.`,
+- **\`still_true\`:** items named by the design, seen again. **\`advice\`:** for the next runs of this wave, which receive it as such, one text each; never what an item says. **\`other_needs\`:** \`title\` and \`text\`. All but \`operations\` may be left out.`,
   "review-knowledge": `${reviewRules(
     ", or the name of an operation (`P1`): a serious finding refuses it, and always has it",
   )}

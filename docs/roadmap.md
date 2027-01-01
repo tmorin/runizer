@@ -52,7 +52,6 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | What goes on beside a question | 0.7 | a question stops the work, and its files stay in the folder: every roadmap seen so far is a chain (S-185) |
 | A message to the human | 0.5 | `start` ends and says it: whoever closed the conversation is not told |
 | Waves without commits | 1.1 | `commit: never` is refused |
-| The advice of a run for the next ones | 0.6 | it goes to nobody, and is shown on its page |
 | A limit of cost | 0.5 | refused in the settings |
 | Origin taken in, conflict repaired | parked | not taken in; the end says how many commits of the origin, as known on this machine, the work lacks (WV-47) |
 | Skills of the project | parked | not listed; agents may still read them as files |

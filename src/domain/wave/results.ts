@@ -1,7 +1,7 @@
 // The results of a work, as its state holds them: for who decides, and for who only shows.
 import { ofPart } from "../line.ts";
 import { whereStuck } from "../run/direction.ts";
-import { readBefore } from "../run/state.ts";
+import { begunOn, readBefore } from "../run/state.ts";
 import { everyOne, type Statement } from "../statements.ts";
 import { type Fault, faultsNow } from "./added.ts";
 import { stepStuck } from "./decide.ts";
@@ -17,7 +17,7 @@ export function resultsOf(state: State): Results {
   const done = within.before.filter((one) => one.state === "done");
   const given_up = within.before
     .filter((one) => one.state === "given-up")
-    .map((one) => ({ run: one.within?.run ?? "", why: one.reason ?? "" }));
+    .map((one) => ({ run: one.within?.run ?? "", why: one.reason ?? "", deeds: begunOn(one) }));
   const before = done.map((one) => ({ run: one.within?.run ?? "", results: ownOf(one) }));
   return {
     ...ownOf(state),

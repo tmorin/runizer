@@ -70,7 +70,7 @@ const F = [{ id: "F1", status: "open", text: "a word", severity: "noted", place:
 const r01 = (more: object = {}): Run =>
   ({
     ...{ what: "run", state: "done", within: { run: "r01" }, checks: { K1: "yes", K2: "yes" }, reason: null },
-    ...{ full: false, committed: true, created, added: [], question: null },
+    ...{ full: false, committed: true, created, added: [], deeds: [], question: null },
     ...more,
   }) as unknown as Run;
 const its = (more: object = {}): Results =>

@@ -150,7 +150,9 @@ export { ofPlan, type PlanActivity } from "./run/plan.ts";
 export { type Asked, acceptStart, type Harness, howToGoOn, notOurs, type Seen } from "./run/start.ts";
 export {
   actionUnder,
+  becameOf,
   beforeCode,
+  begunOn,
   type Deed,
   inAdvance,
   isSame,

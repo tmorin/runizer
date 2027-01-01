@@ -6,13 +6,26 @@ import { runText } from "../../src/agents/index.ts";
 import { EXAMPLES } from "../../src/agents/wave-forms.ts";
 import { decide, doubts, resultsOf, roundBefore, stateAfter } from "../../src/domain/index.ts";
 import { willDo } from "../../src/report/index.ts";
+import { NOTHING_LEARNT } from "../tools/false-claude.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { lineAt, type Played, played, type Told } from "../tools/player.ts";
-import { ASK, NEED, PLAN_OF_RUN, STEPS_OF_WAVE, task as taskOf, verdict, work } from "../tools/results.ts";
+import {
+  ASK,
+  askAt,
+  NEED,
+  PLAN_OF_RUN,
+  retry,
+  STEPS_OF_WAVE,
+  task as taskOf,
+  verdict,
+  work,
+} from "../tools/results.ts";
 import {
   atFault,
   C2_READ,
   roadmap as cut,
+  END,
+  FOUR,
   inFull,
   ONLY,
   observed,
@@ -193,13 +206,14 @@ test("WV-42 SC-11 each run receives its line, what it comes from, and what the r
   const read = verdict({ statements: [{ ...noted, severity: "noted", status: "open" }] });
   const played = wave(
     ...[...ROADMAP, asked, { ...wrote, result: { ...work(), statements: [choice] } }, { result: read }],
+    { result: { ...NOTHING_LEARNT, fields: { operations: [], advice: ["Sort by date first"] } } },
     ...run("two"),
   );
   const received = played.launches
-    .slice(7, 13)
+    .slice(7, 14)
     .flatMap(({ results }) => (results.within ? [runText(results.within)] : []));
-  assert.equal(received.length, 6);
-  for (const text of received.slice(0, 3)) {
+  assert.equal(received.length, 7);
+  for (const text of received.slice(0, 4)) {
     assert.match(
       text,
       /"id":"r01"[\s\S]*"id":"C4"[\s\S]*come[s]? from[\s\S]*"id":"N1"[\s\S]*"id":"D2"[\s\S]*"id":"X1"/,
@@ -207,16 +221,49 @@ test("WV-42 SC-11 each run receives its line, what it comes from, and what the r
     assert.doesNotMatch(text, /"id":"(r02|C1|C2)"|Done before|Tests that prove/);
   }
   // The reader of the second run knows which tests of the first one it must find whole.
-  for (const text of received.slice(3)) {
+  for (const text of received.slice(4)) {
     assert.match(text, /"id":"r02"[\s\S]*"id":"C1"[\s\S]*Done before, by r01[\s\S]*The total is rounded/);
     assert.match(text, /It chose:\n\n- \{"text":"Written once","set_aside":\["twice"\]\}/);
     assert.match(text, /left open:\n\n- \{"text":"The name is short"/);
+    assert.match(text, /advice[^\n]*neither a fact nor an order[^\n]*\n\n- \{"text":"Sort by date first"\}/);
     assert.match(
       text,
       /never to be weakened[\s\S]*\{"test":"test\/one\.test\.js › the file of one","proves":\["K1 of r01","C4"\]\}/,
     );
   }
   assert.match(pageOf(played, "runs/r01/needs"), /## What this run does of it[\s\S]*\*\*C4\.\*\*/);
+});
+
+test("SC-05 CG-53 CG-54 CG-64 CG-91 WV-61 WV-92 a run that does not advance: tried otherwise, asked, answered, stopped again, given up; the others go on", () => {
+  const two = inFull("two", [], ["C1"]);
+  const plan = two.slice(1, 4);
+  // Its test never passes: twice, the maximum in LOW.
+  const fails = Array(2).fill({ ...two[4], red: ["the file of two"] });
+  const ask = { result: askAt("code") };
+  const game = played(
+    { what: "wave", need: NEED, takes: ["a"] },
+    ...[...FOUR, ...run("one"), ...two.slice(0, 4), ...fails, { result: retry("design") }],
+    ...[...plan, ...fails, ask, ...fails, ask],
+    ...[...run("three"), ...END],
+  );
+  assert.deepEqual(
+    game.launched.slice(14, 28),
+    [
+      ...["task 1", "task 2", "diagnosis 1", "design 1", "planning 1", "review-plan 1"],
+      // Counted again after the direction, then after the answer.
+      ...["task 1", "task 2", "diagnosis 1", "task 1", "task 2", "diagnosis 1"],
+      ...["needs 1", "light-work 1"],
+    ],
+    game.errors.join("\n"),
+  );
+  assert.match(game.said, /q-2: How many decimals\?[\s\S]*Answered already at this same place: 1\./);
+  assert.equal(game.said.match(/Answered already/g)?.length, 1);
+  assert.match(game.said, /q-1 is answered: a[\s\S]*q-2 is answered: give-up[\s\S]*r03 begins/);
+  assert.match(
+    game.said,
+    /^Closed, objective partly reached: C2, C4 confirmed; r02 was given up: T1, .*\(q-2\); r04 was not started: it needs r02; not true: C1$/m,
+  );
+  assert.match(pageOf(game), /- Still to reach: [^\n]*A user gets a file with their invoices/);
 });
 
 test("RN-02 a run of a wave may be designed and planned: its names go on after those of the wave", () => {

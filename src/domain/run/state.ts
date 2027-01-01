@@ -136,6 +136,15 @@ export const deedSaidBy = (asked: Question, action: PlanAction, files: string | 
   ...{ action, how: asked.closed?.option === "done" ? "done" : "allowed", asked, files },
   ...{ started: null, exit: null },
 });
+/** What was begun, whatever came of it: the world does not go back with the files (RN-70). */
+export const begunOn = ({ deeds }: Run): Deed[] => deeds.filter((one) => one.how !== "allowed");
+/** What became of it, in words: on the pages, on the screen and for the next runs. */
+export const becameOf = ({ how, started, exit }: Deed): string =>
+  how === "done"
+    ? `done${started ? "" : ", as the human says"}`
+    : how === "failed"
+      ? `ended with ${exit ?? "no code"}, perhaps done in part`
+      : "its end is not known";
 /** Of a run that is over, what the human allowed and nobody ever did, with why (RN-70). */
 export function notRun(run: Run): { readonly deed: Deed; readonly why: string }[] {
   if (!isOver(run)) return [];

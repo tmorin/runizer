@@ -4,6 +4,7 @@ import type { Line, LineOf } from "../../src/domain/index.ts";
 import { saidAgain } from "../../src/report/index.ts";
 import { figures } from "../../src/report/page.ts";
 import { slowestSaid, timeSaid } from "../../src/report/suites.ts";
+import { exampleOf } from "../tools/lines.ts";
 
 const known = { input: 1000, output: 2500, cache_read: 0, cache_write: 0 };
 const ended = (n: number, tokens: LineOf<"launch-ended">["figures"]["tokens"]): Line => ({
@@ -90,10 +91,12 @@ test("CG-94 of a long work, only the last lines are said again, and no pass that
     run,
     whole,
     { ...broke, problem: "no report" } as Line,
+    { at, ...exampleOf("action-started") } as Line,
+    { at, ...exampleOf("action-ended") } as Line,
   ]);
   assert.equal(said.length, 21);
   assert.match(
     said.join("\n"),
-    /^3 earlier lines[\s\S]*R2 begins[^\n]*\n[^\n]*P2: 0 passed[^\n]*\n\s+no report$/,
+    /^5 earlier lines[\s\S]*R2 begins[^\n]*\n[^\n]*P2: 0 passed[^\n]*\n\s+no report\n[^\n]*run, once: node publish\.js\n[^\n]*it ended with 0[^\n]*$/,
   );
 });

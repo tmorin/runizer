@@ -254,7 +254,7 @@ test("RN-35 RN-45 CG-67 FM-09 EN-39 only a typed yes lets the script do what can
   assert.equal(project.launches().length, 4);
   const end = project.typed("answer", "q-1", "yes");
   assert.match(end, /changed by the tests or a command, and put back: test\/total\.test\.js/);
-  assert.match(end, /K3: yes, command: [\s\S]*Done\.\nOne commit/);
+  assert.match(end, /K3: yes, command: [\s\S]*Done\.\nRun by the script at .*: done\..*\nOne commit/);
   assert.equal(times(), 1);
   assert.doesNotMatch(project.read("test/total.test.js"), /more/);
   // What it printed stays on this machine.
@@ -273,7 +273,10 @@ test("RN-45 CG-8B a file that is not of the run, changed while the human puts an
   project.write(".git/gone", "x\n");
   project.write("notes.txt", "mine");
   const said = project.answer("done").stdout;
-  assert.match(said, /left alone: notes\.txt[\s\S]*Done\.\nOne commit/);
+  assert.match(
+    said,
+    /left alone: notes\.txt[\s\S]*Done\.\nRun by the script at .*: done\..*\nDone, as the human says, and not to be undone\..*\nOne commit/,
+  );
   assert.equal(project.read(".git/begun"), "x\n");
   assert.equal(times(), 1);
 });
@@ -354,7 +357,10 @@ test("CG-65 CG-93 EN-36 killed while it does what cannot be undone, Runizer name
     assert.doesNotMatch(told, /last lines that it printed/);
   }
   assert.match(project.answer("again").stdout, /Refused \(CG-67\)/);
-  assert.match(project.answer("done").stdout, /K3: yes[\s\S]*Done\.\nOne commit/);
+  assert.match(
+    project.answer("done").stdout,
+    /K3: yes[\s\S]*Done\.\nRun by the script at .*its end is not known\..*\nDone, as the human says, and not to be undone\..*\nOne commit/,
+  );
   assert.equal(times(), 1);
 });
 
@@ -367,7 +373,7 @@ test("CG-93 EN-36 EN-39 a pause waits for what cannot be undone; its end is know
   assert.deepEqual([last?.kind, last?.["reason"]], ["paused", "project-moved"]);
   project.git("reset", "-q", "--soft", "HEAD~1");
   const end = project.runizer("start").stdout;
-  assert.match(end, /K3: yes[\s\S]*Done\.\nOne commit/);
+  assert.match(end, /K3: yes[\s\S]*Done\.\nRun by the script at .*: done\..*\nOne commit/);
   assert.equal(times(), 1);
   assert.doesNotMatch(project.git("show", "HEAD:test/total.test.js"), /more/);
 });

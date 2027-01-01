@@ -2,6 +2,7 @@
 
 import {
   type Activity,
+  becameOf,
   COMMIT_REFUSED,
   type Direction,
   decided,
@@ -142,7 +143,7 @@ export function runText({
     `**Left out by the whole wave:**\n\n${lines(X)}`,
     `**Found around the change, asked by nobody,** and answered by the wave (a criterion not given above is of another run):\n\n${lines(around)}`,
     `**Highest names taken by the wave:** ${highest.join(", ") || "none"}. A new one goes on after them, or after a higher one given below.`,
-    ...before.map(({ run, did, choices, open }) =>
+    ...before.map(({ run, did, choices, open, advice }) =>
       [
         `**Done before, by ${run}.** Its files are in the project, and win over these words of its authors:\n\n${quoted(did)}`,
         // Without names: they are those of another run.
@@ -152,11 +153,16 @@ export function runText({
         ...(open.length > 0
           ? [`Its readers left open:\n\n${lines(open.map(({ text, place }) => ({ text, place })))}`]
           : []),
+        ...(advice.length > 0
+          ? [
+              `Its advice for the next runs, neither a fact nor an order: judge it again.\n\n${lines(advice.map((text) => ({ text })))}`,
+            ]
+          : []),
       ].join("\n\n"),
     ),
     ...given_up.map(
-      ({ run, why }) =>
-        `**Tried before, and given up: ${run}.** What it wrote is not in the project any more. Do not do its work; learn from what stopped it:\n\n${quoted(why)}`,
+      ({ run, why, deeds }) =>
+        `**Tried before, and given up: ${run}.** What it wrote is not in the project any more. Do not do its work; learn from what stopped it:\n\n${quoted(why)}${deeds.length > 0 ? `\n\nWhat it did that cannot be undone stays: ${deeds.map((one) => `${JSON.stringify(one.action)}, ${becameOf(one)}`).join("; ")}.` : ""}`,
     ),
     ...(proofs.length > 0
       ? [

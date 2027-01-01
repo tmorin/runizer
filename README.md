@@ -28,7 +28,7 @@ node <folder of runnizer>/dist/cli/main.js start --run "<one small change>"
 
 It works on a branch of its own, and pushes it only if the settings say `exit: push`. At the end, it says which lines keep the work, and which drop it.
 
-**The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose. What protects from a command that cannot be undone is what Claude Code is not allowed to run (its deny rules), and accounts and keys that are not on the machine; a rule on a command does not see what a script run by `node` or `npm` does.
+**The agents change files and run the tests of your project on your machine, with the rights that you gave to Claude Code there.** Runizer is not a sandbox: begin with a project that you can afford to lose. What protects from a command that cannot be undone is what Claude Code is not allowed to run (its deny rules), and accounts and keys that are not on the machine; a rule on a command does not see what a script run by `node` or `npm` does. Runizer itself runs such a command when the plan names it: once, on the yes that you type, or on `actions.allow` of the settings.
 
 ## Drive it by MCP
 
@@ -38,7 +38,7 @@ So that your assistant drives it by tools, without a shell, add it once, for all
 claude mcp add --scope user runizer -- node <folder of runnizer>/dist/cli/main.js mcp
 ```
 
-The assistant calls `start`, then `follow`, which replies when the work stops. **An assistant can answer a question and raise the limit of cost:** keep the approval of your harness on the tool `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). A time limit that you set on the calls of MCP (`MCP_TOOL_TIMEOUT`, or `timeout` of the server) cuts `follow`: the work goes on, and the assistant calls it again.
+The assistant calls `start`, then `follow`, which replies when the work stops. **An assistant can answer a question and raise the limit of cost:** keep the approval of your harness on the tool `answer` (in Claude Code, an `ask` rule on `mcp__runizer__answer`). It cannot give the yes to what cannot be undone, nor loosen a protection: only you can, in a terminal. A time limit that you set on the calls of MCP (`MCP_TOOL_TIMEOUT`, or `timeout` of the server) cuts `follow`: the work goes on, and the assistant calls it again.
 
 ## Follow it on a page
 

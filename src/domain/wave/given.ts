@@ -63,7 +63,7 @@ export function givenTo(
         open: [...(plan?.statements.F ?? []), ...(verdict?.findings ?? [])].filter(
           (one) => one.status === "open",
         ),
-
+        advice: results.retrospective?.fields.advice ?? [],
         proofs: needs ? proofsOf(run, needs, C) : [],
       };
     }),
