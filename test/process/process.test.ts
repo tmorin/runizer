@@ -59,22 +59,22 @@ test("CG-B2 DR-08 a program apart answers and goes on; one that cannot start say
   const path = join(folder, `runizer-apart-${process.pid}.mjs`);
   const left = `${path}.left`;
   t.after(() => {
-    for (const one of [path, left]) rmSync(one, { force: true });
+    for (const one of [path, left]) rmSync(one, { recursive: true, force: true });
   });
   const apart = (text: string) => {
     writeFileSync(path, text);
     return startApart(pathToFileURL(path), folder, "");
   };
   // It writes on its error output once nobody reads it any more.
-  const goesOn = `import { writeFileSync } from "node:fs";
+  const goesOn = `import { mkdirSync } from "node:fs";
     import { answerOnce } from ${JSON.stringify(new URL("../../src/process/index.ts", import.meta.url).href)};
     answerOnce("yes");
     setTimeout(() => process.stderr.write("late"), 200);
-    setTimeout(() => writeFileSync(${JSON.stringify(left)}, "done"), 400);`;
+    setTimeout(() => mkdirSync(${JSON.stringify(left)}), 400);`;
   assert.deepEqual(await apart(goesOn), { answer: "yes" });
   assert.equal(existsSync(left), false);
   for (let round = 0; round < 50 && !existsSync(left); round += 1) await sleep(100);
-  assert.equal(readFileSync(left, "utf8"), "done");
+  assert.ok(existsSync(left));
   const failed = await apart('import "./nowhere.mjs";');
   assert.match("words" in failed ? failed.words : "", /Cannot find module.*nowhere\.mjs/);
 });
