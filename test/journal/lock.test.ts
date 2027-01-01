@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Journal, lockOf, takeOver } from "../../src/journal/index.ts";
+import { Journal, lockOf, signOfLife, takeOver } from "../../src/journal/index.ts";
 import { myself } from "../../src/process/index.ts";
 import { follow } from "../../src/queries/index.ts";
 
@@ -31,6 +31,14 @@ test("CG-06 the lock of a dead process, whose takers died too, goes to one only"
   // Read before it was taken: too late.
   assert.equal(takeOver(top, dead("1"), live), false);
   assert.deepEqual(readdirSync(folder), ["lock"]);
+});
+
+test("CG-06 a sign of life that cannot be given is missed, and does not stop the work", (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-lock-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  // Neither read nor written, as on a disk that fails.
+  mkdirSync(join(top, ".runizer/local/lock"), { recursive: true });
+  assert.doesNotThrow(() => signOfLife(top, { wave: "20261222-x-91bd", ...myself() }));
 });
 
 test("CG-B1 whoever follows a work whose folder was removed is told, and does not wait for ever", async (t) => {

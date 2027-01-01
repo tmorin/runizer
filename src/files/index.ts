@@ -8,6 +8,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  fchmodSync,
   fsyncSync,
   linkSync,
   lstatSync,
@@ -56,6 +57,9 @@ export function readInside(top: string, path: string, but: readonly string[]): s
     ? readFileSync(real, "utf8")
     : undefined;
 }
+
+/** Whether this text, read from there, would be written back with the same bytes: a file that is not UTF-8 would not. */
+export const isWhole = (path: string, text: string): boolean => readFileSync(path).equals(Buffer.from(text));
 
 /** Where this path of a folder is once the links are followed, from that folder, even outside; nothing if it leads nowhere. */
 export function realFrom(top: string, path: string): string | undefined {
@@ -135,13 +139,15 @@ export const allIn = (folder: string, passed: readonly string[] = []): string[] 
         ])
     : [];
 
-/** Writes a whole file: a reader sees the old one or the new one, never a part. */
+/** Writes a whole file, with the rights of the one that was there: a reader sees the old one or the new one, never a part. */
 export function write(path: string, text: string): void {
   makeFolder(dirname(path));
   const beside = join(dirname(path), `.${basename(path)}.${randomBytes(4).toString("hex")}`);
   try {
     const file = openSync(beside, "wx");
     try {
+      // Before its text: a private file is never open to others, even for a moment.
+      if (kindOf(path) === "file" || kindOf(path) === "program") fchmodSync(file, rightsOf(path));
       writeFileSync(file, text);
       fsyncSync(file);
     } finally {

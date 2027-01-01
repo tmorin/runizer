@@ -32,9 +32,10 @@ import {
   write,
 } from "../files/index.ts";
 import { Journal } from "../journal/index.ts";
-import { placeOf, readKnowledge, ruleIn } from "../knowledge/index.ts";
+import { CONFIRMED, placeOf, readKnowledge, ruleIn } from "../knowledge/index.ts";
 import { minutesAgo, now } from "../process/index.ts";
 import {
+  asMarked,
   asWritten,
   atHead,
   follows,
@@ -46,13 +47,18 @@ import {
 } from "../workspace/index.ts";
 import { isClosed } from "./compare.ts";
 
+/** The files of knowledge, beside what the commits say of them. */
+export const knowledgeOf = async (top: string, ours: readonly string[] = []) =>
+  readKnowledge(
+    top,
+    { written: await asWritten(top, KNOWLEDGE), marked: await asMarked(top, KNOWLEDGE, CONFIRMED) },
+    [...(await namesFollowed(top)), ...ours],
+  );
+
 /** `ours`: what Runizer has just written, that git does not follow yet. */
 export async function shelfOf(top: string, ours: readonly string[] = []) {
   if (!exists(join(top, KNOWLEDGE))) return { shelf: [], problems: [] };
-  const { items, problems } = readKnowledge(top, await asWritten(top, KNOWLEDGE), [
-    ...(await namesFollowed(top)),
-    ...ours,
-  ]);
+  const { items, problems } = await knowledgeOf(top, ours);
   if (exists(join(top, INDEX)) && !placeOfIndex(top))
     problems.push(`${INDEX} was not made by Runizer: it is left as it is, and there is no index`);
   const textOf = (path: string) => readInside(top, path, [LOCAL, WAVES]);
@@ -180,6 +186,12 @@ function pointed(text: string): string {
   const end = text.includes("\r\n") ? "\r\n" : "\n";
   return `${text}${text.endsWith("\n") ? "" : end}${end}${POINTER}${end}`;
 }
+/** The instruction files that Runizer may not write, as they are not in UTF-8: what they say of the index is not known. */
+export const notUtf8 = (top: string): string[] =>
+  INSTRUCTIONS.filter((name) => {
+    const path = join(top, name);
+    return isFile(path) && !isLink(path) && !placeOf(top, name);
+  });
 /** Written once, in the first instruction file, with a commit that holds the index; what the human changes there is left. `ours`: just corrected. */
 export async function pointToIndex(
   top: string,
@@ -191,7 +203,12 @@ export async function pointToIndex(
     return old === undefined ? [] : [{ name, path, old }];
   });
   const [first] = files;
-  if (!first || files.some(({ old }) => old.includes(INDEX)) || isBarred(first.name))
+  if (
+    !first ||
+    notUtf8(top).length > 0 ||
+    files.some(({ old }) => old.includes(INDEX)) ||
+    isBarred(first.name)
+  )
     return { paths: [], undo: () => undefined };
   const { name, path, old } = first;
   if (!(await follows(top, name)) || (!ours.includes(name) && (await isUncommitted(top, name))))

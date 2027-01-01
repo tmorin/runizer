@@ -225,38 +225,38 @@ export async function atHead(top: string, path: string, commit = "HEAD"): Promis
   return held.exit === 0 ? held.out : undefined;
 }
 
+/** The commits that touched this folder, the last one first, each with one of its files; none in a project without commit. */
+async function touched(top: string, folder: string, ...which: string[]) {
+  // With `-z`, a name that is not ASCII is given as it is written, not quoted.
+  const log = await git(top, ["log", "-z", ...which, "--format=%x01%H", "--name-only", "--", folder]);
+  const found: { commit: string; path: string }[] = [];
+  let commit = "";
+  for (const row of log.exit === 0 ? log.out.split("\0") : []) {
+    if (row.startsWith("\u0001")) commit = row.slice(1);
+    else if (row.trim()) found.push({ commit, path: row.replace(/^\n/, "") });
+  }
+  return found;
+}
+
 /** The files of this folder that a commit of somebody else removed, and that are not there now (KN-25). */
 export async function removedByHand(top: string, folder: string): Promise<{ path: string; text: string }[]> {
-  const log = await git(top, [
-    ...["log", "--diff-filter=D", "--no-renames", "--invert-grep", "--grep=^Runizer: "],
-    ...["--format=%x01%H", "--name-only", "--", folder],
-  ]);
-  if (log.exit !== 0) return [];
   const found = new Map<string, string>();
-  let commit = "";
-  for (const row of log.out.split("\n")) {
-    if (row.startsWith("\u0001")) commit = row.slice(1);
-    else if (row && !found.has(row) && !exists(join(top, row))) {
-      const held = await git(top, ["cat-file", "blob", `${commit}^:${row}`]);
-      found.set(row, held.exit === 0 ? held.out : "");
-    }
-  }
+  const removed = ["--diff-filter=D", "--no-renames", "--invert-grep", "--grep=^Runizer: "];
+  for (const { commit, path } of await touched(top, folder, ...removed))
+    if (!found.has(path) && !exists(join(top, path)))
+      found.set(path, (await atHead(top, path, `${commit}^`)) ?? "");
   return [...found].map(([path, text]) => ({ path, text }));
 }
 
-/** Each file of this folder as the last commit of Runizer that touched it holds it (KN-53). */
-export async function asWritten(top: string, folder: string): Promise<Map<string, string>> {
+/** Each file of this folder as the last of these commits that touched it holds it. */
+async function lastHeld(top: string, folder: string, ...which: string[]): Promise<Map<string, string>> {
   const texts = new Map<string, string>();
-  const log = await git(top, ["log", "--grep=^Runizer: ", "--format=%x01%H", "--name-only", "--", folder]);
-  // A project without any commit has none.
-  if (log.exit !== 0) return texts;
-  let commit = "";
-  for (const row of log.out.split("\n")) {
-    if (row.startsWith("\u0001")) commit = row.slice(1);
-    else if (row && !texts.has(row)) {
-      const held = await git(top, ["cat-file", "blob", `${commit}:${row}`]);
-      texts.set(row, held.exit === 0 ? held.out : "");
-    }
-  }
+  for (const { commit, path } of await touched(top, folder, ...which))
+    if (!texts.has(path)) texts.set(path, (await atHead(top, path, commit)) ?? "");
   return texts;
 }
+/** By Runizer (KN-53). */
+export const asWritten = (top: string, folder: string) => lastHeld(top, folder, "--grep=^Runizer: ");
+/** When somebody last touched a line with these words: those of a confirmation (KN-54). A new name is a new file. */
+export const asMarked = (top: string, folder: string, words: string) =>
+  lastHeld(top, folder, "--no-renames", `-G${words}`);

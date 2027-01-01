@@ -1,6 +1,6 @@
 // The files of knowledge (spec-04; spec-06, section 5), and the item that keeps the commands of the tests (KN-27).
 import { dirname, join, posix } from "node:path";
-import { parse, stringify } from "yaml";
+import { Document, isMap, type ParseOptions, parse, parseDocument, type SchemaOptions } from "yaml";
 import {
   INDEX,
   ITEM_ID,
@@ -16,8 +16,20 @@ import {
   TEST_ITEM,
   VERSION,
 } from "../domain/index.ts";
-import { allIn, exists, isFolder, isLink, isNoFolder, readInside, remove, write } from "../files/index.ts";
+import {
+  allIn,
+  exists,
+  isFolder,
+  isLink,
+  isNoFolder,
+  isWhole,
+  readInside,
+  remove,
+  write,
+} from "../files/index.ts";
 
+/** What `verified` says of an item that the human confirmed (KN-11). */
+export const CONFIRMED = "human:operator";
 const ITEM = /^---\n([\s\S]*?)\n---\n/;
 
 const fields = (one: unknown): Record<string, unknown> =>
@@ -32,13 +44,17 @@ function headerOf(text: string): Record<string, unknown> {
   }
 }
 
-/** The place and the text of a file that Runizer may write; nothing if a link or a folder is there, or on the way. */
+/**
+ * The place and the text of a file that Runizer may write; nothing if a link or a folder is there, or on the way, or a
+ * file that is no text in UTF-8: written back, it would lose its letters.
+ */
 export function placeOf(top: string, name: string) {
   const path = join(top, name);
   const steps = name.split("/").slice(0, -1);
   const folders = steps.map((_, at) => join(top, ...steps.slice(0, at + 1)));
   if (folders.some(isNoFolder) || isLink(path) || isFolder(path)) return null;
-  return { path, old: readInside(top, name, []) };
+  const old = readInside(top, name, []);
+  return (old === undefined ? exists(path) : !isWhole(path, old)) ? null : { path, old };
 }
 
 type TestCommand = { readonly test: Suite[] } & Pick<SettingsRead, "prepare">;
@@ -65,36 +81,55 @@ export function testItem(
 ) {
   const item = placeOf(top, TEST_ITEM);
   if (!item) return null;
-  const { verified: _, "x-runizer-prepare": __, ...old } = headerOf(item.old ?? "");
-  const header = stringify(
-    {
-      ...old,
-      type: "Fact",
-      title: "How the tests are run",
-      description: "Read before running the tests.",
-      generated: { by: `runizer/${VERSION}`, at },
-      sources: [
-        ...suites.map(({ run, in: folder }) => ({
-          resource: `command:${run}`,
-          "x-runizer-in": folder,
-          "x-runizer-harmless": true,
-        })),
-        // It writes: nobody says that it is harmless.
-        ...(prepare ? [{ resource: `command:${prepare.run}`, "x-runizer-in": prepare.in }] : []),
-      ],
-      "x-runizer-test": suites,
-      ...(prepare ? { "x-runizer-prepare": prepare } : {}),
-    },
-    { lineWidth: 0 },
-  );
-  return { ...item, text: `---\n${header}---\nFound in: ${from}\n` };
+  const header = {
+    verified: undefined,
+    type: "Fact",
+    title: "How the tests are run",
+    description: "Read before running the tests.",
+    generated: { by: `runizer/${VERSION}`, at },
+    sources: [
+      ...suites.map(({ run, in: folder }) => ({
+        resource: `command:${run}`,
+        "x-runizer-in": folder,
+        "x-runizer-harmless": true,
+      })),
+      // It writes: nobody says that it is harmless.
+      ...(prepare ? [{ resource: `command:${prepare.run}`, "x-runizer-in": prepare.in }] : []),
+    ],
+    "x-runizer-test": suites,
+    "x-runizer-prepare": prepare,
+  };
+  return { ...item, text: fileText(item.old, header, `Found in: ${from}`) };
 }
 
 type Written = Extract<Operation, { do: "add" | "correct" | "check" }>;
 /** `by`: `process:` and its name, or `human:operator`, which only a word of theirs gives (KN-11). */
 type Stamp = { readonly at: string; readonly by: string; readonly wave: string };
-const fileText = (header: object, text: string) =>
-  `---\n${stringify(header, { lineWidth: 0 })}---\n${text}\n`;
+const fileText = (old: string | undefined, changed: Record<string, unknown>, text: string) =>
+  `${headed(old, changed)}${text}\n`;
+/** A number is written again with the figures that it was written with: 1.10 is not 1.1. */
+const AS_WRITTEN: ParseOptions & SchemaOptions = {
+  customTags: (all) =>
+    all.map((tag) =>
+      typeof tag === "object" && !tag.collection && /:(int|float)$/.test(tag.tag)
+        ? { ...tag, stringify: (item) => item.source ?? String(item.value) }
+        : tag,
+    ),
+};
+/** The header of this file with these fields changed, or taken away if nothing; the rest stays, comments too (KN-03). */
+function headed(old: string | undefined, changed: Record<string, unknown>): string {
+  const head = ITEM.exec(unix(old))?.[1] ?? "";
+  const there = parseDocument(head, AS_WRITTEN);
+  // An alias is written in full: what it names may go.
+  const isEasy = there.errors.length === 0 && isMap(there.contents) && !/(^|[\s,[{])\*\S/.test(head);
+  const header: Document = isEasy
+    ? there
+    : new Document(headerOf(unix(old)), { aliasDuplicateObjects: false });
+  for (const [field, value] of Object.entries(changed))
+    if (value === undefined) header.delete(field);
+    else header.set(field, value);
+  return `---\n${header.toString({ lineWidth: 0 })}---\n`;
+}
 const unix = (file: string | undefined) => (file ?? "").replace(/\r/g, "");
 
 /** What a rule says in this file; nothing if it is none. */
@@ -118,20 +153,20 @@ function checked(before: Record<string, unknown>, { at, by }: Pick<Stamp, "at" |
 export function settleItem(top: string, id: string, does: "confirm" | "remove", at: string): string | null {
   const header = (old: string) => headerOf(unix(old));
   const place = ITEM_ID.test(id) ? placeOf(top, `${KNOWLEDGE}/${id}.md`) : null;
-  if (!place || place.old === undefined) return `${id} is no item: its name is in ${INDEX}`;
+  if (!place || place.old === undefined)
+    return `${id} is no item, or no text in UTF-8: its name is in ${INDEX}`;
   if (does === "remove") remove(place.path);
   else if (!itemHeaderForm.safeParse(header(place.old)).success)
     return `${id} has no valid header (type, title, description)`;
   else {
-    const verified = checked(header(place.old), { by: "human:operator", at });
-    write(place.path, fileText({ ...header(place.old), verified }, textIn(unix(place.old))));
+    const verified = checked(header(place.old), { by: CONFIRMED, at });
+    write(place.path, fileText(place.old, { verified }, textIn(unix(place.old))));
   }
   return null;
 }
 
 /** Shorter, and as confirmed as before: neither who wrote it nor who checked it changes (spec-04, section 4). */
-export const shortened = (old: string | undefined, text: string): string =>
-  fileText(headerOf(unix(old)), text.trim());
+export const shortened = (old: string | undefined, text: string): string => fileText(old, {}, text.trim());
 
 /**
  * One item made of several, the sources of all joined (spec-04, section 4). The one that stays keeps its header: its
@@ -149,8 +184,8 @@ export function merged(into: string, others: readonly (string | undefined)[], te
       .sort((a, b) => (a.at < b.at ? -1 : 1))[0];
   const last = oldest((one) => fields(listIn(one, "verified").at(-1))["at"]);
   return fileText(
+    into,
     {
-      ...headers[0],
       generated: {
         by: `runizer/${VERSION}`,
         at: oldest((one) => fields(one["generated"])["at"])?.at ?? stamp.at,
@@ -205,7 +240,7 @@ export function relinked(
     // Merged into the one it was the evidence of, it is not its own evidence.
     return now === id ? [] : [{ ...fields(one), resource: `item:${now}` }];
   });
-  return `---\n${stringify({ ...header, sources: moved }, { lineWidth: 0 })}---\n${text}`;
+  return headed(head, { sources: moved }) + text;
 }
 
 /** Whether the file of the item named second holds a link to the third. */
@@ -229,7 +264,7 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
       ...(folder === undefined ? {} : { "x-runizer-in": folder }),
       ...(harmless === undefined ? {} : { "x-runizer-harmless": harmless }),
     }));
-  const header =
+  const changed =
     one.do === "add"
       ? {
           ...{ type: one.type, title: one.title, description: one.description, generated, verified },
@@ -238,9 +273,8 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
         }
       : one.do === "correct"
         ? // The text is another: what was checked of the old one says nothing of it (spec-04, section 2).
-          { ...before, generated, verified: [{ by: stamp.by, at: stamp.at }], sources: written(one.sources) }
+          { generated, verified: [{ by: stamp.by, at: stamp.at }], sources: written(one.sources) }
         : {
-            ...before,
             // Of an item that had no valid header: what it lacked.
             ...(one.title
               ? {
@@ -250,23 +284,22 @@ export function itemFile(old: string | undefined, one: Written, stamp: Stamp): s
                 }
               : {}),
             // Its evidence stays as it was: another one added here would clear a doubt (spec-04, section 2).
-            sources: asArray(before["sources"]) ?? written(one.sources),
+            ...(listIn(before, "sources").length > 0 ? {} : { sources: written(one.sources) }),
             verified,
           };
-  return fileText(header, one.do === "check" ? textIn(unix(old)) : one.text.trim());
+  return fileText(old, changed, one.do === "check" ? textIn(unix(old)) : one.text.trim());
 }
-
-const asArray = (there: unknown) => (Array.isArray(there) && there.length > 0 ? there : undefined);
 
 const textIn = (file: string) => file.replace(ITEM, "").trim().replace(/\r/g, "");
 
 /**
  * The items of the project, and what is wrong in the folder: it is shown, and never given (KN-53).
- * `written`: each file as the last commit of Runizer that touched it holds it. `followed`: by git, or just written by us.
+ * `written`: each file as the last commit of Runizer that touched it holds it. `marked`: as the last one that touched the
+ * words of a confirmation does. `followed`: by git, or just written by us.
  */
 export function readKnowledge(
   top: string,
-  written: ReadonlyMap<string, string>,
+  { written, marked }: Readonly<Record<"written" | "marked", ReadonlyMap<string, string>>>,
   followed: readonly string[],
 ) {
   const items: Item[] = [];
@@ -299,12 +332,15 @@ export function readKnowledge(
     }
     const { type, title, description, sources, verified, generated } = header.data;
     const text = textIn(file.replace(/\r/g, ""));
-    const before = written.get(path)?.replace(/\r/g, "");
-    const checks = JSON.stringify(itemHeaderForm.safeParse(headerOf(before ?? "")).data?.verified ?? []);
-    const confirmed = verified.some(
-      (one) => one.by === "human:operator" && !checks.includes(JSON.stringify(one)),
-    );
-    const edited = before !== undefined && textIn(before) !== text && !confirmed;
+    /** A confirmation that this text of the file did not hold yet. */
+    const confirmedAfter = (before: string | undefined) => {
+      const checks = itemHeaderForm.safeParse(headerOf(unix(before))).data?.verified;
+      const held = JSON.stringify(checks ?? []);
+      return verified.some((one) => one.by === CONFIRMED && !held.includes(JSON.stringify(one)));
+    };
+    // What was confirmed is the text that came with it; one in no commit yet is of the text that is here (KN-54).
+    const last = confirmedAfter(written.get(path)) ? marked.get(path) : written.get(path);
+    const edited = last !== undefined && textIn(unix(last)) !== text && !confirmedAfter(last);
     const id = name.slice(0, -".md".length);
     items.push({
       id,

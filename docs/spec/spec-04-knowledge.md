@@ -23,7 +23,7 @@ docs/knowledge/
 | --- | --- | --- |
 | KN-01 | S | One item per file, in the folder of its family. The path without `.md` is its identifier, unique; the name says the content, in lower case with hyphens; `index` and `log` are not allowed. A folder is created with its first item. A project starts with none |
 | KN-02 | S | `index.md` is made from the headers, never edited nor merged: for each item, title, when to read it, kind, and "doubtful" or "not confirmed". It declares the version of OKF. It is made again at each start and whenever the origin is taken in, instead of repairing a conflict. A file or a link there that Runizer did not make is left as it is, and said |
-| KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are |
+| KN-03 | S | The header follows OKF 0.3, with the fields of section 2. Unknown fields are kept as they are, numbers and comments included. A file that is not in UTF-8 is never written over |
 | KN-04 | S | When an item is renamed or merged, the script corrects the links to it. Any other link that leads nowhere is said at the next start |
 
 ## 2. An item
@@ -85,7 +85,7 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | `move` | the item, new family or name | links |
 | `check` | the item, its evidence seen again | gives a new `verified` |
 | `remove` | the item, the reason | refused for a "keep". A rule: refused, and proposed to the human on the final page |
-| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is not an ADR; size of the change |
+| `correct-document` | a document of the project, the passage, the new text, the evidence | the passage exists; the document is in UTF-8, as it would lose its letters otherwise, and is not an ADR; size of the change |
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -124,9 +124,9 @@ An agent returns a list of operations; it does not edit the files. The script ap
 | KN-50 | S | As long as documents of the project are not indexed (README, contribution guide, `docs/`, ADR, instruction files for agents), the script gives their list with their titles: 50 lines at most, by folder beyond. Nothing is created |
 | KN-51 | A | A retrospective adds a `Reference` for a document the run read and found useful. No documentation campaign |
 | KN-52 | H | May edit, add or remove anything at any time |
-| KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, and one without a valid header is shown and not given to the agents until a retrospective has completed it. One that git does not follow is shown and not given either: an agent or a test may have written it (CG-1A). Its text is not changed |
+| KN-53 | S | An item whose text was changed outside Runizer becomes doubtful, also after the human confirmed it: the text confirmed is that of the commit that brought the confirmation, or the one in the file as long as no commit holds it. One without a valid header is shown and not given to the agents until a retrospective has completed it. One that git does not follow is shown and not given either: an agent or a test may have written it (CG-1A). Its text is not changed |
 | KN-54 | H | Confirms an item by a command of Runizer, from an interactive terminal (CG-67), or by adding `human:operator` to `verified` by hand. Changing the text by hand does not confirm it. Removes a rule or a "keep" by the same command, or by removing the file |
-| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project |
+| KN-55 | S | If the settings say `index_line: true`, one line pointing to the index is added to the instruction file for agents of the project. If one of these files is not in UTF-8, none is added, and the start says so |
 
 ## 7. Stories to test
 

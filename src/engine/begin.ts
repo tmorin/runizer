@@ -63,7 +63,7 @@ import {
 } from "../workspace/index.ts";
 import { remembered } from "./before.ts";
 import { type Begun, forgetRestore, keepSetUp, keptSetUp, setUpOf } from "./compare.ts";
-import { makeIndex, placeOfIndex, shelfOf } from "./knowledge.ts";
+import { makeIndex, notUtf8, placeOfIndex, shelfOf } from "./knowledge.ts";
 import { refusedProposal } from "./learn.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
@@ -219,7 +219,9 @@ function filedNeed(top: string | null, asked: Asked): Asked & { need_filed?: tru
   if (name === undefined || top === null) return asked;
   const text = placeOf(top, `${NEEDS}/${name}`)?.old?.replace(/\r\n?/g, "\n");
   if (text === undefined)
-    throw new Refusal("CG-09", [{ found: `No need is filed as ${name}`, type_this: `ls ${NEEDS}` }]);
+    throw new Refusal("CG-09", [
+      { found: `No need is filed as ${name}, in UTF-8`, type_this: `ls ${NEEDS}` },
+    ]);
   const [, head = "", body = text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
   // As Runizer writes it, or as a human does.
   const said = /^title: (.*)$/m.exec(head)?.[1] ?? "";
@@ -306,7 +308,12 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   await makeIndex(top);
   if (before) journal.keepRaw(PASS_BEFORE, before.names);
   journal.add({ ...created, files: await takePoint(top) });
-  for (const text of (await shelfOf(top)).problems) journal.add({ kind: "noted", what: "knowledge", text });
+  const unpointed = (created.settings.index_line ? notUtf8(top) : []).map(
+    (name) =>
+      `${name} is not in UTF-8: Runizer leaves it untouched, and adds no line to the index there (KN-55)`,
+  );
+  for (const text of [...(await shelfOf(top)).problems, ...unpointed])
+    journal.add({ kind: "noted", what: "knowledge", text });
   if (asked.unsure)
     journal.add({
       ...{ kind: "noted", what: "knowledge" },

@@ -50,18 +50,9 @@ import {
 } from "../domain/index.ts";
 import { exists, hashOf, readInside, remove, write } from "../files/index.ts";
 import type { Journal } from "../journal/index.ts";
-import {
-  itemFile,
-  linksTo,
-  merged,
-  placeOf,
-  readKnowledge,
-  relinked,
-  shortened,
-} from "../knowledge/index.ts";
+import { itemFile, linksTo, merged, placeOf, relinked, shortened } from "../knowledge/index.ts";
 import { readingsIn } from "../report/index.ts";
 import {
-  asWritten,
   atHead,
   follows,
   ignores,
@@ -74,7 +65,7 @@ import {
 } from "../workspace/index.ts";
 import type { Begun } from "./compare.ts";
 import { barredBy, movedSince } from "./compare.ts";
-import { correctable, shelfOf, timesGiven } from "./knowledge.ts";
+import { correctable, knowledgeOf, shelfOf, timesGiven } from "./knowledge.ts";
 
 type Changed = LineOf<"knowledge-changed">;
 
@@ -95,7 +86,7 @@ type Reading = { readonly top: string; readonly journal: Pick<Journal, "read" | 
 
 async function headlessOf(top: string) {
   if (!exists(join(top, KNOWLEDGE))) return [];
-  return readKnowledge(top, await asWritten(top, KNOWLEDGE), await namesFollowed(top)).headless;
+  return (await knowledgeOf(top)).headless;
 }
 
 export async function worldOf({ top, journal }: Reading, run: State, results: Results): Promise<World> {
@@ -123,7 +114,7 @@ export async function worldOf({ top, journal }: Reading, run: State, results: Re
     held: (id) => {
       const path = pathOfItem(id);
       const place = placeOf(top, path);
-      if (!place) return `${path} is a link, or a folder, or behind one`;
+      if (!place) return `${path} is a link, or a folder, or behind one, or no text in UTF-8`;
       // The human's, not committed: it is never written over, nor removed.
       return theirs.has(path) || (place.old !== undefined && !followed.has(path))
         ? `${path} holds what is not committed`
@@ -277,7 +268,9 @@ export const hasLearnt = (learnt: Changed | null): learnt is Changed => Boolean(
 export function learntPaths(top: string, { applied }: Pick<Changed, "applied">): string[] {
   const together = (one: Changed["applied"][number]) => ["merge", "move", "link"].includes(one.do);
   const same = applied.filter(({ item, hash }) => {
-    const old = placeOf(top, pathOfItem(item))?.old;
+    const place = placeOf(top, pathOfItem(item));
+    if (!place) return false;
+    const { old } = place;
     return old === undefined ? hash === undefined : hashOf(old) === hash;
   });
   const whole = applied.every((one) => !together(one) || same.includes(one));

@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import { learntPaths } from "../../src/engine/learn.ts";
 import { hashOf } from "../../src/files/index.ts";
-import { merged, readKnowledge, relinked, settleItem } from "../../src/knowledge/index.ts";
+import { itemFile, merged, readKnowledge, relinked, settleItem } from "../../src/knowledge/index.ts";
 
 test("KN-04 KN-53 what the human wrote is read; no valid header, not given; a link to nothing is said", (t) => {
   const top = mkdtempSync(join(tmpdir(), "runizer-items-"));
@@ -34,7 +34,7 @@ test("KN-04 KN-53 what the human wrote is read; no valid header, not given; a li
   const followed = ["domain/good-one", "operational/bad", "operational/confirmed"];
   const { items, problems } = readKnowledge(
     top,
-    written,
+    { written, marked: new Map() },
     followed.map((one) => `docs/knowledge/${one}.md`),
   );
   assert.deepEqual(
@@ -92,18 +92,32 @@ test("KN-04 the links to an item that changes its name lead where they led, and 
   assert.doesNotMatch(one, /2026-1/);
 });
 
-test("KN-54 what the human confirms keeps who verified it before, themselves included", (t) => {
+const THEIRS = "# Mine\nx-version: 1.10\nx-id: 12345678901234567890\n";
+test("KN-54 KN-03 what the human confirms keeps who verified it before, themselves included, and the fields that are theirs", (t) => {
   const top = mkdtempSync(join(tmpdir(), "runizer-items-"));
   t.after(() => rmSync(top, { recursive: true }));
   const path = join(top, "docs/knowledge/domain/a.md");
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(
     path,
-    "---\ntype: Fact\ntitle: T\ndescription: D\nverified: [{ by: process:w-L1 }]\n---\nx\n",
+    `---\n${THEIRS}type: Fact\ntitle: T\ndescription: D\nverified: [{ by: process:w-L1 }]\n---\nx\n`,
   );
   for (const at of ["2026-12-01", "2026-12-02"])
     assert.equal(settleItem(top, "domain/a", "confirm", at), null);
-  assert.match(readFileSync(path, "utf8"), /by: process:w-L1\n(.*by: human:operator\n.*at: .*\n){2}/);
+  const now = readFileSync(path, "utf8");
+  assert.match(now, /by: process:w-L1\n(.*by: human:operator\n.*at: .*\n){2}/);
+  // Nor is what they wrote beside written otherwise, whoever writes the file.
+  const stamp = { at: "2026-12-03", by: "process:w-L2", wave: "w" };
+  const correct = { id: "P1", do: "correct" as const, item: "domain/a", why: "w", text: "y", sources: [] };
+  for (const file of [now, itemFile(now, correct, stamp)]) assert.ok(file.includes(THEIRS), file);
+  // What names a field that is replaced is written in full, and nothing crashes.
+  const named = "---\ntype: Fact\nverified: &a [x]\nx-mine: *a\n---\nx\n";
+  assert.match(itemFile(named, correct, stamp), /x-mine:\n {2}- x\n/);
+  // In another encoding, it would lose its letters.
+  const latin = Buffer.from(now.replace("\nx\n", "\n\u00e9\n"), "latin1");
+  writeFileSync(path, latin);
+  assert.match(settleItem(top, "domain/a", "confirm", "2026-12-04") ?? "", /UTF-8/);
+  assert.deepEqual(readFileSync(path), latin);
 });
 
 test("CG-88 KN-04 the human changes the target of a move before the commit: the removal of its source stays out too", (t) => {

@@ -18,9 +18,13 @@ export function lockOf(top: string): Held | null {
 /** Is somebody at work here? Seen from another container, it is dead after five minutes without a sign (CG-06). */
 export const works = (top: string, held: Held): boolean => signs(placeOf(top), held);
 const signs = (place: string, held: Held): boolean => isAlive(held) ?? lastWritten(place) > minutesAgo(5);
-/** The sign of life, each minute; not on a lock that somebody took away. */
+/** The sign of life, each minute; not on a lock that somebody took away. It never stops the work that gives it. */
 export function signOfLife(top: string, held: Held): void {
-  if (isOf(top, held)) write(placeOf(top), JSON.stringify(held));
+  try {
+    if (isOf(top, held)) write(placeOf(top), JSON.stringify(held));
+  } catch {
+    // A full disk, for instance: this sign is missed, and the next one is given in a minute (CG-06 waits for five).
+  }
 }
 const isOf = (top: string, { pid, since }: Held): boolean => {
   const now = readHeld(read(placeOf(top)) ?? "");

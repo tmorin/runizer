@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -23,7 +25,12 @@ function folder(t: TestContext): string {
 test("DR-07 a file is written whole, in folders made on the way, and nothing else is left", (t) => {
   const top = folder(t);
   write(join(top, "a/b/c.txt"), "é\n");
-  write(join(top, "a/b/c.txt"), "second");
+  // The rights of a program, and those of a private file, are kept: the usual ones would open it.
+  for (const rights of [0o755, 0o600]) {
+    chmodSync(join(top, "a/b/c.txt"), rights);
+    write(join(top, "a/b/c.txt"), "second");
+    assert.equal(statSync(join(top, "a/b/c.txt")).mode & 0o777, rights);
+  }
   assert.equal(read(join(top, "a/b/c.txt")), "second");
   assert.deepEqual(readdirSync(join(top, "a/b")), ["c.txt"]);
 });

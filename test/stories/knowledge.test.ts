@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
-import { chmodSync, symlinkSync } from "node:fs";
+import { chmodSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { correctable, givenTo, makeIndex, pointedAtHead, pointToIndex } from "../../src/engine/knowledge.ts";
-import { namesThere, takePoint } from "../../src/workspace/index.ts";
+import {
+  correctable,
+  givenTo,
+  makeIndex,
+  notUtf8,
+  pointedAtHead,
+  pointToIndex,
+  shelfOf,
+} from "../../src/engine/knowledge.ts";
+import { namesThere, removedByHand, takePoint } from "../../src/workspace/index.ts";
 import { hook, page } from "../tools/ends.ts";
 import { Project, RUN as RUN_TESTS, SETTINGS } from "../tools/project.ts";
 import {
@@ -32,6 +40,9 @@ test("KN-20 KN-02 KN-38 KN-40 KN-44 an item and a rule are given; what an agent 
   project.write("docs/knowledge/domain/total.md", `${ITEM.replace(/---\n$/, old)}Said by the human.\n`);
   const rule = ITEM.replace("Fact", "Rule");
   project.write("docs/knowledge/domain/cents.md", `${rule}Count in cents.\n`);
+  // No line is asked of a file that would lose its accents, and it is said.
+  writeFileSync(join(project.top, "AGENTS.md"), Buffer.from("Sois tr\u00e8s bref.\n", "latin1"));
+  project.write(".runizer/settings.yaml", `${SETTINGS}index_line: true\n`);
   // Of an older version: it counts for nothing, and stops nothing.
   project.write(".runizer/waves/20260101-old/journal.jsonl", '{"n":1,"kind":"created","form":1}\n');
   project.commit();
@@ -60,6 +71,7 @@ test("KN-20 KN-02 KN-38 KN-40 KN-44 an item and a rule are given; what an agent 
   );
   assert.match(project.read("docs/knowledge/index.md"), /\(domain\/total\.md\): .*doubtful, not confirmed/);
   assert.match(page(project, "result"), /what still holds: `runizer confirm domain\/total`/);
+  assert.match(page(project, "result"), /AGENTS\.md is not in UTF-8/);
   assert.equal(project.status(), "");
   const launched = project.journal().find((one) => one.kind === "launch-started");
   assert.deepEqual(launched?.["knowledge"], ["domain/cents", "domain/total"]);
@@ -72,6 +84,41 @@ test("KN-02 an index that Runizer did not make is left as it is, in no commit", 
   project.commit();
   assert.deepEqual((await makeIndex(project.top)).paths, []);
   assert.equal(project.read("docs/knowledge/index.md"), "# Written by hand\n");
+});
+
+test("KN-53 KN-54 KN-25 KN-01 a text changed since it was confirmed is doubtful, whatever its name; one removed is known", async (t) => {
+  const project = new Project(t);
+  const id = "domain/d\u00e9lai-de-retour";
+  const path = `docs/knowledge/${id}.md`;
+  const put = (days: number, verified: string, message: string) => {
+    project.write(path, `${ITEM.replace(/---\n$/, `verified: [${verified}]\n---\n`)}${days} days.\n`);
+    project.git("add", "-A");
+    if (message) project.git("commit", "-qm", message);
+  };
+  const edited = async () => (await shelfOf(project.top)).shelf.map((one) => [one.id, one.edited]);
+  put(14, "process:w-L1", "feat: x\n\nRunizer: w run");
+  put(20, "process:w-L1", "docs: by hand");
+  assert.deepEqual(await edited(), [[id, true]]);
+  const theirs = "process:w-L1, {by: human:operator, at: '2026-12-01'}";
+  // Typed, and in no commit yet; then in one.
+  put(30, theirs, "");
+  assert.deepEqual(await edited(), [[id, false]]);
+  put(30, theirs, "docs: confirm");
+  assert.deepEqual(await edited(), [[id, false]]);
+  put(90, theirs, "docs: by somebody");
+  assert.deepEqual(await edited(), [[id, true]]);
+  // Back to what Runizer wrote, which is not what they confirmed.
+  put(14, theirs, "docs: by somebody");
+  assert.deepEqual(await edited(), [[id, true]]);
+  put(14, `${theirs}, {by: human:operator, at: '2026-12-02'}`, "");
+  assert.deepEqual(await edited(), [[id, false]]);
+  project.git("rm", "-qf", path);
+  project.git("commit", "-qm", "docs: no more");
+  const removed = await removedByHand(project.top, "docs/knowledge");
+  assert.deepEqual(
+    removed.map((one) => [one.path, /14 days/.test(one.text)]),
+    [[path, true]],
+  );
 });
 
 test("KN-24 a rule written since the start is not even in the index, where an agent would follow it", async (t) => {
@@ -106,6 +153,22 @@ test("KN-55 EN-35 the line of the index is added once, known as ours in the comm
   project.write("AGENTS.md", `${project.read("AGENTS.md")}By a hook.\n`);
   project.commit();
   assert.deepEqual(await pointedAtHead(project.top), []);
+  // One in Latin-1 would lose its accents: neither written nor corrected; the mark of another stays.
+  const path = join(project.top, "AGENTS.md");
+  const latin = Buffer.from("Sois tr\u00e8s bref.\n", "latin1");
+  writeFileSync(path, latin);
+  project.commit();
+  assert.deepEqual([await add(), notUtf8(project.top)], [[], ["AGENTS.md"]]);
+  assert.deepEqual(readFileSync(path), latin);
+  assert.equal(correctable(project.top, ["AGENTS.md"], [], () => false).documentOf("AGENTS.md"), undefined);
+  project.write("AGENTS.md", "\ufeffSois tr\u00e8s bref.\n");
+  // Another one may already name the index, and nobody can read it.
+  writeFileSync(join(project.top, "CLAUDE.md"), latin);
+  project.commit();
+  assert.deepEqual(await add(), []);
+  project.git("rm", "-q", "CLAUDE.md");
+  assert.deepEqual([await add(), notUtf8(project.top)], [["AGENTS.md"], []]);
+  assert.match(project.read("AGENTS.md"), /^\ufeffSois tr\u00e8s bref\.\n\nWhat /);
 });
 
 test("KN-34 what an instruction file imports or links to instructs agents too; the set-up of a harness is no document", async (t) => {

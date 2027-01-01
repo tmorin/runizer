@@ -16,6 +16,7 @@ export {
 export { type Committed, commit, madeSince } from "./commit.ts";
 export { copyAt } from "./copy.ts";
 export {
+  asMarked,
   asWritten,
   atHead,
   files,
