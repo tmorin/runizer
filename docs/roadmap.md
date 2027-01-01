@@ -11,7 +11,7 @@ It covers the whole product (S-121), **the wave first** (S-157, S-161, S-163). T
 
 **How it is cut.** By slices that a human can use, never by piece of the program. The first version already goes from the need to the closing of a wave; each one after makes it stronger. A version that does not do something yet says so, and does something simpler and safe: it never pretends.
 
-**Words.** What the specifications call "the first version" is 1.0; what they mark **[later]** is 1.1. A step of a story that needs a later version is played as section 3 says.
+**Words.** What the specifications call "the first version" goes up to 0.7; what they mark **[later]** is 0.8. 1.0 comes last: it adds nothing to them, it opens Runizer to others. A step of a story that needs a later version is played as section 3 says.
 
 ## 1. The versions
 
@@ -24,8 +24,8 @@ It covers the whole product (S-121), **the wave first** (S-157, S-161, S-163). T
 | **0.5 It lasts** | find the test command once; a real wave of a whole night, alone, with a limit of cost; the human is told | the ends of SC-01 and SC-06 |
 | **0.6 A living project** | drive it from an assistant without a shell, and follow it on a screen; see it learn from one work to the next, and change its plan; use it on an old project whose tests are slow; what cannot be undone, only with a yes | SC-04 but for its step 3, SC-08, SC-12, the rest of SC-05 without its split |
 | **0.7 Several at once** | install it from npm; see a run too big cut in parts, and a hard choice measured before it is made; change several repositories; let runs go side by side | the split of SC-05, the wave made of a run alone in the last variant of SC-02, SC-14, SC-09, step 3 of SC-04 |
+| **0.8 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
 | **1.0 For everybody** | install it without knowing its authors; files that later versions still read | all, but what is parked |
-| **1.1 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
 
 What is parked (section 4) has no version: SC-13, the last rows of SC-07 and, in step 7 of SC-01, the origin taken in. After, without a plan: other harnesses, other systems, by the community (S-90).
 
@@ -51,7 +51,7 @@ A key of the settings that is not used yet is refused as unknown. A value of a k
 | A silent agent (CG-16) | 0.5 | the human stops it by hand: `pause`, then `start` |
 | What goes on beside a question | 0.7 | a question stops the work, and its files stay in the folder: every roadmap seen so far is a chain (S-185) |
 | A message to the human | 0.5 | `start` ends and says it: whoever closed the conversation is not told |
-| Waves without commits | 1.1 | `commit: never` is refused |
+| Waves without commits | 0.8 | `commit: never` is refused |
 | A limit of cost | 0.5 | refused in the settings |
 | Origin taken in, conflict repaired | parked | not taken in; the end says how many commits of the origin, as known on this machine, the work lacks (WV-47) |
 | Skills of the project | parked | not listed; agents may still read them as files |
@@ -97,10 +97,10 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-32 | **A hard choice is measured** (S-225) | the technical analysis, asked by the solution or the design, in a copy thrown away | SC-14 |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins; what goes on beside a question, and how its answer reaches a work that moves (S-12) | SC-09 |
+| | **0.8 Pull requests** | | |
+| WP-25 | **Pull requests and one branch by run** | what the specifications mark [later]; the choice of the working branch (`branch`, WV-80) | the variant of SC-03 |
 | | **1.0 For everybody** | | |
 | WP-24 | **For everybody** | forms that later versions still read (DR-24), licences (DR-26), security and contributions (DR-27), README, one file for those without Node | someone who does not know Runizer does SC-01 alone |
-| | **1.1 Pull requests** | | |
-| WP-25 | **Pull requests and one branch by run** | what the specifications mark [later]; the choice of the working branch (`branch`, WV-80) | the variant of SC-03 |
 
 **Parked (S-196, S-207, S-208),** out of this order until a need shows:
 
@@ -134,7 +134,7 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | 0.5 | CG-16, CG-6A to CG-6C, CG-75, KN-01, KN-03, KN-27 |
 | 0.6 | CG-1A, RN-12, CG-67, CG-68, WV-26, WV-94, RN-04, RN-60 to RN-65, KN-02, KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-25, AG-26, CG-65, CG-6F to CG-6H, WV-44, RN-35, RN-36, RN-45, RN-46, EN-36, CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-52, WV-53, WV-62 to WV-64, WV-66, WV-81, KN-25, KN-38, KN-50, KN-51, KN-55, FM-55 |
 | 0.7 | CG-62, WV-45, CG-8C to CG-8I, WV-60 (dependencies and lane only), WV-65, WV-70 to WV-79, RN-03, RN-80 to RN-86, RN-A6, AG-27 to AG-29, EN-21 |
-| 1.1 | CG-CC, RN-A5, WV-54, WV-80, WV-82, WV-83, WV-96 |
+| 0.8 | CG-CC, RN-A5, WV-54, WV-80, WV-82, WV-83, WV-96 |
 | Parked | WV-03 (its fetch and its warning), WV-47 (but its count of commits, made), WV-48, WV-49, RN-A3, CG-B7 (its range of cost), AG-30 to AG-35, AG-37, AG-38, HA-21 |
 
 ## 7. The real use that goes with the work (S-165)

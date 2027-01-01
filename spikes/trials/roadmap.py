@@ -22,6 +22,6 @@ head = text[:text.index("## 2.")]
 for s in re.findall(r"^\| (SC-\d+) \|", (root / "spec/spec-09-scenarios.md").read_text(), re.M):
     if s not in head: bad.append(f"story without a version: {s}")
 later = {i for f in glob.glob(str(root / "spec/*.md")) for i in re.findall(r"^\| ([A-Z]{2}-[0-9A-Z]+) \| [A-Z, ]+ \| \*\*\[later\]", Path(f).read_text(), re.M)}
-if later != {i for i, v in given.items() if v == "1.1"}: bad.append(f"[later] and 1.1 differ: {later}")
+if later != {i for i, v in given.items() if v == "0.8"}: bad.append(f"[later] and 0.8 differ: {later}")
 print(len(order), "requirements;", {v: list(given.values()).count(v) for v in sorted(set(given.values()))}, "0.1:", len(order) - len(given))
 print("\n".join(bad) or "all agree"); sys.exit(bool(bad))
