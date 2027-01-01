@@ -1,7 +1,6 @@
 name: checks
-# By hand only (CLAUDE.md, "Before a change").
 on:
-  workflow_dispatch:
+  push:
 permissions:
   contents: read
 jobs:
