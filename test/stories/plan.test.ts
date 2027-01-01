@@ -267,6 +267,17 @@ test("RN-35 RN-45 CG-67 FM-09 EN-39 only a typed yes lets the script do what can
   assert.match(page(project, "plan"), /^- \*\*I1[\s\S]*`echo x >> \.git\/gone;/m);
 });
 
+test("RN-45 CG-8B a file that is not of the run, changed while the human puts an action right, asks nothing again", (t) => {
+  const { project, times } = withAction(t, "echo x >> .git/begun");
+  assert.match(project.typed("answer", "q-1", "yes"), /K3 is not true though I1 is done/);
+  project.write(".git/gone", "x\n");
+  project.write("notes.txt", "mine");
+  const said = project.answer("done").stdout;
+  assert.match(said, /left alone: notes\.txt[\s\S]*Done\.\nOne commit/);
+  assert.equal(project.read(".git/begun"), "x\n");
+  assert.equal(times(), 1);
+});
+
 test("SC-04 WV-44 CG-67 in a wave, a typed yes before the first run serves its run alone; a no, passed on, gives up its own and the others read why", (t) => {
   const project = new Project(t);
   const command = "echo x >> .git/gone";

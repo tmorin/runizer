@@ -297,6 +297,36 @@ test("RN-46 what was true before the action, and is not any more, is seen: named
   assert.ok(!run.launched.some((one) => one.startsWith("diagnosis")));
 });
 
+test("RN-46 what failed or was cut may have made any check false: looked at before the human is asked, who is told, and nothing else is claimed", () => {
+  const see = { ...K3.see, command: "cat out/kept" };
+  const K4 = { ...K3, id: "K4", text: "Are the others there?", see };
+  const question = "undo: verification";
+  for (const exit of [3, "cut"] as const) {
+    const game = { there: "out/kept", exits: [exit], gives: ["out/half -out/kept", "out/gone", "out/kept"] };
+    const told = [...onlyAction(I1, K4), { result: verdict() }];
+    const run = played({ ...game, takes: ["yes", "again", "done"] }, ...told);
+    assert.deepEqual(
+      after(run),
+      [
+        ...["verification", "./remove old", "K4?", question],
+        ...["./remove old", "K3?", "K4?", question, "K3?", "K4?", "retrospective"],
+      ],
+      run.errors.join("\n"),
+    );
+    assert.match(run.said, /Why: I1 was .*\. Not true after it: K4 \(cat out\/kept\)\./);
+    // With code too, no agent repairs it.
+    const both = Object.values(planWithAction(K3, I1, K4)).map((result) => ({ result }));
+    const coded = played({ ...game, takes: ["yes"] }, ...both, ...CODE);
+    assert.deepEqual(after(coded).slice(-4), ["verification", "./remove old", "K4?", question]);
+    // One that waits for the action is not looked at, and the page does not say what it was.
+    const named = played({ ...game, takes: ["yes"] }, ...onlyAction({ ...I1, from: ["K3", "K4"] }, K4), {
+      result: verdict(),
+    });
+    assert.deepEqual(after(named), ["verification", "./remove old", question]);
+    assert.match(named.pages.get("result.md") ?? "", /K4\. Are the others there\? \*\*Not answered/);
+  }
+});
+
 test("RN-46 after each action, all but what waits for the next ones is looked at before they are done, and the one just done is named", () => {
   const look = (id: string, file: string) => ({ ...K3, id, see: { ...K3.see, command: `cat out/${file}` } });
   const I2 = { ...I1, id: "I2", command: "./remove other", from: ["K4"] };
@@ -324,6 +354,10 @@ test("RN-46 after each action, all but what waits for the next ones is looked at
   const second = played({ ...start, gives: ["out/gone", "out/other -out/gone", "out/gone"] }, ...told);
   assert.match(second.said, /K3 is not true though I2 is done[\s\S]*Done\./, second.errors.join("\n"));
   assert.deepEqual(after(second).slice(-6), ["K3?", question, "K4?", "K3?", "K5?", "retrospective"]);
+  // Failed, the second one is the one asked about, not the first one, done before it.
+  const gives = ["out/gone", "out/half -out/gone", "out/other"];
+  const failed = played({ ...start, exits: [0, 3], gives }, ...told);
+  assert.match(failed.said, /I2 was run, and ended with 3.*Not true after it: K3 \(cat out\/gone\)\./);
 });
 
 test("RN-45 a run that is only an action has no task; nothing is asked when all was already true", () => {
@@ -413,20 +447,42 @@ test("CG-6G RN-35 what the settings forbid is neither asked nor run, even if the
   }
 });
 
-test("CG-6G RN-11 a command that the settings forbid is not run as a check either: the needs are made again", () => {
-  const see = { ...K3.see, command: "./look" };
-  const mine = Object.values(planWithAction({ ...K3, see })).map((result) => ({ result }));
-  const actions = { allow: [], never: [{ command: see.command }] };
-  const run = played({ actions, takes: ["yes"], gives: ["out/gone"] }, ...mine, ...plan(), ...CODE);
-  assert.match(run.said, /Done\./, run.errors.join("\n"));
-  const at = run.launched.indexOf("needs 2");
-  assert.equal(at, 4);
-  assert.match(run.launches[at]?.now.unmet ?? "", /^K3: .*forbidden by the settings\): \.\/look/);
-  const before = run.lines.slice(
-    0,
-    run.lines.findIndex((one) => one.kind === "launch-started" && one.attempt === 2),
-  );
-  assert.ok(!before.some((one) => one.kind === "tests-started" && one.names.includes("K3")));
+test("CG-6G RN-11 a command that the settings forbid is not run as a check either, nor one that lasts found after the yes: it is made again", () => {
+  const look = { ...K3.see, command: "./look" };
+  const actions = { allow: [], never: [{ command: look.command }] };
+  const notRun = ({ lines }: Played, check: string, until: number) =>
+    assert.ok(
+      !lines
+        .slice(0, until)
+        .some(
+          (one) =>
+            one.kind === "question-opened" || (one.kind === "tests-started" && one.names.includes(check)),
+        ),
+    );
+  for (const see of [look, { ...look, lasts: true }]) {
+    const mine = Object.values(planWithAction({ ...K3, see })).map((result) => ({ result }));
+    const run = played({ actions, takes: ["yes"], gives: ["out/gone"] }, ...mine, ...plan(), ...CODE);
+    assert.match(run.said, /Done\./, run.errors.join("\n"));
+    const at = run.launched.indexOf("needs 2");
+    assert.equal(at, 4);
+    assert.match(run.launches[at]?.now.unmet ?? "", /^K3: .*forbidden by the settings\): \.\/look/);
+    const again = run.lines.findIndex((one) => one.kind === "launch-started" && one.attempt === 2);
+    notRun(run, "K3", again);
+  }
+  // A criterion of a wave too, before its roadmap.
+  for (const see of [look, { ...look, lasts: true }]) {
+    const told = steps({ C4: see }).map((one, step) =>
+      step === 4 ? { result: { ...PASS, fields: { harmless: ["C4"] } } } : one,
+    );
+    const wave = played({ ...inWave, actions }, ...told);
+    const back = wave.lines.findIndex((one) => one.kind === "state" && one.why === "rework");
+    const line = wave.lines[back];
+    assert.match(
+      line?.kind === "state" ? (line.subject ?? "") : "",
+      /^C4: .*the settings forbid it: \.\/look/,
+    );
+    notRun(wave, "C4", back);
+  }
 });
 
 const DROP = { command: "./drop b" };

@@ -1,5 +1,5 @@
 // What is to be done now (EN-01), for a wave or for a run alone.
-import { commandsOfChecks, commandsOfFacts, judgedHarmless, seenByCommand } from "../commands.ts";
+import { commandsOfChecks, commandsOfFacts, judgedHarmless, seenByCommand, toTry } from "../commands.ts";
 import { afterReading, READINGS } from "../document.ts";
 import { shortly } from "../form.ts";
 import { closes, DROPPED, dropped } from "../learn.ts";
@@ -204,7 +204,7 @@ function tried(wave: Wave, results: Results): Action | null {
   const commands = (["findings", "cause", "objective"] as const).flatMap((step) => {
     const { N = [], E = [], C = [] } = results[step]?.statements ?? {};
     const facts = commandsOfFacts([...N, ...E]);
-    const criteria = commandsOfChecks(C).filter((one) => !one.lasts);
+    const criteria = toTry(wave, commandsOfChecks(C));
     return [
       ...facts.map((one) => ({ ...one, step, fact: true })),
       ...criteria.map((one) => ({ ...one, step, fact: false })),

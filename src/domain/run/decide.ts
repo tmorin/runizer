@@ -1,6 +1,6 @@
 // What is to be done now (EN-01): decided again at each line, never kept.
 
-import { type Command, type CommandAction, judgedHarmless, seenByCommand } from "../commands.ts";
+import { type Command, type CommandAction, judgedHarmless, seenByCommand, toTry } from "../commands.ts";
 import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { closes, DROPPED, itemOf, learning, type Operation, proposedIn, YES } from "../learn.ts";
@@ -50,6 +50,7 @@ import {
   commandsOfRun,
   commandsOfTask,
   isDoneOn,
+  isHalfDone,
   RETURNS,
   TRIES,
   touched,
@@ -279,7 +280,7 @@ const sentBack = (run: Run, to: (typeof PLAN)[number], why: string, said: string
 
 /** The commands that waited for the reader, on today's project; one that cannot run goes back to its author (RN-11). */
 function tried(run: Run, results: Results): Action | null {
-  const commands = commandsOfRun(results).filter((one) => !one.lasts);
+  const commands = toTry(run, commandsOfRun(results));
   const next = commands.find((one) => !run.checks[one.id]);
   const before = { met: "already-true", unmet: "not-yet", cannot: "cannot-tell" } as const;
   if (next) return seenByCommand(run, next, judgedHarmless(results["review-plan"]), before, true);
@@ -430,11 +431,15 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).
   const next = pass.problem ? undefined : asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, pass.seen.includes(next.name) ? "yes" : "no", next.test));
-  const last = actions.findLast(({ deed }) => isDoneOn(run, deed));
+  // What is begun and not done may have made any of them false: all that waits for no other action is looked at, and the
+  // human, no agent, settles it (RN-46).
+  const half = actions.some((one) => isHalfDone(run, one));
+  const last = half ? undefined : actions.findLast(({ deed }) => isDoneOn(run, deed));
   const after = last && afterAction(run, results, last);
   if (after) return after;
   // What only an action of the plan makes true is looked at after it.
-  const later = actions.flatMap(({ after }) => after.map((one) => one.id));
+  const waited = half ? actions.filter(({ deed }) => !isDoneOn(run, deed)) : actions;
+  const later = waited.flatMap(({ after }) => after.map((one) => one.id));
   const commands = commandsOfRun(results).filter((one) => !later.includes(one.id));
   const command = commands.find((one) => !checks[one.id]);
   if (command) return tryOn(run, results, command);
@@ -445,6 +450,7 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
     return seenByCommand(run, criterion, new Set(due.map((one) => one.id)), {
       ...({ met: "yes", unmet: "no", cannot: "no" } as const),
     });
+  if (half) return null;
   const missing = asked.filter((one) => checks[one.id] === "no");
   const failed = [...commands, ...due].filter((one) => checks[one.id] === "no");
   const notSeen = failed.map(
@@ -529,7 +535,7 @@ function itsActions(run: Run, results: Results): Action | null {
       ...{ do: "plan-action", action: { command, in: folder, target } },
       ...(deed ? {} : { in_advance: true }),
     };
-  return deed ? onceMore(run, one, deed) : allowed(run, one, "verification");
+  return deed ? onceMore(run, one, deed, results) : allowed(run, one, "verification");
 }
 
 /** What the last action done gave, and what it broke: looked at before the next one, and before any reader (RN-46). */
@@ -593,7 +599,7 @@ const allowed = (run: Run, one: OfPlan, phase: Place): Action =>
 const folderOf = ({ within, created }: Run): string => `${LOCAL}/waves/${within?.wave ?? created.id}/raw`;
 
 /** It failed, was cut, or files of the work changed after it: what is done of it, only the human knows (CG-65). */
-function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed): Action {
+function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed, results: Results): Action {
   const { id, text } = one;
   const printed = started ? `. What it printed is in ${folderOf(run)}/action-${started.n}/output.txt` : "";
   const why =
@@ -602,9 +608,13 @@ function onceMore(run: Run, one: OfPlan, { how, started, exit }: Deed): Action {
       : how === "failed"
         ? `${id} was run, and ${exit === null ? "could not start, or was killed" : `ended with ${exit}`}: a part of it may be done${printed}`
         : `${id} was begun, and nothing says how it ended: it may be done${printed}`;
+  const no = [...commandsOfRun(results), ...(results.within?.due ?? [])]
+    .filter((look) => run.checks[look.id] === "no")
+    .map((look) => `${look.id} (${look.command})`);
+  const false_now = no.length > 0 ? `. Not true after it: ${no.join(", ")}` : "";
   return asks(run, {
     ...ofAction(run.within?.run, one),
-    why: `${why}. What it does: ${text}`,
+    why: `${why}${false_now}. What it does: ${text}`,
     asks: "This cannot be undone. Is it to be done again?",
     options: [
       {

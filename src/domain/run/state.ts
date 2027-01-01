@@ -253,24 +253,20 @@ export function evolve(run: Run, line: Line): Run {
   }
 }
 
-/** The human allows what cannot be undone, did it or put it right: what was false after it is looked at again (RN-46). */
+/** The human allows what cannot be undone, did it or put it right: what a command says after it is looked at again (RN-46). */
 function answeredOn(now: Run, { question, deeds, changed }: Run, line: Line): Run {
   const asked = question && line.kind === "question-closed" && { ...question, closed: line };
   if (!asked || !isSettled(asked) || !asked.opened.action) return now;
   const deed = deedSaidBy(asked, asked.opened.action, changed?.after ?? null);
-  return { ...(deed.how === "done" ? toLookAt(now) : withoutNo(now)), deeds: [...deeds, deed] };
+  return { ...(deed.how === "done" ? toLookAt(now) : now), deeds: [...deeds, deed] };
 }
-/** What is done may have changed whatever a command sees, true or not before it (RN-46). */
+/** What was begun, even if it failed or was cut, may have changed whatever a command sees, true or not before it (RN-46). */
 function toLookAt(run: Run): Run {
   const { needs } = run.accepted;
   const K = needs ? statementsOf(needs.result as unknown as Result, ["K"]).K : [];
   const keeps = (id: string) => K.some((one) => one.id === id && !("command" in one.see));
   return { ...run, checks: Object.fromEntries(Object.entries(run.checks).filter(([id]) => keeps(id))) };
 }
-const withoutNo = (run: Run): Run => ({
-  ...run,
-  checks: Object.fromEntries(Object.entries(run.checks).filter(([, answer]) => answer !== "no")),
-});
 
 /** One yes, one execution, or one that the settings allow: a line that would be another one is refused (CG-65). */
 function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">): Run {
@@ -279,13 +275,12 @@ function acted(run: Run, line: Line & LineOf<"action-started" | "action-ended">)
   if (line.kind === "action-ended") {
     if (last?.how !== "started") throw impossible(run, line);
     const how = line.exit === 0 ? "done" : "failed";
-    const now = how === "done" ? toLookAt(run) : withoutNo(run);
-    return { ...now, deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
+    return { ...run, deeds: [...deeds.slice(0, -1), { ...last, how, exit: line.exit }] };
   }
   const busy = run.state !== "running" || run.phase !== "verification" || run.launch || run.tests;
   if (busy || !mayRun(run, line.action)) throw impossible(run, line);
   const now = { action: line.action, how: "started", asked: null, started: line, exit: null } as const;
-  return { ...run, deeds: [...deeds, { ...now, files: changed?.after ?? null }] };
+  return { ...toLookAt(run), deeds: [...deeds, { ...now, files: changed?.after ?? null }] };
 }
 
 /** A yes that this plan, now accepted, does not hold serves no other one (RN-35). */
@@ -333,6 +328,10 @@ function reformatted(run: Run, line: LineOf<"state"> & Line): Run {
   };
 }
 
+/** The files of the run are the same, in another state of the project: what was done on them still is (RN-45). */
+const onTheSame = ({ deeds, changed }: Run, after: string): Deed[] =>
+  deeds.map((one) => (one.files === changed?.after ? { ...one, files: after } : one));
+
 /** The project refused the commit: another way is looked for, as if the run had stopped at its verification (RN-72). */
 function refused(run: Run, line: LineOf<"state"> & Line): Run {
   const { after, why, subject = "" } = line;
@@ -341,7 +340,7 @@ function refused(run: Run, line: LineOf<"state"> & Line): Run {
     ...{ ...run, state: line.to, phase: "diagnosis", committed: false, changed: { ...run.changed, after } },
     ...{ was_refused: true, stuck: { phase: "verification", why, reason: subject } },
     // What was learnt is in this state too: nothing of the code has changed.
-    deeds: run.deeds.map((one) => (one.files === run.changed?.after ? { ...one, files: after } : one)),
+    deeds: onTheSame(run, after),
   };
 }
 
@@ -350,7 +349,8 @@ function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
   if (!others?.changed || !run.changed) return run;
   const now = { ...run, changed: { ...run.changed, ...others.changed } };
   // Nothing came in the work, and nothing went out of it.
-  if (others.taken === null && others.changed.count === run.changed.count) return now;
+  if (others.taken === null && others.changed.count === run.changed.count)
+    return { ...now, deeds: onTheSame(run, others.changed.after) };
   const { verification: said, "read-task": read, ...accepted } = run.accepted;
   const { launch } = run;
   const reads = launch !== null && !mayChange(launch.started.activity);

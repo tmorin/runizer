@@ -470,11 +470,14 @@ function evolveWave(before: Wave, line: Line): Wave {
     case "resumed":
       return goneOn(wave, line);
     case "checked":
-      // Of a test at the objective; of a command, once the reader of the analysis has passed.
+      // Of a test at the objective; of a command, once the reader of the analysis has passed, and run, unless the settings
+      // forbid it (CG-6G).
       if (
         wave.launch ||
         (wave.state !== "closing" &&
-          (awaited(wave) || (stepOf(wave) !== "objective" && !(stepOf(wave) === "solution" && wave.tests))))
+          (awaited(wave) ||
+            (stepOf(wave) !== "objective" &&
+              !(stepOf(wave) === "solution" && (wave.tests || wave.created.settings.actions?.never.length)))))
       )
         throw impossible(wave, line);
       return { ...wave, tests: null, checks: { ...wave.checks, [line.check]: line.answer } };

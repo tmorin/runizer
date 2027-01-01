@@ -1,6 +1,7 @@
 // The tasks of a run that is not light (spec-03, section 5): one after the other, each with its check.
 import { type Command, commandsOfChecks } from "../commands.ts";
 import { ownWays } from "../form.ts";
+import type { PlanAction } from "../line.ts";
 import type { Profile } from "../model.ts";
 import type { Statement } from "../statements.ts";
 import { type Check, nameOf } from "../tests.ts";
@@ -31,6 +32,20 @@ export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
 /** Done, and the files of the run are the same since. */
 export const isDoneOn = ({ changed }: Pick<Run, "changed">, deed: Deed | undefined): boolean =>
   deed?.how === "done" && deed.files === (changed?.after ?? null);
+
+/** Begun on these files and not said done, even if it may be run again: it may have changed whatever a command sees (RN-46). */
+export const isHalfDone = (
+  { changed, deeds }: Pick<Run, "changed" | "deeds">,
+  action: PlanAction,
+): boolean => {
+  const last = lastDeed({ deeds }, action);
+  return (
+    last !== undefined &&
+    last.how !== "done" &&
+    last.files === (changed?.after ?? null) &&
+    deeds.some((one) => one.how !== "allowed" && isSame(one.action, action))
+  );
+};
 
 /**
  * What the plan holds that cannot be undone, those done on these files first, as they were done; each with what is looked at
