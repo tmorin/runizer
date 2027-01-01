@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { lockOf, takeOver } from "../../src/journal/index.ts";
+import { Journal, lockOf, takeOver } from "../../src/journal/index.ts";
 import { myself } from "../../src/process/index.ts";
+import { follow } from "../../src/queries/index.ts";
 
 test("CG-06 the lock of a dead process, whose takers died too, goes to one only", (t) => {
   const top = mkdtempSync(join(tmpdir(), "runizer-lock-"));
@@ -30,4 +31,17 @@ test("CG-06 the lock of a dead process, whose takers died too, goes to one only"
   // Read before it was taken: too late.
   assert.equal(takeOver(top, dead("1"), live), false);
   assert.deepEqual(readdirSync(folder), ["lock"]);
+});
+
+test("CG-B1 whoever follows a work whose folder was removed is told, and does not wait for ever", async (t) => {
+  const top = mkdtempSync(join(tmpdir(), "runizer-lock-"));
+  t.after(() => rmSync(top, { recursive: true }));
+  const dead = { wave: "20261222-x-91bd", ...myself(), boot: "before" };
+  const journal = new Journal(top, dead.wave, () => "2026-12-22T10:00:00Z");
+  let looks = 0;
+  const look = () => assert.ok(++looks < 3, "it looks again and again");
+  await assert.rejects(
+    follow(top, journal, dead, 0, () => undefined, look),
+    /not there any more/,
+  );
 });

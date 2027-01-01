@@ -16,8 +16,8 @@ const soon = (act: () => void, ms = 0) => {
   // The silence of an agent (CG-16): long enough for one that speaks.
   if (ms === 30 * MINUTE) return real(act, 3000);
   if (ms === 10_000) return real(act, 3000);
-  // Between two looks at what it waits for.
-  if (ms === 50) ahead += 250;
+  // Between two looks at what it waits for: its fifteen seconds last 3.75 here, longer than the three above.
+  if (ms === 50) ahead += 150;
   const long = ms > MINUTE / 2 && ms <= MINUTE;
   return real(
     () => {

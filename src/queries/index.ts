@@ -100,6 +100,7 @@ export async function follow(
     for (const line of lines.filter((one) => one.n > up_to)) show(line);
     up_to = lines.at(-1)?.n ?? up_to;
     const state = stateAfter(lines);
+    if (!state && gone) throw new Error("the journal of this work is not there any more");
     // Its last line comes before its commit: once all is done, it has also freed the folder.
     if (state && gone) {
       const kept = leavesNothing(state, lines) && lockOf(top)?.wave === worker.wave;
