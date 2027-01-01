@@ -1,6 +1,6 @@
 # Runizer
 
-Runizer takes a software change from the need to a verified result, on its own, by driving Claude Code for you. It is for developers whose project has tests.
+Runizer takes a software change from the need to a verified result, on its own, by driving Claude Code for you. Your project must already have automated tests: Runizer runs them to prove that the change works, and stops if there are none.
 
 ## Why not the coding agent alone?
 
