@@ -22,7 +22,7 @@ Usual size: 1 to 6 tasks. One is often right.
 2. Name every file it may touch, tests included. Search the tests for the old name or value: a file that holds it belongs to the task.
 3. Kind: *mechanical*, nothing to decide; *sensitive*, security, private data, money, loss of data; *hard*, a wrong first idea is likely; otherwise *other*.
 4. **Which document becomes false,** or lacks the change (README, help, list of changes, the architecture document named by the design)? It is part of a task, except the knowledge (`docs/knowledge/`), which the retrospective corrects.
-5. What cannot be undone is an action, with its exact command and target, whatever its innocent name, and why no way that can be undone would do. Nothing comes after it in this run.
+5. What cannot be undone is an action, with its exact command and target, whatever its innocent name, and why no way that can be undone would do. It names the checks that only it makes true, which no task has. Nothing comes after it in this run.
 6. What must not be weakened is all that judges: tests, expected outputs, lists of exceptions.
 7. Partial tests: who uses what you change? Name each test that exists and that sees it, by its whole name, never a pattern: the script runs them one by one. If you cannot tell, the effect is "unknown"; if almost anything uses it, "wide".
 

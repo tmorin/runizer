@@ -117,17 +117,19 @@ ${SOURCES}
 - **\`items_false\`:** the items of knowledge that this change makes false, by their names in the index; may be left out.
 - **\`fields\`:** also ${OTHER}.
 - **A choice that needs a measure** rests on an \`E\`, that holds the command and its figures. What could not be measured, the choice says.
-- **Hand back** if no way answers the checks, if a requirement or a check is wrong, or if the work needs an action that cannot be undone.`,
-  planning: `- **Statements allowed:** \`T\`. They are done in this order, one after the other, each by an agent that sees the needs, the design and its own task.
+- **What cannot be undone** and that the checks need is said in \`approach\`: what, on which target, and why no way that can be undone does the same. The human does it, after all the code.
+- **Hand back** if no way answers the checks, or if a requirement or a check is wrong.`,
+  planning: `- **Statements allowed:** \`T\` and \`I\`. The tasks are done in this order, one after the other, each by an agent that sees the needs, the design and its own task.
 - **\`text\`:** what the task changes, whole. **\`from\`:** the checks, requirements and choices that ask for it.
 - **\`check\`:** the names of the checks that are true when this task ends: the script looks for their tests at once, so a check goes with the last task that it needs. A task that makes none true, as a preparation does, has its own way to be seen: \`{"test": "<file> › <name>"}\` or \`{"read": "<file>", "why": "<why no test can say it>"}\`.
 - **\`after\`:** the tasks listed before that it needs. **\`files\`:** all that it may touch, tests and documents included; never \`docs/knowledge/\` nor a file that sets up an agent. The architecture document that the design names is in one of them.
 - **\`items\`:** the items of knowledge that the task needs, by their names in the index; may be left out.
 - **\`work\`:** \`mechanical\`, \`hard\`, \`sensitive\` or \`other\`. Another agent reads a sensitive one as soon as it is done; the others are read together at the end.
+- **\`I\`,** what cannot be undone, if the work needs it: \`type\`, \`id\` (I1), \`text\` (what it does), \`from\` (the checks that only it makes true), \`command\` (the exact line), \`in\` (its folder), \`target\` (on what), \`other_way\` (why no way that can be undone would do). No agent runs it: the human does, once all the tasks are verified. Each check in its \`from\` is a command that only looks, and no task has it in \`check\`. A secret is named by its variable, never written. Nothing of this run comes after it; a run that is only this has no task.
 - **\`subject\`:** the first line of the commit, in the form and the language of the last commits of the project (\`git log\`).
 ${REACH}
 - **\`protected_tests\`:** what must not be weakened; an empty list if nothing is at risk. **\`fields\`:** also ${OTHER}.
-- **Hand back** if the work needs an action that cannot be undone, or if the design cannot be cut into tasks that are each seen true.`,
+- **Hand back** if the design cannot be cut into tasks that are each seen true, or if code can only be written after what cannot be undone.`,
   "review-plan": reviewRules(
     ", or its phase (`needs`, `design`, `planning`) when something is missing there: that phase is done again, and those after it. A serious finding always has it",
   ),

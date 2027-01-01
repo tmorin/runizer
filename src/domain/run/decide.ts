@@ -4,10 +4,10 @@ import { type Command, type CommandAction, judgedHarmless, seenByCommand } from 
 import { afterReading, READINGS, type Rounds } from "../document.ts";
 import { isAgainst } from "../form.ts";
 import { closes, DROPPED, itemOf, learning, type Operation, proposedIn, YES } from "../learn.ts";
-import { type LineContent, type LineOf, ofPhase, type PLAN, type Place } from "../line.ts";
+import { type LineContent, type LineOf, LOCAL, ofPhase, type PLAN, type Place } from "../line.ts";
 import { afterLaunch, CLOSED, isOver, type LoopAction, launch, lookedAt, write } from "../loop.ts";
 import { isReadAlone } from "../model.ts";
-import { asks, chosen, decided, PROTECTION, type Question } from "../question.ts";
+import { asks, CANNOT_UNDO, chosen, decided, PROTECTION, type Question } from "../question.ts";
 import { testsReady } from "../search.ts";
 import type { Statement, Statements } from "../statements.ts";
 import { type Check, isDue, lastSeen, lookUp, type TestAction, tests } from "../tests.ts";
@@ -27,7 +27,16 @@ import {
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
 import { leavesFiles, type Phase, type Run } from "./state.ts";
-import { checksOfTask, commandsOfRun, commandsOfTask, RETURNS, TRIES, touched, workOf } from "./tasks.ts";
+import {
+  actionsOfPlan,
+  checksOfTask,
+  commandsOfRun,
+  commandsOfTask,
+  RETURNS,
+  TRIES,
+  touched,
+  workOf,
+} from "./tasks.ts";
 import { checksByReading, type Verdict } from "./verdict.ts";
 
 type Results = Returned & Rounds<Returned>;
@@ -347,6 +356,8 @@ function afterFiles({ changed, full }: Run): Action | null {
 /** All of them by the clock, that comes sooner for a change that reaches nobody knows where, and for a run alone: nothing
  * tests after it, and its reader is told of the tests that are gone (CG-A3, RN-50). */
 function scopeOf(run: Run, results: Results): "complete" | "partial" {
+  // Nothing is tested after what cannot be undone.
+  if (actionsOfPlan(run, results).length > 0) return "complete";
   const { effect = "unknown" } = workOf(results)?.fields ?? {};
   const may_wait = run.within && (effect === "known" || !run.began);
   return isDue(run, may_wait ? Number.POSITIVE_INFINITY : undefined) ? "complete" : "partial";
@@ -369,11 +380,13 @@ function seenByTests(run: Run, needs: Needs, results: Results): Action | null {
   // Tests that are not green say nothing by their names; the commands are tried all the same (RN-50).
   const next = pass.problem ? undefined : asked.find((one) => !checks[one.id]);
   if (next) return write(checked(next.id, pass.seen.includes(next.name) ? "yes" : "no", next.test));
-  const commands = commandsOfRun(results);
+  // What only an action of the plan makes true is looked at after it.
+  const later = actionsOfPlan(run, results).flatMap(({ after }) => after.map((one) => one.id));
+  const commands = commandsOfRun(results).filter((one) => !later.includes(one.id));
   const command = commands.find((one) => !checks[one.id]);
   if (command) return tryOn(run, results, command);
   // The criteria of the wave met by now: a change that breaks one is repaired in the run that made it (CG-A2).
-  const due = results.within?.due ?? [];
+  const due = (results.within?.due ?? []).filter((one) => !later.includes(one.id));
   const criterion = due.find((one) => !checks[one.id]);
   if (criterion)
     return seenByCommand(run, criterion, new Set(due.map((one) => one.id)), {
@@ -433,7 +446,11 @@ function afterVerdict(
     const proof = `read: ${answer.place}`;
     return write({ kind: "checked", check: next.id, answer: answer.answer === "yes" ? "yes" : "no", proof });
   }
-  if (passed) return write(begins("running", run.looked ? "closing" : "retrospective", "verified"));
+  if (passed)
+    return (
+      byTheHuman(run, results) ??
+      write(begins("running", run.looked ? "closing" : "retrospective", "verified"))
+    );
   const against = [
     ...answers
       .filter((one) => one.answer !== "yes")
@@ -446,6 +463,79 @@ function afterVerdict(
     "not-verified",
     against.map((one) => `the reader of the change refuses it: ${one}`),
   );
+}
+
+/** All the rest is verified: the human does what cannot be undone, one after the other, and the script looks at what it gave.
+ * Nothing is tried again (RN-45, RN-46). */
+function byTheHuman(run: Run, results: Results): Action | null {
+  const harmless = new Set([
+    ...judgedHarmless(results["review-plan"]),
+    ...(results.within?.due ?? []).map((one) => one.id),
+  ]);
+  for (const one of actionsOfPlan(run, results)) {
+    if (!one.done || one.done.files !== (run.changed?.after ?? null)) return toDo(run, one);
+    const no = one.after.find((look) => run.checks[look.id] === "no");
+    if (no) return toPutRight(run, one, no);
+    const next = one.after.find((look) => !run.checks[look.id]);
+    if (next) return seenByCommand(run, next, harmless, { met: "yes", unmet: "no", cannot: "no" });
+  }
+  return null;
+}
+
+type PlanAction = ReturnType<typeof actionsOfPlan>[number];
+const ofAction = ({ within }: Run, { command, in: folder, target }: PlanAction) => ({
+  ...(within ? { run: within.run } : {}),
+  ...{ phase: "verification" as const, cause: CANNOT_UNDO, action: { command, in: folder, target } },
+});
+
+/** Done, then the files of the work changed: it may have to be done again, and only the human knows. */
+function toDo(run: Run, one: PlanAction): Action {
+  const { id, other_way, after, done } = one;
+  const looks = `the script looks at ${after.map((look) => `${look.id} (${look.command})`).join(", ")}, then the run ends`;
+  const option = (id: string, option: string) => ({
+    ...{ id, option, goes_on_at: "verification" as const },
+    follows: looks,
+  });
+  return asks(run, {
+    ...ofAction(run, one),
+    why: done
+      ? `you said that ${id} is done, and files of this run changed after it. All is verified again`
+      : `${id} of the plan: all the rest of this run is verified. No other way: ${other_way}`,
+    asks: done ? `Is it to be done again? ${one.asks}` : one.asks,
+    options: done
+      ? [option("done", "it stays done, and not again"), option("again", "done again")]
+      : [option("done", "done")],
+    advice: done
+      ? "again only if what changed is what it uses, and if it can be done twice"
+      : "read the command, and what it will touch, before you type it",
+  });
+}
+
+/** What it was to give is not seen: it is put right, or the check is, where it was written (CG-52). */
+function toPutRight(run: Run, one: PlanAction, no: Command): Action {
+  const { id, text, target } = one;
+  // A criterion of the wave is corrected by no run.
+  const mine = one.from.includes(no.id);
+  return asks(run, {
+    ...ofAction(run, one),
+    why: `${no.id} is not true though you said that ${id} is done: this command does not give what was announced: ${no.command}. What it said is in ${LOCAL}/waves/${run.within?.wave ?? run.created.id}/raw/P${run.passes}`,
+    asks: `${id} cannot be undone, and nothing tries it again. What was to be had: ${text}. See what there is on ${target}, and put it right by hand`,
+    options: [
+      {
+        ...{ id: "done", option: "put right", goes_on_at: "verification" },
+        follows: `the script looks at ${no.id} again`,
+      },
+      ...(mine
+        ? [
+            {
+              ...{ id: "check", option: "the check is wrong", goes_on_at: "needs" as const },
+              follows: `your words say what is right: the needs are made again with them, then the plan and the code. ${id} stays done`,
+            },
+          ]
+        : []),
+    ],
+    advice: "look before you type anything: a part of it may be done",
+  });
 }
 
 const foundIn = ({ id, text, place }: Statements["F"][number]): string => `${id}: ${text} (${place})`;

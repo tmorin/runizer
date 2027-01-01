@@ -196,6 +196,19 @@ function planPage(run: Run, planning: Results["planning"]): string[] {
       ),
     ),
     ...section(
+      "What cannot be undone, after all the tasks",
+      (planning?.statements.I ?? []).map(
+        (one) =>
+          row(one) +
+          under([
+            `${code(one.command)}, in ${code(one.in)}`,
+            `on ${told(one.target)}`,
+            from(one),
+            `no other way: ${told(one.other_way)}`,
+          ]),
+      ),
+    ),
+    ...section(
       "Tests that must stay",
       (planning?.fields.protected_tests ?? []).map((one) => `- ${code(one)}`),
     ),

@@ -13,6 +13,7 @@ export {
 export { briefOf, type Job, knowledgeText } from "./brief.ts";
 export {
   answerText,
+  byHandText,
   changeText,
   criteriaText,
   cutText,
@@ -24,6 +25,7 @@ export {
   leftText,
   NOTHING_CHANGED,
   needsText,
+  ONLY_BY_HAND,
   readAgainText,
   readingsText,
   removedText,

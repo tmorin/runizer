@@ -29,6 +29,11 @@ export const givesUpAtLimit = (asked: Question | null, line: Line): boolean =>
 export const dollars = (amount: number): string => `${amount.toFixed(6).replace(/0{1,4}$/, "")} $`;
 /** The cause of the question whose yes loosens a protection: the human alone gives it (CG-67). */
 export const PROTECTION = "protection";
+/** The cause of the question that asks the human to do what cannot be undone, then to say so (RN-45). */
+export const CANNOT_UNDO = "undo";
+/** They did it: the work has not moved, and goes on from there. Given up, or its check being wrong, it moves. */
+export const isDoneByHand = (asked: Question): boolean =>
+  asked.opened.cause === CANNOT_UNDO && asked.closed !== null && chosen(asked).goes_on_at === "verification";
 /** The engine adds the state of the files. */
 export type Ask = Omit<Opened, "files">;
 export const asks = (
@@ -82,7 +87,9 @@ export function evolveQuestion<S extends Common>(state: S, line: Line): S {
   }
   if (line.kind !== "question-closed" || !question || question.closed) throw impossible(state, line);
   if (whyNotAnswered(question, line, state.spent) !== null) throw impossible(state, line);
-  if (!isOfLimit(question)) return { ...state, question: { ...question, closed: line } };
+  const closed = { ...question, closed: line };
+  if (isDoneByHand(closed)) return { ...state, question: null, stuck: null };
+  if (!isOfLimit(question)) return { ...state, question: closed };
   // Given up, it closes as `close` does; otherwise the work has not moved, and has a new total.
   return givesUpAtLimit(question, line)
     ? { ...state, question: null, closing: true }

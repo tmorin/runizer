@@ -122,3 +122,11 @@ test("CG-A2 a criterion seen by a command is due once all that promise it are do
     ["C8"],
   );
 });
+
+test("RN-45 WV-42 the runs that follow are told that an action of a finished run is done", () => {
+  const I1 = { text: "The old column is removed", target: "the store" };
+  const results = { planning: { statements: { T: [], I: [I1] }, fields: {} } };
+  const before = [{ run: "r01", results }] as unknown as Parameters<typeof givenTo>[2];
+  const [done] = givenTo("r02", readSteps(STEPS_OF_WAVE), before, []).before;
+  assert.match(done?.did ?? "", /^Done by the human.*The old column is removed \(the store\)$/m);
+});

@@ -107,14 +107,31 @@ function inDesign(
 
 /** Tasks in an order that can be followed, which touch nothing that is closed to them (RN-25, RN-30). */
 function inPlanning(
-  { statements: { T } }: Planned<"planning">,
+  { statements: { T, I } }: Planned<"planning">,
   { statements: { K } }: Needs,
   design: Returned["design"],
   seen: Seen,
 ): string[] {
   const document = design?.fields.architecture_document;
   return [
-    ...(T.length === 0 ? ["no task (T)"] : []),
+    ...(T.length + I.length === 0 ? ["no task (T)"] : []),
+    ...I.flatMap(({ id, from }, place) => {
+      const mine = K.filter((one) => from.includes(one.id));
+      return [
+        ...(mine.length > 0 ? [] : [`${id}: from: names a check (K) that it makes true, seen by a command`]),
+        ...mine
+          .filter(({ see }) => !("command" in see))
+          .map((one) => `${id}: from: ${one.id} is seen by no command: nothing else can look at what it did`),
+        ...mine
+          .filter((one) => I.slice(0, place).some((other) => other.from.includes(one.id)))
+          .map((one) => `${id}: from: ${one.id} is that of an action before it: one action for a check`),
+      ];
+    }),
+    ...T.flatMap(({ id, check }) =>
+      I.filter(({ from }) => "length" in check && from.some((name) => check.includes(name))).map(
+        (one) => `${id}: check: only ${one.id} makes it true, after all the tasks`,
+      ),
+    ),
     ...T.flatMap(({ id, after, check, files, items = [] }, place) => [
       ...unknownItems(`${id}: items`, items, seen),
       ...after

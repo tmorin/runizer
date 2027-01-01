@@ -8,6 +8,7 @@ import type { Work } from "./code.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, type Needs } from "./needs.ts";
 import type { Run } from "./state.ts";
+import { serving } from "./within.ts";
 
 /** How many times one task may be done (spec-01, section 6). */
 export const TRIES: Record<Profile, number> = { LOW: 2, HIGH: 3 };
@@ -26,6 +27,36 @@ export function commandsOfTask({ id, from, check }: Statement<"T">, { statements
 /** Every check of a run that is a command: those of its needs, and those that its tasks bring (RN-50). */
 export const commandsOfRun = ({ needs, planning }: Returned): Command[] =>
   commandsOfChecks([...(needs?.statements.K ?? []), ...ownWays(planning?.statements.T ?? [])]);
+
+/**
+ * What the plan holds that cannot be undone, each with what is looked at after it and never before: its checks, and after
+ * the last one the criteria that they serve. One whose checks were all true before the code is not needed, unless it is
+ * what the human did: known by what it does, in this plan or in another one.
+ */
+export function actionsOfPlan(
+  { checks, before, done_by_hand }: Pick<Run, "checks" | "before" | "done_by_hand">,
+  { needs, planning, within }: Returned,
+) {
+  if (!needs) return [];
+  const { K } = needs.statements;
+  const asked = (planning?.statements.I ?? [])
+    .map((one) => ({
+      ...{ one, mine: K.filter(({ id }) => one.from.includes(id)) },
+      done: done_by_hand.findLast(({ opened: { action } }) =>
+        (["command", "in", "target"] as const).every((key) => action?.[key] === one[key]),
+      ),
+    }))
+    .filter(({ mine, done }) => done || mine.some(({ id }) => (before[id] ?? checks[id]) !== "already-true"));
+  const criteria = (within?.due ?? []).filter(({ id }) =>
+    serving(needs, { id, from: [] }).some((check) => asked.some(({ mine }) => mine.includes(check))),
+  );
+  return asked.map(({ one, mine, done }, index) => ({
+    ...one,
+    done,
+    asks: `This cannot be undone, and only you do it: ${one.text}. On ${one.target}, in ${one.in === "." ? "the top of the project" : `the folder ${one.in}`}, type: ${one.command}`,
+    after: [...commandsOfChecks(mine), ...(index === asked.length - 1 ? criteria : [])],
+  }));
+}
 
 /** How many times the verification of the whole may send back to the code (spec-01, section 6). */
 export const RETURNS = 2;

@@ -106,6 +106,14 @@ const forms = {
   K: z.strictObject({ ...base("K"), see }),
   C: z.strictObject({ ...base("C"), see, today: text }),
   T: taskForm,
+  // What cannot be undone: nobody does it before all the rest is verified (RN-45). `from` names the checks that it makes true.
+  I: z.strictObject({
+    ...base("I"),
+    command: oneLine,
+    in: inRepository.default("."),
+    target: text,
+    other_way: text,
+  }),
   O: z.strictObject({ ...base("O"), cost: text, risk: text, cannot_undo: text }),
   r: runForm,
   F: findingForm,

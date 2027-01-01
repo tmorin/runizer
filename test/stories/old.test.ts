@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { page } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
@@ -7,10 +8,13 @@ import { K, needs, verdict, work } from "../tools/results.ts";
 import { atFault, blames, END, observed, PASS, ROADMAP, repairs, roadmap, run } from "../tools/wave.ts";
 
 /** Two red tests, one unstable, a slow one, and one that shows what r01 breaks. */
-const OLD = `import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+const OLD = `import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 const holds = (path, word) => existsSync(path) && readFileSync(path, "utf8").includes(word);
-test("the slow one", () => new Promise((done) => setTimeout(done, 500)));
+test("the slow one", () => {
+  appendFileSync(process.env.HOME + "/clock", "500\\n");
+  return new Promise((done) => setTimeout(done, 500));
+});
 test("the gift", () => { throw new Error("nobody repairs it"); });
 test("the invoice of nobody", () => { if (!existsSync("src/one.js")) throw new Error("no file"); });
 test("by luck", () => {
@@ -31,14 +35,14 @@ test("the file of two", () => {
   if (existsSync("src/four.js") && !readFileSync("src/two.js", "utf8").includes("repaired")) throw new Error("two");
 });
 `;
-/** Works for so many times what the last good pass of all the tests took. */
+/** Works, by the clock of `played-clock.ts`, for so many times what the last good pass of all the tests took. */
 const works = (times: number): readonly string[] => [
   process.execPath,
   "-e",
-  `const { globSync, readFileSync } = require("node:fs");
+  `const { appendFileSync, globSync, readFileSync } = require("node:fs");
 const lines = readFileSync(globSync(".runizer/waves/*/journal.jsonl")[0], "utf8").split("\\n").filter(Boolean).map((one) => JSON.parse(one));
 const pass = lines.findLast((one) => one.kind === "tests-ended" && one.samples);
-setTimeout(() => {}, ${times} * pass.duration_ms);`,
+appendFileSync(process.env.HOME + "/clock", ${times} * pass.duration_ms + "\\n");`,
 ];
 const cut = {
   ...roadmap,
@@ -55,6 +59,7 @@ const cut = {
 
 test("SC-08 CG-A3 CG-A8 CG-A9 WV-66 an old project, red tests, a slow suite: partial passes, what they miss is traced and repaired, twice", (t) => {
   const project = new Project(t);
+  project.env["NODE_OPTIONS"] = `--import ${resolve("test/tools/played-clock.ts")}`;
   project.write(".runizer/settings.yaml", SETTINGS.replace(", share: 100", ""));
   project.write("test/old.test.js", OLD);
   project.commit();

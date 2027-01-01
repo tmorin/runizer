@@ -9,7 +9,7 @@ const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 23;
+export const JOURNAL_FORM = 24;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -433,6 +433,8 @@ const contents = [
     cause: z.string(),
     why: z.string(),
     asks: z.string(),
+    /** What the human does by hand: known by this, whatever the words around it (RN-45). */
+    action: z.strictObject({ command: z.string(), in: z.string(), target: z.string() }).optional(),
     /** `goes_on_at`: where the work goes on if it is taken; `null`, it is given up. */
     options: z
       .array(

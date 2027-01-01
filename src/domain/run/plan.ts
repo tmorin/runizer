@@ -37,7 +37,7 @@ export const PLAN_FORMS = {
   },
   planning: {
     outcomes: AUTHOR,
-    kinds: ["T"],
+    kinds: ["T", "I"],
     fields: z.strictObject({
       subject,
       protected_tests: texts,

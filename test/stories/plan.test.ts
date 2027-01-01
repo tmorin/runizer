@@ -1,5 +1,7 @@
 // A run that is not light: its needs, its design and its planning, read together before any code.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { PLAN_EXAMPLES } from "../../src/agents/plan-forms.ts";
 import { page } from "../tools/ends.ts";
@@ -205,4 +207,37 @@ test("CG-1A RN-11 EN-39 a check that is a command goes from not yet to yes, and 
   assert.match(project.launches()[5]?.brief ?? "", /"id":"K1".*Today: yes/);
   assert.match(said, /put back/);
   assert.doesNotMatch(project.read("test/total.test.js"), /seen/);
+});
+
+test("RN-45 CG-64 a run alone stops to say the command; the human does it, says so, and the work ends with what it gave", (t) => {
+  const project = new Project(t);
+  const gone = join(project.top, ".git", "gone");
+  const see = { command: `test -e ${gone}`, expects: { exit: 0 }, harmless: true };
+  const { needs, planning, "review-plan": review } = PLAN_OF_RUN;
+  const K3 = { ...needs.statements[2], id: "K3", see };
+  const answers = ["K1", "K2", "K3"].map((check) => ({ check, how: "so" }));
+  const I1 = {
+    ...{ type: "I", id: "I1", text: "The old column is removed", from: ["K3"], command: "./remove old" },
+    ...{ target: "the store of the shop", other_way: "the law says to remove it" },
+  };
+  project.agentsAnswer(
+    { result: { ...needs, statements: [...needs.statements, K3] } },
+    { result: { ...PLAN_OF_RUN.design, fields: { ...PLAN_OF_RUN.design.fields, answers } } },
+    { result: { ...planning, statements: [...planning.statements, I1] } },
+    { result: { ...review, fields: { harmless: ["K3"] } } },
+    ...code,
+  );
+  const { stdout } = project.runizer("start", "--run", "The total is wrong");
+  assert.match(stdout, /On the store of the shop, in the top of the project, type: \.\/remove old/);
+  // Who writes the code knows what is not theirs, and that it is not true yet.
+  assert.match(
+    project.launches()[4]?.brief ?? "",
+    /### What cannot be undone\n\nThe human does this by hand[\s\S]*"id":"I1"/,
+  );
+  const launched_before = project.launches().length;
+  writeFileSync(gone, "");
+  assert.match(project.answer("done").stdout, /K3: yes, command: [\s\S]*Done\.\nOne commit/);
+  // No agent reads or writes again after it.
+  assert.equal(project.launches().length, launched_before);
+  assert.match(page(project, "plan"), /^- \*\*I1[\s\S]*`\.\/remove old`/m);
 });

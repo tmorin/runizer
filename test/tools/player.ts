@@ -166,6 +166,8 @@ interface Game {
   readonly raised?: readonly string[];
   /** The options taken at the other questions, one after the other; then it is given up. */
   readonly takes?: readonly string[];
+  /** The file of `out/`, outside the project, that is there each time the human has done what cannot be undone. */
+  readonly by_hand?: readonly string[];
   /** What the hook does at each commit of the run, one after the other; then it lets it be. */
   readonly hooks?: readonly ("refuses" | "reformats")[];
   /** What each verification of r02 finds red, one after the other: tests that a copy shows broken by a run done before, or that
@@ -193,6 +195,7 @@ export function played(
     takes = [],
     items = [],
     hooks = [],
+    by_hand = [],
     late = [],
     clock,
     remembers,
@@ -222,6 +225,7 @@ export function played(
   const totals = [...raised];
   const options = [...takes];
   const does = [...hooks];
+  const gives = [...by_hand];
   const finds = [...late];
   let found: Late = {};
   let now_there = {
@@ -298,6 +302,10 @@ export function played(
             launch: action.launch,
             files: changed,
             count: changed.length,
+            after: [...now_there.files]
+              .filter(([path]) => !path.startsWith("out/"))
+              .toSorted()
+              .join(),
             undone: Boolean(last.silent),
             saved: null,
           },
@@ -413,7 +421,14 @@ export function played(
         return [{ kind: "knowledge-changed", applied, dropped: [], files: "x" }];
       }
       case "put-back":
-        now_there = before;
+        // What is out of the project stays as it became.
+        now_there = {
+          ...before,
+          files: new Map([
+            ...before.files,
+            ...[...now_there.files].filter(([path]) => path.startsWith("out/")),
+          ]),
+        };
         return [PUT_BACK];
       case "set-aside":
         waits = { mine: now_there, base: before };
@@ -451,6 +466,8 @@ export function played(
         const limit = action.line.cause === "limit";
         const words = limit ? (totals.shift() ?? null) : null;
         const option = (limit ? words && "go-on" : options.shift()) ?? "give-up";
+        if (option === "done")
+          now_there = { ...now_there, files: new Map([...now_there.files, [gives.shift() ?? "", ""]]) };
         return [
           line,
           { kind: "question-closed", question, option, words, by: "typed" },

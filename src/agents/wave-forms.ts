@@ -220,7 +220,8 @@ ${SOURCES}
 - **\`run_form\`:** \`light\` only if every condition said above holds; otherwise \`full\`, and \`not_light\` says which one fails; it is empty for a light run. \`cost\`: \`small\`, \`medium\` or \`large\`.
 - **\`files\`:** the files or parts probably touched.
 - **\`fields\`:** \`estimated_from\`, how the costs were estimated; ${OTHER}.
-- **Hand back** only if the objective cannot be reached by runs, or needs an action that cannot be undone. Never leave such an action out: say which one, on what, and why there is no other way.`,
+- **What cannot be undone** and that the objective needs is never left out: the \`text\` of its run says what, on which target, and why there is no other way. This run is full, and ends with it: what follows is another run.
+- **Hand back** only if the objective cannot be reached by runs.`,
   "review-analysis": reviewRules(
     ", or its step (`findings`, `cause`, `objective`, `solution`) when something is missing there: that step is done again, and those after it. A serious finding always has it",
   ),

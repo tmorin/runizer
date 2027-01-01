@@ -56,7 +56,6 @@ const REFUSED: [string, PlanActivity, object, object, RegExp][] = [
     /T1: see\.test: a name/,
   ],
   ["a kind of work that does not exist", "planning", {}, { work: "easy" }, /T1: work/],
-  ["an action", "planning", {}, { type: "I", id: "I1" }, /type I; allowed here: T/],
   ["a subject of two lines", "planning", { subject: "a\nb" }, {}, /fields\.subject: one line/],
   [
     "a task that names its files in another way",
@@ -210,4 +209,31 @@ test("RN-25 the architecture document that the design names exists, and is chang
     } as Results);
   assert.match(plan(["a.js"]), /^no task changes src\/total\.js, which the design says to change$/);
   assert.equal(plan(["a.js", "./src/./total.js"]), "");
+});
+
+test("RN-45 RN-46 what cannot be undone says why there is no other way, and what its command alone makes true, seen by one that only looks", () => {
+  const see = { command: "cat gone", expects: { exit: 0, output: null }, harmless: true };
+  const { needs, design } = before("planning");
+  const results = {
+    design,
+    needs: {
+      ...needs,
+      statements: { ...needs?.statements, K: [K, { ...K, id: "K2" }, { ...K, id: "K3", see }] },
+    },
+  } as Results;
+  const I1 = {
+    ...{ type: "I", id: "I1", text: "the old column is removed", from: ["K3"], command: "./remove old" },
+    ...{ target: "the store of the shop", other_way: "the law says to remove it" },
+  };
+  const plan = (...actions: object[]) =>
+    judged("planning", { ...PLAN_EXAMPLES.planning, statements: [first, ...others, ...actions] }, results);
+  assert.equal(plan(I1), "");
+  assert.match(plan({ ...I1, other_way: "" }), /^I1: other_way/);
+  assert.match(plan({ ...I1, target: undefined }), /^I1: target/);
+  assert.match(plan({ ...I1, from: ["D2"] }), /^I1: from: names a check/);
+  assert.match(
+    plan({ ...I1, from: ["K1"] }),
+    /^I1: from: K1 is seen by no command.*T1: check: only I1 makes it true/,
+  );
+  assert.match(plan(I1, { ...I1, id: "I2" }), /^I2: from: K3 is that of an action before it/);
 });

@@ -15,6 +15,7 @@ Usual size: 15 to 40 lines. **Only if the change touches them,** the approach al
 - **components:** who answers for what, who talks to whom; a diagram from three on;
 - **data:** what is kept, where, and what becomes of what exists;
 - **operation:** how it is installed, set, watched, brought back;
+- **what cannot be undone:** what, on which target, and why no way that can be undone would do;
 - **technologies:** what is added, its version, why what exists is not enough.
 
 **When several components change, data must move, or it is hard to come back, it is an RFC** (1 to 3 pages): add why today's state is not enough, the ways compared with what each costs, how to pass to the new state and back, what follows, good and bad.

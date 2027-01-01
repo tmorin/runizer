@@ -10,7 +10,7 @@ import {
   isOver,
   newly,
 } from "../loop.ts";
-import { evolveQuestion, isAsking } from "../question.ts";
+import { evolveQuestion, isAsking, isDoneByHand, type Question } from "../question.ts";
 import { isSearchedAgain, searchedAgain } from "../search.ts";
 import type { Statement } from "../statements.ts";
 import { evolveTests, goneOn, isOfTests, PASS_BEFORE, type Tested, testedBefore } from "../tests.ts";
@@ -62,6 +62,8 @@ export interface Run extends Common, Tested {
   readonly looked: boolean;
   /** What it wrote of knowledge, or dropped. */
   readonly learnt: LineOf<"knowledge-changed"> | null;
+  /** What the human said done of what cannot be undone: another plan does not undo it. */
+  readonly done_by_hand: readonly DoneByHand[];
   /** Why it was given up, in one word. */
   readonly why: string | null;
   /** What it left is put back: the project is as its last commit again. */
@@ -89,6 +91,11 @@ export interface Run extends Common, Tested {
   readonly whole_before: Run["whole"];
 }
 
+/** `files`: the state of those of the work when they said it; another one, they are asked again (RN-45). */
+export interface DoneByHand extends Question {
+  readonly files: string | null;
+}
+
 export interface Task {
   readonly id: string;
   readonly attempt: number;
@@ -113,7 +120,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
-  ...{ looked: false, learnt: null },
+  ...{ looked: false, learnt: null, done_by_hand: [] },
 });
 
 /** The files are others: nothing that was seen of them holds. */
@@ -156,7 +163,7 @@ export function evolve(run: Run, line: Line): Run {
     case "question-opened":
     case "question-closed":
       if (run.state !== "running") throw impossible(run, line);
-      return { ...evolveQuestion(run, line), tests: null };
+      return byHand({ ...evolveQuestion(run, line), tests: null }, run, line);
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
@@ -176,6 +183,15 @@ export function evolve(run: Run, line: Line): Run {
         throw impossible(run, line);
       return { ...run, added: [...run.added, line.statement] };
   }
+}
+
+/** The human did what cannot be undone, or put it right: what was false after it is looked at again (RN-46). */
+function byHand(now: Run, { question, checks, done_by_hand, changed }: Run, line: Line): Run {
+  const answered = question && line.kind === "question-closed" && { ...question, closed: line };
+  if (!answered || !isDoneByHand(answered)) return now;
+  const left = Object.entries(checks).filter(([, answer]) => answer !== "no");
+  const done = { ...answered, files: changed?.after ?? null };
+  return { ...now, checks: Object.fromEntries(left), done_by_hand: [...done_by_hand, done] };
 }
 
 /** What a launch says of the files, beyond what it does in a wave too. */
@@ -221,6 +237,10 @@ function refused(run: Run, line: LineOf<"state"> & Line): Run {
   return {
     ...{ ...run, state: line.to, phase: "diagnosis", committed: false, changed: { ...run.changed, after } },
     ...{ was_refused: true, stuck: { phase: "verification", why, reason: subject } },
+    // What was learnt is in this state too: nothing of the code has changed.
+    done_by_hand: run.done_by_hand.map((one) =>
+      one.files === run.changed?.after ? { ...one, files: after } : one,
+    ),
   };
 }
 
@@ -319,9 +339,10 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
       ...{ ...now, before: run.checks, complete_before: run.complete, whole_before: run.whole },
       ...{ branched: true, enlarged: false },
     };
-  // What was seen task by task is seen again on the whole; without any code, what was seen at the start holds.
+  // What was seen task by task is seen again on the whole; without any code, what was true at the start holds.
   if (line.phase !== "verification") return now;
-  return { ...now, branched: true, enlarged: false, ...(run.began ? { checks: {} } : {}) };
+  const held = Object.entries(run.began ? {} : run.checks).filter(([, answer]) => answer === "already-true");
+  return { ...now, branched: true, enlarged: false, checks: Object.fromEntries(held) };
 }
 
 /** The work goes on where the diagnosis, or the human, says, and its loop is counted again (CG-54). */

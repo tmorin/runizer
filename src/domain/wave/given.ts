@@ -50,7 +50,13 @@ export function givenTo(
       const work = workOf(results);
       return {
         run,
-        did: work?.fields.did ?? "nothing: all was already true",
+        did: [
+          work?.fields.did ?? "no file: what it had to make true holds",
+          ...(results.planning?.statements.I ?? []).map(
+            (one) =>
+              `Done by the human, unless it was so already, and not to be undone: ${one.text} (${one.target})`,
+          ),
+        ].join("\n"),
         choices: [needs, results.design, work].flatMap((one) => one?.statements.D ?? []),
         open: [...(plan?.statements.F ?? []), ...(verdict?.findings ?? [])].filter(
           (one) => one.status === "open",

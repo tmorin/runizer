@@ -87,8 +87,8 @@ with its reason. For a run alone, also: the demands `N`, the facts and the cause
 
 ## 4. Planning
 
-**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, the kind of work (mechanical, hard, sensitive, other), the knowledge it needs and the skills to follow (AG-33); the **actions**: the exact
-command and target of what cannot be undone; the tests that must not be weakened; the partial tests, and whether the effect is wide or unknown (CG-A5); the subject of the commit.
+**The result holds:** tasks `T1`..`Tn`, each with what it changes, the files it may touch, its check, the tasks it waits for, the kind of work (mechanical, hard, sensitive, other), the knowledge it needs and the skills to follow (AG-33), or none if the run is only an action; the **actions**: the exact
+command, folder and target of what cannot be undone, the checks that only it makes true, and why there is no other way; the tests that must not be weakened; the partial tests, and whether the effect is wide or unknown (CG-A5); the subject of the commit.
 
 | Id | Who | Requirement |
 | --- | --- | --- |
@@ -96,8 +96,8 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-32 | V | Do the requirements and the checks say what the roadmap expects? Are the links between statements true? Does a requirement only repeat a criterion? Does the approach hold? Are the checks and the tasks enough, and no more? Is an action hidden in a task? Does each action do what the human was asked or accepted, on that target? Are the partial tests right? Are there several subjects? |
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan`, an answer of the human or a `retry` at the needs changes them, never weaker: the new list is reviewed, with the one before (CG-52) |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is set aside as advice (WV-51), and the files are put back as at its start: the tasks and what they proved hold no more, and what the tests said at its start holds again. When it goes on in its code, the files and the tasks already passed stay in place; from its verification, the direction is one task more (RN-55). The verification alone is made again only if every finding is closed. A light run then goes on in the full form; one that was too big never goes on at its code. No name of a task is given twice |
-| RN-35 | S | When the review passes, an action not yet asked about (WV-44) nor allowed by the settings (CG-6G), or judged different from what was asked or accepted, is asked about at once, with its exact command; this question replaces the one still open, if any. The run goes on up to the action |
-| RN-36 | A | If work can only go on after an action, the run is cut there: the action ends it, and what follows is another run. The reviews of the roadmap and of the planning check it |
+| RN-35 | S | When the review passes, an action not yet asked about (WV-44) nor allowed by the settings (CG-6G), or judged different from what was asked or accepted, is asked about at once, with its exact command; this question replaces the one still open, if any. The run goes on up to the action. Until the script executes actions, nothing is asked here: the question comes at the moment of the action (RN-45) |
+| RN-36 | A | An action ends its run: the roadmap puts what follows in another run. A planning whose work can only go on after an action hands back (S-207: no run is cut). The reviews of the roadmap and of the planning check it |
 
 ## 5. Code
 
@@ -109,8 +109,8 @@ command and target of what cannot be undone; the tests that must not be weakened
 | RN-41 | A | Writes the change and the tests it needs (CG-AF). Does not run all the tests: the script does, when needed |
 | RN-42 | S | Runs the check of the task, each test alone, by its name; what only a reading can say waits for a reader. Failure: a round. The other tests that it wrote are seen by the tests of the verification (S-169) |
 | RN-43 | V | Reads at once the result of a task named sensitive. Its serious findings are a round; what it only notes is given to the tasks that follow, which settle what is small. The other tasks, hard ones included, are read at the verification (S-171) |
-| RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again |
-| RN-46 | S | If an action fails, or if a check that depends on it says no, nothing is tried again: the human is asked, with what was observed |
+| RN-45 | S | **An action is executed by the script,** never by an agent, after everything else has passed and after a complete pass of the tests (CG-A3). It runs the command of the plan, on the target the human accepted (CG-65, CG-6G). Executed, it no longer remains; if the files change afterwards, the human is asked whether to execute it again. **Until the script executes actions** (WP-07, change 2), the human does it at that moment, asked with the exact command, folder and target, and answers "done"; the script then looks at its checks. What is done is known by its command, folder and target, in another plan too. If the files of the run change after it, the human is asked, once all is verified again, whether it stays done or is done again |
+| RN-46 | S | The checks that depend on an action are those that its `from` names, each seen by a command, and by it alone: no task has them, and nothing looks at them between the code and the action. After the last one come the criteria of the wave that they serve. If an action fails, or if one of these checks says no, nothing is tried again: the human is asked, with what was observed. They put it right, say that the check of the run is wrong, which is then corrected at the needs (CG-52), the action staying done, or give up |
 
 ## 6. Verification
 
@@ -161,7 +161,7 @@ By the script alone, in this order:
 | --- | --- | --- |
 | RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them, with their requirements. Each part names its one repository. |
 | RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
-| RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) or of an action (RN-36) needs only parts that each leave the project working |
+| RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) needs only parts that each leave the project working |
 | RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks with their requirements, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
 | RN-84 | S | The last part has all the checks of the run at its verification |
 | RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |

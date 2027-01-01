@@ -23,7 +23,7 @@ const wave = (more: object = {}): Wave =>
     ...more,
   }) as unknown as Wave;
 const NONE = Object.fromEntries(
-  [..."NECUXODFrTK"]
+  [..."NECUXODFrTIK"]
     .map((one) => [one, []])
     .concat([
       ["FR", []],

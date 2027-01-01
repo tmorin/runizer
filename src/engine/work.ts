@@ -3,6 +3,7 @@ import { basename, join, relative } from "node:path";
 import {
   answerText,
   briefOf,
+  byHandText,
   changeText,
   criteriaText,
   cut,
@@ -17,6 +18,7 @@ import {
   leftText,
   NOTHING_CHANGED,
   needsText,
+  ONLY_BY_HAND,
   readAgainText,
   readingsText,
   reworkText,
@@ -31,6 +33,7 @@ import {
   ABSENT,
   type Action,
   type Activity,
+  actionsOfPlan,
   answeredBy,
   answersIn,
   beforeCode,
@@ -772,10 +775,14 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => seenOf(one, needs));
   const passed = Object.fromEntries(seenTrue.map((one) => [one.id, "yes" as const]));
+  const by_hand = actionsOfPlan(run, results);
   const checks = { ...run.before, ...passed, ...run.checks };
   const asked = [
     { title: "The needs", text: needsText(needs, checks, { full, frozen: !full || run.began !== null }) },
     ...accepted("design", results),
+    ...(by_hand.length > 0 && ["code", "verification"].includes(run.phase ?? "")
+      ? [{ title: "What cannot be undone", text: byHandText(by_hand) }]
+      : []),
     ...(where.length > 0 ? [...accepted("planning", results), ...where] : []),
   ];
   const { commit: start } = created.repositories.main;
@@ -812,7 +819,11 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
     return [...inputs, { title: "The change", text: changeText(results.task, seen) }];
   }
   if (run.phase === "verification" && !began)
-    return [...asked, { title: "The change", text: NOTHING_CHANGED }, ...roundOfWhole(run, results)];
+    return [
+      ...asked,
+      { title: "The change", text: by_hand.length > 0 ? ONLY_BY_HAND : NOTHING_CHANGED },
+      ...roundOfWhole(run, results),
+    ];
   const work = workOf(results);
   if (results.stuck && !work) return asked;
   if (!work || !changed)

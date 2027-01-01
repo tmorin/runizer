@@ -148,7 +148,10 @@ export function doubts(
   const around = [results.objective, results.needs].flatMap((one) => one?.fields.around ?? []);
   const cited = [...parts.flatMap(everyOne).flatMap((one) => one.from), ...around.flatMap((one) => one.by)];
   const quotes = of("N").flatMap((one) => one.sources.map(({ quote }) => flat(quote ?? "")));
-  const served = of("T").flatMap(({ check }) => ("length" in check ? check : []));
+  const served = [
+    ...of("T").flatMap(({ check }) => ("length" in check ? check : [])),
+    ...of("I").flatMap((one) => one.from),
+  ];
   return [
     ...[...of("U"), ...of("O"), ...of("D"), ...of("T")]
       .filter((one) => one.from.length === 0)

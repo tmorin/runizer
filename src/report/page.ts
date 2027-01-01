@@ -1,5 +1,6 @@
 // How a run ended (RN-70), with its other pages, the message of its commit, and the lines to keep or to drop it (CG-B8).
 import {
+  actionsOfPlan,
   amountIn,
   answersIn,
   beforeCode,
@@ -89,6 +90,7 @@ function resultOf(every: readonly Line[], run: Run, results: Results): string[] 
   return [
     `**${stateOf(run)}** ${reason === null ? "" : told(reason)}`.trim(),
     "",
+    ...byHand(run, all),
     ...debtSaid(run),
     `${run.full ? "Full" : "Light"} form, profile ${created.settings.profile}, with ${created.harness}. It started from ${code(main.origin)} at ${main.commit}: the initial state of every file is there.`,
     ...(run.state === "given-up"
@@ -227,6 +229,20 @@ function answerTo(asked: Question | null): string[] {
   ];
 }
 
+/** What cannot be undone comes first: once done, the project goes back, and the rest of the world does not. */
+function byHand(run: Run, results: Results): string[] {
+  const done = run.done_by_hand;
+  const never = actionsOfPlan(run, results).filter((one) => !one.done);
+  const rows = [
+    ...done.flatMap((one) => ["- **Done by the human, and not to be undone.**", ...answerTo(one)]),
+    ...(run.state === "given-up" ? never : []).map(
+      (one) =>
+        `- **Not done, as far as is known.** ${one.id}, ${told(one.text)}, on ${told(one.target)}: ${code(one.command)}`,
+    ),
+  ];
+  return rows.length > 0 ? [...rows, ""] : [];
+}
+
 /** Why a file changed: no name of a statement is written in the code (CG-C8). The plan says it, and nobody saw which task did it. */
 function plannedBy(path: string, tasks: readonly Statement<"T">[]): string {
   const each = tasks.filter((one) => one.files.includes(path)).map((one) => one.id);
@@ -320,8 +336,9 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
 const saidBy = ({ fields }: Work) =>
   fields.did.split(/\n\s*(?:[-*] )?/).flatMap((one) => (one.trim() ? [`- ${told(one)}`] : []));
 
-export function stateOf({ state, committed }: Run): string {
-  if (state === "done") return committed ? "Done." : "Done: nothing had to change.";
+export function stateOf({ state, committed, done_by_hand }: Run): string {
+  if (state === "done")
+    return committed || done_by_hand.length > 0 ? "Done." : "Done: nothing had to change.";
   if (state === "waiting") return "Waits for a run added.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
