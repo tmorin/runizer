@@ -141,8 +141,7 @@ test("EN-38 a pause that finds the journal changed says so: it is a defect, and 
   const runs = ["sh", "-c", "cd .runizer/waves/*; echo '{}' >> journal.jsonl; sleep 30"];
   project.agentsAnswer({ result: needs(), runs });
   const first = project.runizerLeft("start", "--run", NEED);
-  while (!/\n\{\}\n/.test(project.runs()[0] ? project.read(`${project.runs()[0]}/journal.jsonl`) : ""))
-    await wait(20);
+  while (!project.journal().some((one) => one.kind === undefined)) await wait(20);
   const paused = project.runizer("pause");
   assert.equal(paused.status, 1, paused.stdout);
   await once(first, "close");
