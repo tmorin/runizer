@@ -21,3 +21,27 @@ The tags are the idea of the operator: what the export lost for want of a place 
 **The judge's own examples,** not named to Runizer: `trading-system`, `illustrative-example` and `fluxnova-kyc-onboarding`, of `finos/architecture-as-code`. Together 26 points of access, 25 controls, 8 flows. Two of the three say CALM 1.2.
 
 **The limit:** `--cost 70`, on the operator's word. A question of the limit goes to the operator. 6,235 tests green before.
+
+## What came (2027-01-02)
+
+Seven runs, all `done`, seven commits and that of the closing. 18 criteria of 18 seen true. About 25 h from the start to the end, pauses included; 151 launches; about $149. All the tests: 6,110 pass at the end, 0 failed. 5,600 lines of Java more.
+
+| What would fail | Seen |
+|---|---|
+| 1. A hand of ours between start and end, questions apart | **yes**, three times: a wrong sentence of a `CLAUDE.md` corrected by us; the work begun again after we had changed the Java of the terminal; `r06` planned again after that correction had been refused |
+| 2. A criterion said true, the contrary seen | **no** |
+| 3. An official example refused, or that lost something without a word | **no**: eight examples imported then exported by the judge, the three kept for it among them; points of access, controls, flows and protocols all there. Only the version in `$schema` changes, and the import says so. `trading-system` is refused by the official tool after as it was before |
+| 4. The export of a workspace never imported changes | **no**: 34 workspaces, the same bytes before and after |
+| 5. What is left out is made all the same | **no**: no file of the editor changed, no new kind of manifest, nothing fetched |
+
+**The limit was too low for the need:** $70, then $120, then $150 on the operator's word. At $150 the last step, what the wave teaches, was left out, as announced.
+
+**The readers earned their place again.** They refused the objective, the solution and the roadmap once each, and a change whose checks all said yes: the official tool stops on an export that the user was told nothing of.
+
+**What nobody in the wave saw,** and a last reader found by playing large documents: an imported timeline of 1.3 MB gives a workspace of 36 MB, because the same record is written on each element, for each moment. Every test used small documents. Corrected by us: 1.2 MB for 1.8 MB of input.
+
+**The tests cost more:** 9 min before, 26 min after. Most of it was the other work of the machine; about 4 min were real, nearly all of them the official tool started again for each document, 225 times in one class. Kept in one process, this class goes from 179 s to 33 s. The wave measured the time, wrote it on its page, and nothing in it asked to do better.
+
+**The needs that it filed were not worth reading:** 42, of which 12 stay true. The others were settled by a later run of the same wave, said up to four times by different runs, or written for the next run and not for a human.
+
+**For Runizer, seen on the way:** six defects, corrected in 0.6.2, and the needs filed, not corrected yet (issue #14).
