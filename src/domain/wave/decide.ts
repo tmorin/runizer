@@ -150,7 +150,7 @@ function supervise(wave: Wave, results: Results): Action {
     // Those given up for another reason: the others say what the whole says.
     const short = [
       CLOSED,
-      ...wave.runs.filter((one) => one.state !== "done" && one.why !== "closed").map(givenUp),
+      ...wave.runs.filter((one) => one.state === "given-up" && one.why !== "closed").map(givenUp),
     ];
     return write(stopped(wave, "closed", short.join("; ").slice(0, 1000)));
   }
@@ -158,13 +158,13 @@ function supervise(wave: Wave, results: Results): Action {
     // The run added goes first, then the one that waits for it, however it ended (WV-41, WV-66).
     const added = wave.added[wave.waiting.fix];
     if (!added) return write(repairs(wave, results, faultsOfWaiting(wave.waiting)));
-    if (left.includes(added)) return { do: "begin", run: added.id };
+    if (left.some(({ id }) => id === added.id)) return { do: "begin", run: added.id };
     return { do: "take-again" };
   }
   const next = left.find((one) => !isRefused(wave, one.id) && missing(wave, one).length === 0);
   if (next) return { do: "begin", run: next.id };
   const lost = [
-    ...wave.runs.filter((one) => one.state !== "done").map(givenUp),
+    ...wave.runs.filter((one) => one.state === "given-up").map(givenUp),
     ...left.map((one) =>
       isRefused(wave, one.id)
         ? `${one.id} was given up: ${WHY_REFUSED}`

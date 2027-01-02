@@ -31,6 +31,13 @@ const fields = z.strictObject({
   advice_kept: texts.optional(),
   advice_left: texts.optional(),
   other_needs: otherNeeds,
+  /** The results that it holds, in order, each one to be kept if the next ones were given up (RN-80). One letter each. */
+  parts: z
+    .array(z.strictObject({ text, checks: z.array(text).min(1), why: text }))
+    .min(2)
+    .max(26)
+    .nullable()
+    .optional(),
 });
 
 export interface Needs {
@@ -45,8 +52,20 @@ export const MOST_FILES = 5;
 export function readNeeds(result: Result): Needs | { errors: string[] } {
   const { errors: wrong, ...statements } = statementsOf(result, KINDS);
   const read = fields.safeParse(result.fields);
-  const errors = [...wrong, ...wrongFields(read.error)];
+  const errors = [...wrong, ...wrongFields(read.error), ...badlyShared(statements.K, read.data?.parts)];
   return errors.length > 0 || !read.success ? { errors } : { statements, fields: read.data };
+}
+
+/** Each check is in one part, and in one only (RN-81). */
+function badlyShared(K: Statements["K"], parts: Needs["fields"]["parts"]): string[] {
+  const shared = (parts ?? []).flatMap((one) => one.checks);
+  if (shared.length === 0) return [];
+  const all = [...new Set([...K.map((one) => one.id), ...shared])];
+  return all.flatMap((id) => {
+    if (!K.some((one) => one.id === id)) return [`fields.parts: ${id} is not a check of these needs`];
+    const count = shared.filter((one) => one === id).length;
+    return count === 1 ? [] : [`fields.parts: ${id} is in ${count} parts: each check is in one`];
+  });
 }
 
 export const checksByTest = ({ statements }: Pick<Needs, "statements">): Check[] => seenByTest(statements.K);

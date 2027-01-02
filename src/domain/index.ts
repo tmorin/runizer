@@ -57,6 +57,7 @@ export {
 } from "./learn.ts";
 export {
   type Activity,
+  cutFrom,
   documentOf,
   isRunName,
   isSearch,
@@ -158,6 +159,7 @@ export {
   isSame,
   lastReading,
   leavesFiles,
+  mayBeCut,
   notRun,
   REFORMATTED,
   type Run,
@@ -232,6 +234,7 @@ export { goneRuns, stateOfCriterion } from "./wave/criterion.ts";
 export { decide, stepStuck } from "./wave/decide.ts";
 export { givenTo } from "./wave/given.ts";
 export { type Judged, judge, type Results, readAgain, readingOf } from "./wave/judge.ts";
+export { notedIn, partName } from "./wave/parts.ts";
 export { readAll, resultsOf } from "./wave/results.ts";
 export {
   endedWell,

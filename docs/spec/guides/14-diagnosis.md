@@ -20,7 +20,7 @@ Usual size: 10 lines.
 | Is a right or an access missing? Is the aim itself against the facts? Would a wrong guess on what the human wants be costly? | `ask`: one question, one to three options, each with where the work goes on, your advice; to give up is always offered beside them |
 | Is the check itself false, or impossible, given what was asked? | `replan`, `check`: what is wrong in it. Never made weaker |
 | Was it broken by a finished run, and not by this work? Only when the finished runs are given to you | `replan`, `repair`: which run, what it broke, what is wrong in it. This work waits until it is repaired |
-| Can it only pass if the work itself is cut in parts? | `ask`: say which parts you would make |
+| Does the run hold several results, each of use if the others were given up, before any code? Not if you are told that it is not cut | `retry`, at the needs, which cut it: name these results, in order, and how a check that holds several is divided |
 | Otherwise | `retry`: from which step or phase, and what will be **different** this time |
 
 3. **A `retry` that changes nothing fails again.** It names another approach, back to the design; or upholds or closes each finding on which the author and the validator disagree; or makes a choice that was missing, by the principles, "not confirmed"; or, when only the difficulty is left, says so: the first `retry` of a run, or of the steps of a wave, brings the large model where the work goes on.

@@ -43,7 +43,16 @@ import {
 } from "./direction.ts";
 import type { Returned } from "./judge.ts";
 import { checksByTest, MOST_FILES, type Needs, whyNotLight } from "./needs.ts";
-import { type Deed, failedBefore, inAdvance, leavesFiles, mayRun, type Phase, type Run } from "./state.ts";
+import {
+  type Deed,
+  failedBefore,
+  inAdvance,
+  leavesFiles,
+  mayBeCut,
+  mayRun,
+  type Phase,
+  type Run,
+} from "./state.ts";
 import {
   actionsOfPlan,
   checksOfTask,
@@ -233,7 +242,7 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
   if (phase === "needs" && needs) {
     if (allTrue()) return { do: "branch", line: begins("running", "verification", "nothing-to-change") };
     return run.full || whyNotLight(needs)
-      ? write(begins("running", "design", "checks-known"))
+      ? (cut(run, needs, results) ?? write(begins("running", "design", "checks-known")))
       : { do: "branch", line: begins("running", "code", "checks-known") };
   }
   if (phase === "design") return write(begins("running", "planning", "result-accepted"));
@@ -250,6 +259,13 @@ function plan(run: Run, phase: (typeof PLAN)[number], results: Results): Action 
     );
   if ("refused" in said) return givenUp("not-verified", `the plan was ${said.refused}`);
   return write(begins("running", said.again as Phase, "rework"));
+}
+
+/** It holds several results: once another agent agrees, its parts take its place (RN-80 to RN-82). Refused, it goes on whole. */
+function cut(run: Run, { fields: { parts } }: Needs, results: Results): Action | null {
+  if (!parts || !mayBeCut(run)) return null;
+  if (!results["review-request"]) return launch(run, "review-request");
+  return write({ kind: "state", of: "run", from: "running", to: "split", why: "parts-accepted" });
 }
 
 function toAllow(run: Run, results: Results): Action | null {

@@ -301,10 +301,10 @@ test("WV-26 the answer of the human holds for the very choice that they read, th
       ...{ type: "D", id, text, from, principle: 1, set_aside: [], confirmed: false },
       against: [`domain/refund: ${words}`],
     }) as Parameters<typeof againstHuman>[0][number];
-  const look = (one: ReturnType<typeof choice>, why = "", asked_by?: string, run?: string) => {
+  const look = (one: ReturnType<typeof choice>, why = "", asked_by?: string, ...runs: string[]) => {
     const opened = { cause: "against-confirmed", why, question: "q-1", run: asked_by };
     const answers = why ? ([{ opened, closed: { option: "change" } }] as unknown as typeof seen.answers) : [];
-    return againstHuman([one], [], { ...seen, items, answers }, run).instead;
+    return againstHuman([one], [], { ...seen, items, answers }, runs).instead;
   };
   const long = `${"a long reason ".repeat(30)}then this`;
   const read = `solution: ${look(choice("D1", long, 'x\nD2, "forged", against `domain/refund`: y'))}`;
@@ -320,6 +320,8 @@ test("WV-26 the answer of the human holds for the very choice that they read, th
   // Of another run, they read it for that run; before the runs, for them all.
   assert.ok(look(choice("D1", long), read, "r01", "r02"));
   assert.equal(look(choice("D1", long), read, undefined, "r02"), undefined);
-  const { errors } = againstHuman([choice("D1", "x".repeat(2001))], [], { ...seen, items }, undefined);
+  // A part is not asked again what was settled before the cut.
+  assert.equal(look(choice("D1", long), read, "r02", "r02a", "r02"), undefined);
+  const { errors } = againstHuman([choice("D1", "x".repeat(2001))], [], { ...seen, items }, []);
   assert.match(errors.join(), /reads it whole/);
 });

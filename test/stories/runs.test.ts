@@ -5,8 +5,21 @@ import { test } from "node:test";
 import { hook, page, toType, type } from "../tools/ends.ts";
 import type { Answer } from "../tools/false-claude.ts";
 import { Project } from "../tools/project.ts";
-import { verdict, work } from "../tools/results.ts";
-import { END, FOUND, HIDDEN, ONLY, PASS, ROADMAP, run, SEEN, SHORT, STOP, steps } from "../tools/wave.ts";
+import { K, verdict, work } from "../tools/results.ts";
+import {
+  END,
+  FOUND,
+  HIDDEN,
+  inFull,
+  ONLY,
+  PASS,
+  ROADMAP,
+  run,
+  SEEN,
+  SHORT,
+  STOP,
+  steps,
+} from "../tools/wave.ts";
 
 const lines = (project: Project, kind: string) => project.journal().filter((one) => one.kind === kind);
 const filesOf = (project: Project, commit: string) =>
@@ -262,4 +275,40 @@ test("CG-A9 WV-41 WV-52 WV-66 a run finds a test that an earlier one broke: it w
     project.git("show", "--format=", "--name-only", "HEAD~2", "--", "src", "test"),
     "src/two.js\ntest/two.test.js",
   );
+});
+
+test("RN-80 RN-82 RN-83 RN-81 SC-05 a run that holds two results is cut before its code: its reader has its parts, each part its own needs, a commit for each @common", (t) => {
+  const project = new Project(t);
+  const [one, two] = [inFull("two", []), inFull("three", [])];
+  const K2 = { ...K, id: "K2", from: ["C1"], see: { test: "test/three.test.js › the file of three" } };
+  const first = one[0]?.result as { statements: object[]; fields: object };
+  const parts = [
+    { text: "The file of two", checks: ["K1"], why: "it is read alone" },
+    { text: "The file of three", checks: ["K2"], why: "it is the last" },
+  ];
+  const needs = { ...first, statements: [...first.statements, K2], fields: { ...first.fields, parts } };
+  const second = JSON.parse(JSON.stringify(two.slice(1)).replaceAll('"K1"', '"K2"'));
+  const answers = [
+    ...ROADMAP,
+    ...run("one"),
+    { result: needs },
+    { result: PASS },
+    ...one.slice(1),
+    ...second,
+  ];
+  project.agentsAnswer(...answers, STOP);
+  const { stdout } = project.wave();
+  assert.match(stdout, /r02a begins[\s\S]*r02b begins[\s\S]*r03 begins/);
+  const [reader = "", design = "", other = ""] = [11, 12, 17].map((at) => project.launches()[at]?.brief);
+  assert.match(
+    reader,
+    /The request: a run cut in parts[\s\S]*The file of two[\s\S]*The file of three[\s\S]*"id":"K2"/,
+  );
+  assert.match(design, /It is a part of r02[\s\S]*"id":"r02b"[\s\S]*This run is not cut/);
+  assert.match(design, /"id":"K1"/);
+  assert.doesNotMatch(design, /"id":"K2"/);
+  assert.match(other, /"id":"K2"/);
+  assert.deepEqual(project.git("log", "--reverse", "--format=%s", "main..HEAD").split("\n").slice(0, 3), [
+    ...["feat: one", "feat: two", "feat: three"],
+  ]);
 });

@@ -136,7 +136,7 @@ What `measures --json` gives (CG-76), computed from the journals of `.runizer/wa
 
 | Key | Values |
 | --- | --- |
-| `why` of a launch | `first`, `rework`, `returned` (from the verification), `split`, `cut` (after a launch cut, or that ended with its work begun, CG-46), `malformed`, `with-analysis` (AG-27) |
+| `why` of a launch | `first`, `rework`, `returned` (from the verification), `cut` (after a launch cut, or that ended with its work begun, CG-46), `malformed`, `with-analysis` (AG-27) |
 | `activity` | an activity of `spec-05-agents.md`, or `tests`, `check`, `prepare`, `action` for the script |
 | `at` of a launch | its start |
 | `knowledge` | the identifiers of the items given (KN-30, KN-44) |
@@ -348,7 +348,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `solution` | `chosen`: the name of an `O` |
 | `solution`, `design`, handed back for a technical analysis | `analysis_asked`: `question`, `why` (AG-27) |
 | `roadmap` | `estimated_from`: how the costs of the runs were estimated |
-| `needs` | `run_form`; `files`, for a light run; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; what makes it not light (RN-14), in `not_light` |
+| `needs` | `run_form`; `files`, for a light run; `changed_on_purpose`: today's behaviours that the run changes or removes; `around`, for a run alone, as in `objective`, a requirement in the place of the criterion; what makes it not light (RN-14), in `not_light`; `parts`, when it holds several results (RN-80): for each, in order, `text`, `checks`, `why` |
 | `planning` | `partial`: tests; `effect`: `known`, `wide`, `unknown`; `protected_tests`, with the other files that judge (expected outputs, lists of exceptions); `subject`: that of the commit. An `effect` left out is `unknown` |
 | `task`, `light-work` | `did`; `files_added`, with the reason; for `task`, `subject` only if the project refused that of the commit (RN-72), `partial` and `effect` only if a reader refused them (CG-A5); for `light-work`, also `design` in short, `subject`, `not_light` (RN-94), `partial` and `effect`, as in `planning` |
 | `repair` | `sides`: for each one, `intention` and `kept_by` |
@@ -359,7 +359,7 @@ The cause of a question says what an answer may do: `undo` is that of an action 
 | `review-knowledge` | also `loosens`: the operations that loosen a protection (KN-23) |
 | `review-observation` | also `run_at_fault`, a list: `run`, a finished one or `null`; `breaks`, the criteria and the tests newly red that are false because of it, each in one entry at least; `defect`. With `pass`, nothing false is left out; an empty `breaks` says that nothing depends on the defect (WV-66) |
 | `review-request` | also `runs_to_correct`, once the scope of a run can change (`docs/roadmap.md`, WP-29) |
-| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `different`, `settled`; for a `replan`, `check_wrong` or `run_at_fault` (a list: the finished run, the tests that it broke, the defect), and once the other changes of the plan are made (`docs/roadmap.md`, WP-31 and WP-29) `change` (`split`, `scope`, `check`, `repair`) with `parts` or `scope`; `question` |
+| `diagnosis` | `direction`: `retry`, `replan`, `ask`; `shown_by`, `learnt`; by direction: `goes_on_at`, `different`, `settled`; for a `replan`, `check_wrong` or `run_at_fault` (a list: the finished run, the tests that it broke, the defect), and once the limits of a run may change (`docs/roadmap.md`, WP-29) `change` (`scope`, `check`, `repair`) with `scope`; `question` |
 
 **An operation on knowledge** has a name, `P1`, `P2`…, by which a review refuses it alone:
 

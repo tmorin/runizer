@@ -76,7 +76,7 @@ A **cut** is a kill, a crash or a machine switched off; a question and a pause s
 
 ## 6. It always ends
 
-Without the human, the number of launches is bounded: each loop has its maximum (CG-40), and a new count comes only from a direction of the diagnosis, which CG-53 bounds, a run added (three, WV-66), a split, a return or a full form, once each. A rule that adds another new count says why the work still ends. An answer of the human starts the counts again (CG-54): each time is their choice.
+Without the human, the number of launches is bounded: each loop has its maximum (CG-40), and a new count comes only from a direction of the diagnosis, which CG-53 bounds, a run added (three, WV-66), a cut in parts (once for a run, each part having its checks and never cut again, RN-81), a return or a full form, once each. A rule that adds another new count says why the work still ends. An answer of the human starts the counts again (CG-54): each time is their choice.
 
 ## 7. What was tried
 
@@ -115,7 +115,6 @@ Three rules proved their use, the last one replaced since (S-187). The verificat
 | A launch that kills the program each time | nothing starts again by itself; the third `start` says that it is the third |
 | Two runs of a lane ready to join | one after the other; the second on the state left by the first |
 | The run that joins asks a question | its work is set aside, the next one joins |
-| The run added is split, then its last part is given up | the runs that waited go on |
 | The tests rewrite a file of the project, and leave a server running | the file put back and named; the server killed; no pause |
 | The machine sleeps two hours during a launch | the launch is not stopped for this reason |
 | `close` is asked while three launches move | nothing new starts; they are stopped, their work set aside; then the closing |

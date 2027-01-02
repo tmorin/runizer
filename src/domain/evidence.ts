@@ -46,8 +46,8 @@ export function againstHuman(
   choices: Statements["D"],
   items_false: readonly string[],
   { items, answers }: Seen,
-  /** The run of a wave that says it. */
-  run: string | undefined,
+  /** The run of a wave that says it, and the one that it is a part of: what was settled there holds here. */
+  runs: readonly (string | undefined)[],
 ): { readonly errors: readonly string[]; readonly instead?: string } {
   const errors = new Set<string>();
   const asked = new Map<string, string[]>();
@@ -64,7 +64,7 @@ export function againstHuman(
       .filter(({ lines }) => lines[0]?.includes(name));
     // Its name may be another one: the choice is what it says.
     const isRead = (line: string) => !one || line.replace(/^D\d+, /, "").startsWith(asRead(one, name));
-    const isHere = ({ opened }: Question) => opened.run === undefined || opened.run === run;
+    const isHere = ({ opened }: Question) => opened.run === undefined || runs.includes(opened.run);
     if (said.some((all) => all.closed?.option === "change" && isHere(all) && all.lines.some(isRead))) return;
     const keeps = said.find(({ closed }) => closed?.option === "keep");
     if (keeps)

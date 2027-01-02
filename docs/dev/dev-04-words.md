@@ -13,12 +13,12 @@ The word of the specifications is the name in the code, and has one sense there 
 | --- | --- | --- | --- |
 | **wave** | from a need to an objective reached or not, through several runs | a group of runs chosen by hand | spec-01 §1 |
 | **run** | one change, verified. A noun only | the verb: code says *execute* (a shell command) or *launch* (an agent); never a function `run…` | spec-01 §1, S-2 |
-| **run alone** | a run started without a wave; same journal, same folder as a wave | a small wave; a light run (that is a *form*) | S-10, CG-06, RN-86 |
+| **run alone** | a run started without a wave; same journal, same folder as a wave | a small wave; a light run (that is a *form*) | S-10, CG-06, RN-81 |
 | **need** | what the human asks for, in their words; or one filed for later (`needs/`) | the phase *Needs* of a run; the size an activity needs (CG-30): code says *size wanted* | WV-01 |
 | **step** | one of the seven parts of a wave | a phase; "no step for 30 minutes" (CG-16) is *progress* | S-1 |
 | **diagnosis** | the activity after a loop stopped, which gives one *direction* (guide 14) | step 2 of a wave, *Diagnosis*: code says *cause*, the name of its activity | spec-05 §10 |
 | **phase** | one of the seven parts of a run | a step | S-2 |
-| **part** | a piece of a split run (`r02a`) | a task; a part of a delivery | CG-08, RN-80 |
+| **part** | one result of a run that held several (`r02a`) | a task; a part of a delivery | CG-08, RN-80 |
 | **task** | a part of the code of a run, with its own check (`T1`) | a tool of a harness with the same name (stays in `adapter`) | spec-01 §1 |
 | **launch** | one execution of an agent, or of the tests (`L17`) | the start of a wave (WV-01, CG-22 say "launch") or of the working process: code says *start* | spec-01 §1 |
 | **attempt** | the number of the work inside a loop | a round; a launch done once more without counting (*relaunch*, CG-15) | CG-15 |

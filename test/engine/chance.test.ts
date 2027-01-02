@@ -51,6 +51,12 @@ const STEPS: { readonly [A in Activity]?: object | undefined } = {
   roadmap,
 };
 const NEEDS = { r01: runOf("one")[0].result, r02: runOf("two")[0].result, r03: runOf("three")[0].result };
+/** The needs of r02, when they hold two results (RN-80). */
+const SEVERAL = (() => {
+  const { fields, statements } = PLAN_OF_RUN.needs;
+  const parts = ["K1", "K2"].map((check) => ({ text: check, checks: [check], why: "it is kept alone" }));
+  return { ...PLAN_OF_RUN.needs, statements, fields: { ...fields, parts } };
+})();
 const FINDING = { type: "F", text: "It is wrong", severity: "serious", place: "a.js:1", status: "open" };
 
 /** A right result for each activity, or one that a reader refuses. */
@@ -158,6 +164,8 @@ interface Game {
   readonly full: boolean;
   /** The first verification of r02 finds a test that r01 broke. */
   readonly late?: boolean;
+  /** The needs of r02 hold two results. */
+  readonly cut?: boolean;
   /** The plan of its full run holds what cannot be undone. */
   readonly acts?: boolean;
   /** How often each thing goes wrong, from never to always. */
@@ -183,7 +191,7 @@ type Accepted = LineOf<"accepted">["result"];
 
 /** What the engine and the agents would write for this action. */
 const worldOf =
-  ({ full, late, acts, wrong }: Game, chance: () => number): World =>
+  ({ full, late, acts, cut, wrong }: Game, chance: () => number): World =>
   (action, now) => {
     const is = (what: keyof Game["wrong"]) => chance() < wrong[what];
     switch (action.do) {
@@ -249,7 +257,8 @@ const worldOf =
         const passed = !is("form");
         const judged = { ...exampleOf("judged"), launches: [launch], passed, errors: passed ? [] : ["x"] };
         if (passed && is("back")) return [{ ...judged, passed: true, instead: "I cannot" }];
-        const mine = acts && !is("reader") ? ACTS[activity] : undefined;
+        const several = cut && activity === "needs" && now.what === "run" && now.within?.run === "r02";
+        const mine = several ? SEVERAL : acts && !is("reader") ? ACTS[activity] : undefined;
         const result = (mine ?? answerOf(activity, now, full, chance, is("reader"))) as Accepted;
         if (activity === "diagnosis") mustBeRight(result, now);
         // Cut between the two lines, it is judged again, and written once (EN-37).
@@ -312,20 +321,24 @@ const NEVER = {
 };
 
 test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same end", () => {
-  for (const [what, full, late = false] of [
+  for (const [what, full, late = false, several = false] of [
     ["run", true],
     ["run", false],
     ["wave", false],
     ["wave", false, true],
+    ["wave", false, false, true],
   ] as const) {
-    const game = { full, late, wrong: NEVER };
+    const game = { full, late, cut: several, wrong: NEVER };
     const never = () => 0.99;
     const whole: Line[] = [];
     play(what, game, never, whole);
     assert.equal(late, JSON.stringify(gist(whole)).includes("fix1"));
+    assert.equal(several, JSON.stringify(gist(whole)).includes("r02b"));
     // What comes before is the game before this one.
-    const from = whole.findIndex((one) => late && one.kind === "state" && one.why === "broken-before");
-    for (let at = late ? from : 1; at < whole.length; at += 1) {
+    const from = whole.findIndex(
+      (one) => one.kind === "state" && (one.why === "broken-before" || (several && one.run === "r02")),
+    );
+    for (let at = late || several ? from : 1; at < whole.length; at += 1) {
       const before = stateAfter(whole.slice(0, at));
       if (!before || isOver(before)) continue;
       const after = lineAt(at + 1, exampleOf("resumed"));
@@ -390,11 +403,12 @@ for (const [what, games] of [
         ...{ back: often(0.2), harness: often(0.05), files: often(), hook: often() },
         ...{ earlier: often(), unfit: often() },
       };
-      const game = { full: chance() < 0.5, late: chance() < 0.5, wrong };
+      const game = { full: chance() < 0.5, late: chance() < 0.5, cut: seed % 3 === 0, wrong };
       try {
         const lines: Line[] = [];
         const state = play(what, game, chance, lines);
         for (const one of lines) {
+          if (one.kind === "state" && one.to === "split") saw.add("split");
           if (one.kind === "taken-again") saw.add(one.unfit ? "unfit" : "fits");
         }
         if (state.what === "wave" && state.runs.some((one) => one.left_red.length > 0)) saw.add("left red");
@@ -409,7 +423,7 @@ for (const [what, games] of [
     const both = what === "run" ? ["done", "given-up"] : ["reached", "partly", "not-reached"];
     assert.deepEqual([...ends.keys()].sort(), both.sort());
     // WV-66: runs that waited, and what may come of it.
-    assert.deepEqual([...saw].sort(), what === "run" ? [] : ["fits", "left red", "unfit"]);
+    assert.deepEqual([...saw].sort(), what === "run" ? [] : ["fits", "left red", "split", "unfit"]);
   });
 
 /**

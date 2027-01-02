@@ -19,6 +19,7 @@ import {
   NOTHING_CHANGED,
   needsText,
   ONLY_ACTIONS,
+  partsText,
   readAgainText,
   readingsText,
   reworkText,
@@ -28,6 +29,7 @@ import {
   stuckText,
   taskAgainText,
   taskText,
+  wholeText,
 } from "../agents/index.ts";
 import {
   ABSENT,
@@ -42,6 +44,7 @@ import {
   chosen,
   closingSeen,
   commandsOfTask,
+  cutFrom,
   decide,
   directionOf,
   doubts,
@@ -73,6 +76,7 @@ import {
   listOfTexts,
   longest,
   longestTool,
+  mayBeCut,
   mayChange,
   missedBy,
   missedSeen,
@@ -81,6 +85,7 @@ import {
   namesTaken,
   newlyRed,
   newNames,
+  notedIn,
   type Part,
   passOf,
   pausedBy,
@@ -696,6 +701,9 @@ async function doLaunch(
     from: `\`${origin}\`, at the commit ${commit}${branchOf(state) === origin ? "" : `, on the branch \`${branchOf(state)}\``}`,
     inputs: [
       ...(results.within ? [{ title: "This run", text: runText(results.within) }] : []),
+      ...(run && SEES_RESULTS.includes(activity) && !mayBeCut(run)
+        ? [{ title: "This run is not cut", text: wholeText(notedIn(run.uncut)) }]
+        : []),
       ...(activity === "review-test-command" ? accepted("test-command", results) : []),
       ...(isSearch(activity) && state.tried
         ? [{ title: "What its try by the script said", text: tried.join("\n\n") }]
@@ -850,6 +858,11 @@ async function inputsOf(begun: Begun, run: Run, activity: Activity, results: Res
           finishedRuns(run, results),
         ),
       },
+    ];
+  if (activity === "review-request")
+    return [
+      { title: "The request: a run cut in parts", text: partsText(needs) },
+      ...[{ title: "The needs", text: needsText(needs, run.checks, { full, frozen: false }) }],
     ];
   const T = results.planning?.statements.T ?? [];
   const seenTrue = T.filter((one) => run.tasks[one.id]).flatMap((one) => seenOf(one, needs));
@@ -1056,10 +1069,12 @@ function taskAgain(journal: Journal, run: Run, results: Results): Input[] {
 
 type Input = Job["inputs"][number];
 /** What the human answered to this run, or to these steps, with words of their own (WV-25). */
-const answersTo = (state: State, journal: Pick<Journal, "read">): Question[] =>
-  answersIn(journal.read().lines).filter(
-    (one) => inTheirWords(one) && one.opened.run === (state.what === "run" ? state.within?.run : undefined),
-  );
+function answersTo(state: State, journal: Pick<Journal, "read">): Question[] {
+  const run = state.what === "run" ? state.within?.run : undefined;
+  // What was said before the cut is said to each part.
+  const runs = run ? [run, cutFrom(run)] : [undefined];
+  return answersIn(journal.read().lines).filter((one) => inTheirWords(one) && runs.includes(one.opened.run));
+}
 const doubtful = (
   results: Results,
   need: string,
@@ -1083,10 +1098,15 @@ function roundOf(activity: Activity, results: Results): Input[] {
   return [{ title: "The round before", text }];
 }
 
+/** Of an author that hands back: it may name several results, and how their checks are divided (RN-80). */
+const LONGEST_REASON = 4 * LONGEST_WORDS;
 /** The phases that follow the design (KN-41). */
 const AFTER_DESIGN: readonly Activity[] = [
   ...(["planning", "review-plan", "task", "read-task", "verification", "diagnosis"] as const),
 ];
+
+/** Whose guide asks if the run holds several results (RN-80). */
+const SEES_RESULTS: readonly Activity[] = ["needs", "design", "diagnosis"];
 
 /** What says which tests the change can break (CG-A5). */
 const MAY_NAME: readonly Activity[] = ["planning", "task", "light-work"];
@@ -1129,7 +1149,7 @@ export async function doJudge(
   if (bytes > LONGEST_LINE - 1024) errors.push(`too long: ${bytes} bytes, ${LONGEST_LINE - 1024} at most`);
   const said = "instead" in judged ? judged.instead : undefined;
   const whole = said?.startsWith(GOES_AGAINST);
-  const instead = said === undefined ? {} : { instead: whole ? said : said.slice(0, LONGEST_WORDS) };
+  const instead = said === undefined ? {} : { instead: whole ? said : said.slice(0, LONGEST_REASON) };
   // Said already, if a stop came between the two lines: but what was passed, and does not pass any more, is said.
   if (!state.launch?.judged || errors.length > 0)
     journal.add({

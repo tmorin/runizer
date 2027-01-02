@@ -27,6 +27,7 @@ export {
   NOTHING_CHANGED,
   needsText,
   ONLY_ACTIONS,
+  partsText,
   readAgainText,
   readingsText,
   removedText,
@@ -37,6 +38,7 @@ export {
   stuckText,
   taskAgainText,
   taskText,
+  wholeText,
 } from "./inputs.ts";
 
 /** `kept`: the folder where the brief and all that came out stay, to understand the launch later (AG-06). */

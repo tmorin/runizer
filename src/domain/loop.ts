@@ -81,7 +81,7 @@ export const newly = (created: LineOf<"created">): Common => ({
   ...{ stuck: null, directions: [], enlarged: false, questions: 0, question: null, closing: false },
 });
 
-const OVER: readonly Common["state"][] = ["done", "given-up", "closed"];
+const OVER: readonly Common["state"][] = ["done", "given-up", "split", "closed"];
 /** A choice goes against what the human confirmed: two of their intentions disagree, and they say which stands (WV-26). */
 export const AGAINST = "against-confirmed";
 /** How the script begins to say it: the words of an agent begin by how it answered. */

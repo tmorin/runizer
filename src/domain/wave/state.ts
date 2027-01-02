@@ -1,5 +1,13 @@
 // The state of a wave, computed from the lines alone (CG-01), and of whatever a journal holds.
-import { type Activity, LEARNING, type Line, type LineContent, type LineOf, STEPS } from "../line.ts";
+import {
+  type Activity,
+  cutFrom,
+  LEARNING,
+  type Line,
+  type LineContent,
+  type LineOf,
+  STEPS,
+} from "../line.ts";
 import {
   backTo,
   type Common,
@@ -35,6 +43,7 @@ import {
   testedBefore,
   type Whole,
 } from "../tests.ts";
+import { lastPart, needsOfPart } from "./parts.ts";
 
 export interface Wave extends Common, Tested {
   readonly what: "wave";
@@ -339,7 +348,9 @@ function begun(wave: Wave, line: Line & LineOf<"state"> & { readonly run: string
   const deeds = wave.answers.flatMap((one) =>
     one.opened.action && one.opened.run === line.run ? [deedSaidBy(one, one.opened.action, null)] : [],
   );
-  const run: Run = { ...newRun(mine), ...found, deeds };
+  // A part has its needs already: it starts at its design (RN-83).
+  const needs = needsOfPart(runs, line.run);
+  const run: Run = { ...newRun(mine), ...found, deeds, ...(needs && { accepted: { needs } }) };
   return { ...wave, runs: [...runs, evolveRun(run, line)] };
 }
 /** What a run finds of its wave when it begins, or goes on (WV-42). */
@@ -356,6 +367,7 @@ function foundBy(wave: Wave, run: string) {
       ...{ wave: created.id, run, started: created.repositories.main.commit },
       ...{ accepted, replaced, added, before: runs },
       may_add: added.length < MOST_ADDED && added.every(({ id }) => id !== run && isDone(id)),
+      may_cut: !cutFrom(run) && added.every(({ id }) => id !== run),
       deeds: everyRun(wave).flatMap((one) => one.deeds),
     },
     ...{ limit, spent, priced, worked_ms, launches, questions, passes, sample },
@@ -407,7 +419,13 @@ function inRun(wave: Wave, last: Run, line: Line): Wave {
   const run = evolveRun(last, line);
   const { launches, questions, passes, limit, spent, priced, worked_ms } = run;
   const counted = { launches, questions, passes, limit, spent, priced, worked_ms };
-  return { ...wave, ...counted, runs: [...wave.runs.slice(0, -1), run] };
+  const last_part = run.state === "split" ? lastPart(run) : undefined;
+  if (!last_part) return { ...wave, ...counted, runs: [...wave.runs.slice(0, -1), run] };
+  // What ends a run that is cut ends its last part, with what the human said of it (WV-65).
+  const answers = wave.answers.map((one) =>
+    one.opened.run === run.within?.run ? { ...one, opened: { ...one.opened, run: last_part } } : one,
+  );
+  return { ...wave, ...counted, answers, runs: [...wave.runs.slice(0, -1), { ...run, deeds: [] }] };
 }
 
 function evolveWave(before: Wave, line: Line): Wave {

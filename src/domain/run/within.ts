@@ -13,12 +13,25 @@ export interface Within {
   readonly actions: readonly Statement<"I">[];
   /** The criteria that it promises. */
   readonly promised: readonly Statement<"C">[];
-  /** Those whose test a later run owes, that promises them too. */
+  /** Those whose test a later run owes, that promises them too, or another part of the same run. */
   readonly later: readonly string[];
   /** The criteria seen by a command that this run, or those done before it, must have met (CG-A2). */
   readonly due: readonly Command[];
   /** Of a run added: the checks of the finished runs, named from outside, that its own may restore (WV-66). */
   readonly restores?: readonly Statement<"K">[];
+  /** Of a part of a run that was cut: that run, its other parts, and what the reader of the cut noted (RN-83). */
+  readonly part?:
+    | {
+        readonly of: string;
+        /** `tests`: those that its checks are seen by. */
+        readonly others: readonly {
+          readonly id: string;
+          readonly text: string;
+          readonly tests: readonly string[];
+        }[];
+        readonly noted: readonly string[];
+      }
+    | undefined;
   /** All that the steps of the wave wrote: the names go on after them (FM-08). */
   readonly given: Pick<Statements, "N" | "E" | "U" | "C" | "X" | "O" | "D">;
   /** The names that a rework of the wave took out: given to nothing else (CG-08). */

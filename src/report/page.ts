@@ -360,6 +360,7 @@ export function stateOf({ state, committed, deeds }: Run): string {
   if (state === "done")
     return committed || deeds.some((one) => one.how !== "allowed") ? "Done." : "Done: nothing had to change.";
   if (state === "waiting") return "Waits for a run added.";
+  if (state === "split") return "Cut in parts, before any code.";
   return state === "given-up" ? "Given up:" : `Stopped while it was ${state}.`;
 }
 

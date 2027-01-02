@@ -48,7 +48,8 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | closing | a hook reformats files of the change | verification | then the commit is tried once more (RN-72) |
 | closing | the project refuses the commit | diagnosis | RN-72 |
 | any phase to verification | a confirmed question | `waiting` | WV-51 |
-| any phase to verification | diagnosis | the phase given by `retry` or the change of the plan, `split`, or `waiting` for an answer or a run added | CG-50 to CG-56 |
+| `needs` | several results, and another agent agrees | `split` | RN-80 to RN-83 |
+| any phase to verification | diagnosis | the phase given by `retry` or the change of the plan, or `waiting` for an answer or a run added | CG-50 to CG-56 |
 | any phase | a right to write or to run is missing (CG-B9) | the same, paused | said, without diagnosis; for the retrospective and the closing, only shown |
 | `waiting` | answer, or end of the run added | the phase named | WV-52 |
 | `waiting` | its work no longer fits | diagnosis | WV-53 |
@@ -58,7 +59,6 @@ The states are those of the wave (section 5): `not-started`, `running`, `waiting
 | --- | --- | --- |
 | RN-01 | S | Any event not in this table is refused, and changes nothing |
 | RN-02 | S | Each phase receives the accepted results of the earlier ones, never the conversation that produced them |
-| RN-03 | S | From its verification on, a run is not split |
 | RN-04 | S | The retrospective is made once: a run that comes back to its verification then goes straight to its closing. `done` stands once the commit is made: it is written again after a return from there (RN-72) |
 
 ## 2. Needs
@@ -96,7 +96,7 @@ command, folder and target of what cannot be undone, the checks that only it mak
 | RN-33 | S | When the review passes and the checks that waited have run (CG-1A), the checks and the requirements are frozen. Only a `replan`, an answer of the human or a `retry` at the needs changes them, never weaker: the new list is reviewed, with the one before (CG-52) |
 | RN-34 | S | When a run goes back from its code or later to the needs or the design, its work is set aside as advice (WV-51), and the files are put back as at its start: the tasks and what they proved hold no more, and what the tests said at its start holds again. When it goes on in its code, the files and the tasks already passed stay in place; from its verification, the direction is one task more (RN-55). The verification alone is made again only if every finding is closed. A light run then goes on in the full form; one that was too big never goes on at its code. No name of a task is given twice |
 | RN-35 | S | When the review passes, an action not allowed yet, by a yes at the roadmap for this run (WV-44) or by the settings (CG-6G), is asked about at once, with its exact command: the script compares, and one letter changed in the command, the folder or the target makes it another one. All waits for its answer, before any code is paid for, until what goes on beside a question is made (0.7, CG-62). A yes that nothing has used holds in another plan, for the same command, folder and target; a plan accepted without that action ends it, and the human is told (RN-70). An action whose checks were all true before the code is not needed, and is not run, even with a yes |
-| RN-36 | A | An action ends its run: the roadmap puts what follows in another run. A planning whose work can only go on after an action hands back (S-207: no run is cut). The reviews of the roadmap and of the planning check it |
+| RN-36 | A | An action ends its run: the roadmap puts what follows in another run, and a run that is cut leaves it to its last part. A planning whose work can only go on after an action hands back. The reviews of the roadmap and of the planning check it |
 
 ## 5. Code
 
@@ -158,13 +158,10 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-80 | A | The diagnosis proposes two or three parts, in order, and shares the checks among them, with their requirements. Each part names its one repository. |
-| RN-81 | S | Each check is in exactly one part, none is added. The run is not itself a part |
-| RN-82 | V | Are there really several subjects, each verifiable alone? A split because of a second repository (RN-A6) needs only parts that each leave the project working |
-| RN-83 | S | The places in the roadmap follow WV-65. Each part receives the limits of the run, its checks with their requirements, and the first design as advice. It starts at the design; its checks are reviewed with its planning |
-| RN-84 | S | The last part has all the checks of the run at its verification |
-| RN-85 | S | **During the code,** all the work is set aside, and given to the parts as advice (S-105) |
-| RN-86 | S | A run alone that is split becomes a wave, in state `supervising`, with the same identifier: its needs stand for steps 1 to 4, its checks for the criteria, its parts for the roadmap. With `commit: never`, the human is asked to cut the need |
+| RN-80 | A | **The needs cut (S-231).** When a part could be delivered alone, seen true alone, and kept if the rest were given up, the needs give the parts of the run, in order, one for each such result: what it gives, its checks, and why. No size and no number decides; in doubt, the run is one. The result stays whole, so nothing is lost if the cut is refused. A design that sees several results hands back (AG-21), and names them |
+| RN-81 | S | Two parts at least, and each check in exactly one. **These are never cut,** and are told so: a run alone; a part; a run added (WV-66); a run whose code has begun once; one whose cut was refused. Nor is a run that stays light, nor one whose checks are all true already |
+| RN-82 | V | With the later parts given up, is the first of use, and safe? Is each check true at the end of its own part? Will a later part show an earlier one wrong, or do it again? Is each part a result, and not a layer, nor one more case of the same result? Refused, the run goes on whole: this is asked once, the human is not, and the page says why. A reader that gives no result is a stop like any other (CG-50) |
+| RN-83 | S | The places in the roadmap follow WV-65. Each part receives its checks with their requirements, all the facts, the choices and the exclusions of the needs, what the other parts give, with their tests, what the reader of the cut noted, and what the human had answered to the run. Of two parts that serve one criterion, only the one that has its test owes it (RN-10). It is full, and starts at its design; its needs are read with its plan, and may be sent back as any others (RN-33) |
 
 ## 10. Light run
 
@@ -180,7 +177,7 @@ By the script alone, in this order:
 
 | Id | Who | Requirement |
 | --- | --- | --- |
-| RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it goes on as a wave (RN-86) |
+| RN-A6 | S | It changes one repository, the project unless the need names another. If its needs show that two must change, it hands back (AG-21) |
 | RN-A0 | S | The launch follows WV-01 to WV-03, with a branch of the run in place of the branch of the wave |
 | RN-A2 | V | The facts and the cause are reviewed with needs, design and planning; for a light run, at the verification |
 | RN-A3 | S | When every other check is yes, and before any action: its work is set aside, the origin taken in, its work put back (WV-47, WV-51, WV-52), then the tests run with the clock of a closing (CG-A3). If files changed, the verification is done again, which is not a return; a failure there is an ordinary failure. Work that does not fit is repaired as in WV-48; if that fails, the merge is undone and the page says so (WV-49). After an action, the origin is no longer taken in. The page is that of a wave, with the demands in place of the criteria (CG-CB) |
@@ -196,7 +193,8 @@ By the script alone, in this order:
 | Everything already true | verification, no commit, `done` |
 | A task fails, then passes | two rounds |
 | The verification finds a problem in a file no task owns | a new task, then the whole verification again |
-| Split during the code, some tasks passed | the work is set aside; the first part starts at the design |
+| The needs give two parts, and another agent agrees; a stop comes after that line | the run is `split`, nothing of it is committed; its first part starts at its design, without a new launch for its needs |
+| The reader of a cut refuses it | the run goes on whole; no question, no second cut |
 | An action without a yes | asked before the code; after the yes: the code, tests complete, its reader, action once, its checks |
 | An action allowed in the settings, same command, folder and target | executed without a question, shown on the page |
 | The same with one word changed, or the folder | asked |
@@ -209,12 +207,12 @@ By the script alone, in this order:
 | The hook reformats files | verified again, then committed |
 | A check on a test not written yet | not yet; the run goes on |
 | A `retry` that names the design | the work is kept as advice, the design starts from clean files |
-| A run alone too big, or that must change two repositories | it becomes a wave, one part per repository in the second case |
+| A run alone that must change two repositories | it hands back (RN-A6) |
 | The origin moved during a run alone | taken in before the action, verified again |
 | Stop during the retrospective | done again; the verdict stands |
 | Knowledge refused twice | dropped, noted, `done` |
 
-Identifiers no longer used: RN-23, RN-47, RN-A1; since S-158 to S-160, RN-22 (in AG-21), RN-31, RN-44, RN-B0, RN-B3 (in CG-A7, CG-A8), RN-B1 (in RN-52), RN-B2 (in WV-66).
+Identifiers no longer used: RN-23, RN-47, RN-A1; since S-158 to S-160, RN-22 (in AG-21), RN-31, RN-44, RN-B0, RN-B3 (in CG-A7, CG-A8), RN-B1 (in RN-52), RN-B2 (in WV-66); RN-03, RN-84, RN-85, RN-86 (S-231).
 
 ## 13. Chosen here
 
@@ -226,4 +224,4 @@ Not settled before, open to correction:
 - A run alone that waits leaves its work in the folder (RN-A4).
 - A light run touches five files at most (RN-14, RN-94).
 - What a light run may touch is named by its first call; an action, a contract or a data format makes it full (RN-92, RN-94).
-- Files changed by a hook are accepted after a new verification (RN-72). A run alone that is split keeps its identifier and becomes a wave (RN-86). A run alone without commits that is given up: its changes stay in the folder (RN-A5). Accepted (S-53, S-54).
+- Files changed by a hook are accepted after a new verification (RN-72). A run alone without commits that is given up: its changes stay in the folder (RN-A5). Accepted (S-53, S-54).

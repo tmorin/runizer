@@ -104,6 +104,7 @@ export function runText({
   around,
   before,
   given_up,
+  part,
 }: Within): string {
   const { N, E, U, X, O, D } = given;
   const origins = reached(
@@ -124,6 +125,16 @@ export function runText({
   return [
     `The need above is the one of a whole wave, cut into runs. **This run does its line, and nothing of the others:**\n\n${lines([line])}`,
     `**What it must make true,** of all that the wave promises:\n\n${promised.length > 0 ? lines(promised) : `no criterion: its checks come from its line, ${line.id}`}`,
+    ...(part
+      ? [
+          `**It is a part of ${part.of},** which held several results. Its needs were written with the whole, and its checks are its own. What the others give is not done here:\n\n${lines(part.others)}`,
+          ...(part.noted.length > 0
+            ? [
+                `The reader of this cut noted, for what comes next:\n\n${lines(part.noted.map((text) => ({ text })))}`,
+              ]
+            : []),
+        ]
+      : []),
     ...(actions.length > 0
       ? [
           `**It ends with what cannot be undone,** and the human has allowed these very lines. Nobody runs them but the script, once, when all the rest is verified. The planning gives each one that the work still needs as its own \`I\`, with the same \`command\`, \`in\` and \`target\`: one letter changed, and the human is asked again:\n\n${lines(actions.map(({ id: _, from: __, ...one }) => one))}`,
@@ -136,7 +147,7 @@ export function runText({
       : []),
     ...(later.length > 0
       ? [
-          `**Left to a later run,** that promises it too: the test of ${later.join(", ")}. A check says here what this run does of it.`,
+          `**Left to another run,** that promises it too: the test of ${later.join(", ")}. A check says here what this run does of it.`,
         ]
       : []),
     `**Where all this comes from:**\n\n${lines(from)}`,
@@ -199,6 +210,13 @@ export const finishedText = (failures: readonly string[], finished: readonly obj
     `**False now,** criteria and tests newly red: ${JSON.stringify(failures)}`,
     `**The finished runs, in order,** each with the criteria that it makes true, or with what it did; \`git log\` and \`git diff\` from the commit that each started from show what it changed:\n\n${lines(finished)}`,
   ].join("\n\n");
+
+/** The request that a run be cut, for its reader (RN-82). */
+export const partsText = ({ fields: { parts } }: Needs): string =>
+  `Its needs say that this run holds several results. Each part would be a run, in this order, done and committed before the next one begins; nobody else is asked:\n\n${lines(parts ?? [])}`;
+/** Told to whoever could see several results in a run that is never cut, or not any more (RN-81). */
+export const wholeText = (noted: readonly string[]): string =>
+  `It goes on whole, whatever it holds: no \`parts\`, and nobody hands back to have it cut.${noted.length > 0 ? ` Another agent refused the cut: ${noted.join("; ")}` : ""}`;
 
 /** The request that a run be added, for its reader (CG-52). */
 export const faultsText = (all: readonly Fault[]): string =>

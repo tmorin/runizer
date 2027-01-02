@@ -18,7 +18,9 @@ import {
   missing,
   type Named,
   NO_RUN,
+  notedIn,
   notRun,
+  partName,
   passOf,
   type Results,
   type Run,
@@ -140,7 +142,7 @@ export function pageOfWave(lines: readonly Line[], wave: Wave, results: Results,
       ),
     ),
     ...section("The runs, in order", runs(roadmap?.statements, wave, made)),
-    ...section("Changes of the plan", planChanged(wave, all)),
+    ...section("Changes of the plan", planChanged(wave, all, made)),
     ...section("Around the change, asked by nobody", aroundOf(objective?.fields.around ?? [])),
     ...section("Where it did not pass, and the direction taken", directionsOf(wave)),
     ...section("Refused on the way, and noted by the readers", found),
@@ -342,8 +344,8 @@ function runs({ r: all = [], I = [] }: Partial<Statements> = {}, wave: Wave, mad
   ];
 }
 
-/** The runs added, and those that were not (WV-64). Until then, the plan was the roadmap without them. */
-function planChanged(wave: Wave, all: Results): string[] {
+/** The runs cut in parts or not, then those added, and those that were not (WV-64). Until then, the plan was the roadmap without them. */
+function planChanged(wave: Wave, all: Results, made: Made): string[] {
   const not = faultsLeft(all).flatMap((one) => {
     const why = whyNotAdded(wave, all, one);
     return why ? [`- ${told(faultText(one))}: no run added, ${told(why)}`] : [];
@@ -351,7 +353,22 @@ function planChanged(wave: Wave, all: Results): string[] {
   const red = leftRed(wave).map(
     (one) => `- ${code(one)}, broken by a finished run: no run could be added to repair it`,
   );
+  const cut = made.flatMap(([run, its]) => {
+    const parts = its.needs?.fields.parts ?? [];
+    const names = parts.map((_, index) => partName(nameOfRun(run), index));
+    if (run.state !== "split")
+      return run.uncut
+        ? [
+            `- ${toRun(nameOfRun(run))} goes on whole: its needs gave ${parts.length} parts, and another agent refused. ${told(notedIn(run.uncut).join("; "))}`,
+          ]
+        : [];
+    const each = parts.map((one, index) => `\n  - ${names[index]}: ${told(one.text)}. ${told(one.why)}`);
+    return [
+      `- **${toRun(nameOfRun(run))} cut in ${names.join(", ")},** before any code: each could be kept if the next ones were given up.${each.join("")}`,
+    ];
+  });
   return [
+    ...cut,
     ...red,
     ...wave.added.map((one) => `- **${one.id} added,** before all that was left. ${told(one.text)}`),
     ...not,

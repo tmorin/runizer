@@ -55,28 +55,28 @@ The plan of WP-30 (`../roadmap.md`, section 4; S-222). **Accepted without the se
 - The name is `@tmorin/runizer`: a name under an account is public only if it is asked (`publishConfig`).
 - **To decide at the sending: does each version wait for the yes of the operator on npm?** Advised: yes. A version cannot be taken back, and no agent nor stolen access to GitHub can then send one alone. Otherwise the release is enough: one gesture less.
 
-## 6. Second package, a run too big (WP-31): parked (S-229)
+## 6. Second package, a run that holds several results (WP-31): accepted (S-231)
 
-**What the real use says first.** In the import of CALM, by 0.6.0 (`../../spikes/trials/calm/import.md`), five runs were begun, of 5 to 9 launches of an author of code each, up to 128 minutes of code, one launch alone of 61. The work stopped for a name of test that no command may take, for a file that sets up an agent, for a file of the human and for the limit of cost: **never because a run was too big.** No trial met one either (S-207). The package is asked by the operator (S-225), not by a case: so only its smallest form is proposed.
+**What is asked:** a run that holds several results is seen and cut by Runizer itself, at its needs or at its design. After the code has begun, it is too late. No size says it: what is big in one project is small in another.
 
 | # | Change | What | Seen when |
 | --- | --- | --- | --- |
-| 1 | **The direction** | the diagnosis may answer `replan`, `split`: two or three parts, in order, each with its result and its checks; each check is in exactly one part (RN-80, RN-81). Refused from the verification on, for a part, and a second time (RN-03, CG-53). The agent that judges the other changes of the plan judges it (RN-82) | a check in two parts, or in none, is refused; each refusal in memory |
-| 2 | **The parts** | in a wave, they take the place of the run, one after the other, and what waited for it waits for the last one (WV-65). The work is undone and kept, as for a run given up (WV-51), and named to the parts with the first design, as advice (RN-83, RN-85). The last part sees all the checks (RN-84). The page says the split and why | the split of SC-05, with the false harness |
-| 3 | **A trial** | one need too big on purpose, in a copy thrown away, with the real Claude Code; its limit of cost is asked before it | the run is cut, and its parts are done |
+| 1 | **The form** | the needs may give `parts`; each check is in exactly one (RN-80, RN-81). The reason of an author that hands back is kept longer: it names the results | a check in two parts, or in none, is refused |
+| 2 | **The cut** | another agent reads it, once (RN-82); then one line replaces the run by its parts, and what depended on it, its action and its yes follow the last one (WV-65) | in memory: agreed, refused, not asked where a run is never cut; chance stops at each line |
+| 3 | **What a part receives** | its checks with their requirements, and all that the needs had found: it starts at its design (RN-83) | no launch makes its needs again |
+| 4 | **The pages** | "Changes of the plan" says the cut, or why it was refused | read in the cut of SC-05 |
+| 5 | **A real run** | one whose design says that it holds several results, in a copy thrown away; its limit of cost is asked before it | its needs cut it, and its parts are done |
 
-**Left out, advised: a run alone that becomes a wave (RN-86).** It is the dearest half: a work changes its kind, with its journal, its pages and its criteria, for a human who asked for a run alone. In its place the diagnosis asks, as today, and its question gives the line that starts the same need as a wave. RN-86, RN-A6 and the last variant of SC-02 are then parked, until several repositories ask for them (WP-21).
+**Removed:** the split asked by the diagnosis, after the code began; the work set aside for the parts; the checks of the whole seen again by the last part, as the closing sees the criteria; the run alone that becomes a wave; a part cut for a second repository only (WP-21 will say what it needs).
 
-**Looked at, to remove:** the line of the guide of the diagnosis that sends a work to cut to the human, in a wave; the cut for a second repository in RN-80 and RN-82, which goes with WP-21.
+**What the trial showed** (the true briefs, by agents that did not know why; no code; the words below are the last ones, others were tried before):
 
-**Decided: parked** (S-229). The time goes to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.
+| Case | Expected | Given |
+| --- | --- | --- |
+| two hidden results (TypeScript); new names beside the old ones, then the old ones gone (TypeScript) | two parts | two parts, at the place expected, both times |
+| one big result; one whose second half proves the first; three small functions of one wish (TypeScript, Rust) | whole | whole, four times out of four |
+| a command line to be made a service, in one run of 52 checks: its design hands back, then its needs are made again | parts | four parts, no check lost nor in two; agreed by their reader |
 
-**What a trial then showed (S-230).** Three runs of that wave, done in 17 tasks, were written as one, and the true briefs were given twice to agents who did not know why, until the plan; nothing was coded.
-
-- From the needs on, both saw two subjects and the same place to cut. No result of theirs can cut a run: it went on, planned whole in 9 and 10 tasks.
-- No harm was seen: one run would cost less, with fewer checks (17 and 16 for 27) and more to lose if it is given up. Of the nine real runs measured, none was hurt by its size.
-- The text of the run showed its two subjects: the reader of the roadmap had cut such a one by itself (WV-33).
-
-**If it is opened again, its form is another one:** not the table above. The needs of a run of a wave hand back its parts, **before any code,** so nothing is lost; the script puts them in its place once another agent agrees. The diagnosis, after a failure, comes too late.
-
-**What opens it:** one real run, not one made on purpose, that is given up, or whose agent overflows, while a part of it that stands alone had already passed; or one that needs what cannot be undone in its middle. A number of tasks is no reason.
+- The roadmap cuts such a big need by itself, in nine runs: what is here is for what it did not see.
+- **The design is a net, not a cut that is sure:** it saw the plain case, and let two doubtful ones go on whole.
+- Not seen: a step that is only safe and of use to nobody yet; what the cut saves in the code.

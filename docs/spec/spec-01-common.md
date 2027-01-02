@@ -91,7 +91,7 @@ The state of the wave is at the head of `wave.md`, whose last writing is the fin
 | --- | --- | --- |
 | Wave, run alone | date, short name, four random characters | `20261222-faster-login-7f3a` |
 | Run of a wave | wave, then number | `20261222-faster-login-7f3a-r02` |
-| Part of a split run | run, then letter | `...-r02a` |
+| Part of a run that was cut | run, then letter | `...-r02a` |
 | Run added (S-159) | wave, then `fix` and its number, then the repository if there are several | `...-fix1`, `...-fix1-api` |
 | Statement | its type and a number, inside its wave or run (section 4) | `C1`, `K3`, `NFR2` |
 | The same, seen from outside | the full name | `...-7f3a/C1`, `...-7f3a-r02/K3`; on a screen `r02/K3` |
@@ -169,12 +169,12 @@ A risk stays text. A question left open is not a statement: it becomes a choice 
 | CG-C2 | S | A test or a command is a proof only if the script saw it pass on these files; a reading, only if it names the validator and the place (RN-53). The script knows the name of a test, not its file nor what it is worth: the page says no more than that. A check that becomes true while no file that git keeps has changed is not proven, but for the checks of an action done (RN-45) |
 | CG-C3 | S | **Shown to the reviewer, never refused:** a cause, an option, a choice or a task that says not what it comes from; a criterion whose test already passes; a check that no task serves (RN-30); a fact used by nothing; a sentence of the need that no demand quotes; an answer of the human, given to this run or to these steps with words of their own, that no statement quotes (WV-25). Nothing is shown to the reader of a light run, who reads the whole. The reviewer judges whether the links are true, which the script cannot see |
 | CG-C5 | S | Only the script writes an exception. There is one, `missing`: it lifts gap 4 (WV-61) |
-| CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up, nor the design and the planning of a run that was split |
+| CG-C6 | S | The chain is made from the last accepted result of each step and phase, and every accepted technical analysis, without the runs given up |
 | CG-C7 | S | A statement that is corrected keeps its number: the journal holds each of its versions |
 | CG-C8 | A | No name of a statement is written in the code nor in the tests of the project: the link is in the proof, by the name of the test |
 | CG-C9 | S, V | **What nobody asked is looked for around the change** (S-175), at the objective of a wave, and at the needs of a run alone: who or what else meets it, what it brings in or sends out, which rules the project already holds (guides, section 5). Only what was found is written: each thing with the criterion or the requirement that it gives, which cites a choice "not confirmed" if nobody asked for it; the fact that shows that nothing has to be done; or the exclusion. No list is filled in. The script checks that one thing at least is there and that each names a statement that exists; the validator answers the same questions by itself, then compares |
 | CG-CA | S | **For each criterion, one state, from what the script saw. The first that applies:** `confirmed`, `false` or `not observed`, given by the closing (WV-90); `no run`, when none promises it any more; `seen false`, at the last run that observed it; `waiting`, when a run that promises it waits; `not started`, when none of them has started; `under way`, when one is not finished; then, all being `done`, `seen true`, or `checks passed` if it is observed by reading. A run counts once it is `done`. With it: the runs that promise it, and each proof: test, command or reading, its repository, and the run where it was seen last. The run at fault appears once the diagnosis, or the closing, has named it (CG-A9). The page of the wave and that of the dashboard (CG-95) give the same state. A run that was given up promises it no more, nor one that needs such a run; `seen false` is what the last run that looked at it saw, done or not. They say `not reached`, not `false`, when a run that promised it was given up or not started: nothing shows that the work is wrong. |
-| CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks; so does the wave it becomes when it is split (RN-86) |
+| CG-CB | S | A run alone shows its demands in the place of the criteria, with the state of their checks |
 | CG-CC | S | **[later]** `trace` shows the chain of a statement both ways, down to its proofs and up to the words of the need; without a name, the criteria and what is missing. It only reads |
 
 ## 5. Settings
@@ -250,7 +250,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | Direction | What it holds | For the steps of the wave |
 | --- | --- | --- |
 | `retry` | the step or the phase where the work goes on, at the latest where it stopped, and the advice: what was learnt, another approach, each open finding upheld or closed, a choice made by the principles and marked "not confirmed" (CG-66). | the same, at a step from 1 to 5 |
-| `replan` | one change of the plan: `split` (section 9 of the run); `scope`, corrected; `check`, or its requirement, corrected and never made weaker; `repair`, a run added because a finished run is at fault (WV-66) | not allowed |
+| `replan` | one change of the plan: `scope`, corrected; `check`, or its requirement, corrected and never made weaker; `repair`, a run added because a finished run is at fault (WV-66) | not allowed |
 | `ask` | a question to the human (section 8) | the same |
 
 **It does not serve** where nothing is to be judged. The script alone treats a stop (CG-90), a harness unavailable (CG-92), a limit (CG-75), a test that fails once (CG-A7). What only has to be put right pauses the work (CG-91), a foreign change that touches it included (CG-89). The human is asked at once for an action that cannot be undone (CG-65).
@@ -260,7 +260,7 @@ The same for a document (work, review, rework) and for a task (code, check, code
 | CG-50 | S | The diagnosis is launched with an agent that is neither the author nor the validator |
 | CG-51 | S | A direction, or a change of the plan, that is not allowed there is a malformed result |
 | CG-52 | S | A `replan` is judged by another agent: `check` by the `review-plan` that follows it, or by the verification if nothing is left to change; the others by a review of request, before they are applied. The reader of a check corrected receives the checks and the requirements as they were, when they are not the same now, and refuses one made weaker. `retry` and `ask` are not judged (S-33): the work done again goes through its ordinary checks |
-| CG-53 | S | **It always ends.** Two directions in all for a run, and two for the steps of a wave, whatever they are (S-183); a `split` for a run only once, and never for a part. Runs added: WV-66. The next stop is for the human, with what stopped the work |
+| CG-53 | S | **It always ends.** Two directions in all for a run, and two for the steps of a wave, whatever they are (S-183). A run is split once at most, before its code, and a part never (RN-81): a part has directions of its own. Runs added: WV-66. The next stop is for the human, with what stopped the work |
 | CG-54 | S | After a direction, the count of the loop starts again, and so do the returns of the verification. After an answer of the human, so does the count of CG-53. What the diagnosis closes goes to the next reader, who may open it again (CG-42), and is on the page. The code put back does not take away what was found in it: the next reader of the whole still answers it |
 | CG-55 | S | **Once for a run:** one `check` corrected. One that its reader refuses is done again like any part of the plan (CG-47); if it is still refused, the diagnosis that follows may only `retry` or `ask`. Another `replan` refused by its validator counts as a direction, in the same way: the run stops again, and the diagnosis that follows may not ask for it again |
 | CG-56 | S | If the diagnosis itself cannot be obtained (CG-15, CG-46), the human is asked, by the script |

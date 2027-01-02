@@ -33,7 +33,7 @@ Usual size: 1 to 6 runs. One is often right.
 | --- | --- |
 | All the runs done, is the objective reached? | something is missing between them |
 | Is each one seen true alone, and does the project work after it, in each repository? | no |
-| Does a run hold two subjects, or do two hold one? | the check of one depends on the other |
+| Does a run hold two subjects, or do two hold one? | one could be kept if the other were given up; or one is shown right only by the other |
 | Are the dependencies and the lanes real? | two at once would collide, or wait for nothing |
 | Is a light run light? | a condition fails. The files named are an estimate: one missing is noted |
 | Does something that cannot be undone, or that the project forbids, hide under an ordinary name, or have work after it? | always |

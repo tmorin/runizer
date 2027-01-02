@@ -121,13 +121,15 @@ const ALONE = {
   chain: `each \`N\` is named in the \`from\` of a requirement, a check or an exclusion; each requirement, in the \`from\` of a check; each requirement and each check says in \`from\` what it comes from. A demand that promises several things has one check for each, or an exclusion that says which is left out`,
   around: `\n${AROUND("the requirement")}`,
   fields: `\`around\`, below; `,
+  parts: "",
 };
 const WITHIN = {
   allowed: `\`FR\`, \`NFR\`, \`K\`, \`X\`, \`D\` and \`E\`, each with the keys shown and no other. No \`N\` nor \`U\`: those of the wave are cited by their names. The need holds what other runs do: ask for nothing of theirs`,
   sources: ` An \`E\` is a fact that the wave does not give, and that you need. What an answer of the human asks anew is an \`E\` that quotes it (\`human:<question>\`): a requirement, a check or an exclusion comes from it.`,
-  chain: `each criterion that this run must make true is in the \`from\` of a check, or of a requirement that a check comes from. **A criterion seen by a test has one check with this very test,** written as it is in the criterion: the wave ends by looking for it. If this test is left to a later run, it is said below. Each requirement is in the \`from\` of a check; each requirement and each check comes from one of these criteria, from a demand or from a choice`,
+  chain: `each criterion that this run must make true is in the \`from\` of a check, or of a requirement that a check comes from. **A criterion seen by a test has one check with this very test,** written as it is in the criterion: the wave ends by looking for it. If this test is left to another run, it is said below. Each requirement is in the \`from\` of a check; each requirement and each check comes from one of these criteria, from a demand or from a choice`,
   around: "",
   fields: "",
+  parts: `\`parts\`, left out when the run is one, else two or more, in order: \`[{"text": "<what somebody gets>", "checks": ["K1"], "why": "<why it is kept if the next ones are given up>"}]\`, with each check in one of them, and all the rest of the result as for one run; `,
 };
 
 const needsRules = ({
@@ -136,11 +138,12 @@ const needsRules = ({
   chain,
   around,
   fields,
+  parts,
 }: typeof ALONE) => `- **Statements allowed:** ${allowed}.
 ${SOURCES}${sources}
 - **The chain:** ${chain}.
 - **\`see\`,** the way to answer a check, is \`{"test": "<file> › <name>"}\`, or \`{"read": "<file>", "why": "<why no test can say it>"}\`. \`<file>\` is the file of the test, \`<name>\` its whole name, exactly as the runner will write it in its report, made of letters, figures, spaces and \`_ . , : / = @ % -\` only; the script will look for this name. The test does not exist yet, as a rule: the next step writes it. Or a command, \`{"command", "in", "expects": {"exit", "output"}, "harmless": true}\`: one line, run by the shell in the folder \`in\`, that can be repeated and writes nothing outside the project, with \`"lasts": true\` if it is too long to be run before the work. A named test comes first: a command makes the run full.
-- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, the list of the paths, and nothing more, of all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; ${fields}\`changed_on_purpose\`, a list of texts, today's behaviours that change; ${OTHER}. What you could not observe is said in the \`text\` of a fact.${around}
+- **\`fields\`** holds these keys and no other: \`run_form\`, \`light\` or \`full\`, with the reason in \`not_light\` if it is full; \`files\`, the list of the paths, and nothing more, of all that the change of a light run may touch, tests and documents included, five at most, and an empty list for a full run, whose planning names them; ${fields}\`changed_on_purpose\`, a list of texts, today's behaviours that change; ${parts}${OTHER}. What you could not observe is said in the \`text\` of a fact.${around}
 - **Hand back** if the need is already met, if the result expected contradicts the project, or if nothing here lets you see it. \`statements\` then holds the facts that show it.`;
 
 export const EXAMPLE_OF_WORK = {

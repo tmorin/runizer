@@ -101,7 +101,8 @@ A validator receives the result, its criteria, the inputs its author had, and th
 | --- | --- | --- |
 | an escalation (CG-61): a question to the human | is it one of the six kinds? do the principles decide without the human? is a wrong guess really costly? | back to the author, which chooses and marks it "not confirmed", one round |
 | an escalation: a stop of steps 1 to 4 | do the facts show it? would another reading of the need go on? | back to the author, one round |
-| a `replan`: split, scope or run added | RN-82, WV-62 | CG-55 |
+| the parts of a run, given by its needs | RN-82 | the run goes on whole |
+| a `replan`: scope or run added | WV-62 | CG-55 |
 
 | Id | Who | Requirement |
 | --- | --- | --- |

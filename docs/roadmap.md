@@ -19,15 +19,15 @@ It covers the whole product (S-121), **the wave first** (S-157, S-161, S-163). T
 | --- | --- | --- |
 | **0.1 A wave that goes to its end** | give a need, get it cut in runs, done one after the other, and closed, with the link from each demand to its proof. A run is light, or full: needs, design, planning, then tasks, each with its check. A run alone too | SC-03 but what is learnt |
 | **0.2 The first use** | use it on a project without telling it how the tests are run; an assistant drives it from `--help` alone | SC-01 and SC-02 but what is learnt |
-| **0.3 When it does not pass** | let it find another way by itself: try again, or change the plan | SC-05, and the last variant of SC-02 |
+| **0.3 When it does not pass** | let it find another way by itself: try again, or change the plan | SC-05 but for its cut |
 | **0.4 Stop and wait** | lose nothing: it goes on after any stop, asks what only the human knows, and waits for the answer | SC-06, SC-07, SC-10 and SC-11 but what section 3 says |
 | **0.5 It lasts** | find the test command once; a real wave of a whole night, alone, with a limit of cost; the human is told | the ends of SC-01 and SC-06 |
 | **0.6 A living project** | drive it from an assistant without a shell, and follow it on a screen; see it learn from one work to the next, and change its plan; use it on an old project whose tests are slow; what cannot be undone, only with a yes | SC-04 but for its step 3, SC-08, SC-12, the rest of SC-05 without its split |
-| **0.7 Several at once** | install it from npm; see a hard choice measured before it is made; change several repositories; let runs go side by side | SC-14, SC-09, step 3 of SC-04 |
+| **0.7 Several at once** | install it from npm; see a run that holds several results cut before its code, and a hard choice measured before it is made; change several repositories; let runs go side by side | SC-14, SC-09, step 3 of SC-04, the cut of SC-05 |
 | **0.8 Pull requests** | pull requests, one branch by run, waves without commits | the variant of SC-03 |
 | **1.0 For everybody** | install it without knowing its authors; files that later versions still read | all, but what is parked |
 
-What is parked (section 4) has no version: SC-13, the split of SC-05, the wave made of a run alone in the last variant of SC-02, the last rows of SC-07 and, in step 7 of SC-01, the origin taken in. After, without a plan: other harnesses, other systems, by the community (S-90).
+What is parked (section 4) has no version: SC-13, the last rows of SC-07 and, in step 7 of SC-01, the origin taken in. After, without a plan: other harnesses, other systems, by the community (S-90).
 
 ## 2. Three moments to decide
 
@@ -93,6 +93,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | | **0.6 is finished, without its use by the operator (S-221, `ana/ana-20270101-version-0-6.md`). To decide, before 0.7: does it serve on a real project?** | | |
 | | **0.7 Several at once** | | |
 | WP-30 | **On npm** (S-222, S-227; what can be made before the sending is made; the rest waits for the access of the operator to npm) | the package `@tmorin/runizer`: what it holds, its page, its versions; the first publication by the operator, the next ones by GitHub Actions (`dev/dev-02-stack.md`, section 3) | on a machine without the sources, `npm install -g @tmorin/runizer@<version>`, then SC-02 |
+| WP-31 | **A run that holds several results** (S-231; `dev/version-0.7.md`, section 6) | its needs give its parts, before any code; another agent agrees; they take its place, and nobody is asked | the cut of SC-05 by the false harness; then a real run whose design says it, cut by its needs |
 | WP-32 | **A hard choice is measured** (S-225) | the technical analysis, asked by the solution or the design, in a copy thrown away | SC-14 |
 | WP-21 | **Several repositories** | a run changes one; locks, branches and tests of each | SC-09, its runs one after the other |
 | WP-22 | **Runs side by side** | lanes, copies, joins; what goes on beside a question, and how its answer reaches a work that moves (S-12) | SC-09 |
@@ -108,7 +109,6 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, S-192, and `exit: push` pushes the branch of a reached work, S-193) | the fetch at the start and the warning that an earlier wave is not merged (WV-03, RN-A0); origin taken in, conflict repaired | SC-07, its last rows |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
 | WP-29 | **The plan changes,** the rest (S-207; what brings each part back: `ana/ana-20270101-version-0-6.md`) | the limits of a run changed: its expected result, its criteria, its form | a run stuck because the roadmap gave it too much, or too little, goes on |
-| WP-31 | **A run too big** (S-225, S-229, S-230; its form, and what opens it again: `dev/version-0.7.md`, section 6) | a run cut in parts at its needs, before any code; a run alone that is cut becomes a wave | the split of SC-05; the last variant of SC-02 |
 | WP-19 | **To measure before choosing,** the rest (S-208; what brings each part back: `ana/ana-20270101-version-0-6.md`) | the range of cost measured in the project, said at the start (CG-B7) | the range said holds the cost of the work |
 | WP-23 | **OpenCode** | its adapter, and nothing else (PR-16); the simulated model written again to play the facts of `spec-08` (HA-02) | SC-13, then SC-02 and SC-03 with the real OpenCode |
 
@@ -133,9 +133,9 @@ Everything not named here is in 0.1. A requirement written here may be held to i
 | 0.4 | CG-19, CG-60, CG-61, CG-63, CG-64, CG-89, CG-90 to CG-93, CG-B4, CG-B9, WV-12, WV-13, RN-A4, EN-32, EN-34, EN-35, EN-37, EN-38 |
 | 0.5 | CG-16, CG-6A to CG-6C, CG-75, KN-01, KN-03, KN-27 |
 | 0.6 | CG-1A, RN-12, CG-67, CG-68, WV-26, WV-94, RN-04, RN-60 to RN-65, KN-02, KN-04, KN-10 to KN-13, KN-20 to KN-24, KN-26, KN-30 to KN-37, KN-40 to KN-44, KN-52 to KN-54, AG-25, AG-26, CG-65, CG-6F to CG-6H, WV-44, RN-35, RN-36, RN-45, RN-46, EN-36, CG-76, CG-82, CG-94, CG-95, CG-A1, CG-A3 to CG-A6, CG-A9, CG-AB, CG-AH, WV-52, WV-53, WV-62 to WV-64, WV-66, WV-81, KN-25, KN-38, KN-50, KN-51, KN-55, FM-55 |
-| 0.7 | CG-62, WV-45, CG-8C to CG-8I, WV-60 (dependencies and lane only), WV-70 to WV-79, AG-27 to AG-29, EN-21 |
+| 0.7 | RN-80 to RN-83, WV-65, CG-62, WV-45, CG-8C to CG-8I, WV-60 (dependencies and lane only), WV-70 to WV-79, AG-27 to AG-29, EN-21 |
 | 0.8 | CG-CC, RN-A5, WV-54, WV-80, WV-82, WV-83, WV-96 |
-| Parked | RN-A6 (its wave: until then, such a need is refused, with the reason), WV-65, RN-03, RN-80 to RN-86, WV-03 (its fetch and its warning), WV-47 (but its count of commits, made), WV-48, WV-49, RN-A3, CG-B7 (its range of cost), AG-30 to AG-35, AG-37, AG-38, HA-21 |
+| Parked | WV-03 (its fetch and its warning), WV-47 (but its count of commits, made), WV-48, WV-49, RN-A3, CG-B7 (its range of cost), AG-30 to AG-35, AG-37, AG-38, HA-21 |
 
 ## 7. The real use that goes with the work (S-165)
 

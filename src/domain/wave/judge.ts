@@ -31,12 +31,10 @@ export function judge(activity: Activity, value: unknown, before: Results, seen:
   if (!("returned" in judged)) return judged;
   const errors = disagrees(activity, judged.result.outcome, judged.returned, before, seen);
   const { [activity as Part]: part, work, design } = judged.returned;
-  const against = againstHuman(
-    (part ?? work)?.statements.D ?? [],
-    design?.fields.items_false ?? [],
-    seen,
+  const against = againstHuman((part ?? work)?.statements.D ?? [], design?.fields.items_false ?? [], seen, [
     before.within?.line.id,
-  );
+    before.within?.part?.of,
+  ]);
   if (errors.length + against.errors.length > 0) return { errors: [...errors, ...against.errors] };
   return against.instead ? { result: judged.result, instead: against.instead } : judged;
 }

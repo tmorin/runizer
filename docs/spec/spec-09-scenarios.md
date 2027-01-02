@@ -65,7 +65,7 @@ The branch of SC-01 was merged, so the test command is known (KN-27). "The total
 
 **Launches:** 4. Played with the real Claude Code (S-136): 73 s.
 
-**Variants:** the second call finds a real choice: the diagnosis sends the run back to the design, in the full form, from clean files (RN-93, RN-34). Everything was already true: verification, no commit, `done` (RN-71). The work fails twice and the diagnosis sees that the run is too big: it becomes a wave, under the same identifier (RN-86).
+**Variants:** the second call finds a real choice: the diagnosis sends the run back to the design, in the full form, from clean files (RN-93, RN-34). Everything was already true: verification, no commit, `done` (RN-71).
 
 ## SC-03 A wave where all goes well
 
@@ -116,10 +116,10 @@ r02 must rewrite the calculation of taxes. r03 depends on it, r04 does not.
 
 | # | What happens | Rules |
 | --- | --- | --- |
-| 1 | The task T2 fails twice, the maximum in LOW. A diagnosis, by an agent that did neither the work nor its review: `replan`, the run is split | CG-40, CG-50 |
-| 2 | Two parts, r02a and r02b, read by one more agent. The work done is given to them as advice | RN-80 to RN-85, CG-52, WV-65 |
-| 3 | r02a is done. The check K3 of r02b fails: diagnosis `retry`, at its design, with what was learnt, and the large model until the design has passed | CG-32, CG-54, RN-34 |
-| 4 | K3 fails again: a part is not split, and nothing in the plan is wrong. The second diagnosis, and the last, says `ask`: the human is told at once | CG-53, WV-45 |
+| 1 | The needs of r02 see two results, each of use alone: the calculation, then what is shown of it. They give both, and go on with nothing | RN-80, RN-81 |
+| 2 | Another agent agrees. r02a and r02b take the place of r02, before any code, and nobody is asked | RN-82, RN-83, WV-65 |
+| 3 | r02a is done. The check K3 of r02b fails: diagnosis, by an agent that did neither the work nor its review: `retry`, at its design, with what was learnt, and the large model until the design has passed | CG-50, CG-32, CG-54, RN-34 |
+| 4 | K3 fails again: nothing in the plan is wrong. The second diagnosis, and the last, says `ask`: the human is told at once | CG-53, WV-45 |
 | 5 | r04 goes on and is done. Then the wave is waiting | WV-41, CG-62, WV-45 |
 | 6 | The human answers "go on", with an advice. The attempts start from zero | CG-64, spec-02 §5 |
 | 7 | K3 stops it again: the question says that it was already answered once at this place | CG-91 |

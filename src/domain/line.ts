@@ -14,7 +14,7 @@ export const new_limit = z.strictObject({
   by: z.enum(["typed", "passed-on"]),
 });
 /** The number of this form of journal (FM-05). */
-export const JOURNAL_FORM = 27;
+export const JOURNAL_FORM = 28;
 
 /** Of a need, or of the words of an answer: it goes in one line of the journal (FM-51), and in every brief. */
 export const LONGEST_NEED = 10_000;
@@ -25,12 +25,14 @@ export const work_id = z.string().regex(/^\d{8}-[a-z0-9-]+-[0-9a-f]{4}$/);
 const launchName = z.string().regex(/^L[1-9]\d*$/);
 const testsName = z.string().regex(/^P[1-9]\d*$/);
 const taskName = z.string().regex(/^T[1-9]\d*$/);
-/** Of the roadmap, or added (WV-66). */
+/** Of the roadmap, a part of one of them (WV-65), or added (WV-66). */
 const runName = z
   .string()
-  .regex(/^r\d\d$/)
+  .regex(/^r\d\d[a-z]?$/)
   .or(nameOfAdded);
 export const isRunName = (name: string): boolean => runName.safeParse(name).success;
+/** The run whose place this one took with others, if it is a part (WV-65). */
+export const cutFrom = (name: string): string | undefined => /^(r\d\d)[a-z]$/.exec(name)?.[1];
 export const questionName = z.string().regex(/^q-[1-9]\d*$/);
 const count = z.int().nonnegative();
 const command = z.string().min(1);
@@ -88,7 +90,16 @@ export const PHASES = [...PLAN, "code", "verification", "retrospective", "diagno
 const phase = z.enum(PHASES);
 /** The states that this version reaches: of a run, of a wave, then of a task. */
 const anyState = z.enum([
-  ...(["not-started", "running", "given-up", "done", "analysing", "supervising", "closing"] as const),
+  ...([
+    "not-started",
+    "running",
+    "given-up",
+    "split",
+    "done",
+    "analysing",
+    "supervising",
+    "closing",
+  ] as const),
   ...(["waiting", "closed", "pending", "passed"] as const),
 ]);
 

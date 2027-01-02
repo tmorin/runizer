@@ -41,10 +41,14 @@ export interface Run extends Common, Tested {
     readonly added: readonly Statement<"r">[];
     /** One more may be, for a test that an earlier run broke; never by one that was added itself. */
     readonly may_add: boolean;
+    /** It may be cut in parts: neither a part, nor added (RN-81). */
+    readonly may_cut: boolean;
     /** What became, in the other runs, of what cannot be undone. */
     readonly deeds: readonly Deed[];
   } | null;
   readonly phase: Phase | null;
+  /** What the reader of its cut in parts said, and refused: it goes on whole, and this is asked once (RN-82). */
+  readonly uncut: LineOf<"accepted"> | null;
   /** Designed and planned before its code; never light again (RN-14). */
   readonly full: boolean;
   /** The task under way: how many times it was asked, and its checks that were not true, with the pass that says it. */
@@ -116,6 +120,11 @@ export interface Deed {
   /** The state of those of the work then: another one, and the human is asked again. */
   readonly files: string | null;
 }
+/** Before its code, and once: afterwards, it goes on whole whatever it holds (RN-81). */
+export const mayBeCut = ({ within, uncut, directions, stuck }: Run): boolean =>
+  Boolean(within?.may_cut) &&
+  !uncut &&
+  [stuck, ...directions.map((one) => one.stuck)].every((one) => !one || ofPhase(one.phase));
 /** One letter changed, it is another one (CG-65). */
 export const isSame = (one: PlanAction, other: PlanAction): boolean =>
   (["command", "in", "target"] as const).every((key) => one[key] === other[key]);
@@ -189,7 +198,7 @@ export interface Task {
 export const newRun = (created: LineOf<"created">, within: Run["within"] = null): Run => ({
   ...newly(created),
   ...testedBefore(created),
-  ...{ what: "run", within, phase: null, full: false, changed: null, committed: false },
+  ...{ what: "run", within, phase: null, uncut: null, full: false, changed: null, committed: false },
   ...{
     task: null,
     tasks: {},
@@ -327,6 +336,10 @@ function withFiles(before: Run, run: Run, line: Line): Run {
     return mayChange(line.activity) && !run.began ? { ...run, began: line } : run;
   if (line.kind === "accepted" && line.activity === "review-plan" && line.result["outcome"] === "pass")
     return { ...run, ...heldBy(run) };
+  if (line.kind === "accepted" && line.activity === "review-request" && run.phase === "needs") {
+    const { "review-request": _, ...accepted } = run.accepted;
+    return line.result["outcome"] === "pass" ? run : { ...run, accepted, uncut: line };
+  }
   const code = before.launch !== null && mayChange(before.launch.started.activity);
   // Whatever comes of this launch, the human must know the files that it leaves.
   // What one that was stopped wrote is not there, if it was put back: its branch may have kept it from being (CG-16).
@@ -422,6 +435,8 @@ function moved(run: Run, line: LineOf<"state"> & Line): Run {
     };
   if (line.of !== "run" || line.from !== run.state || isOver(run)) throw impossible(run, line);
   if (line.why === REQUEST_REFUSED) return requestRefused(run, line);
+  if (line.to === "split" && (!mayBeCut(run) || run.phase !== "needs" || !run.accepted["review-request"]))
+    throw impossible(run, line);
   if (line.phase === "diagnosis") {
     const { phase } = run;
     if (phase === null || phase === line.phase || phase === "closing" || phase === "retrospective")

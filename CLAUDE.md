@@ -12,7 +12,7 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 4. **Lean:** only what serves a real need, seen and not supposed; try early, learn, correct.
 5. **Rationalise:** to add is good; to measure what the addition changes, then remove what it makes superfluous, is better. Each change says what it removes, or that it looked and found nothing.
 
-**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.6 is finished; 0.7 is begun by the npm package only (S-227). What is made, left or parked: `docs/roadmap.md`, section 4; when a version is finished: `docs/dev/dev-03-rules.md`, section 3.
+**The heart (S-157):** a wave, cut into runs, cut into tasks, each with its check. An agent codes; a program orchestrates and checks. **Now:** version 0.6 is finished; 0.7 is under way: npm (S-227), then the cut of a run (S-231). What is made, left or parked: `docs/roadmap.md`, section 4; when a version is finished: `docs/dev/dev-03-rules.md`, section 3.
 
 **What Runizer is judged on (S-172):** how it carries a change through the life of a software, and what of it the project keeps: need, requirements, functional or not, design, plan, proofs, journal. Never the code against Claude Code alone.
 
@@ -48,6 +48,7 @@ They hold for the code, the documents, the plans and the reviews. AI agents make
 - Each change of the code is read by a fresh subagent before it is committed (DR-21), each deliverable before the operator is asked to decide. The reader is also asked what can be removed (S-152). One round, then a second agent checks the findings against the files (S-156): readings without end cost more than they find.
 - **A fix in the code is checked against the specifications and the architecture** (`docs/spec/`, `docs/dev/`) before it is committed: read the requirements concerned in full, not from memory. If they differ, the code is wrong or the specification is corrected first (DR-22); both go in the same commit.
 - The core ignores the harness (PR-16): nothing specific to Claude Code or OpenCode outside the adapters, because other models and harnesses follow (S-154).
+- The core ignores the project too (S-231): what was seen in one project gives no rule, and above all no size, until it holds in any other.
 - Never reuse a user's subscription credentials in a third-party tool (PR-17): official harness only.
 - No tokens in CI (PR-18); tokens and keys are kept in `pass`, never in the repository.
 - Nothing private enters the repository, commit messages included: no private project, nothing of the operator nor of their account or machine, no link to a session.

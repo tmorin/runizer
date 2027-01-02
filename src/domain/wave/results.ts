@@ -1,19 +1,22 @@
 // The results of a work, as its state holds them: for who decides, and for who only shows.
 import { ofPart } from "../line.ts";
 import { whereStuck } from "../run/direction.ts";
-import { begunOn, readBefore } from "../run/state.ts";
+import { begunOn, type Run, readBefore } from "../run/state.ts";
 import { everyOne, type Statement } from "../statements.ts";
 import { type Fault, faultsNow } from "./added.ts";
 import { stepStuck } from "./decide.ts";
 import { givenTo } from "./given.ts";
 import { type Results, readAgain, readingOf } from "./judge.ts";
+import { cutAround, withParts } from "./parts.ts";
 import type { State, Wave } from "./state.ts";
 
 /** The results accepted so far, read again from their lines: the state is nowhere else (CG-01). */
 export function resultsOf(state: State): Results {
   const within = state.what === "run" && state.within;
   if (!within) return ownOf(state);
-  const wave = { ...withAdded(readAll(within.accepted), within.added), used: usedIn(within.replaced) };
+  const all = withAdded(readAll(within.accepted), within.added, within.before);
+  const wave = { ...all, used: usedIn(within.replaced) };
+  const part = cutAround(within.before, within.run);
   const done = within.before.filter((one) => one.state === "done");
   const given_up = within.before
     .filter((one) => one.state === "given-up")
@@ -23,29 +26,30 @@ export function resultsOf(state: State): Results {
     results: ownOf(one),
     deeds: begunOn(one),
   }));
+  const added = within.added.map((one) => one.id);
   return {
     ...ownOf(state),
-    within: givenTo(
-      within.run,
-      wave,
-      before,
-      given_up,
-      within.added.map((one) => one.id),
-    ),
+    within: {
+      ...givenTo(within.run, wave, before, given_up, added, part),
+    },
   };
 }
-/** A run added is one of the roadmap from then on. */
-function withAdded(all: Results, added: readonly Statement<"r">[]): Results {
+/** A run added is one of the roadmap from then on, and the parts of a run that was cut take its place. */
+function withAdded(all: Results, added: readonly Statement<"r">[], runs: readonly Run[]): Results {
   const { roadmap } = all;
-  if (!roadmap || added.length === 0) return all;
+  if (!roadmap) return all;
   const { statements } = roadmap;
-  return { ...all, roadmap: { ...roadmap, statements: { ...statements, r: [...statements.r, ...added] } } };
+  return {
+    ...all,
+    roadmap: { ...roadmap, statements: withParts({ ...statements, r: [...statements.r, ...added] }, runs) },
+  };
 }
 function ownOf(state: State): Results {
   const read = state.what === "run" ? readBefore(state) : null;
   const found = read ? { found: readingOf(read.result).statements } : {};
   const own = readAll(state.accepted, found);
-  const now = state.what === "wave" ? { ...withAdded(own, state.added), faults: faultsOf(state) } : own;
+  const now =
+    state.what === "wave" ? { ...withAdded(own, state.added, state.runs), faults: faultsOf(state) } : own;
   const before = { ...now, earlier: readAll(state.earlier) };
   const stuck = state.what === "run" ? whereStuck(state, before) : stepStuck(state, before);
   const gone = state.what === "run" ? state.gone : [];

@@ -32,6 +32,7 @@
 4. **Look at today:** the check must say no, for the reason that this run removes. If its test exists already, run it.
 5. Not a check: "all the tests pass"; what only the human or a later step makes true; what cannot be undone, which is an action: what it gives is a check, seen by a command that only looks. Every check that is a command is looked at again after it: none may become false then.
 6. Name each behaviour of today that this run changes or removes. All the rest stays.
+7. **Could a part be delivered alone, seen true alone, and kept if the rest were given up?** Then give the `parts`, in order, one for each such result, with its own checks: each check is in one part, and true without what a later part makes. It is one run if a part is of use, or shown right, only with the next one; if the next one does it again; or if the parts are only cases of one result. Much to do is no reason. In doubt, one. What cannot be undone goes in the last part.
 
 ## Verify
 

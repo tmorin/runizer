@@ -32,7 +32,6 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | From | Event | To | What is done |
 | --- | --- | --- | --- |
 | none | launch accepted | `analysing` 1 | WV-02, WV-03 |
-| none | a run alone is split (RN-86) | `supervising` | its parts for the roadmap |
 | `analysing` 1 to 3 | result accepted | next step | |
 | `analysing` 1 to 4 | the step asks to stop | the same | CG-61 |
 | `analysing` n | result refused by the script for its form, its links or its quotes | the same | once more (CG-15) |
@@ -45,7 +44,7 @@ Two marks are added to a state, and are not states: **paused** (CG-91), and **wa
 | `analysing` 5 | an action that `never` forbids (CG-6G) | the same | one round (CG-47) |
 | `analysing` n | loop stopped, or the roadmap handed back (AG-21) | the step named by `retry`, or the same with a question | CG-50 to CG-56 |
 | `supervising` | a run changes state | the same | WV-40 to WV-54 |
-| `supervising` | the plan is changed: split, scope, check, run added | the same | WV-60 to WV-69 |
+| `supervising` | the plan is changed: scope, check, run added | the same | WV-60 to WV-69 |
 | `supervising` | every run is at an end state | `closing` | |
 | `closing` | a finished run is at fault, a run may still be added, and the closing was not asked by the human | `supervising` | WV-66 |
 | `closing` | the review of the observation asks for a rework | the same | it is made again, and read again, up to the maximum (AG-23) |
@@ -156,10 +155,10 @@ To close the wave, the human types `runizer close` (WV-13).
 | WV-60 | S | Only a run that is not at an end state may change. What may change: expected result, criteria declared, dependencies, lane, form |
 | WV-61 | S | After any change, WV-30 to WV-32 still hold. A criterion that no run declares any more is refused, unless it is listed as missing with its reason. A run given up no longer declares its criteria: the script lists them as missing. After a change of scope, its validator also reads the lines of the runs that depend on it, and may ask for their correction |
 | WV-62 | V | Is it a real correction, and not a way to make a check pass? For a run added: is the finished run really at fault, and does a criterion, or a test the wave broke, depend on it? |
-| WV-63 | S | No run is added, except the parts of a split and those of WV-66. What is taken out of a run goes to a run not started, or is listed as missing |
+| WV-63 | S | No run is added, except those of WV-66 and the parts of a run that is cut (WV-65). What is taken out of a run goes to a run not started, or is listed as missing |
 | WV-64 | S | Each change is listed on the final page: before, after, reason |
-| WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part. A part is never split |
-| WV-66 | S | **Run added (S-159).** Three per wave at most, only to repair a finished run at fault, when a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, with the page of that run, declares the criteria concerned, and goes before every run not finished. It is an ordinary full run, but never leads to another one: neither for its own defect, nor once it was given up. None is added to a closing that the human asked for. Its checks may cite those they restore. No run depends on it: when it ends (if split, its last part), the runs waiting for it resume at their verification. With several repositories, one for each repository concerned, named `-fix1-<repository>`, counts as one. Beyond three, or if nothing depends on it, the defect is filed as a need and shown on the final page: a run under way goes on, unless one of its own checks depends on it: then the human is asked. In 0.6 one run waits at most, for a run added; beside a question, others go on from 0.7 (CG-62) |
+| WV-65 | S | **Split.** The parts take the place of the run, in the order given; each depends on the one before, the first on what the run depended on; what depended on the run depends on the last part, which also takes what cannot be undone, with the yes given for it (WV-44). A part promises the criteria that its checks serve: several may promise the same one. A part is never split |
+| WV-66 | S | **Run added (S-159).** Three per wave at most, only to repair a finished run at fault, when a criterion, or a test it broke, depends on it. It takes all the failures known at that moment, with the page of that run, declares the criteria concerned, and goes before every run not finished. It is an ordinary full run, but is never split, nor leads to another one: neither for its own defect, nor once it was given up. None is added to a closing that the human asked for. Its checks may cite those they restore. No run depends on it: when it ends, the runs waiting for it resume at their verification. With several repositories, one for each repository concerned, named `-fix1-<repository>`, counts as one. Beyond three, or if nothing depends on it, the defect is filed as a need and shown on the final page: a run under way goes on, unless one of its own checks depends on it: then the human is asked. In 0.6 one run waits at most, for a run added; beside a question, others go on from 0.7 (CG-62) |
 | WV-69 | S | A finished run is never reopened, and its commit never undone |
 
 **Runs in parallel (S-30, S-58)**
@@ -174,7 +173,7 @@ To close the wave, the human types `runizer close` (WV-13).
 | WV-75 | S | `parallel.runs` is `false`, or the greatest number of runs at the same time, from 2; `true` means 3. |
 | WV-76 | S | A copy holds only what git knows: neither the dependencies installed nor the ignored files. The command `prepare` (CG-A0) makes it ready. A copy made only to look at tests (CG-A9) is made, prepared and removed one at a time, and comes before the lanes. Before the first lane, the script makes one copy, prepares it and runs there the tests `fast`, or one that passes in the folder. If this fails, the runs are done one after the other, and the page says why |
 | WV-77 | S | The next lane, a run added or any other run starts or resumes once every run of the lane has joined, or is `waiting` or at an end state. The origin is taken in before a lane, not during it. A run that left its lane resumes alone, in the folder |
-| WV-78 | S | A run that leaves its lane unfinished keeps its work (WV-51) and its copy is removed. The parts of a split run leave the lane. No copy remains after the closing. |
+| WV-78 | S | A run that leaves its lane unfinished keeps its work (WV-51) and its copy is removed. No copy remains after the closing. |
 | WV-79 | S | Two runs of a lane that name the same port, database or environment are refused by WV-30. Runs in different repositories may be in the same lane |
 
 **Branch, push, pull request**
@@ -207,7 +206,7 @@ In this order:
 | WV-97 | S | Everything on the page comes from the journal and the accepted results. Only "what to try" is written by an agent |
 
 **The page,** in this order: objective reached, partly or not; **right under it, what was left out of the need**; criterion by criterion, each with its state, its runs and its proof (CG-CA), "proven by a command" or "judged by an agent"; what is missing in the chain (CG-C3); what changed; how to keep or drop the work (CG-B8); what is not proven; tests still red or unstable, and first of all a complete pass still owed; choices
-"not confirmed", with what was set aside for each, first those on which the most was built; what to try by hand; runs given up, split, changed or added, each with the direction and its reason; foreign changes met; loops stopped at their maximum and why; light runs; knowledge
+"not confirmed", with what was set aside for each, first those on which the most was built; what to try by hand; runs given up, cut in parts or not, changed or added, each with the direction and its reason; foreign changes met; loops stopped at their maximum and why; light runs; knowledge
 added, removed; needs found, as they were when they were said; the facts that all this cites; time, time of the tests, tokens.
 
 ## 7. Stories to test
@@ -216,7 +215,7 @@ added, removed; needs found, as they were when they were said; the facts that al
 | --- | --- |
 | Three runs in a row, all good | three commits and one of closing; `reached`; no question |
 | r1 waits for an answer, r2 depends on r1, r3 independent | r3 is done; r2 stays `not-started`; the wave is waiting; r1 given up: r2 too, the wave closes `partly` |
-| r2 too big during its needs | r2 `split` into r2a, r2b; r3, which depended on r2, waits for r2b; all criteria still declared |
+| r2 holds two results, as its needs say (RN-80) | r2 `split` into r2a, r2b; r3, which depended on r2, waits for r2b; all criteria still declared |
 | A roadmap with a single run | the wave goes on as usual: one run, one closing |
 | The human says no to an action of a run under way | the run is stopped, undone, given up with those that depend on it; the others go on |
 | Everything done, the observation says no, r1 is at fault | a run is added, then the closing again; three at most, then `partly` or `not-reached`, and a need |

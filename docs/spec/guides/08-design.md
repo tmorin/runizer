@@ -28,6 +28,7 @@ Usual size: 15 to 40 lines. **Only if the change touches them,** the approach al
 4. How does it hold under load, when it is attacked, when it fails in the middle?
 5. If a part appears, goes or changes its role, name the architecture document of the project to change, if there is one.
 6. If a requirement or a check is wrong, hand back: never correct it under the name of a choice. What the wave has chosen is not chosen again.
+7. **Do your choices fall in groups that do not need one another?** Ask then, for the first group: could it be delivered alone, seen true alone, and kept if the rest were given up? If so, this run holds more than one: hand back, and say in the reason the results, in order, with the choices of each, and how a check that holds several is divided. It is one run if a part is of use, or shown right, only with the next one; if the next one does it again; or if the parts are only cases of one result. Much to do is no reason. In doubt, one.
 
 ## Verify
 
