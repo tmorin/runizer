@@ -590,14 +590,15 @@ async function pushed({ top, journal }: Begun, state: State): Promise<string> {
   if ((to ? hashOf(to.target) : undefined) !== push_to) return pushHeld("moved", to?.remote ?? null, branch);
   if (!to) return pushHeld("nowhere", null, branch);
   // Alone, or in a run of the wave: what the commit holds is not what was read.
-  const altered = journal
-    .read()
-    .lines.some(
-      (one) =>
-        (one.kind === "noted" && one.what === "commit-changed") ||
-        (one.kind === "state" && one.of === "run" && one.why === "commit-changed"),
-    );
+  const { lines } = journal.read();
+  const altered = lines.some(
+    (one) =>
+      (one.kind === "noted" && one.what === "commit-changed") ||
+      (one.kind === "state" && one.of === "run" && one.why === "commit-changed"),
+  );
   if (altered) return pushHeld("altered", to.remote, branch);
+  if (lines.some((one) => one.kind === "resumed" && one.commits))
+    return pushHeld("others", to.remote, branch);
   const commit = journal.verified;
   if (!commit || (await tipOf(top, branch)) !== commit) return pushHeld("tip", to.remote, branch);
   const { failed, unconfirmed } = await pushCommit(top, to.remote, commit, branch);

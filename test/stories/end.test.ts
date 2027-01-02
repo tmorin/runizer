@@ -422,6 +422,18 @@ test("WV-81 a git config of a push that changed during the work holds it back", 
   assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
 });
 
+test("WV-81 CG-91 a branch where somebody else committed too is not pushed", (t) => {
+  const project = new Project(t);
+  const there = withRemote(project);
+  const [asked, wrote, read] = ALL_WELL as readonly Answer[];
+  const commits = { ...read, runs: ["git", "commit", "-q", "--allow-empty", "-m", "theirs"] };
+  project.agentsAnswer(asked as Answer, wrote as Answer, commits, read as Answer);
+  project.runizer("start", "--run", "x");
+  const { stdout } = project.runizer("start");
+  assert.match(stdout, /^Not pushed: somebody else committed[^\n]*then: git push up refs\/heads\/runizer\//m);
+  assert.equal(there("for-each-ref", "--format=%(refname)"), "refs/heads/main");
+});
+
 test("WV-81 a commit that a hook made with the same last line is not pushed", (t) => {
   const project = new Project(t);
   const there = withRemote(project);

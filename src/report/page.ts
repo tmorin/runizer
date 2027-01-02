@@ -640,17 +640,18 @@ const toPush = (remote: string, branch: string): string =>
 
 /** Why nothing was sent (WV-81). */
 export function pushHeld(
-  why: "nowhere" | "moved" | "altered" | "tip",
+  why: "nowhere" | "moved" | "altered" | "others" | "tip",
   remote: string | null,
   branch: string,
 ): string {
   if (why === "nowhere") return "Not pushed: the origin has no upstream remote, so nothing can be pushed.";
   if (why === "moved")
     return "Not pushed: where a push would go is not what it was at the start. Look at `git remote -v` and at the git config of remotes, ssh and hooks before you push.";
-  const what =
-    why === "altered"
-      ? "a hook changed a commit after it was verified"
-      : "the branch is not at a commit that Runizer made and verified";
+  const what = {
+    altered: "a hook changed a commit after it was verified",
+    others: "somebody else committed on this branch too",
+    tip: "the branch is not at a commit that Runizer made and verified",
+  }[why];
   return `Not pushed: ${what}. Look at it, then: ${toPush(remote ?? "", branch)}`;
 }
 

@@ -55,7 +55,10 @@ test("CG-91 CG-80 committed while an agent works, it stops the work, that names 
   const path = "README.md";
   const reads = { ...READ, runs: ["sh", "-c", commits(path)] };
   const project = begun(t, ASKED ?? {}, CODE, reads, READ ?? {}, READ ?? {});
-  assert.match(begins(project), /is paused[\s\S]*if this commit is right: [^\n]* mine: /);
+  assert.match(
+    begins(project),
+    /is paused[\s\S]*if this commit is right: [^\n]*Its files: README\.md\. [^\n]* mine: /,
+  );
   assert.match(start(project), /Done\.\nOne commit/);
   staysIn(project, path);
 });

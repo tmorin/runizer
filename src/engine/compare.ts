@@ -32,6 +32,7 @@ import {
   TEST_ITEM,
   TRIES_IN,
   touchedIn,
+  WAVES,
   type Wave,
 } from "../domain/index.ts";
 import {
@@ -222,7 +223,7 @@ export async function pausedAway(begun: Begun, state: State, note?: string): Pro
   // Not while files are still to be undone, as after a cut: `note` is there.
   const more = note === undefined ? await committedSince(begun.top, state) : null;
   const or = more
-    ? `. Or start again if this commit is right: it is taken as it is, and what it changes of this work is tested and read again: ${more.said}`
+    ? `. Or start again if this commit is right: it is taken as it is, and what it changes of this work is tested and read again. Its files: ${namesIn(begun, more.files, "committed") || `none outside ${WAVES}`}. ${more.said}`
     : (note ?? "");
   await pause(begun, "project-moved", `${moved}${or}`, more ? await takePoint(begun.top) : undefined);
   return true;
