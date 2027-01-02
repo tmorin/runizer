@@ -338,7 +338,11 @@ test("DR-12 EN-32 cut after any line of the journal, a game goes on to the same 
     const from = whole.findIndex(
       (one) => one.kind === "state" && (one.why === "broken-before" || (several && one.run === "r02")),
     );
-    for (let at = late || several ? from : 1; at < whole.length; at += 1) {
+    // What comes once its parts have begun is that of any run.
+    const until = several
+      ? whole.findIndex((one) => one.kind === "state" && one.run === "r02b") + 2
+      : whole.length;
+    for (let at = late || several ? from : 1; at < until; at += 1) {
       const before = stateAfter(whole.slice(0, at));
       if (!before || isOver(before)) continue;
       const after = lineAt(at + 1, exampleOf("resumed"));

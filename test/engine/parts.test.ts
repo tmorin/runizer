@@ -182,7 +182,7 @@ test("RN-81 each check is in one part: in none, in two, or unknown, the needs ar
   }
 });
 
-test("WV-65 RN-45 what cannot be undone, and the yes to it, go with the last part: done once, asked once", () => {
+test("WV-65 RN-45 what cannot be undone, and the yes to it, go with the last part: done once, asked once, and again if a plan had left it out", () => {
   const [asked, design, planning, review] = endsWith("two", "C1", {}, "out/gone").map(
     (one) => one.result as { statements: object[]; fields: object },
   );
@@ -193,12 +193,14 @@ test("WV-65 RN-45 what cannot be undone, and the yes to it, go with the last par
     review,
     verdict(),
   ].map((result) => ({ result }));
-  const game = played(
-    { what: "wave", need: NEED, takes: ["yes"], gives: ["out/gone"] },
-    ...[...roadmapWith(["r02", {}]), ...run("one")],
-    ...[{ result: { ...asked, fields: { ...asked.fields, parts: PARTS } } }, { result: PASS }],
-    ...[...fromDesign("two"), ...last],
-  );
+  const cut = { ...asked, fields: { ...asked.fields, parts: PARTS } };
+  const play = (takes: readonly string[], ...first: readonly object[]) =>
+    played(
+      { what: "wave", need: NEED, takes, gives: ["out/gone"] },
+      ...[...roadmapWith(["r02", {}]), ...run("one"), ...first.map((result) => ({ result }))],
+      ...[{ result: cut }, { result: PASS }, ...fromDesign("two"), ...last],
+    );
+  const game = play(["yes"]);
   assert.deepEqual(ends(game).slice(0, 4), ["r01 done", "r02 split", "r02a done", "r02b done"]);
   const done = game.lines.findIndex((one) => one.kind === "action-started");
   const begins = game.lines.findIndex((one) => one.kind === "state" && one.run === "r02b");
@@ -207,7 +209,25 @@ test("WV-65 RN-45 what cannot be undone, and the yes to it, go with the last par
     within?.part ? [`${within.line.id} ${within.actions.length}`] : [],
   );
   assert.deepEqual([...new Set(told)], ["r02a 0", "r02b 1"]);
-  const yes = game.lines.filter((one) => one.kind === "question-opened" && one.action);
-  assert.equal(yes.length, 1);
+  const yes = ({ lines }: Played) => lines.filter((one) => one.kind === "question-opened" && one.action);
+  assert.equal(yes(game).length, 1);
+  // A plan without the action is accepted, then its check cannot be run: back to the needs, which cut it.
+  const [K1, K2] = asked.statements as [object, { see: object }];
+  const see = { ...K2.see, command: "nothing here" };
+  const [T1] = planning.statements;
+  const without = [
+    { ...asked, statements: [K1, { ...K2, see }] },
+    design,
+    { ...planning, statements: [{ ...T1, from: ["K1", "K2"] }] },
+    review,
+  ];
+  const again = play(["yes", "yes"], ...without);
+  assert.deepEqual(
+    ends(again).slice(0, 4),
+    ["r01 done", "r02 split", "r02a done", "r02b done"],
+    again.errors.join("\n"),
+  );
+  assert.equal(yes(again).length, 2);
+  assert.match(pageOf(again), /cannot be undone, \*\*allowed once by the human \(q-1\)/);
   assert.doesNotMatch(game.said, /Allowed by the human, and not run/);
 });

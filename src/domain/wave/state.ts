@@ -421,10 +421,13 @@ function inRun(wave: Wave, last: Run, line: Line): Wave {
   const counted = { launches, questions, passes, limit, spent, priced, worked_ms };
   const last_part = run.state === "split" ? lastPart(run) : undefined;
   if (!last_part) return { ...wave, ...counted, runs: [...wave.runs.slice(0, -1), run] };
-  // What ends a run that is cut ends its last part, with what the human said of it (WV-65).
-  const answers = wave.answers.map((one) =>
-    one.opened.run === run.within?.run ? { ...one, opened: { ...one.opened, run: last_part } } : one,
-  );
+  // What ends a run that is cut ends its last part, with each yes that still holds (WV-65): one that a plan left out does not.
+  const held = run.deeds.flatMap(({ asked }) => asked ?? []);
+  const isHeld = ({ opened }: Question) => held.some((one) => one.opened.question === opened.question);
+  const answers = [
+    ...wave.answers.filter((one) => !isHeld(one)),
+    ...held.map((one) => ({ ...one, opened: { ...one.opened, run: last_part } })),
+  ];
   return { ...wave, ...counted, answers, runs: [...wave.runs.slice(0, -1), { ...run, deeds: [] }] };
 }
 

@@ -1,6 +1,7 @@
 // The page of a wave (CG-02), and what is said of it when it ends.
 import {
   begunOn,
+  cutFrom,
   doubts,
   everyOne,
   faultsLeft,
@@ -312,8 +313,10 @@ function endOfRun(asked: Statement<"r">, wave: Wave, run: Run | undefined): stri
 
 /** What it ends with, and what the human said of it before the first run (WV-44); then, its own page says it. */
 const actionOf = (one: Statement<"I">, wave: Wave, run: Run | undefined): string => {
+  // Said of a run cut since, and left out by its plan, it is told all the same.
+  const named = one.from.flatMap((name) => [name, cutFrom(name)]);
   const asked = wave.answers.find(
-    ({ opened }) => one.from.includes(opened.run ?? "") && opened.action && isSame(opened.action, one),
+    ({ opened }) => named.includes(opened.run) && opened.action && isSame(opened.action, one),
   );
   const said = asked
     ? `${asked.closed?.option === "yes" ? "allowed once" : "refused"} by the human (${asked.opened.question}${asked.closed?.words ? `: “${told(asked.closed.words)}”` : ""})`
