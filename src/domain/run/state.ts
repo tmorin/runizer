@@ -250,12 +250,10 @@ export function evolve(run: Run, line: Line): Run {
     case "action-ended":
       return acted(run, line);
     case "paused":
-      // Named once, what held work of the human goes in the commit (CG-83). During a launch, the pause named something else.
+      // Named once, what held work of the human goes in the commit (CG-83).
       return {
         ...evolvePaused(run, line),
-        ...(line.reason === "files-changed" && run.changed && !run.launch
-          ? { allowed: run.changed.yours }
-          : {}),
+        ...(line.reason === "yours-changed" && run.changed ? { allowed: run.changed.yours } : {}),
       };
     case "resumed":
       return stillAllowed(
@@ -569,7 +567,7 @@ function replanned(run: Run, phase: (typeof PLAN)[number], stuck: Stuck): Run {
     ...{ full: run.full || phase !== "needs" || coded },
     ...{ gone: [...run.gone, ...run.added.map((one) => one.id)] },
     ...{ task: null, tasks: {}, read: last ? [last] : [], added: [], added_before: 0 },
-    ...{ began: null, changed: null, put_back: false, before: {} },
+    ...{ began: null, changed: null, put_back: false, before: {}, allowed: [] },
     // The files are those of the start again: what was seen on them then holds, and is not run once more.
     ...(began ? { complete: complete_before, partial: null, whole: whole_before } : {}),
     checks: {},

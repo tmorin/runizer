@@ -153,7 +153,7 @@ function sayContent(line: LineContent): string | null {
     case "question-closed":
       return `${line.question} is answered: ${line.option}${line.words ? `. ${shown(line.words)}` : ""}`;
     case "resumed":
-      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${under(duringStop(line))}`;
+      return `goes on, after ${line.after === "answer" ? "the" : "a"} ${line.after}${line.close ? ", to close it" : ""}${line.limit ? `, with a limit of ${dollars(line.limit.total)}` : ""}${line.taken ? `\n  set-up files let in: ${shown(line.taken)}` : ""}${under(duringStop(line))}`;
     case "statement-written":
       if (line.statement.type === "r") return `${line.statement.id} is added: ${shown(line.statement.text)}`;
       return `  ${line.statement.id}, made for what was refused: ${shown(line.statement.text.split("\n").slice(1).join(" "))}`;

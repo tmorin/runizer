@@ -33,7 +33,7 @@ const ENGINE = new URL(
   import.meta.url,
 );
 
-/** A new work, as a door was asked for it, or what is wrong in that. Without a need, none. */
+/** A new work, as a door was asked for it, or what is wrong in that. Without a need, none: a cost is then the new limit. */
 export function askedFor(
   need: string | undefined,
   {
@@ -45,13 +45,17 @@ export function askedFor(
     readonly title?: string | undefined;
     readonly cost?: number | undefined;
   },
-): { readonly asked: Given["asked"] } | { readonly wrong: string } {
-  if (need === undefined && (run || title !== undefined || cost !== undefined))
-    return { wrong: "--run, --title and --cost go with a need" };
+): Pick<Given, "asked" | "limit"> | { readonly wrong: string } {
+  if (need === undefined && (run || title !== undefined))
+    return { wrong: "--run and --title go with a need" };
   if (cost !== undefined && !(cost > 0 && Number.isFinite(cost)))
     return { wrong: "--cost is a number of dollars above 0" };
-  if (need === undefined) return { asked: null };
-  return { asked: { what: run ? "run" : "wave", need, title: title ?? null, cost: cost ?? null } };
+  if (need === undefined)
+    return { asked: null, limit: cost === undefined ? null : { total: cost, by: came() } };
+  return {
+    asked: { what: run ? "run" : "wave", need, title: title ?? null, cost: cost ?? null },
+    limit: null,
+  };
 }
 
 /** A working process that has taken what was given, and works. */
@@ -118,6 +122,7 @@ export const answering = (place: string, given: Omit<NonNullable<Given["answer"]
   place,
   asked: null,
   close: null,
+  limit: null,
   answer: { ...given, by: came() },
 });
 const came = () => (isTyped() ? "typed" : "passed-on");
@@ -130,7 +135,7 @@ export async function closing(place: string): Promise<Given | Outcome> {
     const paused = await pause(place);
     if (paused.outcome === "refused") return paused;
   }
-  return { place, asked: null, answer: null, close: came() };
+  return { place, asked: null, answer: null, limit: null, close: came() };
 }
 
 export const answer = (

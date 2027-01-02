@@ -30,12 +30,13 @@ test("CG-83 only a file of the human that a pause has named goes in the commit, 
   const files = [{ path: "notes.txt", how: "changed" }] as const;
   const changed = { ...line, ...exampleOf("changed"), files, yours: ["notes.txt"] };
   const wrote = { ...begun, state: "running", changed } as unknown as typeof begun;
-  const why = { ...line, ...exampleOf("paused"), reason: "files-changed" } as Line;
+  const why = { ...line, ...exampleOf("paused"), reason: "yours-changed" } as Line;
   const named = evolve(wrote, why);
   assert.deepEqual(named.allowed, ["notes.txt"]);
-  // During a launch, the pause named a file of the work, not this one.
-  const launch = { ...begun, launch: { started: started("L2") } }.launch as unknown as typeof begun.launch;
-  assert.deepEqual(evolve({ ...wrote, launch }, why).allowed, []);
+  // The start that gave a new limit stopped there: it holds all the same (CG-75).
+  assert.equal(evolve(wrote, { ...why, limit: { total: 5, by: "typed" } } as Line).limit, 5);
+  // Paused for files of the work, this one is not named.
+  assert.deepEqual(evolve(wrote, { ...why, reason: "files-changed" } as Line).allowed, []);
   const resumed = { ...line, ...exampleOf("resumed") };
   assert.deepEqual(evolve(named, resumed).allowed, ["notes.txt"]);
   const whole = { ...named, changed: { ...changed, files: [], count: 0 } };

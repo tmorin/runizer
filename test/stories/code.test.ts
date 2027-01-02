@@ -87,7 +87,10 @@ test("CG-15 CG-88 a file of the human changed by the first try is not forgotten 
   const first = { words: "cut short", files: { ...FILES, "notes.txt": "x" } };
   project.agentsAnswer({ result: needs() }, first, { result: work() });
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /notes\.txt; as they were in/);
+  assert.match(
+    run.stdout,
+    /is paused[\s\S]*held your work, not committed, were changed by an agent: notes\.txt/,
+  );
   assert.equal(project.read(`${project.local()}/saved/L3-yours/notes.txt`), "mine");
 });
 

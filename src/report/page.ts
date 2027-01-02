@@ -563,15 +563,18 @@ function costIn(lines: readonly Line[], moving: boolean): string {
   const sum = priced === 0 ? lacks : `${dollars(spent)}${unknown > 0 ? `, ${lacks} more` : ""}`;
   const said = priced + unknown > 0 ? ` Cost: ${sum}.` : "";
   const first = created.settings.cost;
-  if (first === null || limit === null) return said;
-  const raised = answersIn(lines).flatMap((one) => {
-    if (!isOfLimit(one) || one.closed?.option !== "go-on") return [];
-    const who = one.closed.by === "typed" ? "typed in a terminal" : "passed on by an assistant";
-    return [`${dollars(amountIn(one.closed.words))} by ${one.opened.question}, ${who}`];
+  if (limit === null) return said;
+  const who = (by: string) => (by === "typed" ? "typed in a terminal" : "passed on by an assistant");
+  const answered = answersIn(lines).filter((one) => isOfLimit(one) && one.closed?.option === "go-on");
+  const given = lines.flatMap((line) => {
+    if ((line.kind === "resumed" || line.kind === "paused") && line.limit)
+      return [`${dollars(line.limit.total)} at a start, ${who(line.limit.by)}`];
+    if (line.kind !== "question-closed" || !answered.some((one) => one.closed === line)) return [];
+    return [`${dollars(amountIn(line.words))} by ${line.question}, ${who(line.by)}`];
   });
   const over = spent > limit ? `, passed by ${dollars(spent - limit)}` : "";
-  const to = raised.length > 0 ? `; raised to ${raised.join(", then to ")}` : "";
-  return `${said} Limit: ${dollars(first)}${to}${over}.`;
+  const to = given.length > 0 ? `; changed to ${given.join(", then to ")}` : "";
+  return `${said} Limit: ${first === null ? "none" : dollars(first)}${to}${over}.`;
 }
 /** What a stop has cut has no figure: it is said, and not counted as nothing (CG-72). */
 function cutIn(lines: readonly Line[]): string {

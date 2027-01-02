@@ -28,7 +28,7 @@ test("CG-75 reached, a question before the next launch; a new total, and that la
   // The last one has no price: it adds nothing, and is said.
   assert.match(
     run.pages.get("result.md") ?? "",
-    /Cost: 4\.00 \$, unknown for 1 launches more\. Limit: 2\.00 \$; raised to 5\.00 \$ by q-1, typed/,
+    /Cost: 4\.00 \$, unknown for 1 launches more\. Limit: 2\.00 \$; changed to 5\.00 \$ by q-1, typed/,
   );
 });
 

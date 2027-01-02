@@ -108,11 +108,12 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
  */
 export function goneOn<S extends Common & Tested>(
   state: S,
-  { after, others, commits }: LineOf<"resumed">,
+  { after, others, commits, limit }: LineOf<"resumed">,
 ): S {
   const { launch, tests } = state;
   return {
     ...state,
+    ...(limit ? { limit: limit.total } : {}),
     launch: launch && {
       ...{
         ...launch,

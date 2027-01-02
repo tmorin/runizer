@@ -395,8 +395,9 @@ function afterFiles({ changed, full, allowed }: Run): Action | null {
   const { yours, saved } = changed;
   const asked = yours.filter((path) => !allowed.includes(path));
   if (asked.length === 0) return null;
-  const text = `files that held your work, not committed, were changed by an agent: ${asked.join(", ")}; as they were in ${saved}. Put back what you need: the next start takes them as they are, in the commit of this run`;
-  return { do: "pause", reason: "files-changed", text };
+  // The names last: many may be cut.
+  const text = `put back what you need, from ${saved}, as the next start takes these files as they are, in the commit of this run: files that held your work, not committed, were changed by an agent: ${asked.join(", ")}`;
+  return { do: "pause", reason: "yours-changed", text };
 }
 
 /** All of them by the clock, that comes sooner for a change that reaches nobody knows where, and for a run alone: nothing

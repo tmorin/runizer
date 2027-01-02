@@ -70,7 +70,7 @@ test("CG-75 the cost of each launch is recorded, a limit stops the run, and a ne
   assert.match(project.answer("go-on", "1").stdout, /Done\./);
   assert.match(
     page(project),
-    /Cost: 0\.03 \$\. Limit: 0\.01 \$; raised to 1\.00 \$ by q-1, passed on by an assistant\./,
+    /Cost: 0\.03 \$\. Limit: 0\.01 \$; changed to 1\.00 \$ by q-1, passed on by an assistant\./,
   );
 });
 
@@ -176,5 +176,25 @@ test("CG-6A CG-6B CG-6C CG-64 told of a question and of the end; the answer type
   assert.deepEqual(
     told(project).map((one) => one.reason),
     ["question", "ended"],
+  );
+});
+
+test("CG-75 a new limit is taken when a paused work goes on, and not while a question is open", (t) => {
+  const project = new Project(t);
+  const refused = { words: "", refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] };
+  project.agentsAnswer({ result: needs() }, refused);
+  project.runizer("start", "--run", "x");
+  // Stopped again at once, it is not lost, and is written once.
+  project.git("switch", "-q", "--detach");
+  assert.match(project.runizer("start", "--cost", "5").stdout, /To put right/);
+  project.git("switch", "-q", "-");
+  const lower = project.runizer("start", "--cost", "0.01").stdout;
+  assert.match(lower, /goes on, after a pause, with a limit of 0\.01 \$[\s\S]*the limit is 0\.01 \$/);
+  assert.match(project.runizer("start", "--cost", "5").stdout, /A question is open: it is answered first/);
+  project.answer("give-up");
+  const page = project.read(`${project.runs()[0]}/result.md`);
+  assert.match(
+    page,
+    /Limit: none; changed to 5\.00 \$ at a start, passed on by an assistant, then to 0\.01 \$ at a start, passed on by an assistant/,
   );
 });

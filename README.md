@@ -75,7 +75,7 @@ Paste in its instruction file the two lines at the end of `runizer --help`. Or a
 claude mcp add --scope user runizer -- node <folder of runizer>/dist/cli/main.js mcp
 ```
 
-**An assistant can answer a question and raise the limit of cost:** keep an `ask` rule of Claude Code on `mcp__runizer__answer`. By MCP, it can neither allow what cannot be undone nor loosen a protection.
+**An assistant can answer a question and raise the limit of cost:** keep an `ask` rule of Claude Code on `mcp__runizer__answer` and `mcp__runizer__start`. By MCP, it can neither allow what cannot be undone nor loosen a protection.
 
 ## To read
 

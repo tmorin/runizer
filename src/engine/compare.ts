@@ -82,6 +82,8 @@ export interface Begun {
   set_up: Map<string, string>;
   /** The human closes the work: written when it goes on (CG-B4). */
   readonly close: Given["close"];
+  /** Until a line holds it. */
+  limit: Given["limit"];
 }
 
 /** The journals and pages of the works before are among them; those of this one change all the time. */
@@ -178,8 +180,16 @@ export async function pause(
   begun.journal.add({
     ...{ kind: "paused", reason, text: text.slice(0, LONGEST_WORDS), ...undone },
     ...(held ? { files: held } : {}),
+    ...takenLimit(begun),
   });
   await tell(begun);
+}
+
+/** The new limit goes in one line, the first that this start writes of itself: whatever it is, it is not lost (CG-75). */
+export function takenLimit(begun: Begun): { readonly limit?: NonNullable<Given["limit"]> } {
+  const { limit } = begun;
+  begun.limit = null;
+  return limit ? { limit } : {};
 }
 
 /** The human is told of the last line, if they have set how (CG-6A). A failure changes nothing: it is noted (CG-6C). */

@@ -171,6 +171,7 @@ import {
   sayGoneAtClosing,
   setUpChanged,
   setUpOf,
+  takenLimit,
   tell,
   type Undone,
   unreachable,
@@ -253,12 +254,12 @@ export async function mend(begun: Begun): Promise<boolean> {
   const cut: Undone = stop || away || commit?.found ? {} : await goBack(begun);
   const resumed = async (after: "cut" | "pause" | "answer", said: object) =>
     journal.add({
-      ...{ kind: "resumed", after, saved: null, ...cut, ...said },
+      ...{ kind: "resumed", after, saved: null, ...cut, ...said, ...takenLimit(begun) },
       ...(away ? {} : { files: await takePoint(top) }),
     });
   if (to_make) {
     // The commit holds the journal: the line comes before it.
-    if (cut.undone) await resumed("cut", {});
+    if (cut.undone || begun.limit) await resumed("cut", {});
     await commitAgain(begun, to_make, resultsOf);
     return true;
   }

@@ -67,15 +67,18 @@ import { makeIndex, placeOfIndex, shelfOf, unreadable } from "./knowledge.ts";
 import { refusedProposal } from "./learn.ts";
 
 /** A new work, or the one that is there: `from`, the lines already shown. The one that works already goes on alone. */
-export async function begin({ place, asked, answer, close }: Given): Promise<{
+export async function begin({ place, asked, ...given }: Given): Promise<{
   readonly begun: Begun | { readonly top: string; readonly held: Held };
   readonly from: number;
 }> {
-  return asked ? { begun: await beginNew(place, asked), from: 0 } : goOn(place, answer, close);
+  return asked ? { begun: await beginNew(place, asked), from: 0 } : goOn(place, given);
 }
 
 /** The first steps after a stop (spec-07, section 4): one program only, and nothing of the last one is left. */
-async function goOn(place: string, answer: Given["answer"], close: Given["close"]): ReturnType<typeof begin> {
+async function goOn(
+  place: string,
+  { answer, close, limit }: Omit<Given, "place" | "asked">,
+): ReturnType<typeof begin> {
   const { top, local_not_ours } = await look(place);
   // What it holds would be obeyed: the command of the tests, and the files to put back.
   if (local_not_ours) throw notOurs();
@@ -95,6 +98,13 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
   if (works(top, dead) && answer) throw notAnswered(`${dead.wave} works, and asks nothing`);
   if (works(top, dead) && close)
     throw new Refusal("CG-B4", [{ found: `${dead.wave} works`, type_this: "runizer close, again" }]);
+  if (works(top, dead) && limit)
+    throw new Refusal("CG-75", [
+      {
+        found: `${dead.wave} works, and its limit changes when it is stopped`,
+        type_this: `runizer pause, which cuts the launch under way, then runizer start --cost ${limit.total}`,
+      },
+    ]);
   if (works(top, dead))
     return { begun: { top, held: dead }, from: Math.max(0, lastOf(journal.read().lines) - 1) };
   const git = await gitLeftBy(dead, GIT_AT_MOST_MS);
@@ -128,6 +138,13 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
       {
         found: `What cannot be undone still moves, and nothing is put back before its end: ${left.join(", ")}`,
         type_this: `Let it end, or end it (kill ${left.join(" ")}), then runizer close, again`,
+      },
+    ]);
+  if (limit && asksIn(journal))
+    throw new Refusal("CG-75", [
+      {
+        found: "A question is open: it is answered first",
+        type_this: "runizer status, to see what is awaited",
       },
     ]);
   // Before anything else is looked at: no stop loses it (CG-64).
@@ -173,7 +190,7 @@ async function goOn(place: string, answer: Given["answer"], close: Given["close"
         type_this: HOW_TO_DROP,
       },
     ]);
-  return { begun: { top, journal, held, set_up, close }, from: lastOf(lines) };
+  return { begun: { top, journal, held, set_up, close, limit }, from: lastOf(lines) };
 }
 
 /** After a cut, the files go back to a state: if it cannot be read, nothing is moved (CG-90). */
@@ -303,7 +320,7 @@ async function beginNew(place: string, given: Asked): Promise<Begun> {
   const held = { wave: created.id, ...myself() };
   if (!takeLock(top, held)) throw justTaken();
   const journal = new Journal(top, created.id, now);
-  const begun = { top, journal, held, set_up: setUpOf(top, journal), close: null };
+  const begun = { top, journal, held, set_up: setUpOf(top, journal), close: null, limit: null };
   // What a crash or a work that was dropped left there, and the raw outputs of the works before (CG-85).
   forgetRestore(top);
   for (const raw of matching(top, `${LOCAL}/waves/*/raw`)) removeFolder(raw);

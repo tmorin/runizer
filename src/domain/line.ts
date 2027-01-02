@@ -8,6 +8,11 @@ import { runForm, taskForm, WORKS } from "./statements.ts";
 const taskOfScript = taskForm.extend({ files: z.array(z.string()).min(1) });
 const nameOfAdded = z.string().regex(/^fix[1-9]$/);
 
+/** In dollars, for all the work, and how it came: typed, or passed on by an assistant (CG-75). */
+export const new_limit = z.strictObject({
+  total: z.number().positive(),
+  by: z.enum(["typed", "passed-on"]),
+});
 /** The number of this form of journal (FM-05). */
 export const JOURNAL_FORM = 27;
 
@@ -427,12 +432,15 @@ const contents = [
       "project-moved",
       "set-up-changed",
       "files-changed",
+      "yours-changed",
       "agent-silent",
       "harness-unavailable",
       "tests-elsewhere",
     ]),
     /** What is to be put right. */
     text: z.string(),
+    /** A new limit of cost, if the start that gave it stopped there (CG-75). */
+    limit: new_limit.optional(),
     /** Absent while the project is elsewhere: those files are not of this work (CG-90). */
     files: z.string().optional(),
     /** What it cut is undone: where the copies are, and which files (CG-93). */
@@ -499,6 +507,8 @@ const contents = [
     files: z.string().optional(),
     /** The human closes the work, typed or passed on (CG-B4). */
     close: z.enum(["typed", "passed-on"]).optional(),
+    /** A new limit of cost (CG-75). */
+    limit: new_limit.optional(),
     /** The set-up files taken as the human left them (CG-24). */
     taken: z.string().optional(),
     /** What somebody else committed on the branch, and that the work now stands on (CG-91). */

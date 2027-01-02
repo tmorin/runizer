@@ -1,7 +1,7 @@
 // What passes between `start` and the working process that it starts, before there is a journal.
 import { z } from "zod";
 import { fromJsonOrNothing } from "../json.ts";
-import { work_id } from "../line.ts";
+import { new_limit, work_id } from "../line.ts";
 
 /** `asked`: a new work, or nothing to go on with the one that is there. `place`: where the command was typed. */
 const given = z.strictObject({
@@ -15,6 +15,8 @@ const given = z.strictObject({
     .nullable(),
   /** `close`, and how it came (CG-B4). */
   close: z.enum(["typed", "passed-on"]).nullable(),
+  /** A new limit of cost for the work that is there, and how it came (CG-75). */
+  limit: new_limit.nullable(),
   /** What the human answers to the question that is open (CG-64). */
   answer: z
     .strictObject({

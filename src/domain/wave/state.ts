@@ -206,7 +206,9 @@ export function underWay(lines: readonly Line[]): (Line & LineOf<"action-started
 /** Whoever goes on after one of these takes the files of the work as they are (CG-89). */
 export const goesOnWith = (lines: readonly Line[]): boolean =>
   stopsIn(lines).some(
-    (one) => one.kind === "question-closed" || (one.kind === "paused" && one.reason === "files-changed"),
+    (one) =>
+      one.kind === "question-closed" ||
+      (one.kind === "paused" && ["files-changed", "yours-changed"].includes(one.reason)),
   );
 /** The files of the first stop, if several follow each other: `null` after a cut (CG-90). */
 export const filesAtStop = (lines: readonly Line[]): string | null =>

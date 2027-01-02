@@ -23,13 +23,15 @@ program
   .argument("[need]", "what you need, in your own words")
   .option("--run", "one change, in one run, without a roadmap")
   .option("--title <title>", "a short name for this work")
-  .option("--cost <dollars>", "a limit of cost, or a tighter one than that of the settings")
+  .option(
+    "--cost <dollars>",
+    "a limit of cost, or a tighter one than that of the settings; without a need, the new limit of the work that is stopped",
+  )
   .action(async (need: string | undefined, options: { run?: true; title?: string; cost?: string }) => {
     const cost = options.cost === undefined ? undefined : Number(options.cost);
     const read = askedFor(need, { ...options, cost });
     if ("wrong" in read) return program.error(`error: ${read.wrong}`, { exitCode: EXIT.refused });
-    const { asked } = read;
-    end(await start({ place: process.cwd(), asked, answer: null, close: null }, show, say));
+    end(await start({ place: process.cwd(), ...read, answer: null, close: null }, show, say));
   });
 
 program

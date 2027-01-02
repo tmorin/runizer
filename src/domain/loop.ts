@@ -255,7 +255,8 @@ export const halted = (state: Common, reason: Pause["reason"], text: string): Lo
   state.state === "closing" ? write(stopped(state, reason, text)) : { do: "pause", reason, text };
 
 /** The launch that lacked a right, or a harness, or that left what nobody can put back, is done again: another one goes on with its work (CG-46). */
-export function evolvePaused<S extends Common>(state: S, { reason }: LineOf<"paused">): S {
+export function evolvePaused<S extends Common>(before: S, { reason, limit }: LineOf<"paused">): S {
+  const state = limit ? { ...before, limit: limit.total } : before;
   const { launch } = state;
   const again =
     reason === "right-missing" || launch?.ended?.ended === "unavailable" || launch?.changed?.moved != null;

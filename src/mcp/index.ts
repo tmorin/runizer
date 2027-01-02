@@ -75,12 +75,17 @@ export function serve(place: string): void {
         need: z.string().optional().describe("what the human needs, in their own words, whole"),
         run: z.boolean().optional().describe("one change, in one run, without a roadmap"),
         title: z.string().optional().describe("a short name for this work"),
-        cost: z.number().optional().describe("a limit of cost in dollars"),
+        cost: z
+          .number()
+          .optional()
+          .describe(
+            "a limit of cost in dollars; without a need, the new one that the human gives to the work that is stopped",
+          ),
       },
       async ({ need, ...options }) => {
         const read = askedFor(need, options);
         if ("wrong" in read) return text(read.wrong, true);
-        return taken({ place, asked: read.asked, answer: null, close: null });
+        return taken({ place, ...read, answer: null, close: null });
       },
     );
     tool(

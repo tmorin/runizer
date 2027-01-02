@@ -165,13 +165,14 @@ test("CG-85 the lines that drop the work give back the files of the human, and k
   project.write("in/it's.txt", "mine too");
   const files = { ...FILES, "notes.txt": null, "in/it's.txt": "lost" };
   project.agentsAnswer({ result: needs() }, { result: work(), files });
-  project.toTheEnd("--run", "x");
+  project.runizer("start", "--run", "x");
+  project.runizer("close");
   // The human wrote it again, and goes on.
   project.write("notes.txt", "mine, and more");
   for (const line of toType(project)) type(project, line);
   assert.equal(project.read("notes.txt"), "mine, and more");
   assert.equal(project.read("in/it's.txt"), "mine too");
-  assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
+  assert.equal(project.read(`${project.local()}/saved/L2-yours/notes.txt`), "mine");
   assert.equal(status(project), "?? in/\n?? notes.txt");
 });
 
