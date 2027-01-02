@@ -2,8 +2,17 @@ import assert from "node:assert/strict";
 import { chmodSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { WAVES } from "../../src/domain/index.ts";
 import { madeSince } from "../../src/workspace/commit.ts";
-import { commit, look, position, takePoint, unchangedSince, unstage } from "../../src/workspace/index.ts";
+import {
+  commit,
+  look,
+  madeOn,
+  position,
+  takePoint,
+  unchangedSince,
+  unstage,
+} from "../../src/workspace/index.ts";
 import { namesIn } from "../../src/workspace/point.ts";
 import { Project } from "../tools/project.ts";
 
@@ -100,4 +109,18 @@ test("CG-87 a file that we may not read is out of reach; `root` may read them al
     (await namesIn(project.top, await takePoint(project.top))).includes("private.txt"),
     !closed[0],
   );
+});
+
+test("CG-91 what somebody else committed is known by its files; a history written again is no commit on top", async (t) => {
+  const project = new Project(t);
+  const { top } = project;
+  const from = (await position(top)).commit ?? "";
+  project.write("a b.txt", "mine");
+  project.write(`${WAVES}/w/journal.jsonl`, "ours");
+  project.commit();
+  const made = await madeOn(top, from);
+  assert.deepEqual(made?.files, ["a b.txt"]);
+  const last = (await position(top)).commit ?? "";
+  project.git("commit", "-q", "--amend", "-m", "other");
+  assert.equal(await madeOn(top, last), null);
 });

@@ -19,14 +19,26 @@ import {
   takePoint,
   withThose,
 } from "../workspace/index.ts";
-import { type Begun, firstOf, isNamed, movedSince, namesIn, pause, setUpNames } from "./compare.ts";
+import {
+  type Begun,
+  committedSince,
+  firstOf,
+  isNamed,
+  movedSince,
+  namesIn,
+  pause,
+  setUpNames,
+} from "./compare.ts";
 
 /** What differs from the files at the stop. A cut left none: what differs then is undone (CG-89, CG-90). */
 export async function changedMeanwhile({ top, journal }: Begun, state: State): Promise<string[]> {
   const stop = filesAtStop(journal.read().lines);
   // Elsewhere, the files are not those of this work.
-  if (!stop || (await movedSince(top, moving(state)))) return [];
-  return (await changedSince(top, stop)).map((one) => one.path);
+  const work = moving(state);
+  const committed = stop ? await committedSince(top, work) : null;
+  if (!stop || (!committed && (await movedSince(top, work)))) return [];
+  const changed = (await changedSince(top, stop)).map((one) => one.path);
+  return [...new Set([...changed, ...(committed?.files ?? [])])];
 }
 
 /** What the files are compared with: the point of the launch or of the tests under way; between two, what the code left. */
@@ -46,6 +58,8 @@ export async function sortOut(
   paths: readonly string[],
   results: Results,
   stop: Point,
+  /** Who commits a file wants it as it is: nothing is asked of it (CG-91). */
+  committed: readonly string[] = [],
 ): Promise<Others | undefined | null> {
   const { top, journal } = begun;
   const { lines } = journal.read();
@@ -69,8 +83,9 @@ export async function sortOut(
   const planned = [...ours, ...plannedFiles(results)];
   const touched = run ? all.filter((path) => isNamed(top, path, planned) && !hidden.has(path)) : [];
   const left = all.filter((path) => !touched.includes(path));
-  if (touched.length > 0 && !goesOnWith(lines) && !begun.close) {
-    const text = `files of this work were changed during the stop: ${namesIn(begun, touched, "taken")}. Put back what is not for it: the next start takes them in as they are, and all is tested and read again`;
+  const asked = touched.filter((path) => !committed.includes(path));
+  if (asked.length > 0 && !goesOnWith(lines) && !begun.close) {
+    const text = `files of this work were changed during the stop: ${namesIn(begun, asked, "taken")}. Put back what is not for it: the next start takes them in as they are, and all is tested and read again`;
     // As before all that somebody else changed: the next start must see it too.
     await pause(begun, "files-changed", text, stop);
     return null;

@@ -281,18 +281,16 @@ test("EN-38 what cannot be copied, or a link where the copies go, does not keep 
   assert.match(start(project), /Done\./);
 });
 
-test("CG-93 EN-35 CG-84 CG-91 paused between two runs of a wave: the commit is found, or named if the human made one since, and the wave goes on", (t) => {
+test("CG-93 EN-35 CG-84 CG-91 paused between two runs of a wave: the commit is found, under one that the human made since, and the wave goes on", (t) => {
   const project = new Project(t);
   project.agentsAnswer(...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END);
   const pause = KILLS.replace("-9", "-TERM");
   hook(project, "post-commit", `test -e .git/once || { touch .git/once; ${pause}; sleep 1; }`);
   assert.match(project.runizer("start", NEED).stdout, /paused, as asked/);
-  const made = project.git("rev-parse", "HEAD");
   project.write("mine.txt", "x");
   project.commit();
-  assert.ok(start(project).includes(`git reset --soft ${made},`));
-  project.git("reset", "-q", "--soft", made);
   const said = start(project);
+  assert.match(said, /committed by somebody else on this branch, and taken as it is: /);
   assert.doesNotMatch(said, /changed by something else/);
   assert.match(said, /objective reached/);
 });

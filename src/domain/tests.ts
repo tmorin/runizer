@@ -106,7 +106,10 @@ export function evolveTests<S extends Common & Tested>(state: S, line: TestsLine
  * After a stop, the launch and the pass without an end were cut, and are done again (CG-90). After a cut, a launch is
  * done again if it was not compared either, ended or not (FM-52).
  */
-export function goneOn<S extends Common & Tested>(state: S, { after, others }: LineOf<"resumed">): S {
+export function goneOn<S extends Common & Tested>(
+  state: S,
+  { after, others, commits }: LineOf<"resumed">,
+): S {
   const { launch, tests } = state;
   return {
     ...state,
@@ -120,6 +123,8 @@ export function goneOn<S extends Common & Tested>(state: S, { after, others }: L
       started: { ...launch.started, restore: others?.restore ?? launch.started.restore },
     },
     tests: tests && !tests.ended ? null : tests,
+    // Nobody knows what they reach: the next pass is complete (CG-A3).
+    ...(commits ? { stands_on: commits.to, whole: null } : {}),
   };
 }
 

@@ -58,6 +58,7 @@ import {
   ignoredBy,
   indexLock,
   lookInside,
+  madeOn,
   markedCommit,
   namesFollowed,
   type Point,
@@ -215,10 +216,16 @@ export const nameNow = ({ within, directions }: Run): string =>
 export const wordsOfCommit = (run: Run): string => `commit-${nameNow(run)}`;
 
 /** Somebody went to another branch or commit: the work waits until the project is back. Nothing blocks a closing (WV-91). */
-export async function pausedAway(begun: Begun, state: State, note = ""): Promise<boolean> {
+export async function pausedAway(begun: Begun, state: State, note?: string): Promise<boolean> {
   const moved = state.state === "closing" ? null : await movedSince(begun.top, state);
-  if (moved !== null) await pause(begun, "project-moved", `${moved}${note}`);
-  return moved !== null;
+  if (moved === null) return false;
+  // Not while files are still to be undone, as after a cut: `note` is there.
+  const more = note === undefined ? await committedSince(begun.top, state) : null;
+  const or = more
+    ? `. Or start again if this commit is right: it is taken as it is, and what it changes of this work is tested and read again: ${more.said}`
+    : (note ?? "");
+  await pause(begun, "project-moved", `${moved}${or}`, more ? await takePoint(begun.top) : undefined);
+  return true;
 }
 
 /** Where the copies of what is undone go: the same for each try at one cut, another one after any line. */
@@ -343,35 +350,40 @@ export async function branchMade(top: string, run: State): Promise<boolean> {
 export const awayFromIt = async (top: string, work: State) =>
   (await branchMade(top, work)) ? null : movedSince(top, work);
 
-/** Where the project went, if it is not where this work, or the last run of this wave, left it. */
-export async function movedSince(top: string, work: State): Promise<string | null> {
+/** Where this work, or the last run of this wave, left the project: at its own commit, or at one taken since (CG-91). */
+async function leftAt(top: string, work: State) {
   const last = work.what === "wave" ? work.runs.at(-1) : undefined;
-  // The commit of a run is not in the journal, that it holds: git finds it by its mark (CG-84).
-  if (!last?.committed) return movedTo(top, last ?? work);
-  // Seen once, when the closing began: the same mark may be on another commit since.
-  if (work.what === "wave" && work.closes_at) return movedTo(top, last, work.closes_at);
-  return movedTo(top, last, await markedCommit(top, markOf(last.created, "run")));
+  const { created, stands_on } = last ?? work;
+  const from = stands_on ?? created.repositories.main.commit;
+  // The commit of a run is not in the journal, that it holds: git finds it by its mark (CG-84). Seen once, when the
+  // closing began: the same mark may be on another commit since.
+  const own = (work.what === "wave" && work.closes_at) || null;
+  const marked = !own && last?.committed ? await markedCommit(top, markOf(created, "run"), from) : null;
+  return { branch: branchOf(last ?? work), commit: own ?? marked ?? from };
 }
 
-/** Where the project went, if it is not any more where this work is. `commit`: another one than that of its start. */
-async function movedTo(
-  top: string,
-  state: State,
-  commit: string | null = state.created.repositories.main.commit,
-): Promise<string | null> {
+/** Where the project went, if it is not where this work, or the last run of this wave, left it. */
+export async function movedSince(top: string, work: State): Promise<string | null> {
   const now = await position(top);
   if (now.merging) return "a merge is under way in the project: commit it, or `git merge --abort`";
-  const branch = branchOf(state);
-  return now.branch === branch && now.commit !== null && now.commit === commit
-    ? null
-    : awayFrom(now, branch, commit);
+  const { branch, commit } = await leftAt(top, work);
+  return now.branch === branch && now.commit === commit ? null : awayFrom(now, branch, commit);
+}
+
+/** What was committed on top of where this work left its branch, if nothing else moved. */
+export async function committedSince(top: string, work: State) {
+  const now = await position(top);
+  const { branch, commit } = await leftAt(top, work);
+  if (now.merging || now.branch !== branch || !now.commit || now.commit === commit) return null;
+  const made = await madeOn(top, commit);
+  return made && { ...made, to: now.commit };
 }
 type Position = Awaited<ReturnType<typeof position>>;
 const awayFrom = (now: Position, branch: string | null, commit: string | null): string =>
   `the project is now on ${now.branch ?? "no branch"} at ${now.commit}, and this work on ${branch ?? "no branch"}${commit ? ` at ${commit}` : ""}: ${
     now.branch !== branch
       ? `git switch ${branch}`
-      : `keep what was committed since if you need it (git branch <a name>), then git reset --soft ${commit}, which changes no file`
+      : `git branch mine-${now.commit?.slice(0, 7)} && git reset --soft ${commit}, which changes no file and keeps on that branch what was committed, to merge once this work is over`
   }`;
 
 /** What moved during a launch: undone if it had to change nothing (CG-14), with a copy (CG-8A). */

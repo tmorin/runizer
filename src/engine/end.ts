@@ -41,6 +41,7 @@ import {
   pushSaid,
 } from "../report/index.ts";
 import {
+  asCommitted,
   between,
   type Change,
   type Committed,
@@ -52,6 +53,7 @@ import {
   isUncommitted,
   kept,
   lacked,
+  madeOn,
   madeSince,
   position,
   pushCommit,
@@ -200,6 +202,9 @@ async function aside(begun: Begun, last: Run, { restore, at }: Code) {
     ? await setAside(top, `refs/runizer/${last.within?.wave ?? last.created.id}/${run}`, paths, about)
     : null;
   await putBack(top, restore, files, copies);
+  // Not what somebody else has committed meanwhile: it goes back to the last commit, and not before it (WV-51).
+  const theirs = last.stands_on ? await madeOn(top, last.created.repositories.main.commit) : null;
+  await asCommitted(top, theirs?.files.filter((path) => paths.includes(path)) ?? []);
   // Hidden by a rule that this run wrote, which is not there any more: the next one would take it for the human's.
   const shown = (await between(top, restore, await takePoint(top, restore))).filter(
     ({ how, path }) => how === "added" && ignored.includes(path),

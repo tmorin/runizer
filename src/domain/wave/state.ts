@@ -417,7 +417,12 @@ function evolveWave(before: Wave, line: Line): Wave {
     if (line.kind === "taken-again") return goesOnAgain(wave, line);
     if (line.kind === "statement-written" && line.statement.type === "r") return repaired(wave, line);
     const last = wave.runs.at(-1);
-    if (last && !isOfWave(line)) return inRun(wave, last, line);
+    if (last && !isOfWave(line)) {
+      const now = inRun(wave, last, line);
+      // Whatever becomes of this run, what somebody else committed is in the next ones.
+      if (line.kind !== "resumed" || !line.commits) return now;
+      return { ...now, runs: now.runs.map((one) => ({ ...one, whole: null })) };
+    }
   }
   if (isAsking(wave) && line.kind !== "question-closed") throw impossible(wave, line);
   if (isOfLoop(line)) {
@@ -467,8 +472,13 @@ function evolveWave(before: Wave, line: Line): Wave {
       return answeredOn({ ...evolveQuestion(wave, line), tests: null }, wave, line);
     case "paused":
       return evolvePaused(wave, line);
-    case "resumed":
-      return goneOn(wave, line);
+    case "resumed": {
+      const now = goneOn(wave, line);
+      if (!line.commits || wave.state !== "closing") return now;
+      // The criteria are looked at on what is there now.
+      const seen = { complete: null, partial: null, tests: null, checks: {}, launch: null, refused: null };
+      return { ...backTo(now, "observation"), ...seen, closes_at: line.commits.to };
+    }
     case "checked":
       // Of a test at the objective; of a command, once the reader of the analysis has passed, and run, unless the settings
       // forbid it (CG-6G).

@@ -244,7 +244,15 @@ export function evolve(run: Run, line: Line): Run {
     case "paused":
       return evolvePaused(run, line);
     case "resumed":
-      return takenIn({ ...goneOn(run, line), ...(line.close ? { closing: true } : {}) }, line);
+      return takenIn(
+        {
+          ...goneOn(run, line),
+          ...(line.close ? { closing: true } : {}),
+          // Its code undone, what somebody else committed is still there.
+          ...(line.commits ? { whole_before: null } : {}),
+        },
+        line,
+      );
     case "noted":
       return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;
     case "checked":
@@ -354,11 +362,11 @@ function refused(run: Run, line: LineOf<"state"> & Line): Run {
 }
 
 /** Somebody else changed its files, and they are its own now: what was said of them does not hold any more (CG-8B). */
-function takenIn(run: Run, { others }: LineOf<"resumed">): Run {
+function takenIn(run: Run, { others, commits }: LineOf<"resumed">): Run {
   if (!others?.changed || !run.changed) return run;
   const now = { ...run, changed: { ...run.changed, ...others.changed } };
-  // Nothing came in the work, and nothing went out of it.
-  if (others.taken === null && others.changed.count === run.changed.count)
+  // Nothing came in the work, and nothing went out of it; but a run alone has no closing to test what was committed.
+  if ((!commits || run.within) && others.taken === null && others.changed.count === run.changed.count)
     return { ...now, deeds: onTheSame(run, others.changed.after) };
   const { verification: said, "read-task": read, ...accepted } = run.accepted;
   const { launch } = run;
@@ -517,7 +525,7 @@ export function setAside(run: Run, line: LineOf<"set-aside"> & Line): Run {
 export function takenAgain(run: Run, line: LineOf<"taken-again"> & Line): Run {
   const { began, changed, kept_in } = run;
   const { restore, at, unfit } = line;
-  const now: Run = { ...run, state: "running", ...UNSEEN, green_before: [] };
+  const now: Run = { ...run, state: "running", ...UNSEEN, green_before: [], stands_on: null };
   if (unfit !== undefined)
     return {
       ...{ ...now, phase: "diagnosis", put_back: true },

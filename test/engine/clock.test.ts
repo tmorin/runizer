@@ -1,7 +1,8 @@
 // When all the tests are run, and when only those that the change can break (CG-A1, CG-A3), in whole works.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Line } from "../../src/domain/index.ts";
+import { type Line, stateAfter } from "../../src/domain/index.ts";
+import { exampleOf } from "../tools/lines.ts";
 import { played } from "../tools/player.ts";
 import { ALL_WELL, NEED, work } from "../tools/results.ts";
 import { blames, END, HIDDEN, PASS, ROADMAP, repairs, run } from "../tools/wave.ts";
@@ -43,6 +44,62 @@ test("CG-A3 S-49 a run alone of 20 minutes, a suite of one hour, a pass of yeste
   assert.deepEqual(scopes(one.lines), ["partial"]);
   assert.match(one.pages.get("result.md") ?? "", OWED);
   assert.match(one.said, /The last one took 60 min.*, and the agents have worked .* since/);
+});
+
+/** The state of this wave once somebody else has committed (CG-91), just before the line that is so. */
+const committedAt = (lines: readonly Line[], is: (one: Line) => boolean, more: object, ...then: Line[]) => {
+  const resumed = { ...exampleOf("resumed"), n: 0, at: "", commits: { to: "c2", said: "mine" }, ...more };
+  return stateAfter([...lines.slice(0, lines.findIndex(is)), resumed as Line, ...then]);
+};
+const WAVE = [...ROADMAP, ...run("one"), ...run("two"), ...run("three"), ...END];
+
+test("CG-A3 CG-91 committed by somebody else between two runs, it makes the next run owe a complete pass", () => {
+  const { lines } = played({ what: "wave", need: NEED }, ...WAVE);
+  const begins = (one: Line) => one.kind === "state" && "run" in one && one.run === "r02";
+  const whole = (more: object) => {
+    const state = committedAt(lines, begins, more, ...lines.filter(begins).slice(0, 1));
+    return state?.what === "wave" ? state.runs[1]?.whole : undefined;
+  };
+  assert.ok(whole({ commits: undefined }));
+  assert.equal(whole({}), null);
+});
+
+test("CG-A3 CG-91 the pass owed after a commit of somebody else is not forgotten when the code of the run is given up, or undone", () => {
+  const reads = (one: Line) => one.kind === "launch-started" && one.activity === "verification";
+  const { lines } = played({ what: "wave", need: NEED }, ...WAVE);
+  const second = lines.findLastIndex(reads);
+  const wave = committedAt(lines, (one) => one === lines[second], {});
+  assert.ok(wave?.what === "wave" && wave.runs.length === 3);
+  assert.deepEqual(
+    wave.runs.map((one) => one.whole),
+    [null, null, null],
+  );
+  const alone = committedAt(played({}, ...ALL_WELL).lines, reads, {});
+  assert.ok(alone?.what === "run");
+  assert.equal(alone.whole_before, null);
+});
+
+test("CG-91 CG-8B committed once the tests have passed, a file that the run does not touch replays nothing in a wave, and all in a run alone", () => {
+  const reads = (one: Line) => one.kind === "launch-started" && one.activity === "verification";
+  const passed = (lines: readonly Line[]) => {
+    const code = lines.find((one) => one.kind === "changed" && one.count > 0);
+    assert.ok(code?.kind === "changed");
+    const { files, count } = code;
+    const others = { taken: null, left: "README.md", changed: { files, count, after: "f9" } };
+    const state = committedAt(lines, reads, { others });
+    const last = state?.what === "wave" ? state.runs.at(-1) : state;
+    return last?.what === "run" && last.complete !== null;
+  };
+  assert.equal(passed(played({ what: "wave", need: NEED }, ...WAVE).lines), true);
+  assert.equal(passed(played({}, ...ALL_WELL).lines), false);
+});
+
+test("CG-91 WV-90 committed while the closing is paused: the criteria are looked at again, on what is there now", () => {
+  const { lines } = played({ what: "wave", need: NEED }, ...WAVE);
+  const reads = (one: Line) => one.kind === "launch-started" && one.activity === "review-observation";
+  const state = committedAt(lines, reads, {});
+  assert.ok(state?.what === "wave" && state.state === "closing");
+  assert.deepEqual([state.complete, state.checks, state.accepted.observation], [null, {}, undefined]);
 });
 
 test("CG-AB WV-66 a complete pass finds in r02 what the partial one of r01 had missed: it is counted, and a run is added", () => {

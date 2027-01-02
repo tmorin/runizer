@@ -498,6 +498,8 @@ const contents = [
     close: z.enum(["typed", "passed-on"]).optional(),
     /** The set-up files taken as the human left them (CG-24). */
     taken: z.string().optional(),
+    /** What somebody else committed on the branch, and that the work now stands on (CG-91). */
+    commits: z.strictObject({ to: z.string(), said: z.string() }).optional(),
     /** What somebody else changed meanwhile (CG-89). */
     others: z
       .strictObject({

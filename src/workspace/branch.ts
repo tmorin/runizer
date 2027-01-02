@@ -1,6 +1,6 @@
 // The branch of a run. Nothing is fetched.
 import { join, resolve } from "node:path";
-import { LOCAL } from "../domain/index.ts";
+import { LOCAL, WAVES } from "../domain/index.ts";
 import { exists, kindOf } from "../files/index.ts";
 import { git, said } from "./git.ts";
 
@@ -36,6 +36,20 @@ export async function position(top: string): Promise<Position> {
   };
 }
 const MERGE = ["--git-path", "MERGE_HEAD"];
+
+/** What was committed on top of `from`: how it is said, and the files that differ. Null if the project is not on it any more. */
+export async function madeOn(top: string, from: string) {
+  if ((await git(top, ["merge-base", "--is-ancestor", from, "HEAD"])).exit !== 0) return null;
+  const log = await said(top, "log", "-10", "--format=%h (%an) %s", `${from}..HEAD`);
+  const names = ["diff", "--name-only", "--no-renames", "-z", from, "HEAD", "--", ".", `:!${WAVES}`];
+  const files = await said(top, ...names);
+  return { said: log.trim().replaceAll("\n", "; ").slice(0, 500), files: files.split("\0").filter(Boolean) };
+}
+
+/** These files are again as the last commit has them; those that it does not hold are left. */
+export async function asCommitted(top: string, paths: readonly string[]): Promise<void> {
+  for (const path of paths) await git(top, ["--literal-pathspecs", "checkout", "HEAD", "--", path]);
+}
 
 /**
  * How many commits of the origin, its local branch and the remote one as last fetched, the branch of a work lacks, or
@@ -183,8 +197,9 @@ export async function indexLock(top: string): Promise<string | null> {
   return kindOf(resolve(top, path)) ? path : null;
 }
 
-/** The commit of this mark (CG-84), wherever the branch is now. */
-export async function markedCommit(top: string, mark: string): Promise<string | null> {
-  const found = await said(top, "log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`);
+/** The commit of this mark (CG-84) made since `from`, wherever the branch is now. */
+export async function markedCommit(top: string, mark: string, from: string): Promise<string | null> {
+  const asked = ["log", "-1", "--format=%H", "--fixed-strings", `--grep=${mark}`, `${from}..HEAD`];
+  const found = await said(top, ...asked);
   return found.trim() || null;
 }

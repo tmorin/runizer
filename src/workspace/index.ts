@@ -1,8 +1,10 @@
 // Git, and the files of the project.
 export {
+  asCommitted,
   branchTaken,
   indexLock,
   lacked,
+  madeOn,
   markedCommit,
   onNewBranch,
   type Position,

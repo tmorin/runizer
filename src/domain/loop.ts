@@ -31,6 +31,8 @@ export interface Launch {
 /** The part of the state that a run and a wave have in common. */
 export interface Common {
   readonly created: LineOf<"created">;
+  /** The last commit of somebody else that it was taken on, since its start (CG-91). */
+  readonly stands_on: string | null;
   readonly state: LineOf<"state">["to"];
   /** Why it stopped before its end, in words. */
   readonly reason: string | null;
@@ -71,7 +73,7 @@ export interface Common {
   readonly closing: boolean;
 }
 export const newly = (created: LineOf<"created">): Common => ({
-  ...{ created, state: "not-started", reason: null },
+  ...{ created, state: "not-started", reason: null, stands_on: null },
   ...{ limit: created.settings.cost, spent: 0, priced: 0 },
   worked_ms: created.tests?.worked_ms ?? 0,
   ...{ launches: 0, launch: null, refused: null, accepted: {} },

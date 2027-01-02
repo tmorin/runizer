@@ -300,8 +300,9 @@ export const setAsideSaid = ({ run, kept, others = [] }: LineOf<"set-aside">): s
 /** What was cut and is undone (CG-90), and what somebody else changed during a stop (CG-89). */
 export function duringStop(line: LineOf<"resumed"> | LineOf<"paused">): string[] {
   const { saved, undone } = line;
-  const others = line.kind === "resumed" ? line.others : undefined;
+  const { others, commits } = line.kind === "resumed" ? line : {};
   return [
+    ...(commits ? [`committed by somebody else on this branch, and taken as it is: ${commits.said}`] : []),
     ...(undone ? [`what was cut is undone: ${undone}${saved ? `; a copy is in ${saved}` : ""}`] : []),
     ...(others?.taken ? [`changed during the stop, and taken in the work: ${others.taken}`] : []),
     ...(others?.left ? [`changed during the stop, and left alone: ${others.left}`] : []),
@@ -599,7 +600,9 @@ const folderOf = ({ created, within }: Run): string => within?.wave ?? created.i
 
 type Main = LineOf<"created">["repositories"]["main"];
 const goingBack = ({ origin }: Main) => `git switch ${typed(origin)}`;
-const dropping = (main: Main) => `${goingBack(main)} && git branch -D ${typed(main.branch)}`;
+/** Without a commit of ours, `-d`: git refuses to drop one of somebody else (CG-91). */
+const dropping = (main: Main, ours: boolean) =>
+  `${goingBack(main)} && git branch ${ours ? "-D" : "-d"} ${typed(main.branch)}`;
 /** What a work that is done leaves on its branch. */
 const toKeep = (main: Main, committed: boolean): string[] =>
   committed
@@ -608,15 +611,11 @@ const toKeep = (main: Main, committed: boolean): string[] =>
         "",
         `    ${goingBack(main)} && git merge --no-edit ${typed(main.branch)}`,
         "",
-        "To drop it:",
+        "To drop it, with all that was committed there:",
         "",
-        `    ${dropping(main)}`,
+        `    ${dropping(main, true)}`,
       ]
-    : [
-        "Nothing to keep nor to drop, but the branch:",
-        "",
-        `    ${goingBack(main)} && git branch -d ${typed(main.branch)}`,
-      ];
+    : ["Nothing to keep nor to drop, but the branch:", "", `    ${dropping(main, false)}`];
 
 /** What the origin holds that the work lacks, when it ends (WV-47): nothing is fetched. */
 export function originSaid({ created }: State, count: number, remote: string | null): string {
@@ -715,7 +714,7 @@ function whatIsLeft(work: State): string[] {
   const line = [
     ...stage,
     ...(stage.length > 0 ? ["git stash push --staged"] : []),
-    ...(keeps ? [] : [dropping(main)]),
+    ...(keeps ? [] : [dropping(main, committed)]),
     // Without its lock, a work is over for the next start; its journal, its pages and its copies stay (CG-85).
     ...(leaves ? [`rm ${LOCAL}/lock`] : []),
   ].join(" && ");

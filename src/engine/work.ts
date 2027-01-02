@@ -152,6 +152,7 @@ import {
   type Begun,
   branchMade,
   branchOf,
+  committedSince,
   cutName,
   doCompare,
   doOthers,
@@ -240,7 +241,9 @@ export async function mend(begun: Begun): Promise<boolean> {
     return true;
   if (!now) return true;
   const work_now = to_make ?? moving(now);
-  const away = await awayFromIt(top, work_now);
+  // Made while it was stopped at a line, and had nothing to commit: taken. Otherwise it is put right by hand.
+  const committed = stop && !to_make ? await committedSince(top, work_now) : null;
+  const away = committed ? null : await awayFromIt(top, work_now);
   // A closing blocks nothing: its commit says why it is not made (WV-91).
   if (away && to_make?.what !== "wave" && (to_make || !begun.close))
     if (await pausedAway(begun, work_now, to_make ? untaken(begun) : "")) return false;
@@ -259,7 +262,9 @@ export async function mend(begun: Begun): Promise<boolean> {
   }
   // After a cut, nothing of the human is left to sort out: it was undone.
   const others =
-    stop && !away ? await sortOut(begun, work_now, paths_changed, resultsOf(work_now), stop) : undefined;
+    stop && !away
+      ? await sortOut(begun, work_now, paths_changed, resultsOf(work_now), stop, committed?.files)
+      : undefined;
   if (others === null) return false;
   // To give a right is to change one: once a pause has asked for it, they are taken as they are, and named (CG-24). The
   // line first: cut before they are kept, the next start names them again.
@@ -270,6 +275,7 @@ export async function mend(begun: Begun): Promise<boolean> {
   const answered = lines.at(-1)?.kind === "question-closed";
   await resumed(answered ? "answer" : pausedBy(lines) ? "pause" : "cut", {
     ...(begun.close ? { close: begun.close } : {}),
+    ...(committed ? { commits: { to: committed.to, said: committed.said } } : {}),
     ...(others ? { others } : {}),
     ...(taken.length > 0 ? { taken: namesIn(begun, taken, "set-up-changed") } : {}),
   });
@@ -340,6 +346,7 @@ export async function work(begun: Begun): Promise<void> {
       ? ((await movedSince(begun.top, now)) ??
         (action.do === "launch" && !closing ? await unreachable(begun.top) : null))
       : null;
+    if (moved && (await pausedAway(begun, now))) continue;
     if (moved) {
       // For its knowledge alone, the criteria are not said unseen.
       const learns = now.what === "wave" && now.knowledge === "begun";
@@ -595,7 +602,8 @@ async function doAction(begun: Begun, run: Run, { do: _, ...said }: Of<"plan-act
   // It may have moved the project itself: its end is known all the same. Once back, the files are put back as before it.
   const files = (await movedSince(top, run)) ? before : await takePoint(top, before);
   journal.add({ kind: "action-ended", exit, duration_ms, files });
-  await pausedAway(begun, run);
+  // What it wrote is still to be undone, as after a cut.
+  await pausedAway(begun, run, "");
 }
 
 /** A command that an agent found, now or before: its tests may be green on what no commit has (EN-39). Said once for these files: a report of coverage
