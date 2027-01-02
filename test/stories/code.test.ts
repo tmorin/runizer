@@ -88,32 +88,18 @@ test("CG-15 CG-88 a file of the human changed by the first try is not forgotten 
   project.agentsAnswer({ result: needs() }, first, { result: work() });
   const run = project.runizer("start", "--run", "x");
   assert.match(run.stdout, /notes\.txt; as they were in/);
-  assert.equal(project.read(`${project.local()}/saved/L3/notes.txt`), "mine");
+  assert.equal(project.read(`${project.local()}/saved/L3-yours/notes.txt`), "mine");
 });
 
-const ENDS: [string, Answer, RegExp][] = [
-  [
-    "CG-88 a file of the human changed",
-    { result: work(), files: { "notes.txt": "x" } },
-    /notes\.txt; as they were in/,
-  ],
-  [
-    "CG-C1 a commit made by the agent",
-    { result: work(), runs: ["git", "commit", "--allow-empty", "-qm", "x"] },
-    /now on runizer/,
-  ],
-];
-for (const [what, answer, said] of ENDS)
-  test(`${what}: the run ends, says why, commits nothing, and keeps the folder`, (t) => {
-    const project = new Project(t);
-    project.write("notes.txt", "mine");
-    project.agentsAnswer({ result: needs() }, answer, answer);
-    const run = project.runizer("start", "--run", "x");
-    assert.match(run.stdout, said);
-    if (what.startsWith("CG-88")) assert.equal(project.read(`${project.local()}/saved/L2/notes.txt`), "mine");
-    assert.equal(project.git("log", "--format=%an", "main"), "A Tester");
-    assert.equal(project.runizer("start", "--run", "x").status, 2);
-  });
+test("CG-C1 a commit made by the agent: the work is paused, says why, commits nothing, and keeps the folder", (t) => {
+  const project = new Project(t);
+  const commits = { result: work(), runs: ["git", "commit", "--allow-empty", "-qm", "x"] };
+  project.agentsAnswer({ result: needs() }, commits);
+  const run = project.runizer("start", "--run", "x");
+  assert.match(run.stdout, /now on runizer/);
+  assert.equal(project.git("log", "--format=%an", "main"), "A Tester");
+  assert.equal(project.runizer("start", "--run", "x").status, 2);
+});
 
 const SET_UP: [string, Answer[]][] = [
   ["by a wrong form", [{ words: "cut short", files: { ".claude/local.json": "{}" } }]],
@@ -190,8 +176,11 @@ test("CG-88 a file that the human makes during the run is theirs too @common", (
     { result: work(), files: { ...FILES, "late.txt": "of the agent" } },
   );
   const run = project.runizer("start", "--run", "x");
-  assert.match(run.stdout, /held your work, not committed, changed: late\.txt/);
-  assert.equal(project.read(`${project.local()}/saved/L2/late.txt`), "mine\n");
+  assert.match(
+    run.stdout,
+    /is paused[\s\S]*held your work, not committed, were changed by an agent: late\.txt/,
+  );
+  assert.equal(project.read(`${project.local()}/saved/L2-yours/late.txt`), "mine\n");
   // No diagnosis: nothing of theirs is undone.
   assert.equal(project.launches().length, 2);
 });

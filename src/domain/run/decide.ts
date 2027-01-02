@@ -384,7 +384,7 @@ function afterCode(run: Run, work: Work): Action {
   return afterFiles(run) ?? write(begins("running", "verification", "code-written"));
 }
 
-function afterFiles({ changed, full }: Run): Action | null {
+function afterFiles({ changed, full, allowed }: Run): Action | null {
   if (!changed) throw new Error("nobody has looked at what the code changed");
   if (!full && changed.count > MOST_FILES) {
     const most = `${changed.count} files are changed, ${MOST_FILES} at most in a light run`;
@@ -393,12 +393,10 @@ function afterFiles({ changed, full }: Run): Action | null {
   // What follows reads the names: none may be missing.
   if (changed.files.length < changed.count) return tooLong;
   const { yours, saved } = changed;
-  if (yours.length === 0) return null;
-  const kept = `as they were in ${saved}`;
-  return givenUp(
-    "foreign-changed",
-    `files that held your work, not committed, changed: ${yours.join(", ")}; ${kept}`,
-  );
+  const asked = yours.filter((path) => !allowed.includes(path));
+  if (asked.length === 0) return null;
+  const text = `files that held your work, not committed, were changed by an agent: ${asked.join(", ")}; as they were in ${saved}. Put back what you need: the next start takes them as they are, in the commit of this run`;
+  return { do: "pause", reason: "files-changed", text };
 }
 
 /** All of them by the clock, that comes sooner for a change that reaches nobody knows where, and for a run alone: nothing

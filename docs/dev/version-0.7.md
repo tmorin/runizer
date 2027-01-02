@@ -55,7 +55,7 @@ The plan of WP-30 (`../roadmap.md`, section 4; S-222). **Accepted without the se
 - The name is `@tmorin/runizer`: a name under an account is public only if it is asked (`publishConfig`).
 - **To decide at the sending: does each version wait for the yes of the operator on npm?** Advised: yes. A version cannot be taken back, and no agent nor stolen access to GitHub can then send one alone. Otherwise the release is enough: one gesture less.
 
-## 6. Second package, a run too big (WP-31): proposed, not accepted
+## 6. Second package, a run too big (WP-31): parked (S-229)
 
 **What the real use says first.** In the import of CALM, by 0.6.0 (`../../spikes/trials/calm/import.md`), five runs were begun, of 5 to 9 launches of an author of code each, up to 128 minutes of code, one launch alone of 61. The work stopped for a name of test that no command may take, for a file that sets up an agent, for a file of the human and for the limit of cost: **never because a run was too big.** No trial met one either (S-207). The package is asked by the operator (S-225), not by a case: so only its smallest form is proposed.
 
@@ -69,4 +69,4 @@ The plan of WP-30 (`../roadmap.md`, section 4; S-222). **Accepted without the se
 
 **Looked at, to remove:** the line of the guide of the diagnosis that sends a work to cut to the human, in a wave; the cut for a second repository in RN-80 and RN-82, which goes with WP-21.
 
-**To decide:** make this small form now; or park it again, until a run is really too big. Advised: **park it,** and give the time to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.
+**Decided: parked,** until a run is really stopped by its size; the time goes to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.

@@ -94,7 +94,15 @@ export interface Run extends Common, Tested {
   readonly complete_before: Run["complete"];
   /** The last complete pass that proved something then: one made on a code that is not there any more is kept nowhere. */
   readonly whole_before: Run["whole"];
+  /** The files with work of the human, not committed, that a pause has named: they go in its commit. */
+  readonly allowed: readonly string[];
 }
+
+/** A file that the human has put back whole is theirs again: changed once more, it is named once more (CG-83). */
+const stillAllowed = (run: Run): Run => ({
+  ...run,
+  allowed: run.allowed.filter((path) => run.changed?.files.some((one) => one.path === path)),
+});
 
 /** Of what cannot be undone: an answer of the human, or an execution by the script (RN-45). */
 export interface Deed {
@@ -190,7 +198,7 @@ export const newRun = (created: LineOf<"created">, within: Run["within"] = null)
     began: null,
     departure: created.tests ? PASS_BEFORE : null,
     before: {},
-    ...{ complete_before: null, whole_before: null },
+    ...{ complete_before: null, whole_before: null, allowed: [] },
   },
   ...{ why: null, put_back: false, kept_in: null, branched: false },
   ...{ added_before: 0, left_red: [], gone: [], reformatted: false, was_refused: false },
@@ -242,16 +250,24 @@ export function evolve(run: Run, line: Line): Run {
     case "action-ended":
       return acted(run, line);
     case "paused":
-      return evolvePaused(run, line);
+      // Named once, what held work of the human goes in the commit (CG-83). During a launch, the pause named something else.
+      return {
+        ...evolvePaused(run, line),
+        ...(line.reason === "files-changed" && run.changed && !run.launch
+          ? { allowed: run.changed.yours }
+          : {}),
+      };
     case "resumed":
-      return takenIn(
-        {
-          ...goneOn(run, line),
-          ...(line.close ? { closing: true } : {}),
-          // Its code undone, what somebody else committed is still there.
-          ...(line.commits ? { whole_before: null } : {}),
-        },
-        line,
+      return stillAllowed(
+        takenIn(
+          {
+            ...goneOn(run, line),
+            ...(line.close ? { closing: true } : {}),
+            // Its code undone, what somebody else committed is still there.
+            ...(line.commits ? { whole_before: null } : {}),
+          },
+          line,
+        ),
       );
     case "noted":
       return line.what === "put-back" ? { ...run, put_back: true, kept_in: line.kept ?? null } : run;

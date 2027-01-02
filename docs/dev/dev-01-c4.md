@@ -143,7 +143,7 @@ An arrow means "uses". The table gives all the uses allowed, base included; a te
 | `mcp` | `commands`, `queries`, `domain` |
 | `commands` | `domain`, `journal`, `queries`, `knowledge`; `process`, to start `engine`, to stop it by a signal and for the clock |
 | `queries` | `domain`, `journal`, `report`, `settings`, `files`; `process`, for the clock |
-| `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock only |
+| `engine` | `domain`, `report`, `journal`, the four pieces that act, `settings`, `files`; `process`, for the clock, and to know the tools of this terminal |
 | `agents` | `domain`, `adapter`, `files`, `process` |
 | `workspace`, `shell`, `knowledge` | `domain`, `files`, `process`; never each other |
 | `adapter` | `domain`, `process`, `files` |

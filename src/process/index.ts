@@ -391,6 +391,11 @@ export function isAlive({ pid, boot: when, since, space: where }: Living): boole
   return now !== null && now.state !== "Z" && now.since === since;
 }
 
+/** The variables that choose the tools that a command finds. No value is ever written as it is (DR-09). */
+export const ofTools = (): (readonly [string, string])[] =>
+  Object.entries(process.env).flatMap(([name, value = ""]) =>
+    name === "PATH" || (name.endsWith("_HOME") && !name.startsWith("XDG_")) ? [[name, value]] : [],
+  );
 /** It tells whose machine it is. */
 export const HOME = homedir();
 /** Where the configuration of the account is. A relative value would be read in the project: it is ignored. */

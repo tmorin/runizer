@@ -8,7 +8,7 @@ import { type TestContext, test } from "node:test";
 import { hook, page } from "../tools/ends.ts";
 import { Project } from "../tools/project.ts";
 import { ALL_WELL, askAt, FILES, NEED, needs, work } from "../tools/results.ts";
-import { END, ROADMAP, run, STOP } from "../tools/wave.ts";
+import { END, ROADMAP, run } from "../tools/wave.ts";
 
 const [ASKED, WROTE, READ] = ALL_WELL;
 const NO_RIGHT = { words: "I may not", refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] };
@@ -107,14 +107,28 @@ test("CG-89 what the human put right before an answer goes in the work with it",
   assert.match(project.git("show", "HEAD:src/total.js"), /mine/);
 });
 
-test("CG-88 a file left alone, that an agent then changes: the work stops, and what it held is kept", (t) => {
-  const more = { result: work(), files: { ...FILES, "README.md": "Another shop\n", "notes.txt": "lost" } };
-  const project = started(t, ASKED ?? {}, NO_RIGHT, more, STOP);
+test("CG-83 CG-88 a file left alone, that an agent then changes: the work is paused, what it held is kept, and it goes on from there with its code", (t) => {
+  const files = { ...FILES, "README.md": "Another shop\n", "notes.txt": "lost", "tests.out": "x" };
+  const more = { result: work(), files, unnamed: ["tests.out"] };
+  const project = started(t, ASKED ?? {}, NO_RIGHT, more, READ ?? {});
   add(project, "README.md");
   project.write("notes.txt", "mine");
-  assert.match(start(project), /files that held your work, not committed, changed: README\.md, notes\.txt/);
-  assert.equal(project.read(`${project.local()}/saved/L3/README.md`), `The shop\n${MINE}`);
-  assert.equal(project.read(`${project.local()}/saved/L3/notes.txt`), "mine");
+  const paused = start(project);
+  assert.match(paused, /put back: tests\.out; a copy is in \S+\/saved\/L3\n/);
+  assert.match(
+    paused,
+    /files that held your work, not committed, were changed by an agent: README\.md, notes\.txt/,
+  );
+  assert.equal(project.read(`${project.local()}/saved/L3-yours/README.md`), `The shop\n${MINE}`);
+  assert.equal(project.read(`${project.local()}/saved/L3-yours/notes.txt`), "mine");
+  // Put right by the human, it goes in the commit as it is; nothing is planned nor written again.
+  project.write("README.md", "Both\n");
+  const said = start(project);
+  assert.match(said, /Done\.\nOne commit/);
+  assert.equal(project.git("show", "HEAD:README.md"), "Both");
+  // What nobody named is put back all the same (RN-51).
+  assert.doesNotMatch(project.git("show", "--name-only", "--format=", "HEAD"), /tests\.out/);
+  assert.equal(project.launches().length, 4);
 });
 
 test("CG-90 after a cut, the files go back to the last state of the journal: what differed is copied aside, and named", (t) => {

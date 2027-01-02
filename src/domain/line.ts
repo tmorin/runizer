@@ -302,6 +302,8 @@ const contents = [
     undone: z.boolean(),
     /** Changed by the code, and named by nobody: put back, what the author said being whole (RN-51). */
     taken_out: z.array(z.string()).optional(),
+    /** Where their copies are, if `saved` holds what the human had written. */
+    taken_out_saved: z.string().optional(),
     /** What it changed of `off_limits`, and what became of it: the work counts as failed (CG-14). */
     off_limits: z.string().optional(),
     /** Knowledge written by an agent: put back (KN-20). */
@@ -427,6 +429,7 @@ const contents = [
       "files-changed",
       "agent-silent",
       "harness-unavailable",
+      "tests-elsewhere",
     ]),
     /** What is to be put right. */
     text: z.string(),

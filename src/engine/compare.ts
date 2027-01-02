@@ -463,7 +463,9 @@ export async function doCompare(
         !(unnamed.includes(one) && of_tests.includes(one.path))),
   );
   const copies = journal.copiesOf(name);
-  const out = moved || yours.length > 0 || seen?.shown.length ? [] : unnamed;
+  const out = moved || seen?.shown.length ? [] : unnamed.filter((one) => !yours.includes(one));
+  // Apart from what the human had written, as a folder is filled once.
+  const of_human = yours.length > 0 ? journal.copiesOf(`${name}-yours`) : copies;
   if (out.length > 0) await putBack(top, began?.restore ?? restore, out, copies);
   // As before this launch: what the human wrote there meanwhile stays. In copies of their own, as a folder is filled once.
   const of_knowledge = journal.copiesOf(`${name}-knowledge`);
@@ -481,7 +483,7 @@ export async function doCompare(
       top,
       held,
       (await between(top, held, after)).filter((one) => names.includes(one.path)),
-      copies,
+      of_human,
     );
   }
   const copied = undo
@@ -521,13 +523,14 @@ export async function doCompare(
       after: undo || moved ? restore : after,
       undone: undo && changes.length > 0,
       ...(out.length > 0 ? { taken_out: firstOf(out, (one) => one.path).map((one) => one.path) } : {}),
+      ...(out.length > 0 && of_human !== copies ? { taken_out_saved: relative(top, copies) } : {}),
       ...(written.length > 0
         ? { knowledge: firstOf(written, (one) => one.path).map((one) => one.path) }
         : {}),
       ...(kept_back ? { knowledge_saved: relative(top, of_knowledge) } : {}),
       ...(off ? { off_limits: off.slice(0, LONGEST_WORDS) } : {}),
     },
-    saved: copied ? relative(top, copies) : null,
+    saved: copied ? relative(top, of_human) : null,
     // CG-87: what is written there is neither seen nor put back.
     moved:
       moved ??

@@ -331,7 +331,7 @@ export function meanwhile(lines: readonly Line[]): { noted: string[]; undone: st
       return [
         ...(one.taken_out
           ? [
-              `- ${one.launch}: changed, named by nobody, and put back: ${one.taken_out.map(code).join(", ")}${one.saved ? `; a copy is in ${code(one.saved)}` : ""}`,
+              `- ${one.launch}: changed, named by nobody, and put back: ${one.taken_out.map(code).join(", ")}${one.saved ? `; a copy is in ${code(one.taken_out_saved ?? one.saved)}` : ""}`,
             ]
           : []),
         ...(one.ignored_count > 0 && (one === last || !writers.includes(one.launch))

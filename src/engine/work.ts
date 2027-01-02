@@ -70,6 +70,7 @@ import {
   LOCAL,
   lastSeen,
   linesOf,
+  listOfTexts,
   longest,
   longestTool,
   mayChange,
@@ -119,13 +120,14 @@ import {
   whyNotSeen,
   workOf,
 } from "../domain/index.ts";
-import { isFolder, makeFolder, readInside, removeFolder } from "../files/index.ts";
+import { hashOf, isFolder, makeFolder, readInside, removeFolder } from "../files/index.ts";
 import { type Journal, LONGEST_LINE } from "../journal/index.ts";
 import {
   isPauseAsked,
   launchMark,
   leftOfAction,
   markOfAction,
+  ofTools,
   PauseAsked,
   sleep,
   sleepUnlessPaused,
@@ -489,6 +491,7 @@ export async function doTests(
   // They may have read the files of another branch: they are run again once the project is back.
   if (await pausedAway(begun, state)) return;
   const put_back = await doOthers(begun, state, { tests, before });
+  if (await pausedElsewhere(begun, suites)) return;
   // Before the look at a copy, that lasts: what the human changes meanwhile was not tested.
   const files = await takePoint(top, before);
   // The first that did not end well says it for all, one that did not end at all before the others.
@@ -562,6 +565,30 @@ export async function doTests(
   });
   if (scope === "complete" && problem === null) keepMemory(top, journal);
 }
+
+/**
+ * No report, and the tools are not those of the last tests that gave one: another terminal, rather than a fault of the
+ * code. Nobody is sent to correct it. Said once: the next start runs them again, and believes what they say.
+ */
+async function pausedElsewhere(begun: Begun, suites: readonly TestsSeen[]): Promise<boolean> {
+  const { journal } = begun;
+  const now = ofTools().map(([name, value]) => `${name} ${hashOf(value)}`);
+  const before = listOfTexts(journal.raw("tests", TOOLS) ?? []);
+  journal.keepRaw("tests", now, TOOLS);
+  if (before.length === 0 || suites.every((one) => one.reported || one.stopped)) return false;
+  const differ = [
+    ...before.filter((one) => !now.includes(one)),
+    ...now.filter((one) => !before.includes(one)),
+  ];
+  const other = [...new Set(differ.map((one) => one.split(" ")[0]))];
+  if (other.length === 0) return false;
+  const text = `the tests gave no report, and ${other.sort().join(", ")} changed since the last ones: start again from the terminal where they ran, or from this one if it is right`;
+  // Whatever terminal comes next, what the tests say there is believed.
+  journal.keepRaw("tests", [], TOOLS);
+  await pause(begun, "tests-elsewhere", text);
+  return true;
+}
+const TOOLS = "tools.json";
 
 /** The command of a check or of a fact, as a pass of tests: what it writes is seen and put back alike (EN-39). */
 async function doCommand(begun: Begun, state: State, { tests, command, twice: again }: Of<"command">) {

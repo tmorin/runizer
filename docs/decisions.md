@@ -224,9 +224,11 @@ The only list. A later decision wins over an earlier one; numbers are never used
 | S-226 | **Opening Runizer to others is the last step, on the operator's word:** 1.0 (WP-24) comes after the pull requests (WP-25), which are now 0.8 and no longer 1.1 |
 | S-227 | **The package is named `@tmorin/runizer`, and the plan of WP-30 is accepted without its sending** (`dev/version-0.7.md`): the operator has no access to npm yet. Made now: the card of the package, and the checks that play the common stories with it installed. `private` stays until the sending, so that nothing leaves by mistake; the README and `publish.yml` are written then, as they can be neither true nor tried before |
 | S-228 | **Commits that somebody else makes on the branch of the work are taken when it is stopped at a line, on the operator's word:** seen once, a file committed during a pause, as Runizer had proposed, was refused. In the other cases one general answer: a line to type that keeps them on a branch and changes no file (CG-91) |
+| S-229 | **What the import of CALM showed is corrected before new things are made, on the operator's word** (0.6.2): a run keeps its code when an agent changes a file that held work of the human, and is paused; tests without a report in another terminal pause the work, and send nobody. To come: a file that sets up an agent in a plan, and the limit changed at any time. **A run too big (WP-31) is parked again:** no run of a real wave, nor a trial, was stopped by its size (DR-17) |
 
 **How they replace one another**
 
+- S-229 changes S-225 on the run too big (WP-31).
 - S-228 makes S-39 and S-186 precise: what the human commits is no more only "left alone".
 - S-227 changes S-222 on the name, which no longer has to be free: it is under the account of the operator.
 - S-226 changes the order of S-196: what the specifications mark [later] comes before 1.0.

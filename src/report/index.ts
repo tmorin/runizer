@@ -220,7 +220,8 @@ function saidFound({ result }: LineOf<"accepted">): string {
 }
 function saidChanged(line: LineOf<"changed">): string | null {
   const { launch, count, files, undone, saved, taken_out, knowledge, knowledge_saved } = line;
-  const copies = saved ? `; a copy is in ${saved}` : "";
+  const out_saved = line.taken_out_saved ?? saved;
+  const copies = out_saved ? `; a copy is in ${out_saved}` : "";
   const back = [
     ...(taken_out ? [`named by nobody, and put back: ${shown(taken_out.join(", "))}${copies}`] : []),
     ...(knowledge

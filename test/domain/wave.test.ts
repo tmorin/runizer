@@ -264,7 +264,7 @@ test("CG-42 a finding still open keeps the statement that it was on, even taken 
 test("CG-14 CG-24 WV-51 what stopped a run does not stop the wave, but a commit that is not what was verified", () => {
   const its_own = [
     ...["malformed", "no-result", "handed-back", "not-light", "task-failed", "not-verified"],
-    ...["tests-not-green", "check-not-seen", "commit-refused", "foreign-changed", "too-many-files"],
+    ...["tests-not-green", "check-not-seen", "commit-refused", "too-many-files"],
     ...["check-not-run", "one-test-not-run", "one-test-not-seen", "change-not-seen"],
   ];
   const others = ["changed-since", "commit-changed"];

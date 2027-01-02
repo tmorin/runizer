@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { LineContent } from "../../src/domain/index.ts";
+import type { Line, LineContent } from "../../src/domain/index.ts";
+import { evolve, newRun } from "../../src/domain/run/state.ts";
 import { exampleOf } from "../tools/lines.ts";
 import { after as stateOf } from "../tools/state.ts";
 
@@ -21,4 +22,22 @@ test("CG-15 a launch follows another only to do it once more, and once only", ()
     [started("L1"), started("L2", again), started("L3", again)],
   ])
     assert.throws(() => after(...lines), /launch-started is impossible/);
+});
+
+test("CG-83 only a file of the human that a pause has named goes in the commit, and only while it is changed", () => {
+  const line = { n: 9, at: "" };
+  const begun = newRun(exampleOf("created"));
+  const files = [{ path: "notes.txt", how: "changed" }] as const;
+  const changed = { ...line, ...exampleOf("changed"), files, yours: ["notes.txt"] };
+  const wrote = { ...begun, state: "running", changed } as unknown as typeof begun;
+  const why = { ...line, ...exampleOf("paused"), reason: "files-changed" } as Line;
+  const named = evolve(wrote, why);
+  assert.deepEqual(named.allowed, ["notes.txt"]);
+  // During a launch, the pause named a file of the work, not this one.
+  const launch = { ...begun, launch: { started: started("L2") } }.launch as unknown as typeof begun.launch;
+  assert.deepEqual(evolve({ ...wrote, launch }, why).allowed, []);
+  const resumed = { ...line, ...exampleOf("resumed") };
+  assert.deepEqual(evolve(named, resumed).allowed, ["notes.txt"]);
+  const whole = { ...named, changed: { ...changed, files: [], count: 0 } };
+  assert.deepEqual(evolve(whole, resumed).allowed, []);
 });

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { hook } from "../tools/ends.ts";
 import { PROGRAM, Project, SETTINGS } from "../tools/project.ts";
-import { ALL_WELL, E, FILES, K, N, needs, task, verdict, work } from "../tools/results.ts";
+import { ALL_WELL, E, FILES, K, N, NEED, needs, task, verdict, work } from "../tools/results.ts";
 import { command, PASSED as pass, REFUSAL as refusal, SEARCHED, SUITE } from "../tools/search.ts";
 
 const answers = (project: Project) =>
@@ -476,4 +476,23 @@ test("CG-A7 CG-A9 of two suites, only the one with red tests is run twice, and a
   // A complete pass before and after, one test to try and one that does not exist; and the second look.
   const ran = (name: string) => readFileSync(join(project.env["HOME"] ?? "", name), "utf8").length;
   assert.deepEqual([ran("test-total.test.js"), ran("web-more-page.test.js")], [4, 5]);
+});
+
+test("CG-91 tests without a report in another terminal: the work is paused and names what changed, and no agent is sent; in the first one, it goes on", (t) => {
+  const project = new Project(t);
+  const settings = project.read(".runizer/settings.yaml");
+  // As with another version of a tool: nothing runs.
+  project.write(".runizer/settings.yaml", settings.replace("{run: ", '{run: test -z "$TOOL_HOME" && '));
+  project.commit();
+  const [asked = {}, wrote = {}, read = {}] = ALL_WELL;
+  const refused = { words: "", refused: [{ tool_name: "Bash", tool_input: { command: "make" } }] };
+  project.agentsAnswer(asked, refused, wrote, read);
+  project.runizer("start", "--run", NEED);
+  project.env["TOOL_HOME"] = "/private-place";
+  const { stdout } = project.runizer("start");
+  assert.match(stdout, /To put right: the tests gave no report, and TOOL_HOME changed since the last ones/);
+  assert.equal(project.launches().length, 3);
+  delete project.env["TOOL_HOME"];
+  assert.match(project.runizer("start").stdout, /Done\.\nOne commit/);
+  assert.doesNotMatch(project.read(`${project.runs()[0]}/journal.jsonl`), /private-place/);
 });

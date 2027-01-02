@@ -192,7 +192,7 @@ export function followed<S extends Common>(
   };
 }
 
-const NOT_ON_THESE = ["not-light", "foreign-changed", "too-many-files"];
+const NOT_ON_THESE = ["not-light", "too-many-files"];
 /** Where the work may go on: at the latest where it stopped, and only where what comes before is accepted. */
 export function placesOf(run: Run, results: Returned, stuck: Stuck): Place[] {
   return upTo(OF_RUN, stuck).filter((one) => {
@@ -202,7 +202,7 @@ export function placesOf(run: Run, results: Returned, stuck: Stuck): Place[] {
     // Without a new code, only a reading may say something else.
     if (one === "verification") return ["not-verified", COMMIT_REFUSED].includes(stuck.why);
     if (one !== "code") return true;
-    // The same code would be too big again, or still hold what is of the human. Nothing written: no file says what a task may touch.
+    // The same code would be too big again. Nothing written: no file says what a task may touch.
     return stuck.phase === "code" ? !NOT_ON_THESE.includes(stuck.why) : touched(run, results).length > 0;
   });
 }
