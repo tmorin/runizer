@@ -41,7 +41,6 @@
 | Would each check say no to a bad work? Take its requirement word by word | it passes in any case, or a part of the requirement is checked by nothing |
 | Is an edge missing that a user will meet, or a change of today's behaviour not said? | a wrong result, or a loss that would pass for wanted |
 | Does a requirement say how, or what nobody asked? Can it be read two ways? | it ties the design, adds work, or gives two programs |
-| Are there several subjects? | the run is to be cut |
 | For a run alone: are the facts and the cause right? Is it light, if it says so? | no |
 
 **Usual defects:** a requirement that repeats its criterion; a check on the code rather than on the behaviour; ten checks for one behaviour.

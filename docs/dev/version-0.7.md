@@ -69,4 +69,14 @@ The plan of WP-30 (`../roadmap.md`, section 4; S-222). **Accepted without the se
 
 **Looked at, to remove:** the line of the guide of the diagnosis that sends a work to cut to the human, in a wave; the cut for a second repository in RN-80 and RN-82, which goes with WP-21.
 
-**Decided: parked,** until a run is really stopped by its size; the time goes to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.
+**Decided: parked** (S-229). The time goes to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.
+
+**What a trial then showed (S-230).** Three runs of that wave, done in 17 tasks, were written as one, and the true briefs were given twice to agents who did not know why, until the plan; nothing was coded.
+
+- From the needs on, both saw two subjects and the same place to cut. No result of theirs can cut a run: it went on, planned whole in 9 and 10 tasks.
+- No harm was seen: one run would cost less, with fewer checks (17 and 16 for 27) and more to lose if it is given up. Of the nine real runs measured, none was hurt by its size.
+- The text of the run showed its two subjects: the reader of the roadmap had cut such a one by itself (WV-33).
+
+**If it is opened again, its form is another one:** not the table above. The needs of a run of a wave hand back its parts, **before any code,** so nothing is lost; the script puts them in its place once another agent agrees. The diagnosis, after a failure, comes too late.
+
+**What opens it:** one real run, not one made on purpose, that is given up, or whose agent overflows, while a part of it that stands alone had already passed; or one that needs what cannot be undone in its middle. A number of tasks is no reason.

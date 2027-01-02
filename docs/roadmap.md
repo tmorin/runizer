@@ -108,7 +108,7 @@ One package is a set of small changes (DR-20), finished when its "Proof" is seen
 | WP-15 | **The project moves** (in part: the end says what the origin holds that the work lacks, S-192, and `exit: push` pushes the branch of a reached work, S-193) | the fetch at the start and the warning that an earlier wave is not merged (WV-03, RN-A0); origin taken in, conflict repaired | SC-07, its last rows |
 | WP-18 | **Skills of the project** | listed, named by the planning | the stories of `spec-05`, section 8 |
 | WP-29 | **The plan changes,** the rest (S-207; what brings each part back: `ana/ana-20270101-version-0-6.md`) | the limits of a run changed: its expected result, its criteria, its form | a run stuck because the roadmap gave it too much, or too little, goes on |
-| WP-31 | **A run too big** (S-225, S-229; its smallest form: `dev/version-0.7.md`, section 6) | a run cut in parts by its diagnosis; a run alone that is cut becomes a wave | the split of SC-05; the last variant of SC-02 |
+| WP-31 | **A run too big** (S-225, S-229, S-230; its form, and what opens it again: `dev/version-0.7.md`, section 6) | a run cut in parts at its needs, before any code; a run alone that is cut becomes a wave | the split of SC-05; the last variant of SC-02 |
 | WP-19 | **To measure before choosing,** the rest (S-208; what brings each part back: `ana/ana-20270101-version-0-6.md`) | the range of cost measured in the project, said at the start (CG-B7) | the range said holds the cost of the work |
 | WP-23 | **OpenCode** | its adapter, and nothing else (PR-16); the simulated model written again to play the facts of `spec-08` (HA-02) | SC-13, then SC-02 and SC-03 with the real OpenCode |
 
