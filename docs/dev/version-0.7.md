@@ -54,3 +54,19 @@ The plan of WP-30 (`../roadmap.md`, section 4; S-222). **Accepted without the se
 
 - The name is `@tmorin/runizer`: a name under an account is public only if it is asked (`publishConfig`).
 - **To decide at the sending: does each version wait for the yes of the operator on npm?** Advised: yes. A version cannot be taken back, and no agent nor stolen access to GitHub can then send one alone. Otherwise the release is enough: one gesture less.
+
+## 6. Second package, a run too big (WP-31): proposed, not accepted
+
+**What the real use says first.** In the import of CALM, by 0.6.0 (`../../spikes/trials/calm/import.md`), five runs were begun, of 5 to 9 launches of an author of code each, up to 128 minutes of code, one launch alone of 61. The work stopped for a name of test that no command may take, for a file that sets up an agent, for a file of the human and for the limit of cost: **never because a run was too big.** No trial met one either (S-207). The package is asked by the operator (S-225), not by a case: so only its smallest form is proposed.
+
+| # | Change | What | Seen when |
+| --- | --- | --- | --- |
+| 1 | **The direction** | the diagnosis may answer `replan`, `split`: two or three parts, in order, each with its result and its checks; each check is in exactly one part (RN-80, RN-81). Refused from the verification on, for a part, and a second time (RN-03, CG-53). The agent that judges the other changes of the plan judges it (RN-82) | a check in two parts, or in none, is refused; each refusal in memory |
+| 2 | **The parts** | in a wave, they take the place of the run, one after the other, and what waited for it waits for the last one (WV-65). The work is undone and kept, as for a run given up (WV-51), and named to the parts with the first design, as advice (RN-83, RN-85). The last part sees all the checks (RN-84). The page says the split and why | the split of SC-05, with the false harness |
+| 3 | **A trial** | one need too big on purpose, in a copy thrown away, with the real Claude Code; its limit of cost is asked before it | the run is cut, and its parts are done |
+
+**Left out, advised: a run alone that becomes a wave (RN-86).** It is the dearest half: a work changes its kind, with its journal, its pages and its criteria, for a human who asked for a run alone. In its place the diagnosis asks, as today, and its question gives the line that starts the same need as a wave. RN-86, RN-A6 and the last variant of SC-02 are then parked, until several repositories ask for them (WP-21).
+
+**Looked at, to remove:** the line of the guide of the diagnosis that sends a work to cut to the human, in a wave; the cut for a second repository in RN-80 and RN-82, which goes with WP-21.
+
+**To decide:** make this small form now; or park it again, until a run is really too big. Advised: **park it,** and give the time to what the real wave did show (the milestone 0.6.2). DR-17 says so: nothing without a real case.
